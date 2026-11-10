@@ -386,17 +386,18 @@ describe('AgentContextMemoryService (wire-backed)', () => {
     );
 
     const model = replay.agentState.get(contextMemoryKey);
-    expect(model.map((message) => message.role)).toEqual(['user', 'user', 'user', 'user']);
+    expect(model.map((message) => message.role)).toEqual(['user', 'user', 'user', 'user', 'user']);
     expect(model.map(textOf)).toEqual([
-      'old user',
-      'recent user',
+      'old ',
+      expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      'user',
       'model-facing summary',
       buildCompactionContinuationText(),
     ]);
-    expect(model[2]).toMatchObject({
+    expect(model[3]).toMatchObject({
       origin: { kind: 'compaction_summary' },
     });
-    expect(model[3]).toMatchObject({
+    expect(model[4]).toMatchObject({
       origin: { kind: 'injection', variant: 'compaction_continuation' },
     });
   });
@@ -425,12 +426,13 @@ describe('AgentContextMemoryService (wire-backed)', () => {
 
     const model = replay.agentState.get(contextMemoryKey);
     expect(model.map(textOf)).toEqual([
-      'old user',
-      'recent user',
+      'old ',
+      expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      'user',
       'OLD SUMMARY',
       buildCompactionContinuationText(),
     ]);
-    expect(model[2]).toMatchObject({
+    expect(model[3]).toMatchObject({
       role: 'user',
       origin: { kind: 'compaction_summary' },
     });

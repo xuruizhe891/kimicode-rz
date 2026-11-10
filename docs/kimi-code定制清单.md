@@ -1,0 +1,269 @@
+# kimi-code 定制面清单
+
+> 这份文件回答一个问题：这个仓库和官方版本差在哪。按文件路径排列，一件一行。
+> 与《kimi-code定制线ECR变更台账.md》的分工：台账按变更编号组织（哪一次决定、为什么、谁批准），本清单按文件路径组织（哪个文件、改了什么性质的东西）。两份都要看时先看本清单定位文件，再去台账查那条变更的来龙去脉。
+> 数据口径：文件数、行数、字符数会随每次同步漂移，一律以当次命令实测为准，本文件不写死。
+> 重新生成本清单的命令见文末「怎么重新核对」。
+
+---
+
+## 0 这份清单怎么用
+
+三种场合：
+
+1. **上游同步时**。取回上游新提交后，把上游这次改的文件清单与本文的"路径"列比对。命中的文件就是"上游可能动到我们定制的地方"，要逐件看上游改了什么、我们改了什么，再决定跟不跟。**但只看交集不够**：还要看两个面（上游改了进入模型上下文的提示词、上游改了检验本线拒绝行为的测试断言），判定方法见维护手册 3.2。
+2. **审核定制改动时**。要知道某件定制属于哪一类：中文化、行为限制、测试适配、还是仓库基建。类别决定审批方式：中文化和提示词类需要用户逐句审核，行为限制类需要用户批准，测试适配和基建类可以自行处理。
+3. **查某个改动是谁做的、依据是什么**。按文件路径找到对应编号，去台账查该编号的完整记录。
+
+**每种同步只产生两笔提交**（2026-11-11 起，见维护手册 3.5 与 3.6）：一笔上游树提交（树等于纯上游）、一笔 ECR 层提交（只含我们的改动）。所以想数"定制一共多少件"，看 ECR 层那笔的 diff 就够（`git diff <上游树提交>..HEAD --name-only`），不需要翻上游合并历史。
+
+---
+
+## 1 类别的含义与审批方式
+
+| 类别 | 含义 | 审批方式 |
+|---|---|---|
+| A 工具描述中文化 | 把发给模型看的工具说明整份改成中文。模型读到的语言变了，行为会跟着变 | 用户逐件审核，看过中英文对照后批准 |
+| B 压缩模板中文化 | 压缩总结的指令模板与摘要前缀改成中文。压缩产物的语言与结构随之变化 | 同上 |
+| C 源码里的中文常量 | 直接写在 `.ts` 里的系统提示词段落与压缩标记文案 | 同上 |
+| D 提示文本改写 | 把已禁用工具的名字从英文提示文本里去掉，改写后仍是英文 | 用户审核改写后的意思是否等价 |
+| E 行为限制 | 改变引擎的实际行为：超时上限、注入的环境变量、子代理清单、参数类型归一、压缩产物构成 | 用户批准后再实施 |
+| F 测试适配 | 因为上面某类改动，测试里的期望值要跟着改 | 自行处理，事后报告 |
+| G 仓库基建 | `.gitignore` 规则、备份脚本、版本号后缀 | 自行处理，事后报告 |
+| H 本线文档 | 我们自己的手册、台账、演进图、Tower 说明 | 自行处理 |
+
+**上游改动与审批的关系**：上游改了 A、B、C、D 四类涉及的同一个文件时，不管改的是哪一句，一律交由用户审核；用户未批准时，沿用本线的旧版，不跟随上游。理由是这四类改动改变模型读到的内容，属于模型行为的调整，不是用户的使用需求。上游改动只落在 E、F、G 类文件上时，按普通代码改动处理，读 diff 判断影响即可。
+
+---
+
+## 2 A 类：工具描述中文化（19 件）
+
+全部位于 `packages/agent-core-v2/src/` 下。这 19 件是整份文件的中文版，不是逐句翻译：句式按"一句话只讲一件事"重写过。下表是仓库内的完整相对路径，可以逐字复制。
+
+| 文件路径（仓库内完整相对路径） | 原编号 |
+|---|---|
+| `packages/agent-core-v2/src/agent/tools/agent/agent.md` | ECR-2608-010、ECR-2611-001 |
+| `packages/agent-core-v2/src/agent/tools/edit/edit.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/os/read/read.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/os/write/write.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/task/task-list/task-list.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/task/task-stop/task-stop.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | 同上 |
+| `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` | 同上 |
+| `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | 同上 |
+| `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | 同上 |
+| `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | 同上 |
+| `packages/agent-core-v2/src/features/goal/tools/create-goal/create-goal.md` | 同上 |
+| `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | 同上 |
+| `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | 同上 |
+| `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | 同上 |
+
+另外两件工具描述 `features/plan/tools/exit-plan-mode/exit-plan-mode.md` 与 `features/skill/tools/skill.md` 本线从未改过，是英文原样。核对时不要把它们算进本类。已经消失的 `features/plan/tools/enter-plan-mode/enter-plan-mode.md` 是上游删除的，不属于定制面。
+
+---
+
+## 3 B 类：压缩模板中文化（2 件）
+
+| 文件路径 | 内容 | 原编号 |
+|---|---|---|
+| `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | 压缩总结的指令模板全文 | ECR-2608-001 |
+| `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | 压缩后摘要的前缀模板 | ECR-2608-002 |
+
+---
+
+## 4 C 类：源码里的中文常量（2 件）
+
+| 文件路径 | 改了什么 | 原编号 |
+|---|---|---|
+| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 三段系统提示词段落转中文：`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`PLUGIN_SECTIONS_PROSE` | ECR-2611-001 |
+| `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 压缩省略标记的文案常量转中文 | ECR-2608-004 |
+
+同文件里还有第四段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。
+
+---
+
+## 5 D 类：提示文本改写（8 件 md 加 1 件测试）
+
+这些 md 文件都还是英文，改的是一句话里的工具名：把已禁用的 `AskUserQuestion` 换成"在回复里直接提问"的说法。句子意思不变，只换说法。
+
+| 文件路径 |
+|---|
+| `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-full-reminder.md` |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-inline-full-reminder.md` |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-inline-reentry-reminder.md` |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-inline-sparse-reminder.md` |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-reentry-reminder.md` |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-sparse-reminder.md` |
+| `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` |
+
+同批还改了这件测试的断言（原来检查文本含 `AskUserQuestion`，改写后检查含 `clarifying question in your reply`）：
+
+| 文件路径（D 类的配套测试） |
+|---|
+| `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` |
+
+原编号 ECR-2610-005 与 ECR-2611-002。
+
+---
+
+## 6 E 类：行为限制（6 件）
+
+| 文件路径 | 改了什么 | 影响什么时候发生 | 原编号 |
+|---|---|---|---|
+| `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts` | 恢复"Skill 工具被禁用时不发 skill 变更提醒"的判断（拒绝上游 `11d9fda8e` 的行为变化） | 每次 skill 清单变化 | ECR-2611-003 |
+| `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 压缩产物不再追加"恢复页脚"（告诉模型如何找回被压缩掉的文件） | 每次上下文压缩 | ECR-2609-001 |
+| `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 把四个超时常量注入 bash 工具描述模板（默认超时、最大超时、后台默认、后台最大） | 每次构造工具描述 | ECR-2610-008 |
+| `packages/agent-core-v2/src/human/eventStore/journal.ts` | `chain.reverse()` 改为 `chain.toReversed()`，避免就地翻转共享数组 | 每次读台账分支链 | 随合并提交 |
+| `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 主 agent 的子代理清单收紧为 `['coder']` | 每次启动主 agent | ECR-2608-008 |
+| `packages/agent-core-v2/src/tool/args-validator.ts` | 三处 Ajv 实例加 `coerceTypes: true`，让数字参数接受字符串 | 每次工具参数校验 | ECR-2610-002 |
+
+`packages/kap-server/src/routes/messages.ts` 已不在本类：本线的改名（`err` 改 `error`）与上游逐字相同、已被上游吸收，2026-11-11 换基底时直接取上游版。核对时不要把它算进定制面。
+
+---
+
+## 7 F 类：测试适配（13 件）
+
+这些是为配合 A、B、C、D、E 类改动的测试期望值调整。测试本身不是定制目标，是让测试继续反映实际行为。
+
+| 文件路径 | 适配原因 |
+|---|---|
+| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | 压缩模板中文全文断言、token 计数快照 |
+| `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts` | 压缩省略标记中文断言 |
+| `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | 压缩产物结构断言 |
+| `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 子代理清单断言、skill 清单在禁用时不注入 |
+| `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts` | skill 变更提醒在禁用时不发 |
+| `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | skill 清单在禁用时不注入 |
+| `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/agentFile.test.ts` | `skills` 变量在禁用时为空 |
+| `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` | `skills` 变量在禁用时为空 |
+| `packages/agent-core-v2/test/features/plan/plan.test.ts` | token 计数与工具清单断言 |
+| `packages/agent-core-v2/test/mcpCore/stubs.ts` | 夹具路径的 URL 解码 |
+| `packages/agent-core-v2/test/tool/tool.test.ts` | 工具清单与提示文本断言 |
+| `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 子代理清单断言 |
+| `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 提示文本改写配套断言（同时属 D 类配套） |
+
+`planModeInjection.test.ts` 同时出现在 D 类说明与本节，这是同一件文件的两重身份：它既是提示文本改写的配套，也属于测试适配。核算件数时按 F 类计入一次。
+
+---
+
+## 8 G 类：仓库基建（3 件）
+
+| 文件路径 | 改了什么 | 原编号 |
+|---|---|---|
+| `.gitignore` | 挡住 `tmp/` 下各类过程文件、hook 日志、构建产生的声明文件（`packages/agent-core-v2/src/**/*.d.ts` 与 `test/**/*.d.ts`，`src/env.d.ts` 留例外） | ECR-2608-007、构建副作用处置 |
+| `apps/kimi-code/package.json` | `version` 字段加 `-custom` 后缀，用于鉴别产物是不是本线出的 | ECR-2608-005 |
+| `kimicode-backup-repo.sh` | 整仓备份脚本，破坏性操作前强制执行 | ECR-2608-007 同批 |
+
+---
+
+## 9 H 类：本线文档（5 件）
+
+| 文件路径 | 是什么 |
+|---|---|
+| `docs/kimi-code定制线维护手册-v4.md` | 作业程序（本清单的上级文件） |
+| `docs/kimi-code定制线ECR变更台账.md` | 变更登记（权威记录） |
+| `docs/kimi-code定制清单.md` | 本清单（按文件路径组织的定制面地图） |
+| `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |
+| `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
+
+本清单 `.md` 是 2026-11-10 新增的。2026-11-11 换基底后，定制面已提交件数为 58 件（当次 `git diff --name-only 7490d07d3..HEAD` 实测），本清单计入其中。
+
+八类件数（当次脚本 `/tmp/20261111-清单分类核算.py` 核算，合计 58，未分类 0）：
+
+| 类别 | 件数 |
+|---|---|
+| A 工具描述中文化 | 19 |
+| B 压缩模板中文化 | 2 |
+| C 源码里的中文常量 | 2 |
+| D 提示文本改写 | 8 |
+| E 行为限制 | 6 |
+| F 测试适配 | 13 |
+| G 仓库基建 | 3 |
+| H 本线文档 | 5 |
+
+---
+
+## 10 一件容易搞错的边界：提示词文件比定制面多得多
+
+仓库里进入模型上下文的提示词文件共 84 件（口径：被 `.ts` 以 `?raw` 导入的 `.md`）。其中 19 件是 A 类中文化，2 件是 B 类中文化，8 件是 D 类改写，其余 55 件是英文原样。19 加 2 加 8 加 55 等于 84。
+
+C 类改的是 `.ts` 里的常量（`profile-shared.ts`、`compactionHandoff.ts`），不在上面这 84 件 `.md` 之内。D 类的配套测试断言也不在这 84 件里。
+
+这意味着上游改动那 55 件英文原样文件时，本线没有对应改动，读一遍 diff 判断影响即可；改动 A、B、C、D 类文件时，必须交用户审核。
+
+统计口径与逐件清单见 `tmp/定制面审核-20261110/注入面清单/注入面清单.md`（`tmp/` 非永久保留物，只作线索）。需要重新生成时按第 11 节的命令重做。
+
+---
+
+## 11 怎么重新核对
+
+全部命令在仓库根目录执行，先确认分支是 `rz-custom`。
+
+**一、定制面共几件、每件改了多少行**
+
+新版流程下最可靠的口径是"最后一笔上游树提交到 HEAD"的差异，因为它就是 ECR 层的内容：
+
+```sh
+git log -n 50 --format='%h %s' origin/main..HEAD
+```
+
+找到最近一笔以 `Merge origin/main` 开头、message 含"取上游树"的提交，记作 `<上游树提交>`。
+
+```sh
+git diff --name-status "<上游树提交>"..HEAD
+git diff --shortstat "<上游树提交>"..HEAD
+```
+
+两点说明：
+
+1. 不要用 `git merge-base HEAD origin/main` 求基点。新版流程下 `merge-base` 可能落在本线的上游树提交上（历史里存在两个"树等于上游"的提交），算出来的差异不稳定。用上面那条按提交定位的方法。
+2. 上一轮 ECR 层与这一轮 ECR 层的差异，用 `git diff <上一轮ECR层>..<本轮ECR层>` 看，它等于"这一轮新增或调整了什么定制"。
+
+**二、每件定制最后一次由哪笔提交改动**
+
+```sh
+git log -n 50 --format='%h %s' HEAD -- <文件路径>
+```
+
+第一行就是最后一次改动它的提交。**新版流程下它应该是 ECR 层那一笔或它之后的某笔定制提交**，不应是 `Merge origin/main`。
+
+若第一行仍然是 `Merge origin/main ...`，说明该文件是在 2026-11-11 换基底之前的历史里被合并提交带进来的，查那次改动要去 `archive/rz-custom-merge-20261111` 分支。
+
+**三、逐件的改动内容**
+
+```sh
+git diff "<上游树提交>"..HEAD -- <文件路径>
+```
+
+**四、哪些提示词文件进入模型上下文**
+
+```sh
+grep -rn '?raw' --include='*.ts' packages/agent-core-v2/src apps/kimi-code/src
+```
+
+输出里每一行 `.md?raw` 对应一个提示词文件。按 `path/to/file.ts:行号:'…md?raw'` 的形态解析出 `.md` 的仓库内路径，去重后得到总量。
+
+**五、某件定制在上游是否也改过**
+
+```sh
+git diff --name-only "<上游树提交>^"..origin/main -- <文件路径>
+```
+
+`<上游树提交>^` 是该笔合并的第一父，即上一轮同步后的状态；从它到当前 `origin/main` 就是"上游这一轮改了什么"。输出非空表示上游也改了，按维护手册 3.2 与 3.4 处置（三面核对、通报裁决）。
+
+**六、哪些 `.md` 真的进入模型上下文，哪些只给文档站用**
+
+判定口径是"有没有被 `.ts` 以 `?raw` 导入"。`docs/en/` 与 `docs/zh/` 下的页面给 VitePress 文档站用，不进入模型上下文；`.agents/skills/` 下的说明是给开发这个仓库的人看的，也不进入。加入模型上下文的只有 `packages/agent-core-v2/src/` 下被导入的那批。
+
+---
+
+## 12 维护本清单
+
+- 每次上游同步完成、定制面有增删时更新本清单。更新的是表格行，不是叙述。
+- 不写死文件数与行数。写"以当次命令实测为准"。
+- 新增一件定制时，先在台账立号登记，再在本清单加一行并写清类别与编号，两个文件互相引用。
+- 类别（A 到 H）固定，不新增类别。出现归不进任何一类的新改动时，先判断它属于"改变模型读到的内容"还是"改变引擎行为"：前者归 A/B/C/D 中最接近的一类，后者归 E。

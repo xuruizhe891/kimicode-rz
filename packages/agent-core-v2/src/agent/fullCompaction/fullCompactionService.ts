@@ -753,19 +753,16 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const summary = await this.postProcessSummary(attempt.summary);
       const wireLines = await this.captureWireLines();
       signal.throwIfAborted();
-      const recoveryFooter = this.renderRecoveryFooter(wireLines);
       const summaryText = buildCompactionSummaryText(summary);
       const result = this.context.applyCompaction({
         summary,
-        contextSummary:
-          recoveryFooter === undefined ? summaryText : `${summaryText}\n\n${recoveryFooter}`,
+        contextSummary: summaryText,
         compactedCount: originalHistory.length,
         tokensBefore,
         summaryOutputTokens:
           attempt.usage === null
             ? undefined
-            : attempt.usage.output +
-              (recoveryFooter === undefined ? 0 : this.tokenCounting.estimateText(recoveryFooter)),
+            : attempt.usage.output,
         requestOverheadTokens: this.requestTokens([]),
         droppedCount: droppedCount === 0 ? undefined : droppedCount,
         wireLines,
