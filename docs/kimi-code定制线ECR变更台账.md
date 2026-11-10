@@ -328,20 +328,22 @@
 
 3. 权衡记录:不做这一步的代价是"每轮都要在一堆上游合并提交里找我们的改动"。做这一步的代价是旧分支的 44 笔自有提交不再出现在新分支历史里,追溯要走 `archive/rz-custom-merge-20261111`。选择做的理由:用户明确要求"别搞现在简单未来复杂的东西",而保持 merge 现状正是"现在简单将来复杂"的形态。
 
-4. 实施提交:待填(本轮提交后回填)。
+4. 实施提交: `f8a7cc771`(feat: 定制面压成单一历史 ECR 层并把基底换到 2.5.3(ECR-2611-003), 58 文件 +3774/-664)。
 
 5. 验证证据出处:
    - 逐件自证:48 件与旧 HEAD 的 blob 逐字节相同、5 件与 `1eb3c537e` 逐字节相同、3 件手工适配件与旧 HEAD `git diff` 为空。脚本 `/tmp/20261111-批量取文件.py`、`/tmp/20261111-新分支与旧HEAD逐件比对.py`,输出 55 件相同、2 件预期内差异(`package.json` 与手册)、1 件新增(清单)。
    - `pnpm install --frozen-lockfile` 退出码 0(日志 `/tmp/20261111-pnpm-install.log`)。
    - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0(日志 `/tmp/20261111-typecheck-重组后.log`)。
-   - `pnpm build` 退出码 0,末段 `Web assets OK: ... (639 entries)`(日志 `/tmp/20261111-build-重组后.log`)。
+   - `pnpm build` 退出码 0,末段 `Web assets OK: ... (639 entries)`(日志 `/tmp/20261111-build-重组后.log`);`pnpm -C apps/kimi-code run smoke` 末行 `Bundle smoke passed`(日志 `/tmp/20261111-smoke-重组后.log`)。
    - `pnpm build` 的 dts 副作用 46 件已复制到 `tmp/构建残留-dts-20261111-重组后/` 并逐件校验 sha256 一致。
-   - 定向测试:压缩域 9 文件 237 用例全过(日志 `/tmp/20261111-定向测试-压缩域.log`)。
-   - 全量回归:见本条目期后注记。
+   - 定向测试:压缩域 9 文件 237 用例全过(日志 `/tmp/20261111-定向测试-压缩域.log`);其余 8 目录 36 文件 884 用例,3 失败全在 `mcpCore/oauth/service.test.ts`(日志 `/tmp/20261111-定向测试-其余面.log`)。
+   - 全量回归:390 文件 8089 用例,5 失败全部属已登记的两类本机环境差异(`tower/store.test.ts` locale 差异 1 条 + `oauth/service.test.ts` 超时 4 条),本线定制相关测试零失败(日志 `/tmp/20261111-全量回归-重组后.log`,8836 行;失败行号 8759、8779、8792、8805、8818)。
+   - oauth 超时与定制无关的三组对照:本线同跑 3 个失败、本线单跑 3 个、纯上游 `main` 单跑 2 个;该测试文件 blob 在本线 HEAD 与 `origin/main` 完全相同(`1b9284984`)。手册 6.4 第 3 条已登记。
+   - 提交后实测:`git rev-list --count origin/main..HEAD` 为 1;`git diff --name-only origin/main..HEAD` 为 58 行;`git status --short` 零输出;HEAD 树 `2b13b820b` 与 `origin/main` 树 `834c4938f` 不同。
 
-6. 状态:active(实施中。历史层已搬运并自证,提交与全量回归待完成)。
+6. 状态: done。
 
-7. 期后注记:(待填)
+7. 期后注记: 2026-11-11 03:22 全量回归完成, 结果见第 5 条最后三项。本轮未出包, 也未在实机替换现役程序(两者都由用户决定时机)。下一轮同步按手册第 3 章的"上游树提交 + ECR 层提交"两笔流程执行。
 
 ---
 
