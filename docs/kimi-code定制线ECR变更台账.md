@@ -339,7 +339,7 @@
    - 定向测试:压缩域 9 文件 237 用例全过(日志 `/tmp/20261111-定向测试-压缩域.log`);其余 8 目录 36 文件 884 用例,3 失败全在 `mcpCore/oauth/service.test.ts`(日志 `/tmp/20261111-定向测试-其余面.log`)。
    - 全量回归:390 文件 8089 用例,5 失败全部属已登记的两类本机环境差异(`tower/store.test.ts` locale 差异 1 条 + `oauth/service.test.ts` 超时 4 条),本线定制相关测试零失败(日志 `/tmp/20261111-全量回归-重组后.log`,8836 行;失败行号 8759、8779、8792、8805、8818)。
    - oauth 超时与定制无关的三组对照:本线同跑 3 个失败、本线单跑 3 个、纯上游 `main` 单跑 2 个;该测试文件 blob 在本线 HEAD 与 `origin/main` 完全相同(`1b9284984`)。手册 6.4 第 3 条已登记。
-   - 提交后实测:`git rev-list --count origin/main..HEAD` 为 1;`git diff --name-only origin/main..HEAD` 为 58 行;`git status --short` 零输出;HEAD 树 `2b13b820b` 与 `origin/main` 树 `834c4938f` 不同。
+   - 提交后实测(`f8a7cc771` 落地时):`git rev-list --count origin/main..HEAD` 为 1;`git diff --name-only origin/main..HEAD` 为 58 行;`git status --short` 零输出;HEAD 树 `2b13b820b` 与 `origin/main` 树 `834c4938f` 不同。随后另有两笔文档提交(`1cb363133` 台账回填、`b47bff63d` 演进图补记),当前 HEAD 为 `b47bff63d`,本线提交共 3 笔、合并提交 0 笔、定制面 58 件。
 
 6. 状态: done。
 
