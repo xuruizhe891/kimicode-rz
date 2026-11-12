@@ -40,7 +40,7 @@
 
 | 包 | 职责 | 与定制的关系 |
 |---|---|---|
-| `packages/agent-core-v2` | 引擎本体。DI × Scope 架构，agent loop、上下文、工具、注入、压缩全在这里。源码量最大 | **定制面 58 件里的 50 件**（当次 `git diff --name-only` 按一级目录归并实测） |
+| `packages/agent-core-v2` | 引擎本体。DI × Scope 架构，agent loop、上下文、工具、注入、压缩全在这里。源码量最大 | **定制面 58 件里的 49 件**（2026-11-13 当次 `git diff --no-renames --name-status <上游树提交>..HEAD` 按一级目录归并实测） |
 | `packages/kap-server` | 服务端，REST + WebSocket | 无定制。上游改动密集，读 diff 判断即可 |
 | `packages/klient` | 客户端 SDK 抽象层 | 无定制 |
 | `packages/node-sdk` | 对外 TypeScript SDK | 无定制。属于契约面，上游改动时注意兼容 |
@@ -58,17 +58,18 @@
 | `apps/vis` | 会话与重放的调试工具 | 无定制 |
 | `apps/vscode` | VS Code 扩展 | 无定制 |
 
-**定制面 58 件的完整分布**（当次实测，同步后可用同一口径重算）：
+**定制面 58 件的完整分布**（2026-11-13 第 16 轮同步后实测，同步后可用同一口径重算）：
 
 | 位置 | 件数 | 内容 |
 |---|---|---|
-| `packages/agent-core-v2` | 50 | A/B/C/D/E/F 六类的全部源码与测试 |
+| `packages/agent-core-v2` | 49 | A/B/C/D/E/F 六类的全部源码与测试 |
 | `docs/` | 5 | H 类本线文档：手册、台账、清单、演进图、Tower 说明 |
 | `.gitignore` | 1 | G 类，挡 `tmp/` 与构建残留 |
 | `apps/kimi-code/package.json` | 1 | G 类，版本号后缀 |
 | `kimicode-backup-repo.sh` | 1 | G 类，整仓备份脚本 |
+| `kimicode-sync.py` | 1 | 同步程序本体（仓库根目录） |
 
-**这个分布决定了同步时的核对重点**：50 件在 `packages/agent-core-v2`，而上游改动最密集的也是它。其余包的改动基本只需读 diff 判断影响，不必逐件核；`docs/` 那 5 件与 3 件 G 类根本不会与上游产生交集（上游没有这些文件），脚本会自动把它们归入"上游没碰过的定制件"。
+**这个分布决定了同步时的核对重点**：49 件在 `packages/agent-core-v2`，而上游改动最密集的也是它。其余包的改动基本只需读 diff 判断影响，不必逐件核；`docs/` 那 5 件与 3 件 G 类根本不会与上游产生交集（上游没有这些文件），脚本会自动把它们归入"上游没碰过的定制件"。
 
 ### 0.3 上游会删包，本地会留下空壳目录
 
@@ -393,24 +394,24 @@ python3 kimicode-sync.py abort     # 退回同步前状态
 python3 kimicode-sync.py plan
 ```
 
-输出形如（以真实仓库 2026-11-12 17:31 那次为例，上游又前进了一笔）：
+输出形如（以真实仓库 2026-11-13 00:00 那次为例，上游已到 2.6.0）：
 
 ```text
 上游端点(上一轮合入的位置) = 7490d07d3...
-上游新版 = 68b849c90...
-待合入上游提交 = 19 笔
-上游本轮改动:  710 files changed, 40024 insertions(+), 48595 deletions(-)
-定制面 58 件;上游改动面 710 件
-交集: 正文改动(M) 12 件, 上游新增(A) 0 件, 上游删除(D) 2 件
+上游新版 = f407c52e3...
+待合入上游提交 = 21 笔
+上游本轮改动:  778 files changed, 49323 insertions(+), 53937 deletions(-)
+定制面 59 件;上游改动面 778 件
+交集: 正文改动(M) 13 件, 上游新增(A) 0 件, 上游删除(D) 2 件
 上游没碰过的定制件 44 件
-上游单方面改动: 新增 146 件, 删除 161 件, 修改 391 件
+上游单方面改动: 新增 146 件, 删除 211 件, 修改 408 件
 ```
 
 **判读要点**：
 
 1. **"上游端点"必须等于上一轮合入的那个上游提交**。脚本用 `git merge-base HEAD origin/main` 算它。2026-11-11 在独立小仓库连跑四轮实测：每轮都落在上一轮合入的上游端点，`git merge-base --all` 每次 1 行。**脚本不检查 `--all`**，所以有了多个最佳共同祖先（历史里出现过分叉再合并）时它不会报错、只会静默取其中一个。自行加跑一条 `git merge-base --all HEAD origin/main`，输出多于 1 行就停下报告。
 2. **"待合入上游提交 = 0 笔"时本次同步到此结束**，不造空提交。
-3. **交集三个数字要与定制面规模相称**。12 件正文改动是常态（定制面 58 件的五分之一落在上游最爱改的引擎域）。
+3. **交集三个数字要与定制面规模相称**。12 到 13 件正文改动是常态（定制面近 60 件的五分之一落在上游最爱改的引擎域）。
 4. **脚本会逐件列出"交集正文改动"由哪些上游提交改过**。这份溯源是第二步判断的输入。
 
 ### 3.2 第二步：判断交集正文改动的处置方式
@@ -449,7 +450,7 @@ python3 kimicode-sync.py apply
 3. **上游删除的文件移出磁盘**：输出移走件数与备份位置。通过标准：等于盘点里的"上游单方面删除"那个数字。**注意这个数字已经含交集删除（交集 D 那几件在"上游删除"清单里也算一件）**，不要再加一次。
 4. **上游新增的文件写到磁盘**：输出写出件数。通过标准：等于盘点里的"上游单方面新增"。
 5. **上游修改且本线没碰的文件换成上游新版**：输出覆盖件数。通过标准：等于盘点里的"上游单方面修改"。**注意这一项不含交集正文改动**——那几件由第 6 段的三路合成处理，不在这里覆盖成上游版。
-6. **交集三路合成**：输出两段清单——无冲突自动合成的件、有冲突需人工的件。**通过标准是这一段的数字要记下来**，因为它决定第四步的工作量。参考值：2026-11-12 在演练克隆上对 `482936afc` 那一轮实测，12 件交集里 6 件自动合成、6 件有冲突。上游再前进几笔之后这个比例会变，所以以当次输出为准，不要把 6 与 6 当成固定预期。
+6. **交集三路合成**：输出两段清单——无冲突自动合成的件、有冲突需人工的件。**通过标准是这一段的数字要记下来**，因为它决定第四步的工作量。参考值：2026-11-13 在真实仓库上对 `f407c52e3` 那一轮实测，13 件交集里 6 件自动合成、7 件有冲突。上游再前进几笔之后这个比例会变，所以以当次输出为准，不要把 6 与 7 当成固定预期。
 7. **定制件写回索引**：输出写回件数。通过标准：等于盘点里的"上游没碰过的定制件"。输出里出现"同步前 HEAD 里已不存在，跳过 N 件"时报错停下——说明定制面清单与 HEAD 不一致。
 8. **收尾提示**：列出待人工处置件的位置、每件的两个版本文件在哪、下一步该跑什么命令。这一段是给人看的，不需要核对数字。
 
@@ -492,18 +493,26 @@ python3 kimicode-sync.py take-upstream <路径>
 
 **这一表的用途**：3.8 写提交说明时逐条引用；台账登记时逐条引用。写完不回顾，等于没做。
 
-**演练实测的六件处置样例**（2026-11-12，上游端点 `482936afc`）：
+**第 16 轮实测的七件处置样例**（2026-11-13，上游端点 `7490d07d3` 到 `f407c52e3`，21 笔）：
 
-| 路径 | 类别 | 上游这一笔 | 处置 |
+| 路径 | 类别 | 上游这几笔 | 处置 |
 |---|---|---|---|
-| `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 定制内容类 | `4ac656c50` 与 `b263e80ff`（压缩取消修复 + agent loop 重构） | 以上游新版为底，把 `contextSummary` 从"拼接恢复页脚"改回 `summaryText`，并删掉对应的 token 补计两行 |
+| `apps/kimi-code/package.json` | 版本行 | `f407c52e3` 把版本升到 `2.6.0` | 直接写 `2.6.0-custom`，不做三方合并 |
+| `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 定制内容类 | `4ac656c50` 与 `b263e80ff`（压缩取消修复 + agent loop 重构） | 以上游新版为底，删掉 `renderRecoveryFooter` 调用两行与对应 token 补计，`contextSummary` 改回 `summaryText` |
 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | 定制内容类 | `b263e80ff` 删掉"只送达一次"机制 | 保留本线中文全文，只把那一句改成"等待只返回任务的结果；任务的输出要用 `TaskOutput` 读；完成通知仍会自动到达" |
-| `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 定制内容类 | `d64909f97` 与 `b263e80ff` | 以上游新版为底，把三处子代理清单断言改回 `['coder']` / `['coder', 'code-reviewer']`，把一处用例名改回 `omits the skill listing ...`，把一处 `toContain` 改回 `not.toContain` |
+| `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 定制内容类 | `d64909f97` 与 `b263e80ff` | 以上游新版为底，把两处子代理清单断言改回 `['coder']` 与 `['coder', 'code-reviewer']` |
 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | 快照类 | `b263e80ff` | 整件取上游版，待 `-u` 重录 |
-| `packages/agent-core-v2/test/tool/tool.test.ts` | 快照类 | `aa839f05f` 与 `b263e80ff` | 整件取上游版，待 `-u` 重录 |
-| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | 混合 | `4ac656c50`、`f26481d2b`、`b263e80ff` | 整件取上游版，待 `-u` 重录；重录后核对中文断言与省略标记结构是否回到文件里 |
+| `packages/agent-core-v2/test/tool/tool.test.ts` | 快照类（含本线形态断言） | `f407c52e3`、`68b849c90`、`aa839f05f`、`b263e80ff` | 整件取上游版后**逐处回填本线形态**（子代理一律从 `explore` 改 `coder`、工具清单字符串换成 `CODER_TOOLS` 全量、`- explore:` 改成 `not.toContain`），最后 `-u` 重录。见下面的"为什么 tool.test.ts 不能只靠 `-u`" |
+| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | 混合（快照 + 定制断言） | `4ac656c50`、`f26481d2b`、`b263e80ff`、`f407c52e3` | 三路合成后有三段冲突，全部取本线侧（残片形态断言、中文摘要前缀特征句、中文压缩指令快照）。取上游整件再回填本线断言也等价，但工作量大得多；本轮的实测结论是**保留合成结果、只在冲突段取本线侧**更快也更少错 |
 
-**"混合"那一件为什么按快照类处置**：它的 3 段冲突里 2 段是 inline snapshot（事件序列），1 段是本线的中文压缩指令断言。整件取上游版会丢掉那段中文断言，但重录时中文指令会从本线的 `compaction-instruction.md` 渲染出来，重录后的快照自然包含它。**做这一步前要确认 `compaction-instruction.md` 确实是本线中文版**（3.6 的内容级判据第一条查的就是它）。
+**为什么 `tool.test.ts` 不能只靠 `-u`**：它不只是快照。本线把主 agent 的子代理清单收紧成 `['coder']`（ECR-2608-008），上游的用例里写死了 `subagent_type: 'explore'`、`profileName: 'explore'`、`- explore:` 这类**按上游三子代理形态写成的断言**。这些断言在传 `explore` 时被本线引擎拒绝执行，`-u` 只能重录快照、改不了"传了错误参数导致工具根本没被调用"这一层。判据是把 `explore` 全部换成 `coder` 之后跑一遍，零失败即完成。第 16 轮实测：换完 166 用例全过（中间有一轮 7 个失败，全部是漏换的 `agent-explore-` 前缀与 `agentSwarmCall()` 辅助函数里的 `subagent_type`）。
+
+**"混合"那一件为什么按快照类处置**：它的冲突段里既有 inline snapshot（事件序列），也有本线的中文压缩指令断言。整件取上游版会丢掉那段中文断言，但重录时中文指令会从本线的 `compaction-instruction.md` 渲染出来，重录后的快照自然包含它。**做这一步前要确认 `compaction-instruction.md` 确实是本线中文版**（3.6 的内容级判据第一条查的就是它）。
+
+**一个新发现的失败模式：上游的普通测试文件也会被本线常量打破。** 第 16 轮实测 `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` 出现在"上游单方面修改"清单里（不在交集），因为它这一轮被上游改过、而本线没改过它。但本线把 `COMPACT_USER_MESSAGE_MAX_TOKENS` 改成 2、`COMPACT_USER_MESSAGE_HEAD_TOKENS` 改成 1（ECR-2608-003），于是上游那条按 20000 预算写成的用例 `keeps injections appended after the compacted prefix and drops those inside it` 在本线形态下触发省略标记，期望 5 条实得 6 条，红。
+
+**处置**：按本线形态改那条用例的期望值（不是改实现、不是改常量）。判据是跑一遍该文件，零失败即完成；改完在台账当期条目追加期后注记，写明"上游新增用例按上游预算写，本线常量下需多一条省略标记"。
+**这一类问题怎么提前发现**：`apply` 之后、`finish` 之前，把"上游单方面修改"清单里的 `test/` 路径跑一遍（数量通常几十件，跑一次十几秒），红的件就是这一类。不要等到全量回归才发现——那时已经落进 ECR 层，改起来要另起一笔提交。
 
 ### 3.5 第五步：落地
 
@@ -515,7 +524,7 @@ python3 kimicode-sync.py finish
 
 输出五段（脚本在这一步打印的段落号是 `[9]` 至 `[13]`，沿用 `apply` 的全局编号；下面的序号是手册自己的编号），逐段核对：
 
-1. **核对人工处置结果**：输出"<N> 件处置完"。通过标准：N 等于 3.3 第 6 段记下的冲突件数。出现"仍有冲突标记"或"文件不存在"时停下，回第四步。
+1. **核对人工处置结果**：输出「N 件处置完」。通过标准：N 等于 3.3 第 6 段记下的冲突件数。出现"仍有冲突标记"或"文件不存在"时停下，回第四步。
 2. **把其余工作区改动写进索引**：执行 `git add -u`。它只更新已跟踪文件，不会复活上游删除的件（2026-11-12 实测）。
 
    **纪律**：这一步会把工作区里**所有**已跟踪文件的改动一起扫进 ECR 层。所以进 `finish` 之前，工作区除冲突件之外不应有其他未提交改动；本轮的文档改动（手册、台账、清单）留到 ECR 层提交之后再单独一笔 `docs:` 提交，不要在这个时点改文档。
@@ -630,11 +639,13 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
    通过标准：零失败。已知例外见 6.4 末段的环境差异登记。stderr 中 `[createInstance] ... NOT registered` 一类输出是测试夹具的预期噪音，不构成失败。
 
-7. **构建副作用处置（每次 `pnpm build` 后必做）**：
+7. **构建副作用处置（每次 `pnpm build` 后必做，且必须在全量回归之前做）**：
 
    `pnpm build` 会把 TypeScript 声明文件（`.d.ts`）写回 `packages/agent-core-v2/src` 与 `test`，而不是写进 `dist/`。机制：`tsdown.config.ts` 的 `dts: true` 配合该包 `tsconfig.json` 的 `include` 与根 `tsconfig.json` 的 `declaration: true`。
 
-   件数不恒定，随源码结构变化。处置：先 `git status --short --untracked-files=all` 看清单，把这些未跟踪的 `.d.ts` 复制到 `tmp/构建残留-dts-<日期>/` 并生成 sha256 清单，校验一致后用 `gio trash` 移入回收站（不要 `git add`，不要直接 `rm`）。`packages/agent-core-v2/src/env.d.ts` 是上游跟踪的真实文件，不要动。
+   件数不恒定，随源码结构变化（2026-11-13 实测 332 件）。处置：先 `git status --short --untracked-files=all` 看清单，把这些未跟踪的 `.d.ts` 复制到 `tmp/构建残留-dts-<日期>/` 并生成 sha256 清单，校验一致后用 `gio trash` 移入回收站（不要 `git add`，不要直接 `rm`）。`packages/agent-core-v2/src/env.d.ts` 是上游跟踪的真实文件，不要动。
+
+   **为什么必须在全量回归之前做**：`test/app/config/configManifest.test.ts` 的生成器 `scripts/gen-config-manifest.mts` 用 `walk(src)` 扫全部 `.ts` 文件，`.d.ts` 也匹配（它以 `.ts` 结尾）。残留里的 `configOverlayContributions.d.ts` 含一行 `registerConfigOverlay`，会被当成真实的贡献点，于是清单里多出一条 `(overlay) overlay`，该用例必红。2026-11-13 实测：残留 332 件时该用例失败，移入回收站后通过。**这是一条"环境问题伪装成回归失败"的典型，排查顺序是先清残留、再跑回归。**
 
    **注意 `.gitignore` 已经挡了它们**（`packages/agent-core-v2/src/**/*.d.ts` 与 `test/**/*.d.ts`，`src/env.d.ts` 留例外）。所以正常情况下 `git status` 看不见它们；只有当 `.gitignore` 被重置成上游版时才会看见（旧流程的 `read-tree -u` 会这样，新流程不会）。
 
@@ -870,11 +881,17 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 3. **`~/.kimi-code/SYSTEM.md` 与仓库内提示词的关系**。用户数据根下有一份 `SYSTEM.md`，本仓代码在 `SYSTEM_MD_FILENAME` 处加载它作为主 agent 提示词覆盖层。它与仓库内 `system.md`、四段散文常量的组合顺序未系统核对过。查实后改 `docs/kimi-code定制清单.md` 第 10 节与本章。
 
-4. **新同步脚本在真实仓库上的完整一轮**。2026-11-12 在克隆上跑通过（`plan` → `apply` → 处置 6 件冲突 → `finish` → `verify`），核对全过。**未做的是代码层面**：`pnpm install`、`build`、`typecheck`、测试、出包全部没在演练克隆上跑。查实后把结果写进本节或删掉本节。
+4. **新同步脚本在真实仓库上的完整一轮**。2026-11-13 已在真实仓库跑完一轮完整同步（`plan` → `apply` → 处置 7 件冲突 → `finish` → `verify` → 构建与测试），八项核对判据全过。当次结果：ECR 层 `790f3e5c6`、验收结论见台账 ECR-2611-004 第 5 条；`pnpm install --frozen-lockfile`、`pnpm build`、`pnpm -C apps/kimi-code run smoke`、`pnpm -C packages/agent-core-v2 run typecheck` 退出码全部 0。
+   **仍未做的**：`pnpm --filter @moonshot-ai/kimi-code run build:native:sea`、`test:native:smoke`、`package:native` 三步出包（第 5 章），以及把新包换到本机现役程序（只能用户亲手做，见 5.4）。
+   已查实、结论进正文的那部分：上一轮登记的"克隆上跑通、真仓未跑"已在第 16 轮补齐，本条缩窄为"出包三步未跑"。
 
-5. **快照类文件的 `-u` 重录**。`plan.test.ts`、`tool.test.ts` 与 `fullCompaction.test.ts` 的 inline snapshot 在 2026-11-12 的演练克隆上取了上游版，重录未做。查实后补进 3.7 第 5 点的实例清单。
+5. **快照类文件的 `-u` 重录**。2026-11-13 已在真实仓库完成：`plan.test.ts` 32 用例全过（无需重录）、`tool.test.ts` 166 用例全过（重录 5 处快照，另需回填本线形态，见 3.4）、`fullCompaction.test.ts` 114 用例全过（三处冲突取本线侧后无需重录）。已补进 3.4 的实例清单，本条删除。
+
+5b. **上游普通测试文件被本线常量打破的排查步骤**。2026-11-13 实测 `test/agent/contextMemory/context.test.ts` 属这一类，处置方法已写进 3.4 末段。**这一步目前靠人工**：`apply` 之后把"上游单方面修改"清单里的 `test/` 路径跑一遍。查实后改 3.4，把这一跑写进 `apply` 的收尾提示里。
 
 6. **本手册自身的失效引用**。台账与演进图里仍有按旧节号、旧行号写成的引用（例如"手册第 301 行"）。处置方向：把行号引用改为节号引用。未改完之前，读到行号类引用一律当作失效，按特征词到本版里重新定位。查实后本节删除。
+
+7. **上游 `config-manifest.toml` 的生成依赖工作区干净**。2026-11-13 全量回归第一轮实测 `test/app/config/configManifest.test.ts` 失败：生成器脚本 `scripts/gen-config-manifest.mts` 的 `walk(SRC)` 会把构建残留的 `.d.ts` 一并扫进来，`configOverlayContributions.d.ts` 里那行 `registerConfigOverlay` 被当成真实的贡献点，于是多出一条 `(overlay) overlay`。把 332 件残留移入回收站后该用例通过。判据：跑这一个用例，退出码 0 即工作区干净。查实后写进 3.7 第 7 点的处置顺序（先清残留再跑全量）。
 
 ---
 
@@ -885,7 +902,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | 要核对什么 | 位置 |
 |---|---|
 | 定制面共几件、每件改多少行 | 跑 `python3 kimicode-sync.py plan`，读它输出的「定制面 N 件;上游改动面 M 件」那一行（行号随未跟踪文件条数漂移，按文字找）；或 `git diff --no-renames --name-status <上游端点>..HEAD` |
-| 定制面按包分布 | 同上，按一级目录归并；2026-11-12 实测 50 件在 `packages/agent-core-v2`、5 件在 `docs/`、2 件在仓库根（`.gitignore` 与 `kimicode-backup-repo.sh`）、1 件在 `apps/kimi-code` |
+| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 49 件在 `packages/agent-core-v2`、5 件在 `docs/`、3 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`）、1 件在 `apps/kimi-code`，合计 58 |
 | 版本库里到底有哪些包 | `git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps`，每个一级目录下确认 `package.json` 在树里。磁盘目录数不算数（见 0.3） |
 | 某个包在版本库里还有没有 | `git ls-tree -r --name-only HEAD -- packages/<包名>`，输出为空即不存在 |
 | 上游对某个包或目录做过什么（含删除） | `git log -n 50 --diff-filter=D --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看删除笔；`git log -n 50 --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看全部 |

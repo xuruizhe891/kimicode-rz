@@ -91,6 +91,7 @@
    - token 计数类断言脆弱面(随系统提示与工具描述文本长度漂移)已登记于手册 4.6 第 4 条;ECR-2608-011 已对七处绝对值断言弱化.
    - 源码阅读缺口:fullCompactionService.ts 主流程曾登记无任何会话全文读过,建议在出包替换前检查批次内全文读完(本会话已分段读相关段落,全文覆盖仍待补).
 7. 状态:done.
+   【2026-11-13 期后注记(上游删除承载文件): 上游 `b263e80ff`(`refactor(agent-core-v2): port agent loop runtime core (#4630)`, 2026-11-11) 删除了 `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts`(该笔同时整目录删除 `src/human/eventStore/`)。本条第 2 条里"`splice-replay` 两文件的同类断言一并处理"所指的那件随之不再存在,ECR 层重打不做复活。本条其余部分(尤其 `fullCompaction.test.ts` 的断言适配)仍然有效,故本条状态维持 done;仅 `splice-replay.test.ts` 这一件按维护手册 4.4 视为 dropped,原因: 上游删除承载文件(`b263e80ff`)。同一笔还删掉了另一件本线定制 `src/human/eventStore/journal.ts`(其 `chain.reverse()` 改 `chain.toReversed()` 未单独立号,清单里记为"随合并提交"),两件的删除登记同见 ECR-2611-004 第 3 条。】
 
 ### ECR-2608-010 工具描述文档中文化(第一批,活跃域二十二件)
 
@@ -346,6 +347,36 @@
 7. 期后注记:
    - 2026-11-11 03:22 全量回归完成, 结果见第 5 条最后三项。当时未出包, 也未在实机替换现役程序。
    - 2026-11-11 04:05 出包完成。出包前按 `git fetch origin` 核实 `origin/main` 未前进(`7490d07d3`, `git rev-list --count HEAD..origin/main` 为 0), 因此本轮没有上游提交可合并, 也未执行空合并。产物 `apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`, 64716569 字节, sha256 `f15661e305f376f9dbfb05f947753e2ec2b5d12f998827b45cd108064f4b9ea7`, 解包后 `--version` 输出 `2.5.3-custom`, 时效复验 4577 个跟踪文件里 0 件晚于产物。日志 `/tmp/20261111-出包-01-build-native-sea.log`(65 行)、`/tmp/20261111-出包-02-native-smoke.log`(7 行)、`/tmp/20261111-出包-03-package-native.log`(6 行)、`/tmp/20261111-出包-05-时效复验.txt`。过程记录 `tmp/ai-sessions/20261111-05-合并与出包记录.md`。未替换现役程序(只能用户亲手做)。
+
+### ECR-2611-004 第 16 轮上游同步(2.5.3 到 2.6.0, 21 笔)
+
+1. 动机:上游 2026-11-12 发版到 2.6.0(`f407c52e3`),本线基底仍是 2.5.3(`7490d07d3`),待合入 21 笔、778 文件。用户 2026-11-12 授权"可以提交,可以测试",并要求"上游如果代码和逻辑还有表述出现变动,默认按照手册处理,有阻碍性冲突必须停下问用户,没有阻碍性的记录到 context 并完整报告用户"。
+
+2. 改动内容(本轮按维护手册第 3 章程序执行,逐件处置见 `tmp/kimi-sync/当前/处置决定.md`):
+   1. 上游树提交 `0f7f85a54`(树 `e9e38b201` 等于 `f407c52e3` 的树);ECR 层提交 `790f3e5c6`(58 件定制)。
+   2. 交集 13 件正文改动、7 件有冲突,逐件处置:版本行取 `2.6.0-custom`;`fullCompactionService.ts` 删掉上游新版重新调用的 `renderRecoveryFooter` 两行与对应 token 补计;`task-wait.md` 按用户 2026-11-12 已裁决的写法改那一句;`binding.test.ts` 两处子代理断言改回 `['coder']` 与 `['coder', 'code-reviewer']`;`fullCompaction.test.ts` 三处冲突取本线侧;`plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态。
+   3. 交集 2 件上游整件删除(`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`,上游 `b263e80ff` 删),按 4.4 不复活,清单与台账状态同步。
+   4. 新增一件常规测试被本线常量打破:`test/agent/contextMemory/context.test.ts` 的 `keeps injections appended after the compacted prefix and drops those inside it` 期望 5 条实得 6 条(本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`、`HEAD_TOKENS=1` 触发省略标记),按本线形态改为 6 条并补两处结构断言(省略标记 origin、尾残片内容)。
+
+3. 权衡记录:本轮没有第三种形态(文本与实现同笔改动)需要停下问用户。`task-wait.md` 那一处属已裁决的实例,按既定写法执行。全量处置按手册默认路径完成,无阻塞。
+   代价:两件定制随上游删除而消失(`journal.ts` 的 `toReversed` 与 `splice-replay.test.ts` 的中文断言),按 4.4 不复活。收益:基底进到 2.6.0。
+
+4. 实施提交:上游树提交 `0f7f85a54`(`Merge origin/main into rz-custom(取上游树)`);ECR 层提交 `790f3e5c6`(`feat: ECR 层重打(本轮上游碰 7 件)`,58 文件)。执行脚本 `kimicode-sync.py`,前一笔 `b05d0d744` 入库。
+
+5. 验证证据出处(2026-11-13 当次):
+   - `python3 kimicode-sync.py verify` 八项判据全过:`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `f407c52e3` 的树、端点等于 merge-base、工作区零改动、定制面 58 件、本线提交 11 笔、四条内容级 grep 全部符合(压缩指令 1、摘要前缀 1、`readUserPermissionRules` 5 行、`.addRules(` 零命中)。日志 `/tmp/verify-1.log`(101 行)。
+   - `pnpm install --frozen-lockfile` 退出码 0。
+   - `pnpm build` 退出码 0(日志 `/tmp/build-20261112.log` 696 行);`pnpm -C apps/kimi-code run smoke` 输出 `Bundle smoke passed`。
+   - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0。
+   - 定向测试:压缩域 7 文件 218 用例全过(`/tmp/test-compaction-2.log`);其余交集与关联 6 文件 367 用例全过(`/tmp/test-rest-2.log` 与 `/tmp/test-tool-4.log`)。
+   - 全量回归 376 文件 7842 用例,15 失败。逐条归类:1 件是构建残留 `.d.ts` 导致的 `configManifest.test.ts` 必红(清掉 332 件残留后单跑通过,`/tmp/test-manifest-2.log`);1 件是手册 6.4 第 2 条已登记的本机语言环境差异(`tower/store.test.ts` 中文错误信息);13 件全在 `mcpCore/oauth/service.test.ts` 且全部是 `Test timed out in 15000ms`(手册 6.4 第 3 条已登记的本机环境差异,与本线定制无关)。本线定制相关测试零失败。日志 `/tmp/test-full-1.log`(9358 行)。
+   - 构建残留处置:332 件 `.d.ts` 复制到 `tmp/构建残留-dts-20261113-第16轮/` 并逐件 sha256 校验一致,随后 `gio trash` 移入回收站。
+
+6. 状态:done。**未做**:第 5 章出包三步(`build:native:sea`、`test:native:smoke`、`package:native`)与替换现役程序(只能用户亲手做)。已登记进手册第 7 章第 4 条。
+
+7. 期后注记:
+   - 2026-11-13 全量回归暴露的 15 个失败里 14 个属已登记的环境差异,1 个是构建残留副作用(处置顺序问题,非代码问题)。手册 3.7 第 7 点已补"必须在全量回归之前清残留"并写明机制。
+   - 本轮新发现的失败模式"上游普通测试被本线常量打破"已写进手册 3.4 末段,处置方法为按本线形态改期望值(不改实现、不改常量)。
 
 ---
 
