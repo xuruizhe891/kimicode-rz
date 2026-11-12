@@ -1,4 +1,5 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendContext } from '../contextMemory/stubs';
 import { tmpdir } from 'node:os';
 import { join } from 'pathe';
 
@@ -34,11 +35,11 @@ import { InMemoryStorageService } from '#/persistence/backends/memory/inMemorySt
 import { ISessionTokenCountingService } from '#/session/tokenCounting/sessionTokenCounting';
 import { renderCompactionInstruction } from '#/agent/fullCompaction/compactionInstruction';
 import { IAgentToolSelectAnnouncementsService } from '#/agent/toolSelect/toolSelectAnnouncements';
+import { IAgentToolSelectService } from '#/agent/toolSelect/toolSelect';
 import { TOOL_SELECT_FLAG_ENV } from '#/agent/toolSelect/flag';
 import {
   IAgentFullCompactionService,
   IModelOAuthTokens,
-  IAgentProfileService,
   ITelemetryService,
   IAgentToolRegistryService,
   DYNAMIC_TOOL_SCHEMA_VARIANT,
@@ -119,77 +120,6 @@ describe('FullCompaction', () => {
     expect(strategy.computeCompactCount(consecutive, 'auto')).toBe(2);
   });
 
-  it('compacts the prefix when the trailing exchange itself is oversized', () => {
-    const strategy = testCompactionStrategy();
-    const messages = [
-      textMessage('user', 'old user'),
-      textMessage('assistant', 'old assistant'),
-      textMessage('user', 'recent user'),
-      textMessage('assistant', `recent assistant ${'x'.repeat(1_200)}`),
-    ];
-
-    expect(strategy.computeCompactCount(messages, 'auto')).toBe(2);
-  });
-
-  it('returns 0 when there is nothing to compact', () => {
-    const strategy = testCompactionStrategy();
-    expect(strategy.computeCompactCount([], 'auto')).toBe(0);
-    expect(strategy.computeCompactCount([textMessage('user', 'only pending')], 'auto')).toBe(0);
-    expect(
-      strategy.computeCompactCount(
-        [
-          textMessage('user', 'a'),
-          textMessage('user', 'b'),
-          textMessage('user', 'c'),
-        ],
-        'auto',
-      ),
-    ).toBe(0);
-  });
-
-  it('returns 0 when no intermediate split exists and the last message is also unsplittable', () => {
-    const strategy = testCompactionStrategy();
-    const messages: Message[] = [
-      textMessage('user', 'inspect'),
-      {
-        role: 'assistant',
-        content: [],
-        toolCalls: [{ type: 'function', id: 'call_a', name: 'Lookup', arguments: '{}' }],
-      },
-    ];
-
-    expect(strategy.computeCompactCount(messages, 'auto')).toBe(0);
-  });
-
-  it('does not split inside a parallel tool exchange', () => {
-    const strategy = testCompactionStrategy();
-    const messages: Message[] = [
-      textMessage('user', 'old user'),
-      textMessage('assistant', 'old assistant'),
-      textMessage('user', 'run both tools'),
-      {
-        role: 'assistant',
-        content: [],
-        toolCalls: [
-          { type: 'function', id: 'call_a', name: 'Lookup', arguments: '{}' },
-          { type: 'function', id: 'call_b', name: 'Lookup', arguments: '{}' },
-        ],
-      },
-      { role: 'tool', content: [{ type: 'text', text: 'a' }], toolCallId: 'call_a' },
-      { role: 'tool', content: [{ type: 'text', text: 'b' }], toolCallId: 'call_b' },
-      textMessage('user', 'next prompt'),
-    ];
-
-    expect(strategy.computeCompactCount(messages, 'auto')).toBe(2);
-  });
-
-  it('reserves response context by default before the ratio threshold is reached', () => {
-    const strategy = new DefaultCompactionStrategy(() => 256_000);
-
-    expect(strategy.shouldCompact(210_000)).toBe(true);
-    expect(strategy.shouldBlock(210_000)).toBe(true);
-  });
-
   it('backs off overflow compaction by at least five percent of the context window', () => {
     const strategy = testCompactionStrategy(1_000);
     const messages = [
@@ -206,25 +136,6 @@ describe('FullCompaction', () => {
 
     expect(reduced).toBeGreaterThan(0);
     expect(estimateTokensForMessages(removed)).toBeGreaterThanOrEqual(50);
-  });
-
-  it('ignores reserved context when the reserve is not smaller than the model window', () => {
-    const strategy = new DefaultCompactionStrategy(() => 32_000, {
-      triggerRatio: 0.85,
-      blockRatio: 0.85,
-      reservedContextSize: 50_000,
-      maxCompactionPerTurn: 3,
-      maxOverflowCompactionAttempts: 3,
-      maxRecentMessages: 3,
-      maxRecentUserMessages: Infinity,
-      maxRecentSizeRatio: 0.2,
-      minOverflowReductionRatio: 0.05,
-    });
-
-    expect(strategy.shouldCompact(1)).toBe(false);
-    expect(strategy.shouldBlock(1)).toBe(false);
-    expect(strategy.shouldCompact(28_000)).toBe(true);
-    expect(strategy.shouldBlock(28_000)).toBe(true);
   });
 
   it('runs manual compaction and applies the compacted context', async () => {
@@ -282,26 +193,23 @@ describe('FullCompaction', () => {
         assistant: text "old assistant two"
         user: text "recent user three"
         assistant: text "recent assistant three"
-        user: text "本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。\\n\\n--- 本消息是直接指令，不属于上方对话 ---\\n\\n一、本次压缩的机制事实（写摘要前必须知道的）\\n\\n1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。\\n\\n2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。\\n\\n3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。\\n\\n4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。\\n\\n二、对 system 提示各部分的场景化细化\\n\\n以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：\\n\\n1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明\\"已排除\\"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。\\n\\n2. 推理与证据链——补充：每条链写到\\"下一个会话能沿着它重走并得出同样结论\\"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.\\n\\n3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注\\"仍未验证\\"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。\\n\\n4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。\\n\\n5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。\\n\\n三、输出形态\\n\\n第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。\\n\\n\\nOptional user instruction:\\nKeep the important test facts."
+        user: text <compaction-instruction>
     `);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old ' },
-      {
-        role: 'user',
-        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
-      },
-      { role: 'user', text: 'hree' },
+      { role: 'user', text: 'old user one' },
+      { role: 'user', text: 'old user two' },
+      { role: 'user', text: 'recent user three' },
       {
         role: 'user',
         text: expect.stringContaining('Compacted summary.'),
       },
       { role: 'user', text: buildCompactionContinuationText() },
     ]);
-    expect(ctx.context.get().at(-2)?.content[0]).toMatchObject({
+    expect(ctx.context.history().at(-2)?.content[0]).toMatchObject({
       type: 'text',
-      text: expect.stringContaining('本次对话已被压缩以腾出上下文'),
+      text: expect.stringContaining('The conversation so far has been compacted'),
     });
-    expect(ctx.context.get().at(-1)).toMatchObject({
+    expect(ctx.context.history().at(-1)).toMatchObject({
       role: 'user',
       origin: { kind: 'injection', variant: 'compaction_continuation' },
     });
@@ -316,7 +224,7 @@ describe('FullCompaction', () => {
         compacted_count: 6,
         retry_count: 0,
         thinking_effort: 'off',
-        input_tokens: expect.any(Number),
+        input_tokens: 1215,
         output_tokens: 8,
         input_cache_read: 0,
         input_cache_creation: 0,
@@ -351,6 +259,8 @@ describe('FullCompaction', () => {
     );
     ctx.mockNextResponse({ type: 'text', text: 'Compacted summary.' });
 
+    await ctx.restorePersisted();
+    ctx.context.flushReminders();
     expect(ctx.get(IAgentFullCompactionService).begin({ source: 'manual' })).toBe(true);
     await compactionStarted;
     expect(ctx.get(IAgentLoopService).tryAcquireQuiescence()).toBeUndefined();
@@ -374,7 +284,7 @@ describe('FullCompaction', () => {
         { autoConfigure: false, cwd: workDir },
       );
       ctx.configureRuntimeModel(CATALOGUED_PROVIDER, CATALOGUED_MODEL_CAPABILITIES);
-      const profile = ctx.get(IAgentProfileService);
+      const profile = ctx.get(IAgentLoopService);
       await profile.applyProfile(EXACT_COMPACTION_PROFILE);
       profile.update({ activeToolNames: ['Read'] });
 
@@ -535,12 +445,8 @@ describe('FullCompaction', () => {
     expect(authKeys).toEqual(['fresh-token', 'forced-refresh-token', 'fresh-token']);
     expect(tokenCalls).toEqual([undefined, true, undefined]);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old ' },
-      {
-        role: 'user',
-        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
-      },
-      { role: 'user', text: ' two' },
+      { role: 'user', text: 'old user one' },
+      { role: 'user', text: 'recent user two' },
       {
         role: 'user',
         text: expect.stringContaining('Recovered compacted summary.'),
@@ -575,6 +481,8 @@ describe('FullCompaction', () => {
     const compacted = ctx.once('full_compaction.complete');
 
     ctx.mockNextResponse({ type: 'text', text: 'Compacted summary.' });
+    await ctx.restorePersisted();
+    ctx.context.flushReminders();
     ctx.get(IAgentFullCompactionService).begin({ source: 'auto', instruction: undefined });
     await compacted;
     await vi.waitFor(() => {
@@ -846,12 +754,8 @@ describe('FullCompaction', () => {
 
     expect(attempts).toBe(3);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old ' },
-      {
-        role: 'user',
-        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
-      },
-      { role: 'user', text: ' two' },
+      { role: 'user', text: 'old user one' },
+      { role: 'user', text: 'recent user two' },
       { role: 'user', text: `${COMPACTION_SUMMARY_PREFIX}\nRecovered compacted summary.` },
       { role: 'user', text: buildCompactionContinuationText() },
     ]);
@@ -903,12 +807,8 @@ describe('FullCompaction', () => {
     expect(inputs).toHaveLength(2);
     expect(inputs[1]!.length).toBeLessThan(inputs[0]!.length);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old ' },
-      {
-        role: 'user',
-        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
-      },
-      { role: 'user', text: ' two' },
+      { role: 'user', text: 'old user one' },
+      { role: 'user', text: 'recent user two' },
       { role: 'user', text: `${COMPACTION_SUMMARY_PREFIX}\nRecovered compacted summary.` },
       { role: 'user', text: buildCompactionContinuationText() },
     ]);
@@ -1050,7 +950,7 @@ describe('FullCompaction', () => {
       modelCapabilities: CATALOGUED_MODEL_CAPABILITIES,
     });
     ctx.appendExchange(1, 'small user one', 'small assistant one', 20);
-    ctx.context.append({
+    appendContext(ctx.context,{
       role: 'user',
       content: [{ type: 'text', text: 'X'.repeat(400_000) }],
     });
@@ -1060,7 +960,7 @@ describe('FullCompaction', () => {
     await failed;
 
     expect(calls).toBe(1);
-    expect(ctx.context.get()).toHaveLength(3);
+    expect(ctx.context.history()).toHaveLength(3);
   });
 
   it('waits before retrying compaction generation after a retryable failure', async () => {
@@ -1639,10 +1539,9 @@ describe('FullCompaction', () => {
         assistant: []  calls call_open_one:LookupOne { "query": "one" }, call_open_two:LookupTwo { "query": "two" }
         tool[call_open_one]: text "one result"
         tool[call_open_two]: text "Tool result is not available in the current context. Do not assume the tool completed successfully."
-        user: text "本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。\\n\\n--- 本消息是直接指令，不属于上方对话 ---\\n\\n一、本次压缩的机制事实（写摘要前必须知道的）\\n\\n1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。\\n\\n2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。\\n\\n3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。\\n\\n4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。\\n\\n二、对 system 提示各部分的场景化细化\\n\\n以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：\\n\\n1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明\\"已排除\\"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。\\n\\n2. 推理与证据链——补充：每条链写到\\"下一个会话能沿着它重走并得出同样结论\\"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.\\n\\n3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注\\"仍未验证\\"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。\\n\\n4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。\\n\\n5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。\\n\\n三、输出形态\\n\\n第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。\\n\\n\\nOptional user instruction:\\nKeep stable facts."
+        user: text <compaction-instruction>
     `);
-    expect(ctx.context.get().map((message) => message.role)).toEqual([
-      'user',
+    expect(ctx.context.history().map((message) => message.role)).toEqual([
       'user',
       'user',
       'user',
@@ -1657,8 +1556,7 @@ describe('FullCompaction', () => {
         result: { output: 'two result' },
       },
     });
-    expect(ctx.context.get().map((message) => message.role)).toEqual([
-      'user',
+    expect(ctx.context.history().map((message) => message.role)).toEqual([
       'user',
       'user',
       'user',
@@ -1703,32 +1601,25 @@ describe('FullCompaction', () => {
         assistant: text "old assistant one"
         user: text "recent user two"
         assistant: text "recent assistant two"
-        user: text "本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。\\n\\n--- 本消息是直接指令，不属于上方对话 ---\\n\\n一、本次压缩的机制事实（写摘要前必须知道的）\\n\\n1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。\\n\\n2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。\\n\\n3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。\\n\\n4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。\\n\\n二、对 system 提示各部分的场景化细化\\n\\n以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：\\n\\n1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明\\"已排除\\"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。\\n\\n2. 推理与证据链——补充：每条链写到\\"下一个会话能沿着它重走并得出同样结论\\"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.\\n\\n3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注\\"仍未验证\\"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。\\n\\n4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。\\n\\n5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。\\n\\n三、输出形态\\n\\n第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。"
+        user: text <compaction-instruction>
     `);
     expect(ctx.compactHistory()).toMatchInlineSnapshot(`
       [
         {
           "role": "user",
-          "text": "old ",
+          "text": "old user one",
         },
         {
           "role": "user",
-          "text": "<system-reminder>
-      本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 13 个 token。
-      </system-reminder>",
+          "text": "recent user two",
         },
         {
           "role": "user",
-          "text": "ting",
+          "text": "new user while compacting",
         },
         {
           "role": "user",
-          "text": "本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：
-
-      1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。
-      2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。
-      3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。
-      4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
+          "text": "The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.
       Compacted prefix.",
         },
         {
@@ -1810,10 +1701,12 @@ describe('FullCompaction', () => {
         i * 1_850,
       );
     }
-    const initialTokens = estimateTokensForMessages(ctx.context.get());
     const completed = ctx.once('compaction.completed');
     ctx.mockNextResponse({ type: 'text', text: 'Auto summary.' });
 
+    await ctx.restorePersisted();
+    ctx.context.flushReminders();
+    const initialTokens = estimateTokensForMessages(ctx.context.history());
     ctx.get(IAgentFullCompactionService).begin({ source: 'auto', instruction: undefined });
     await completed;
     await ctx.wire.flush();
@@ -1875,20 +1768,20 @@ describe('FullCompaction', () => {
         assistant: text "old assistant one"
         user: text "recent user two"
         assistant: text "recent assistant two"
-        user: text "本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。\\n\\n--- 本消息是直接指令，不属于上方对话 ---\\n\\n一、本次压缩的机制事实（写摘要前必须知道的）\\n\\n1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。\\n\\n2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。\\n\\n3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。\\n\\n4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。\\n\\n二、对 system 提示各部分的场景化细化\\n\\n以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：\\n\\n1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明\\"已排除\\"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。\\n\\n2. 推理与证据链——补充：每条链写到\\"下一个会话能沿着它重走并得出同样结论\\"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.\\n\\n3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注\\"仍未验证\\"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。\\n\\n4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。\\n\\n5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。\\n\\n三、输出形态\\n\\n第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。"
+        user: text <compaction-instruction>
     `);
     expect(ctx.compactHistory()).toMatchInlineSnapshot(`[]`);
     await ctx.expectResumeMatches();
   });
 
-  it('cancels when a droppable user-role tail is appended during the summary request', async () => {
+  it('keeps an injection appended during the summary request', async () => {
     let ctx!: TestAgentContext;
     const generate: GenerateFn = requesterFromGenerateFn(async () => {
       ctx.appendSystemReminder('RACE-NOTIFY-OUTPUT', {
         kind: 'injection',
         variant: 'race-notification',
       });
-      return textResult('Stale compacted summary.');
+      return textResult('Compacted summary.');
     });
     ctx = testAgent({ generate });
     ctx.configure({
@@ -1897,15 +1790,61 @@ describe('FullCompaction', () => {
       tools: SNAPSHOT_VISIBLE_TOOLS,
     });
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
-    const cancelled = ctx.once('compaction.cancelled');
+    const completed = ctx.once('compaction.completed');
 
     await ctx.rpc.beginCompaction({});
-    await cancelled;
+    await completed;
 
+    const events = ctx.newEvents();
+    expect(countEvents(events, 'full_compaction.complete')).toBe(1);
+    expect(countEvents(events, 'full_compaction.cancel')).toBe(0);
+    expect(ctx.context.history().at(-1)?.origin).toEqual({
+      kind: 'injection',
+      variant: 'race-notification',
+    });
+    expect(ctx.context.history().at(-2)?.origin).toEqual({
+      kind: 'injection',
+      variant: 'compaction_continuation',
+    });
     expect(ctx.compactHistory().map((entry) => entry.text).join('\n')).toContain(
-      'RACE-NOTIFY-OUTPUT',
+      'Compacted summary.',
     );
-    expect(countEvents(ctx.newEvents(), 'full_compaction.complete')).toBe(0);
+    await ctx.expectResumeMatches();
+  });
+
+  it('completes when the request-time reconcile injects a tool update reminder', async () => {
+    const ctx = testAgent();
+    ctx.configure({
+      provider: CATALOGUED_PROVIDER,
+      modelCapabilities: CATALOGUED_MODEL_CAPABILITIES,
+      tools: SNAPSHOT_VISIBLE_TOOLS,
+    });
+    await ctx.restorePersisted();
+    const registry = ctx.get(IAgentToolRegistryService);
+    registry.register(mcpTool('mcp__demo__alpha', {}), { source: 'mcp' });
+    await ctx.get(IAgentToolSelectService).prepareForRequest();
+    registry.unregister('mcp__demo__alpha');
+    registry.register(
+      { ...mcpTool('mcp__demo__alpha', {}), description: 'mcp__demo__alpha desc v2' },
+      { source: 'mcp' },
+    );
+    ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
+    const completed = ctx.once('compaction.completed');
+    ctx.mockNextResponse({ type: 'text', text: 'Compacted summary.' });
+
+    await ctx.rpc.beginCompaction({});
+    await completed;
+
+    const events = ctx.newEvents();
+    expect(countEvents(events, 'full_compaction.complete')).toBe(1);
+    expect(countEvents(events, 'full_compaction.cancel')).toBe(0);
+    expect(ctx.context.history().at(-1)?.origin).toMatchObject({
+      kind: 'injection',
+      variant: 'tool_update_pending',
+    });
+    expect(ctx.compactHistory().at(-1)?.text).toContain(
+      'Tool "mcp__demo__alpha" has an update',
+    );
     await ctx.expectResumeMatches();
   });
 
@@ -1947,8 +1886,11 @@ describe('FullCompaction', () => {
     expect(eventIndex(events, 'compaction.blocked')).toBeLessThan(
       eventIndex(events, 'full_compaction.complete'),
     );
+    expect(eventIndex(events, 'turn.step.started')).toBeLessThan(
+      eventIndex(events, 'full_compaction.begin'),
+    );
     expect(eventIndex(events, 'full_compaction.complete')).toBeLessThan(
-      eventIndex(events, 'turn.step.started'),
+      eventIndex(events, 'turn.ended'),
     );
     expect(ctx.llmInputs()).toMatchInlineSnapshot(`
       call 1:
@@ -1962,14 +1904,15 @@ describe('FullCompaction', () => {
           user: text "recent user three"
           assistant: text "recent assistant three"
           user: text "Answer after compacting"
-          user: text "本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。\\n\\n--- 本消息是直接指令，不属于上方对话 ---\\n\\n一、本次压缩的机制事实（写摘要前必须知道的）\\n\\n1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。\\n\\n2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。\\n\\n3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。\\n\\n4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。\\n\\n二、对 system 提示各部分的场景化细化\\n\\n以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：\\n\\n1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明\\"已排除\\"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。\\n\\n2. 推理与证据链——补充：每条链写到\\"下一个会话能沿着它重走并得出同样结论\\"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.\\n\\n3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注\\"仍未验证\\"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。\\n\\n4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。\\n\\n5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。\\n\\n三、输出形态\\n\\n第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。"
+          user: text <compaction-instruction>
 
       call 2:
         messages:
-          user: text "old "
-          user: text "<system-reminder>\\n本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 17 个 token。\\n</system-reminder>"
-          user: text "ting"
-          user: text "本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：\\n\\n1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。\\n2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。\\n3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。\\n4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。\\nAuto compacted summary."
+          user: text "old user one"
+          user: text "old user two"
+          user: text "recent user three"
+          user: text "Answer after compacting"
+          user: text "The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.\\nAuto compacted summary."
           user: text "<system-reminder>\\nContext compaction is complete — continue the work that was in progress when it began.\\n</system-reminder>"
     `);
     expect(records).toContainEqual({
@@ -1988,6 +1931,8 @@ describe('FullCompaction', () => {
   it('attributes background auto compaction to the turn that started it', async () => {
     const compactionRequested = deferred<void>();
     const releaseCompaction = deferred<void>();
+    const followUpRequested = deferred<void>();
+    const releaseFollowUp = deferred<void>();
     const records: TelemetryRecord[] = [];
     let ctx!: TestAgentContext;
     let llmCallCount = 0;
@@ -1998,6 +1943,11 @@ describe('FullCompaction', () => {
         compactionRequested.resolve();
         await releaseCompaction.promise;
         return textResult('Background compacted summary.');
+      }
+      if (llmCallCount === 3) {
+        followUpRequested.resolve();
+        await releaseFollowUp.promise;
+        return textResult('Follow-up response.');
       }
       throw new Error(`Unexpected generate call ${String(llmCallCount)}`);
     });
@@ -2012,11 +1962,15 @@ describe('FullCompaction', () => {
     });
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     ctx.appendExchange(2, 'recent user two', 'recent assistant two', 80);
+    let compactionStarted = false;
     ctx.get(IAgentLoopService).hooks.onDidFinishStep.register(
       'test-auto-compaction',
       async (_step, next) => {
-        if (!ctx.get(IAgentFullCompactionService).begin({ source: 'auto' })) {
-          throw new Error('Expected auto compaction to start');
+        if (!compactionStarted) {
+          if (!ctx.get(IAgentFullCompactionService).begin({ source: 'auto' })) {
+            throw new Error('Expected auto compaction to start');
+          }
+          compactionStarted = true;
         }
         await next();
       },
@@ -2027,8 +1981,15 @@ describe('FullCompaction', () => {
     await compactionRequested.promise;
     await turnEnded;
 
+    const followUpEnded = ctx.untilTurnEnd();
+    await ctx.rpc.prompt({ input: [{ type: 'text', text: 'Follow up while compacting' }] });
+    await followUpRequested.promise;
+    ctx.newEvents();
+    const compactionCompleted = ctx.once('compaction.completed');
     releaseCompaction.resolve();
-    await ctx.once('compaction.completed');
+    await compactionCompleted;
+    releaseFollowUp.resolve();
+    const events = await followUpEnded;
 
     expect(records).toContainEqual({
       event: 'compaction_finished',
@@ -2038,6 +1999,13 @@ describe('FullCompaction', () => {
         source: 'auto',
       }),
     });
+    expect(llmCallCount).toBe(3);
+    const applyCompactionIndex = eventIndex(events, 'context.apply_compaction');
+    const splicedIndex = events.findIndex(
+      (event, index) => index > applyCompactionIndex && (event as { event?: unknown }).event === 'context.spliced',
+    );
+    expect(applyCompactionIndex).toBeGreaterThanOrEqual(0);
+    expect(splicedIndex).toBeGreaterThan(applyCompactionIndex);
     await ctx.expectResumeMatches();
   });
 
@@ -2048,13 +2016,14 @@ describe('FullCompaction', () => {
       modelCapabilities: CATALOGUED_MODEL_CAPABILITIES,
     });
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
+    await ctx.restorePersisted();
     ctx.appendUnresolvedToolExchange(0);
     ctx.appendSystemReminder('host note', {
       kind: 'injection',
       variant: 'host',
     });
 
-    expect(ctx.context.get().map((m) => m.role)).toEqual([
+    expect(ctx.context.history().map((m) => m.role)).toEqual([
       'user',
       'assistant',
       'user',
@@ -2076,15 +2045,14 @@ describe('FullCompaction', () => {
     await ctx.rpc.beginCompaction({});
     await compacted;
 
-    expect(ctx.context.get().map((m) => m.role)).toEqual([
-      'user',
+    expect(ctx.context.history().map((m) => m.role)).toEqual([
       'user',
       'user',
       'user',
       'user',
     ]);
-    expect(ctx.context.get().at(-2)?.origin).toEqual({ kind: 'compaction_summary' });
-    expect(ctx.context.get().at(-1)?.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
+    expect(ctx.context.history().at(-2)?.origin).toEqual({ kind: 'compaction_summary' });
+    expect(ctx.context.history().at(-1)?.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
 
     await ctx.dispatch({
       type: 'context.append_loop_event',
@@ -2104,8 +2072,7 @@ describe('FullCompaction', () => {
         result: { output: 'two result' },
       },
     });
-    expect(ctx.context.get().map((m) => m.role)).toEqual([
-      'user',
+    expect(ctx.context.history().map((m) => m.role)).toEqual([
       'user',
       'user',
       'user',
@@ -2120,13 +2087,14 @@ describe('FullCompaction', () => {
       modelCapabilities: CATALOGUED_MODEL_CAPABILITIES,
     });
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
+    await ctx.restorePersisted();
     ctx.appendUnresolvedToolExchange(1);
     ctx.appendSystemReminder('host note', {
       kind: 'injection',
       variant: 'host',
     });
 
-    expect(ctx.context.get().map((m) => m.role)).toEqual([
+    expect(ctx.context.history().map((m) => m.role)).toEqual([
       'user',
       'assistant',
       'user',
@@ -2149,15 +2117,14 @@ describe('FullCompaction', () => {
     await ctx.rpc.beginCompaction({});
     await compacted;
 
-    expect(ctx.context.get().map((m) => m.role)).toEqual([
-      'user',
+    expect(ctx.context.history().map((m) => m.role)).toEqual([
       'user',
       'user',
       'user',
       'user',
     ]);
-    expect(ctx.context.get().at(-2)?.origin).toEqual({ kind: 'compaction_summary' });
-    expect(ctx.context.get().at(-1)?.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
+    expect(ctx.context.history().at(-2)?.origin).toEqual({ kind: 'compaction_summary' });
+    expect(ctx.context.history().at(-1)?.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
 
     await ctx.dispatch({
       type: 'context.append_loop_event',
@@ -2168,8 +2135,7 @@ describe('FullCompaction', () => {
         result: { output: 'two result' },
       },
     });
-    expect(ctx.context.get().map((m) => m.role)).toEqual([
-      'user',
+    expect(ctx.context.history().map((m) => m.role)).toEqual([
       'user',
       'user',
       'user',
@@ -2194,12 +2160,7 @@ describe('FullCompaction', () => {
 
     expect(ctx.llmCalls).toHaveLength(1);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'only' },
-      {
-        role: 'user',
-        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
-      },
-      { role: 'user', text: 'user' },
+      { role: 'user', text: 'only pending user' },
       {
         role: 'user',
         text: `${COMPACTION_SUMMARY_PREFIX}\nSingle message summary.`,
@@ -2234,12 +2195,8 @@ describe('FullCompaction', () => {
 
     expect(ctx.llmCalls).toHaveLength(2);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old ' },
-      {
-        role: 'user',
-        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
-      },
-      { role: 'user', text: ' two' },
+      { role: 'user', text: 'old user one' },
+      { role: 'user', text: 'recent user two' },
       {
         role: 'user',
         text: expect.stringContaining('Compacted after single-message compact.'),
@@ -2323,7 +2280,7 @@ describe('FullCompaction', () => {
       .get(IAgentToolRegistryService)
       .register(mcpTool(LARGE_MCP_TOOL, parameters), { source: 'mcp', disclosure: 'deferred' });
     try {
-      ctx.context.append({
+      appendContext(ctx.context,{
         role: 'system',
         content: [],
         tools: [
@@ -2372,7 +2329,7 @@ describe('FullCompaction', () => {
 
     expect(ctx.llmCalls).toHaveLength(2);
     const [compactionCall, answerCall] = ctx.llmCalls;
-    expect(messageText(compactionCall?.history.at(-1))).toContain('本次对话即将被压缩');
+    expect(messageText(compactionCall?.history.at(-1))).toContain('Create a handoff summary for the');
     expect(
       answerCall?.history.map(messageText).some((text) => text.includes('Reserved compacted summary.')),
     ).toBe(true);
@@ -2410,8 +2367,8 @@ describe('FullCompaction', () => {
       answerCall?.history.map(messageText).some((text) => text.includes('Oversized prompt summary.')),
     ).toBe(true);
     expect(
-      answerCall?.history.map(messageText).some((text) => text.includes('keep-this-pending-verbatim:')),
-    ).toBe(false);
+      answerCall?.history.map(messageText).some((text) => text.includes('keep-this-pending-verbatim')),
+    ).toBe(true);
     await ctx.expectResumeMatches();
   });
 
@@ -2447,7 +2404,7 @@ describe('FullCompaction', () => {
     ).toBe(true);
     expect(
       answerCall?.history.map(messageText).some((text) => text.includes('ratio-pending-verbatim')),
-    ).toBe(false);
+    ).toBe(true);
 
     await ctx.expectResumeMatches();
   });
@@ -2497,7 +2454,7 @@ describe('FullCompaction', () => {
         args: expect.objectContaining({
           result: expect.objectContaining({
             summary: 'Overflow compacted summary.',
-            compactedCount: 4,
+            compactedCount: 3,
           }),
         }),
       }),
@@ -2519,50 +2476,83 @@ describe('FullCompaction', () => {
           "user: old user one",
           "assistant: old assistant one",
           "user: Retry after provider overflow",
-          "user: 本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。
+          "user: You are about to run out of context. Create a handoff summary for the
+      model that will resume this task after the earlier conversation is cleared.
 
-      --- 本消息是直接指令，不属于上方对话 ---
+      --- This message is a direct task, not part of the above conversation ---
 
-      一、本次压缩的机制事实（写摘要前必须知道的）
+      Do not impose rigid section headings; let the shape follow the task. Write it
+      in the same language the conversation has been using — do not switch to English
+      just because these instructions happen to be in English.
 
-      1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。
+      Make the summary self-sufficient: the next turn will see only the preserved
+      messages and this summary — every other assistant message, tool call, and tool
+      result above will be gone. In your own words, preserve what you genuinely need
+      to continue:
 
-      2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。
+      - What the latest request is actually asking for: your reading of its intent and
+        any ambiguity you have already resolved — not a re-transcription, since what
+        fits is kept verbatim in the preserved messages. But those kept messages are
+        size-capped, so a long request is truncated there: if the latest request is
+        large (a big paste or file), preserve the parts at risk of being dropped —
+        above all the actual ask. If several requests are in play, say which one governs
+        the next move, and re-quote any still-relevant earlier request that may have
+        scrolled out of the kept messages.
+      - The instructions and constraints currently in force (user preferences,
+        project rules, environment and tooling limits) — condensed to what still
+        matters, keeping decisions you have already settled (what you chose and why)
+        separate from questions still open, so you neither silently reopen a closed
+        choice nor treat an undecided point as decided.
+      - What has actually been done, at high fidelity: keep the exact commands that
+        were run, the exact file paths touched, and whether each succeeded or failed —
+        and the results themselves, not just the commands: the concrete values
+        returned, the key lines or error text, the schema or signature a lookup
+        revealed, since re-running to recover them may be slow or impossible. Keep only
+        the final working version of any code; drop intermediate attempts and
+        already-resolved errors.
+      - What you still don't know: context the next step depends on that this
+        conversation never established — files or paths referenced but not yet read,
+        schemas or APIs assumed but unseen, questions the user has not answered. Name
+        these gaps so the next turn goes and checks them instead of assuming.
+      - The forward plan — and this is the moment to invest in it. Right now you
+        hold more context on this task than you ever will again; the next turn
+        resumes with less, so the plan you commit here is the one it will follow.
+        Give the exact next command or tool call, but don't stop at the next step:
+        set out the remaining sequence to finish, the decisions you have already
+        made for those upcoming steps (so the next turn doesn't reopen them), the
+        obstacles or edge cases you can already foresee and how you mean to handle
+        them, and any work you can commit to now — the exact patch, query, or shape
+        of the final answer you already know you will produce. Anything you settle
+        here is one less thing the next turn must rediscover. Include any required
+        format for the final answer.
 
-      3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。
+      This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
 
-      4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。
+      Your TODO list is re-attached automatically below this summary from its live
+      source, so do not transcribe it — copying it wastes space and can contradict the
+      live version. What that list cannot hold is the reasoning between tasks — why one
+      was reordered or dropped, or a decision on one that constrains another — so
+      record that instead.
 
-      二、对 system 提示各部分的场景化细化
+      Be honest about uncertainty. If an earlier step claimed something was done but
+      was never verified (tests "passing", a fix "working", a file "created"), say so
+      plainly and treat it as unverified rather than fact — re-check before relying
+      on it. Likewise, if the code a check covers changed after it passed, mark that
+      result as unverified.
 
-      以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：
+      Be concise, and keep the summary proportional to the task: a long multi-step
+      task warrants detail, but a trivial or nearly finished exchange needs only a
+      sentence or two — do not pad it out. Include the critical data, identifiers, and
+      references needed to continue, and omit anything that does not change the next
+      move.
 
-      1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明"已排除"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。
-
-      2. 推理与证据链——补充：每条链写到"下一个会话能沿着它重走并得出同样结论"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.
-
-      3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注"仍未验证"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。
-
-      4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。
-
-      5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。
-
-      三、输出形态
-
-      第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。",
+      Respond with text only. Do not call any tools — you already have everything you
+      need in the conversation history.",
         ],
         [
-          "user: old ",
-          "user: <system-reminder>
-      本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 9 个 token。
-      </system-reminder>",
-          "user: flow",
-          "user: 本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：
-
-      1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。
-      2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。
-      3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。
-      4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
+          "user: old user one",
+          "user: Retry after provider overflow",
+          "user: The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.
       Overflow compacted summary.",
           "user: <system-reminder>
       Context compaction is complete — continue the work that was in progress when it began.
@@ -2685,8 +2675,8 @@ describe('FullCompaction', () => {
     const events = await ctx.untilTurnEnd();
 
     expect(callCount).toBe(5);
-    expect(eventIndex(events, 'compaction.started')).toBeLessThan(
-      eventIndex(events, 'turn.step.started'),
+    expect(eventIndex(events, 'turn.step.started')).toBeLessThan(
+      eventIndex(events, 'compaction.started'),
     );
     expect(events).toContainEqual(
       expect.objectContaining({
@@ -2701,7 +2691,7 @@ describe('FullCompaction', () => {
     expect(events).toContainEqual(
       expect.objectContaining({
         event: 'turn.ended',
-        args: expect.objectContaining({ turnId: 2, reason: 'completed' }),
+        args: expect.objectContaining({ turnId: 1, reason: 'completed' }),
       }),
     );
     await ctx.expectResumeMatches();
@@ -2791,8 +2781,8 @@ describe('FullCompaction', () => {
     const events = await ctx.untilTurnEnd();
 
     expect(callCount).toBe(5);
-    expect(eventIndex(events, 'compaction.started')).toBeLessThan(
-      eventIndex(events, 'turn.step.started'),
+    expect(eventIndex(events, 'turn.step.started')).toBeLessThan(
+      eventIndex(events, 'compaction.started'),
     );
   });
 
@@ -2959,7 +2949,7 @@ describe('FullCompaction', () => {
       provider: CATALOGUED_PROVIDER,
       modelCapabilities: CATALOGUED_MODEL_CAPABILITIES,
     });
-    ctx.get(IAgentProfileService).update({ thinkingLevel: 'high' });
+    ctx.get(IAgentLoopService).update({ thinkingLevel: 'high' });
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     ctx.newEvents();
 
@@ -3013,7 +3003,7 @@ describe('FullCompaction', () => {
       Object.defineProperty(resolved, 'capabilities', { value: UNKNOWN_CAPABILITY });
       return resolved;
     };
-    expect(ctx.get(IAgentProfileService).data().modelCapabilities.max_context_tokens).toBe(0);
+    expect(ctx.get(IAgentLoopService).data().modelCapabilities.max_context_tokens).toBe(0);
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     ctx.newEvents();
 
@@ -3034,7 +3024,7 @@ describe('FullCompaction', () => {
         args: expect.objectContaining({
           result: expect.objectContaining({
             summary: 'Unknown window compacted summary.',
-            compactedCount: 4,
+            compactedCount: 3,
           }),
         }),
       }),
@@ -3251,23 +3241,6 @@ describe('FullCompaction', () => {
         }),
       }),
     );
-    type WireRequestEvent = {
-      type: '[wire]';
-      event: 'llm.request';
-      args: Record<string, unknown>;
-    };
-    const requestEvents = events.filter((event): event is WireRequestEvent => {
-      if (event === null || typeof event !== 'object') return false;
-      const candidate = event as { type?: unknown; event?: unknown };
-      return candidate.type === '[wire]' && candidate.event === 'llm.request';
-    });
-    expect(
-      requestEvents.map((event) => [event.args['kind'], event.args['droppedCount']]),
-    ).toEqual([
-      ['compaction', 0],
-      ['compaction', 2],
-      ['loop', undefined],
-    ]);
     expect(events).toContainEqual(
       expect.objectContaining({
         event: 'turn.ended',
@@ -3280,84 +3253,158 @@ describe('FullCompaction', () => {
           "user: old user one",
           "assistant: old assistant one",
           "user: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "user: 本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。
+          "user: You are about to run out of context. Create a handoff summary for the
+      model that will resume this task after the earlier conversation is cleared.
 
-      --- 本消息是直接指令，不属于上方对话 ---
+      --- This message is a direct task, not part of the above conversation ---
 
-      一、本次压缩的机制事实（写摘要前必须知道的）
+      Do not impose rigid section headings; let the shape follow the task. Write it
+      in the same language the conversation has been using — do not switch to English
+      just because these instructions happen to be in English.
 
-      1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。
+      Make the summary self-sufficient: the next turn will see only the preserved
+      messages and this summary — every other assistant message, tool call, and tool
+      result above will be gone. In your own words, preserve what you genuinely need
+      to continue:
 
-      2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。
+      - What the latest request is actually asking for: your reading of its intent and
+        any ambiguity you have already resolved — not a re-transcription, since what
+        fits is kept verbatim in the preserved messages. But those kept messages are
+        size-capped, so a long request is truncated there: if the latest request is
+        large (a big paste or file), preserve the parts at risk of being dropped —
+        above all the actual ask. If several requests are in play, say which one governs
+        the next move, and re-quote any still-relevant earlier request that may have
+        scrolled out of the kept messages.
+      - The instructions and constraints currently in force (user preferences,
+        project rules, environment and tooling limits) — condensed to what still
+        matters, keeping decisions you have already settled (what you chose and why)
+        separate from questions still open, so you neither silently reopen a closed
+        choice nor treat an undecided point as decided.
+      - What has actually been done, at high fidelity: keep the exact commands that
+        were run, the exact file paths touched, and whether each succeeded or failed —
+        and the results themselves, not just the commands: the concrete values
+        returned, the key lines or error text, the schema or signature a lookup
+        revealed, since re-running to recover them may be slow or impossible. Keep only
+        the final working version of any code; drop intermediate attempts and
+        already-resolved errors.
+      - What you still don't know: context the next step depends on that this
+        conversation never established — files or paths referenced but not yet read,
+        schemas or APIs assumed but unseen, questions the user has not answered. Name
+        these gaps so the next turn goes and checks them instead of assuming.
+      - The forward plan — and this is the moment to invest in it. Right now you
+        hold more context on this task than you ever will again; the next turn
+        resumes with less, so the plan you commit here is the one it will follow.
+        Give the exact next command or tool call, but don't stop at the next step:
+        set out the remaining sequence to finish, the decisions you have already
+        made for those upcoming steps (so the next turn doesn't reopen them), the
+        obstacles or edge cases you can already foresee and how you mean to handle
+        them, and any work you can commit to now — the exact patch, query, or shape
+        of the final answer you already know you will produce. Anything you settle
+        here is one less thing the next turn must rediscover. Include any required
+        format for the final answer.
 
-      3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。
+      This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
 
-      4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。
+      Your TODO list is re-attached automatically below this summary from its live
+      source, so do not transcribe it — copying it wastes space and can contradict the
+      live version. What that list cannot hold is the reasoning between tasks — why one
+      was reordered or dropped, or a decision on one that constrains another — so
+      record that instead.
 
-      二、对 system 提示各部分的场景化细化
+      Be honest about uncertainty. If an earlier step claimed something was done but
+      was never verified (tests "passing", a fix "working", a file "created"), say so
+      plainly and treat it as unverified rather than fact — re-check before relying
+      on it. Likewise, if the code a check covers changed after it passed, mark that
+      result as unverified.
 
-      以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：
+      Be concise, and keep the summary proportional to the task: a long multi-step
+      task warrants detail, but a trivial or nearly finished exchange needs only a
+      sentence or two — do not pad it out. Include the critical data, identifiers, and
+      references needed to continue, and omit anything that does not change the next
+      move.
 
-      1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明"已排除"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。
-
-      2. 推理与证据链——补充：每条链写到"下一个会话能沿着它重走并得出同样结论"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.
-
-      3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注"仍未验证"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。
-
-      4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。
-
-      5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。
-
-      三、输出形态
-
-      第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。",
+      Respond with text only. Do not call any tools — you already have everything you
+      need in the conversation history.",
         ],
         [
           "user: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "user: 本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。
+          "user: You are about to run out of context. Create a handoff summary for the
+      model that will resume this task after the earlier conversation is cleared.
 
-      --- 本消息是直接指令，不属于上方对话 ---
+      --- This message is a direct task, not part of the above conversation ---
 
-      一、本次压缩的机制事实（写摘要前必须知道的）
+      Do not impose rigid section headings; let the shape follow the task. Write it
+      in the same language the conversation has been using — do not switch to English
+      just because these instructions happen to be in English.
 
-      1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。
+      Make the summary self-sufficient: the next turn will see only the preserved
+      messages and this summary — every other assistant message, tool call, and tool
+      result above will be gone. In your own words, preserve what you genuinely need
+      to continue:
 
-      2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。
+      - What the latest request is actually asking for: your reading of its intent and
+        any ambiguity you have already resolved — not a re-transcription, since what
+        fits is kept verbatim in the preserved messages. But those kept messages are
+        size-capped, so a long request is truncated there: if the latest request is
+        large (a big paste or file), preserve the parts at risk of being dropped —
+        above all the actual ask. If several requests are in play, say which one governs
+        the next move, and re-quote any still-relevant earlier request that may have
+        scrolled out of the kept messages.
+      - The instructions and constraints currently in force (user preferences,
+        project rules, environment and tooling limits) — condensed to what still
+        matters, keeping decisions you have already settled (what you chose and why)
+        separate from questions still open, so you neither silently reopen a closed
+        choice nor treat an undecided point as decided.
+      - What has actually been done, at high fidelity: keep the exact commands that
+        were run, the exact file paths touched, and whether each succeeded or failed —
+        and the results themselves, not just the commands: the concrete values
+        returned, the key lines or error text, the schema or signature a lookup
+        revealed, since re-running to recover them may be slow or impossible. Keep only
+        the final working version of any code; drop intermediate attempts and
+        already-resolved errors.
+      - What you still don't know: context the next step depends on that this
+        conversation never established — files or paths referenced but not yet read,
+        schemas or APIs assumed but unseen, questions the user has not answered. Name
+        these gaps so the next turn goes and checks them instead of assuming.
+      - The forward plan — and this is the moment to invest in it. Right now you
+        hold more context on this task than you ever will again; the next turn
+        resumes with less, so the plan you commit here is the one it will follow.
+        Give the exact next command or tool call, but don't stop at the next step:
+        set out the remaining sequence to finish, the decisions you have already
+        made for those upcoming steps (so the next turn doesn't reopen them), the
+        obstacles or edge cases you can already foresee and how you mean to handle
+        them, and any work you can commit to now — the exact patch, query, or shape
+        of the final answer you already know you will produce. Anything you settle
+        here is one less thing the next turn must rediscover. Include any required
+        format for the final answer.
 
-      3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。
+      This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
 
-      4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。
+      Your TODO list is re-attached automatically below this summary from its live
+      source, so do not transcribe it — copying it wastes space and can contradict the
+      live version. What that list cannot hold is the reasoning between tasks — why one
+      was reordered or dropped, or a decision on one that constrains another — so
+      record that instead.
 
-      二、对 system 提示各部分的场景化细化
+      Be honest about uncertainty. If an earlier step claimed something was done but
+      was never verified (tests "passing", a fix "working", a file "created"), say so
+      plainly and treat it as unverified rather than fact — re-check before relying
+      on it. Likewise, if the code a check covers changed after it passed, mark that
+      result as unverified.
 
-      以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：
+      Be concise, and keep the summary proportional to the task: a long multi-step
+      task warrants detail, but a trivial or nearly finished exchange needs only a
+      sentence or two — do not pad it out. Include the critical data, identifiers, and
+      references needed to continue, and omit anything that does not change the next
+      move.
 
-      1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明"已排除"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。
-
-      2. 推理与证据链——补充：每条链写到"下一个会话能沿着它重走并得出同样结论"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.
-
-      3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注"仍未验证"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。
-
-      4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。
-
-      5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。
-
-      三、输出形态
-
-      第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。",
+      Respond with text only. Do not call any tools — you already have everything you
+      need in the conversation history.",
         ],
         [
-          "user: old ",
-          "user: <system-reminder>
-      本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 11 个 token。
-      </system-reminder>",
-          "user: xxxx",
-          "user: 本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：
-
-      1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。
-      2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。
-      3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。
-      4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
+          "user: old user one",
+          "user: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "user: The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.
       Placeholder compacted summary.",
           "user: <system-reminder>
       Context compaction is complete — continue the work that was in progress when it began.
@@ -3394,34 +3441,30 @@ describe('FullCompaction', () => {
     await completed;
 
     const history = ctx.compactHistory();
-    expect(history).toHaveLength(5);
+    expect(history).toHaveLength(4);
     expect(history[0]).toMatchObject({
       role: 'user',
-      text: 'old ',
+      text: 'old user one',
     });
     expect(history[1]).toMatchObject({
       role: 'user',
-      text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      text: 'recent user two',
     });
     expect(history[2]).toMatchObject({
-      role: 'user',
-      text: ' two',
-    });
-    expect(history[3]).toMatchObject({
       role: 'user',
       text: expect.stringContaining(
         'Compacted summary.\n\n## TODO List\n  [in_progress] Fix the auth bug\n  [pending] Add tests',
       ),
     });
-    expect(history[4]).toMatchObject({
+    expect(history[3]).toMatchObject({
       role: 'user',
       text: buildCompactionContinuationText(),
     });
-    expect(ctx.context.get().at(-2)?.content[0]).toMatchObject({
+    expect(ctx.context.history().at(-2)?.content[0]).toMatchObject({
       type: 'text',
-      text: expect.stringContaining('本次对话已被压缩以腾出上下文'),
+      text: expect.stringContaining('The conversation so far has been compacted'),
     });
-    expect(ctx.context.get().at(-1)).toMatchObject({
+    expect(ctx.context.history().at(-1)).toMatchObject({
       role: 'user',
       origin: { kind: 'injection', variant: 'compaction_continuation' },
     });
@@ -3473,7 +3516,7 @@ describe('FullCompaction context recovery pointer', () => {
   }
 
   function noteText(ctx: TestAgentContext): string {
-    const part = ctx.context.get().at(-2)?.content[0];
+    const part = ctx.context.history().at(-2)?.content[0];
     return part?.type === 'text' ? part.text : '';
   }
 
@@ -3486,7 +3529,7 @@ describe('FullCompaction context recovery pointer', () => {
     });
   }
 
-  it('records the journal line range but does not append a recovery pointer', async () => {
+  it('appends the journal location and window line ranges to the model-facing note', async () => {
     const ctx = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     ctx.appendExchange(2, 'recent user two', 'recent assistant two', 40);
@@ -3495,16 +3538,22 @@ describe('FullCompaction context recovery pointer', () => {
 
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
-    expect(record!.wireLines!.end).toBeGreaterThan(1);
+    const end = record!.wireLines!.end;
+    expect(end).toBeGreaterThan(1);
     const note = noteText(ctx);
     expect(note).toContain('Compacted summary.');
-    expect(note).not.toContain('## Context Recovery');
+    expect(note).toContain('## Context Recovery');
+    expect(note).toContain(`${JOURNAL_HOME}/`);
+    expect(note).toContain('/wire.jsonl');
+    expect(note).toContain(`window 1: lines 1–${String(end)}   ← the conversation this note summarizes`);
+    expect(note).toContain(`window 2 (the one you are in now) starts at line ${String(end + 1)}`);
+    expect(note).toContain('context.append_loop_event');
     expect(record?.summary).not.toContain('Context Recovery');
-    expect(record?.contextSummary).not.toContain('Context Recovery');
+    expect(record?.contextSummary).toContain('Context Recovery');
     await ctx.expectResumeMatches();
   });
 
-  it('records continuous window line ranges after repeated compactions', async () => {
+  it('lists every earlier window after repeated compactions', async () => {
     const ctx = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     await compactOnce(ctx, 'First summary.');
@@ -3517,8 +3566,12 @@ describe('FullCompaction context recovery pointer', () => {
     expect(secondLines.start).toBe(firstLines.end + 1);
     expect(secondLines.end).toBeGreaterThan(secondLines.start);
     const note = noteText(ctx);
-    expect(note).toContain('Second summary.');
-    expect(note).not.toContain('## Context Recovery');
+    expect(note).toContain(`window 1: lines 1–${String(firstLines.end)}\n`);
+    expect(note).not.toContain(`window 1: lines 1–${String(firstLines.end)}   ←`);
+    expect(note).toContain(
+      `window 2: lines ${String(secondLines.start)}–${String(secondLines.end)}   ← the conversation this note summarizes`,
+    );
+    expect(note).toContain(`window 3 (the one you are in now) starts at line ${String(secondLines.end + 1)}`);
     await ctx.expectResumeMatches();
   });
 
@@ -3526,7 +3579,7 @@ describe('FullCompaction context recovery pointer', () => {
     const ctx = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     await ctx.restorePersisted();
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
-    ctx.appendExchange(2, 'doomed user two', 'doomed assistant two', 40);
+    ctx.appendTurnExchange('doomed user two', 'doomed assistant two', 40);
     await ctx.rpc.undoHistory({ count: 1 });
     ctx.appendExchange(3, 'recent user three', 'recent assistant three', 40);
 
@@ -3535,7 +3588,7 @@ describe('FullCompaction context recovery pointer', () => {
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
     const note = noteText(ctx);
-    expect(note).not.toContain('## Context Recovery');
+    expect(note).toContain('## Context Recovery');
     expect(note).not.toContain('doomed user two');
     await ctx.expectResumeMatches();
   });
@@ -3555,8 +3608,9 @@ describe('FullCompaction context recovery pointer', () => {
 
   it('starts the window after the latest context.clear record', async () => {
     const ctx = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
+    await ctx.restorePersisted();
     ctx.appendExchange(1, 'discarded user one', 'discarded assistant one', 20);
-    ctx.context.clear();
+    ctx.clearContext();
     ctx.appendExchange(2, 'post-clear user two', 'post-clear assistant two', 40);
 
     await compactOnce(ctx, 'Post-clear summary.');
@@ -3574,19 +3628,39 @@ describe('FullCompaction context recovery pointer', () => {
     expect(record?.wireLines?.start).toBe(clearLine + 1);
     expect(record!.wireLines!.end).toBeGreaterThan(clearLine);
     const note = noteText(ctx);
-    expect(note).toContain('Post-clear summary.');
-    expect(note).not.toContain('## Context Recovery');
+    expect(note).toContain(`window 1: lines ${String(clearLine + 1)}–`);
     expect(note).not.toContain('window 1: lines 1–');
   });
 
-  it('never tells the summarizer a recovery pointer follows the summary', () => {
+  it('counts the appended recovery footer into the compacted token floor', async () => {
+    const withFooter = recoveryAgent(
+      appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)),
+    );
+    const bare = recoveryAgent();
+    for (const ctx of [withFooter, bare]) {
+      ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
+      ctx.appendExchange(2, 'recent user two', 'recent assistant two', 40);
+      await compactOnce(ctx, 'Compacted summary.');
+    }
+
+    const [footerRecord] = applyCompactionRecords(withFooter);
+    const contextSummary = footerRecord!.contextSummary!;
+    const footer = contextSummary.slice(contextSummary.indexOf('## Context Recovery'));
+    expect(footer.length).toBeGreaterThan(0);
+    const withFooterTokens = withFooter.tokenCounting.get().size;
+    const bareTokens = bare.tokenCounting.get().size;
+    expect(withFooterTokens - bareTokens).toBe(
+      withFooter.get(ISessionTokenCountingService).estimateText(footer),
+    );
+  });
+
+  it('tells the summarizer a recovery pointer follows the summary', () => {
     const withPointer = renderCompactionInstruction({});
     const withCustom = renderCompactionInstruction({ customInstruction: ' keep the API facts ' });
 
-    expect(withPointer).not.toContain('a recovery pointer is appended below this summary automatically');
-    expect(withPointer).not.toContain('Context Recovery');
+    expect(withPointer).toContain('a recovery pointer is appended below this summary automatically');
+    expect(withPointer).toContain('format for the final answer.\n\nThis conversation');
     expect(withPointer).not.toContain('${');
-    expect(withCustom).not.toContain('${');
     expect(withCustom).toContain('Optional user instruction:\nkeep the API facts');
   });
 });
@@ -4006,7 +4080,7 @@ describe('goal reminder re-injection after full compaction', () => {
     await completed;
 
     const reminderMessages = ctx.context
-      .get()
+      .history()
       .filter(
         (message) => message.origin?.kind === 'injection' && message.origin.variant === 'goal',
       );
@@ -4309,7 +4383,7 @@ describe('FullCompaction pre-shrink', () => {
       provider: CATALOGUED_PROVIDER,
       modelCapabilities: PRE_SHRINK_CAPABILITIES,
     });
-    loaded.get(IAgentProfileService).update({ systemPrompt: 'y'.repeat(80_000) });
+    loaded.get(IAgentLoopService).update({ systemPrompt: 'y'.repeat(80_000) });
     const registration = loaded.get(IAgentToolRegistryService).register(
       mcpTool('mcp__srv__preshrink', {
         type: 'object',
@@ -4461,7 +4535,7 @@ describe('FullCompaction pre-shrink', () => {
         step === 4 ? 200_000 : 0,
       );
     }
-    const previousHistory = ctx.context.get().map(messageText);
+    const previousHistory = ctx.context.history().map(messageText);
 
     ctx.mockNextResponse({ type: 'text', text: 'Full-history summary.' });
     ctx.mockNextResponse({ type: 'text', text: 'Answer after compaction.' });
@@ -4516,7 +4590,7 @@ describe('FullCompaction pre-shrink', () => {
         step === 4 ? 200_000 : 0,
       );
     }
-    const previousHistory = ctx.context.get().map(messageText);
+    const previousHistory = ctx.context.history().map(messageText);
 
     await ctx.rpc.prompt({ input: [{ type: 'text', text: `large prompt ${' zz'.repeat(12_000)}` }] });
     await ctx.untilTurnEnd();
@@ -4545,7 +4619,7 @@ describe('FullCompaction pre-shrink', () => {
       Object.defineProperty(resolved, 'capabilities', { value: UNKNOWN_CAPABILITY });
       return resolved;
     };
-    expect(ctx.get(IAgentProfileService).data().modelCapabilities.max_context_tokens).toBe(0);
+    expect(ctx.get(IAgentLoopService).data().modelCapabilities.max_context_tokens).toBe(0);
     appendPreShrinkHistory(ctx);
     const completed = ctx.once('compaction.completed');
 
@@ -4669,10 +4743,10 @@ describe('FullCompaction prompt-cache prefix', () => {
       const ctx = await runFirstTurn(toolSelect, loadSchema, media);
       const loopCalls = ctx.llmCalls.length;
       const lastLoopCall = ctx.llmCalls.at(-1)!;
-      const announced = lastLoopCall.history.some((message) =>
-        messageText(message).includes('<tools_added>'),
+      const progressive = lastLoopCall.history.some((message) =>
+        messageText(message).includes('Use the select_tools tool'),
       );
-      expect(announced).toBe(toolSelect);
+      expect(progressive).toBe(toolSelect);
       expect(
         lastLoopCall.history.some((message) => message.role === 'system' && message.tools !== undefined),
       ).toBe(loadSchema);

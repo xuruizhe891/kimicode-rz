@@ -15,15 +15,15 @@ function withFormats<T extends AnyAjv>(ajv: T): T {
 }
 
 function draft07(): Ajv {
-  return (draft07Ajv ??= withFormats(new Ajv({ strict: false, allErrors: true, coerceTypes: true })));
+  return (draft07Ajv ??= withFormats(new Ajv({ strict: false, allErrors: true })));
 }
 
 function draft2019(): Ajv2019 {
-  return (draft2019Ajv ??= withFormats(new Ajv2019({ strict: false, allErrors: true, coerceTypes: true })));
+  return (draft2019Ajv ??= withFormats(new Ajv2019({ strict: false, allErrors: true })));
 }
 
 function draft2020(): Ajv2020 {
-  return (draft2020Ajv ??= withFormats(new Ajv2020({ strict: false, allErrors: true, coerceTypes: true })));
+  return (draft2020Ajv ??= withFormats(new Ajv2020({ strict: false, allErrors: true })));
 }
 
 const DRAFT_2019_KEYWORDS = new Set([
