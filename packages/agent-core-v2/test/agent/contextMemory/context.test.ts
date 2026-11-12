@@ -876,15 +876,19 @@ describe('Agent context', () => {
         tokensBefore: 0,
       });
 
-      expect(shape.messages).toHaveLength(5);
+      expect(shape.messages).toHaveLength(6);
       expect(textOf(shape.messages[0]!)).toBe('u1');
-      expect(textOf(shape.messages[1]!)).toBe('new user');
-      expect(shape.messages[2]?.origin?.kind).toBe('compaction_summary');
-      expect(shape.messages[3]?.origin).toEqual({
+      expect(shape.messages[1]?.origin).toEqual({
+        kind: 'injection',
+        variant: 'compaction_elision',
+      });
+      expect(textOf(shape.messages[2]!)).toBe('user');
+      expect(shape.messages[3]?.origin?.kind).toBe('compaction_summary');
+      expect(shape.messages[4]?.origin).toEqual({
         kind: 'injection',
         variant: 'compaction_continuation',
       });
-      expect(shape.messages[4]).toBe(history[3]);
+      expect(shape.messages[5]).toBe(history[3]);
       expect(shape.messages.map(textOf)).not.toContain('old reminder');
       expect(shape.appendedInjectionCount).toBe(1);
     });

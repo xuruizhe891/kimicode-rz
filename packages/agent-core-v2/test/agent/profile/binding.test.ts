@@ -155,7 +155,7 @@ describe('AgentProfileService.bind', () => {
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
   });
 
   it('recomputes the bound subagent allowlist when the catalog gains a profile after bind', async () => {
@@ -186,7 +186,7 @@ describe('AgentProfileService.bind', () => {
 
     await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
     await svc.applyBindingSnapshot({ ...svc.bindingSnapshot(), thinkingLevel: 'off' });
-    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan']);
+    expect(svc.data().subagents).toEqual(['coder']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -207,7 +207,7 @@ describe('AgentProfileService.bind', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await ctx.get(IWireService).flush();
 
-    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -1100,7 +1100,7 @@ describe('AgentToolPolicyService.setSessionDisabledTools', () => {
     expect(profile.getSystemPrompt()).toBe(before);
   });
 
-  it('keeps the skill listing when global tools disable Skill', async () => {
+  it('omits the skill listing when global tools disable Skill', async () => {
     const skillMarker = 'global-policy-skill-marker';
     ctx = createTestAgent(
       { initialConfig: { tools: { disabled: ['Skill'] } } },
@@ -1119,7 +1119,7 @@ describe('AgentToolPolicyService.setSessionDisabledTools', () => {
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
     expect(toolPolicy.isToolActive('Skill')).toBe(false);
-    expect(profile.getSystemPrompt()).toContain(skillMarker);
+    expect(profile.getSystemPrompt()).not.toContain(skillMarker);
   });
 
   it('keeps the skill listing frozen when global tool policy changes at runtime', async () => {
