@@ -210,7 +210,7 @@
 
 ### ECR-2608-012 工具描述环境纪律适配(暂缓批次收口,四件)
 
-现状：done，仍生效。失效点：无。四件环境纪律句挂在 A 类工具描述上，判据见第六章。
+现状：done，仍生效。失效点：无。四件环境纪律句挂在工具描述中文化类上，判据见第六章。
 
 1. 动机:ECR-2608-010(工具描述中文化第一批)完成后遗留的「暂缓批次」四件工作区修改(edit/read/write/read-media)此前未登记;内容是本环境纪律(单一调用纪律,Glob/Grep 禁用等价指引,hook 截断拦截说明,单行长度约束)写入工具描述,与 ECR-2608-008 及 hook 规则同主题.2026-08-30 出包前置检查按维护手册 5.1 第 1 条补登记(来历不明的改动不得打包;旧写作"手册 6.1 契约第 1 条",该节是旧版手册节号).
 2. 改动内容(当次 diff 核对):
@@ -334,7 +334,7 @@
 
 ### ECR-2610-008 工具描述瘦身对齐上游(十件工作区改动)
 
-现状：done，仍生效。失效点：无。十件工具描述已并入 A 类，`bashTool.ts` 的变量注入仍在。
+现状：done，仍生效。失效点：无。十件工具描述已并入工具描述中文化类，`bashTool.ts` 的变量注入仍在。
 
 1. 动机:上游 PR #4521(merged, Edit 前置 Read 删除), #4546(OPEN, 工具描述瘦身), #4538(merged, 动态工具加载)确立方法论 -- 工具描述只写模型推不出又影响用法的事实, 细节移交参数 schema, 运行时报错与 reminder, 动机是长会话 prompt 开销; 上游对工具描述做了系统性缩减与重述. 用户 2026-10-30 裁决: 上游缩减或重述不改行为模式的批准执行, 行为模式改变与不确定的逐件问用户.
 2. 改动内容(十文件, 2026-10-30 工作区, git diff 当次核对):
@@ -546,7 +546,7 @@
 
 6. 状态:done。
 
-7. 期后注记(2026-11-13): 本条实施后与上游 `origin/main` 的 `changeNotifierService.ts` 逐字相同(`git diff --no-renames origin/main -- <该文件>` 输出 0 行)。这是本线第一次把一件定制完全交回上游——ECR-2611-003 当初为拒绝该行为专门搬了 5 件文件,本轮其中 3 件(changeNotifierService.ts、agentFile.test.ts、systemFile.test.ts)连同 binding.test.ts 与 profile-shared 的相关断言一起跟随。`SKILLS_SECTION_INACTIVE_PROSE` 保留中文版,所以 profile-shared.ts 仍是定制文件(E 类的 skill 清单注入行为已与上游一致,但 C 类的中文化仍保留)。
+7. 期后注记(2026-11-13): 本条实施后与上游 `origin/main` 的 `changeNotifierService.ts` 逐字相同(`git diff --no-renames origin/main -- <该文件>` 输出 0 行)。这是本线第一次把一件定制完全交回上游——ECR-2611-003 当初为拒绝该行为专门搬了 5 件文件,本轮其中 3 件(changeNotifierService.ts、agentFile.test.ts、systemFile.test.ts)连同 binding.test.ts 与 profile-shared 的相关断言一起跟随。`SKILLS_SECTION_INACTIVE_PROSE` 保留中文版,所以 profile-shared.ts 仍是定制文件(引擎行为限制类的 skill 清单注入行为已与上游一致,但源码中文常量类的改动仍保留)。
 
 ---
 

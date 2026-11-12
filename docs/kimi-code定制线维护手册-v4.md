@@ -52,14 +52,21 @@
 | **定制面** | 本线相对官方代码的全部改动，按文件计件 |
 | **定制件** | 定制面里的单个文件 |
 | **ECR** | 本线变更登记编号。形态 `ECR-YYMM-NNN`：`YY` 是立项年后两位，`MM` 是立项月，`NNN` 是当月顺序号。编号一经分配不改写 |
-| **A 类** | 工具描述中文化：整份工具说明翻译成中文 |
-| **B 类** | 压缩模板中文化：压缩指令模板与摘要前缀 |
-| **C 类** | 源码里的中文常量：写在 `.ts` 文件里的提示词段落 |
-| **D 类** | 提示文本改写：把已禁用工具的名称换成等价说法，改写后仍是英文 |
-| **E 类** | 行为限制：超时上限、子代理清单、参数类型归一这类引擎行为参数 |
-| **F 类** | 测试适配：因为上面某类改动，测试里的期望值要跟着改 |
-| **G 类** | 仓库基建：`.gitignore`、备份脚本、同步脚本、版本号后缀 |
-| **H 类** | 本线文档：本手册、台账、清单、演进图、Tower 说明 |
+
+定制面按改动性质分八类，序号只是排列顺序，类名本身说明内容：
+
+| 类 | 类名 | 是什么 | 件数（2026-11-13） |
+|---|---|---|---|
+| 1 | 工具描述中文化 | 整份工具说明翻译成中文 | 19 |
+| 2 | 压缩模板中文化 | 压缩指令模板与摘要前缀 | 2 |
+| 3 | 源码中文常量 | 写在 `.ts` 文件里的提示词段落 | 2 |
+| 4 | 提示文本改写 | 把已禁用工具的名称换成等价说法，改写后仍是英文 | 8 |
+| 5 | 引擎行为限制 | 超时上限、子代理清单、参数类型归一这类引擎行为参数 | 4 |
+| 6 | 测试适配 | 因为上面某类改动，测试里的期望值要跟着改 | 11 |
+| 7 | 仓库基建 | `.gitignore`、备份脚本、同步脚本、核查脚本、版本号后缀 | 4 |
+| 8 | 本线文档 | 本手册、台账、清单、演进图、Tower 说明 | 5 |
+
+**审批只取决于"改的是模型读到的内容还是引擎行为"**：第 1 至 4 类改变模型读到的内容，需用户逐件审核；第 5 类改变引擎行为，需用户批准后实施；第 6 至 8 类自行处理、事后报告。明细与逐件路径见 `docs/kimi-code定制清单.md`。
 
 ### 同步过程中的状态词
 
@@ -131,7 +138,7 @@
 | `packages/session-import` | 把外部会话导入成一条用户消息 | 无定制 |
 | `packages/tree-sitter-bash` | 纯 TypeScript 的 bash 语法解析器 | 无定制 |
 | `packages/migration-legacy` | 旧版 `~/.kimi/` 数据迁移 | 无定制 |
-| `apps/kimi-code` | CLI 与 TUI 应用，出包的产物由它构建 | 1 件：`package.json` 的版本号后缀（G 类） |
+| `apps/kimi-code` | CLI 与 TUI 应用，出包的产物由它构建 | 1 件：`package.json` 的版本号后缀（仓库基建） |
 | `apps/vis` | 会话与重放的调试工具 | 无定制 |
 | `apps/vscode` | VS Code 扩展 | 无定制 |
 
@@ -139,16 +146,16 @@
 
 | 位置 | 件数 | 内容 |
 |---|---|---|
-| `packages/agent-core-v2` | 46 | A 至 F 类的全部源码与测试 |
-| `docs/` | 5 | H 类：本手册、台账、清单、演进图、Tower 说明 |
-| `.gitignore` | 1 | G 类 |
-| `apps/kimi-code/package.json` | 1 | G 类 |
-| `kimicode-backup-repo.sh` | 1 | G 类 |
-| `kimicode-ecr-check.py` | 1 | G 类 |
+| `packages/agent-core-v2` | 46 | 工具描述中文化、压缩模板中文化、源码中文常量、提示文本改写、引擎行为限制、测试适配六类的全部源码与测试 |
+| `docs/` | 5 | 本线文档：本手册、台账、清单、演进图、Tower 说明 |
+| `.gitignore` | 1 | 仓库基建 |
+| `apps/kimi-code/package.json` | 1 | 仓库基建 |
+| `kimicode-backup-repo.sh` | 1 | 仓库基建 |
+| `kimicode-ecr-check.py` | 1 | 仓库基建 |
 
 **为什么不是更早记的 58 件**：58 是第 16 轮 ECR 层提交 `790f3e5c6` 落地时的件数。之后 ECR-2611-005 把 `changeNotifierService.ts` 与它的三个测试文件按上游形态改写，这 4 件不再是定制；同时测试日志归一化改动 `test/harness/snapshots.ts`，新增 1 件。净减 3。**这是定制面第一次真实缩小**，形态是"本线定制交回上游"，台账里对应的状态值是 `reverted`。
 
-**这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 4 件 G 类不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。
+**这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 4 件仓库基建不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。
 
 ### 0.3 上游删包后本地留下的空壳目录
 
@@ -296,24 +303,22 @@
 
 1. **看着是开关、实际改了模型收到的内容**。`changeNotifierService.ts` 删掉一行判据，看着像去掉一个判断，实际是让模型在 Skill 工具禁用时仍收到 skill 变更提醒。判据不是"改了几行"，是"这个改动生效后，模型会多收到或少收到什么"。
 2. **看着是测试适配、实际是行为断言**。上游把 `binding.test.ts` 的 `toContain` 改回 `not.toContain`，看着像调测试，实际断言的是"Skill 禁用时清单仍注入"这个本线拒绝的行为。这类改动在三路合成时会自动合成为空差异（因为两边内容相同），但一旦上游把断言方向改成与主行为相反，合成就不会冲突而结果却是错的。
-3. **看着是版本号、实际是每轮必冲突点**。`apps/kimi-code/package.json` 的版本行，上游每轮都可能改，而本线必须带 `-custom` 后缀。它不属 A 至 H 任何一类，处置固定：取 `<上游版本>-custom`。
+3. **看着是版本号、实际是每轮必冲突点**。`apps/kimi-code/package.json` 的版本行，上游每轮都可能改，而本线必须带 `-custom` 后缀。它不属任何一类定制，处置固定：取 `<上游版本>-custom`。
 
-### 1.2 八类改动与各自的审批方式
+### 1.2 各类改动的审批方式
 
-分类编号与 `docs/kimi-code定制清单.md` 一致，那份文件列每件的具体路径。
-
-**这张表说的是"本线自己新增一条定制时要不要用户批准"，不是"上游改到这些文件时要不要停下"。** 上游同步时的处置按 1.3 的三种形态判。
+分类与 `docs/kimi-code定制清单.md` 一致，那份文件列每件的具体路径。**这张表说的是"本线自己新增一条定制时要不要用户批准"，不是"上游改到这些文件时要不要停下"。** 上游同步时的处置按 1.3 的三种形态判。
 
 | 类 | 是什么 | 本线新增该类定制时的审批 |
 |---|---|---|
-| A 工具描述中文化 | 19 件工具说明整份中文版 | 用户逐件审核 |
-| B 压缩模板中文化 | 压缩指令模板与摘要前缀 | 用户逐件审核 |
-| C 源码里的中文常量 | 写在 `.ts` 里的系统提示段落、压缩标记文案 | 用户逐件审核 |
-| D 提示文本改写 | 英文提示文本里把已禁用工具的名称换成等价说法 | 用户审核意思是否等价 |
-| E 行为限制 | 引擎行为参数 | 用户批准后实施 |
-| F 测试适配 | 因上述改动而调整的测试期望值 | 自行处理，事后报告 |
-| G 仓库基建 | `.gitignore`、备份脚本、同步脚本、核查脚本、版本号后缀 | 自行处理，事后报告 |
-| H 本线文档 | 本手册、台账、清单、演进图、Tower 说明 | 自行处理 |
+| 工具描述中文化 | 工具说明整份翻译成中文 | 用户逐件审核 |
+| 压缩模板中文化 | 压缩指令模板与摘要前缀 | 用户逐件审核 |
+| 源码中文常量 | 写在 `.ts` 里的系统提示段落、压缩标记文案 | 用户逐件审核 |
+| 提示文本改写 | 英文提示文本里把已禁用工具的名称换成等价说法 | 用户审核意思是否等价 |
+| 引擎行为限制 | 超时上限、子代理清单、参数类型归一这类行为参数 | 用户批准后实施 |
+| 测试适配 | 因上述改动而调整的测试期望值 | 自行处理，事后报告 |
+| 仓库基建 | `.gitignore`、备份脚本、同步脚本、核查脚本、版本号后缀 | 自行处理，事后报告 |
+| 本线文档 | 本手册、台账、清单、演进图、Tower 说明 | 自行处理 |
 
 ### 1.3 上游改动的三种形态与默认处置
 
@@ -664,7 +669,7 @@ python3 kimicode-ecr-check.py
 
 **另一个必须人工做的事**：形态判据只核对形态，不核对内容。第 6 项列出定制面清单供人比对，但"每一件为什么在/为什么不在"的判断要执行者自己做。判断依据是 3.4 的处置决定表：表里写了几件、处置理由是什么，与清单逐件对照。
 
-**`verify` 之后必须再跑一次定制存活核查**。`verify` 只看四条内容级判据，覆盖不到"某件定制是否被上游悄悄改掉"；`kimicode-ecr-check.py` 按台账第六章的判据表逐条核对全部定制（A 至 F 各类的中文化、行为限制、清理、路径存在性、blob 与上游异同）。退出码 0 才继续。2026-11-13 实测 66 条判据全过。
+**`verify` 之后必须再跑一次定制存活核查**。`verify` 只看四条内容级判据，覆盖不到"某件定制是否被上游悄悄改掉"；`kimicode-ecr-check.py` 按台账第六章的判据表逐条核对全部定制（中文化、行为限制、清理、路径存在性、blob 与上游异同各类都在内）。退出码 0 才继续。2026-11-13 实测 66 条判据全过。
 
 **为什么不再有"逐件与上一轮 ECR 层比对"这一步**：旧版手册要求 `git diff "$PREV_ECR" HEAD -- <定制面清单>` 逐件比。新版流程下这一步的价值有限，且有一个已实测的失效模式：用 `git checkout "$PREV_ECR" -- <文件>` 恢复后再比对，判据必然为空，把丢失掩盖掉。替代的做法是**清单加内容级判据**：定制面清单逐件列出（第 6 项），加上四条内容级判据与一次全量存活核查。
 
@@ -1123,7 +1128,7 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 **这与 ECR-2608-011 是同一类缺陷**（那一件修的是 `packages/agent-core-v2/test/mcpCore/stubs.ts`，用 `fileURLToPath` 替换 `.pathname`）。vis-server 这一处当时没修，因为它在零定制包。
 
 **处置**：这是本机环境差异，不是本线引入。两个选项：
-- 改 `apps/vis/server/test/fixtures/build.ts:11` 用 `fileURLToPath(new URL(...))`——一处改，73 个用例立刻转绿，但改了上游文件、进定制面（F 类测试适配）；
+- 改 `apps/vis/server/test/fixtures/build.ts:11` 用 `fileURLToPath(new URL(...))`——一处改，73 个用例立刻转绿，但改了上游文件、进定制面（测试适配类）；
 - 保持不动，登记为环境差异，跑全量回归时把这 8 个文件视为预期失败。
 
 **当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面从 55 件扩到 56 件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
@@ -1136,7 +1141,7 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 | `packages/agent-core-v2/test/mcpCore/oauth/service.test.ts` | 交互流串行化 | `Test timed out in 15000ms`，纯超时非断言失败。6.4 第 3 条已登记 |
 | `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `expect(connections.list().some(...)).toBe(true)` 超时。**这一件的根因是路径编码，不是超时**：它在 `:1430` 用 `new URL('../../agent-core-v2/test/mcpCore/fixtures/mock-stdio-server.mjs', import.meta.url).pathname`，本机路径含空格变成 `%20`。当次实测：真实路径执行 exit 0，`%20` 路径执行 exit 1（`node:internal/modules/cjs/loader` 报错）。所以 MCP 子进程根本没起来，后面等连接自然超时。与第二类同源，见下面"5 条差额"的说明 |
 | `packages/kap-server/test/messages.test.ts` | `reads the persisted full transcript for a cold session` | 期望 4 条实得 5 条。原因是本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`（ECR-2608-003），压缩后多一条省略标记。**这是本线常量对上游用例的影响**，与 3.4 末段"上游普通测试被本线常量打破"同类 |
-| `packages/node-sdk/test/session-prompt-events.test.ts` | `emits mapped turn events through Session.onEvent` | 断言含 `'Available skills'`；本线把该标题译成中文 `'## 当前可用的 skill'`。**这是本线 C 类中文化对上游用例的影响**，同类 |
+| `packages/node-sdk/test/session-prompt-events.test.ts` | `emits mapped turn events through Session.onEvent` | 断言含 `'Available skills'`；本线把该标题译成中文 `'## 当前可用的 skill'`。**这是本线源码中文常量对上游用例的影响**，同类 |
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | `serves suggestFiles through the workspace handler fs service` | 断言 `.gitignore` 里的 `ignored-app.ts` 不出现在建议列表；上游 `5aa81c5e2`（2026-11-10，"include gitignored files in file suggestions"）改了默认行为，本线基底 `f407c52e3` 已含该笔。**这是上游行为变更导致上游自己的用例过时**，与本线无关 |
 | `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | `produces compressed artifacts and a manifest paired with the bare binary` | `Test timed out in 5000ms`。该用例会调 `package.mjs` 与 `produce-manifest.mjs`，在 `dist-native/` 下写临时产物（`test-zip-artifact` target，48MB 假二进制），本机 zstd 与 tar 压缩超过 5 秒。**本机 I/O 慢，非代码问题**。单独跑仍超时，实测 `5004ms` 恰在 5000 上限。它不影响 `kimi-code-linux-x64.*` 那几个真产物（`afterEach` 只清自己的 target） |
 
