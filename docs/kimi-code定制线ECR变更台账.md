@@ -379,16 +379,21 @@
    - 本轮新发现的失败模式"上游普通测试被本线常量打破"已写进手册 3.4 末段,处置方法为按本线形态改期望值(不改实现、不改常量)。
    - 2026-11-13 01:0x 补做第 5 章出包三步并完成产物核验,见下面第 8 条。
 
-8. 出包补充记录(2026-11-13 当次实测):
+8. 出包补充记录(2026-11-13 当次实测,第一轮):
    1. `node apps/kimi-code/scripts/check-web-assets.mjs` 输出 `Web assets OK: ... (639 entries, synced from code-app)`。
-   2. `pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea` 退出码 0,末行 `==> Native build complete`(日志 `/tmp/native-build-20261113.log`)。日志中 10 行 `warning: Can't find string offset for section name '.note...'` 是 postject 注入的已知噪音,不构成本次失败。
-   3. `pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke` 退出码 0,末行 `Native smoke passed: apps/kimi-code/dist-native/bin/linux-x64/kimi`(日志 `/tmp/native-smoke-20261113.log`)。
-   4. `pnpm --filter "@moonshot-ai/kimi-code" run package:native` 退出码 0(日志 `/tmp/native-package-20261113.log`)。
-   5. 产物 `apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`,64804742 字节,sha256 `b5785c698cf141bf35c26975d118e1665143da78b782174558435b7cca6c1ce7`,`sha256sum -c` 输出"成功";解包到 `/tmp/kimi-new-20261113` 后 `--version` 输出 `2.6.0-custom`。
-   6. 时效复验:4513 个跟踪文件里 0 件修改时间晚于产物(`/tmp/check-freshness.py`)。
-   7. 未替换现役程序,按手册 5.4 只能用户亲手做。
+   2. `pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea` 退出码 0,末行 `==> Native build complete`(日志 `/tmp/native-build-20261113.log`)。
+   3. `pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke` 退出码 0,末行 `Native smoke passed: apps/kimi-code/dist-native/bin/linux-x64/kimi`。
+   4. `pnpm --filter "@moonshot-ai/kimi-code" run package:native` 退出码 0。
+   5. 第一轮产物 64804742 字节,sha256 `b5785c69...`。**此包已被第二轮取代,不再作为交付物**——它在 skill 清单跟随改动(ECR-2611-005)落地之前打的,不含那处改动。
 
-9. 期后注记(2026-11-13,与 ECR-2611-005 联动): `profile-shared.ts` 的 `SKILLS_SECTION_INACTIVE_PROSE` 引入后,该文件从"三段中文散文"变成"四段中文散文",但仍是同一件定制文件,定制面件数与分类不变。
+9. 出包第二轮(2026-11-13 01:12 前后,含 ECR-2611-005 的改动,当前交付物):
+   1. 三步命令与第一轮相同,退出码全部 0(日志 `/tmp/native-build-20261113-2.log` 65 行末行 `==> Native build complete`、`/tmp/native-smoke-20261113-2.log` 末行 `Native smoke passed`、`/tmp/native-package-20261113-2.log`)。
+   2. 产物 `apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`,64806075 字节(2026-11-13 01:12:33),sha256 `53642e8c0cb856d05eb994a617dba6bbfb427e7cd62dad1d1414bfebe1d0018f`,`sha256sum -c` 输出"成功";解包到 `/tmp/kimi-new-20261113b` 后 `--version` 输出 `2.6.0-custom`。
+   3. 时效复验:4513 个跟踪文件里 0 件修改时间晚于产物。
+   4. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4,只能用户亲手做。
+   5. 日志里 10 行 `warning: Can't find string offset for section name '.note...'` 是 postject 注入的已知噪音,不构成失败。
+
+10. 期后注记(2026-11-13,与 ECR-2611-005 联动): `profile-shared.ts` 的 `SKILLS_SECTION_INACTIVE_PROSE` 引入后,该文件从"三段中文散文"变成"四段中文散文",但仍是同一件定制文件,定制面件数与分类不变。
 
 ### ECR-2611-005 skill 清单在 Skill 工具禁用时仍注入(跟随上游 11d9fda8e 并中文化)
 

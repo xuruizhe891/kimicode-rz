@@ -877,12 +877,49 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 1. **`SKILLS_SECTION_INACTIVE_PROSE` 已按用户 2026-11-13 指示引入并中文化**。上游在 skill 工具被禁用时仍注入 skill 清单，并为此新增一段提示词（`11d9fda8e`，PR #4799）。用户 2026-11-13 指示"现看代码是否有变动，如果有就跟上游改动（并中文化）"。已实施：`profile-shared.ts` 新增 `SKILLS_SECTION_INACTIVE_PROSE`（中文版，把"用 Skill 工具调用"改成"读取 SKILL.md 或使用用户主动发起的 skill 命令"），`skills` 取值改为不再按 `skillActive` 置空，`skills_section` 按 `skillActive` 二选一；同时 `changeNotifierService.ts` 删掉"Skill 工具禁用时不发变更提醒"的那行判据（与上游一致）；五个测试文件的对应断言翻了向。验证见台账 ECR-2611-005。**本节待验证项已关闭**。
 
-2. **`delivering-work.md` 与 `delivering-work-read-only.md` 是否中文化**。这两份是 `system.md` 里 `${delivering_work_section}` 的正文，仍是英文。只改它们会在同一段系统提示里造出英文标题加中文正文的混排。整体中文化涉及 `system.md` 与 `coding.md`，属另一个量级。查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
+2. **`delivering-work.md` 与 `delivering-work-read-only.md` 是否中文化**。
+
+   这两份文件是什么：它们是主系统提示里「交付工作」那一节的正文模板。
+
+   ```text
+   packages/agent-core-v2/src/app/agentProfileCatalog/
+     system.md                        53 行，主提示词模板，全英文
+       └─ ${delivering_work_section}  由 profile-shared.ts 代入
+             ├─ delivering-work.md             9 行，正常模式用
+             └─ delivering-work-read-only.md   3 行，只读模式用
+     coding.md                        9 行，主提示词模板里的另一节，全英文
+   ```
+
+   当前状态：这四份全是英文。本线已经把 `profile-shared.ts` 里四段散文常量（`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`SKILLS_SECTION_INACTIVE_PROSE`、`PLUGIN_SECTIONS_PROSE`）译成中文，所以同一份系统提示里现在是这样混着：
+
+   | 部分 | 语言 |
+   |---|---|
+   | 四段散文常量（改写、skill、插件说明） | 中文 |
+   | `system.md` 的骨架与各级标题 | 英文 |
+   | `delivering-work.md` 正文（标题 `# Delivering work` 加三段长段落） | 英文 |
+   | `delivering-work-read-only.md` 正文（同一标题加一句话） | 英文 |
+   | `coding.md` 正文（标题 `# Coding` 加四段） | 英文 |
+
+   为什么不能只翻这两份：它们的标题都是 `# Delivering work`，正文是紧接标题的长段落。只把正文翻成中文、标题留英文，模型读到的是一段英文标题下面挂中文正文的文字，前后语境断裂——模型在同一段提示里刚读完中文的 skill 说明，接着读到英文标题，再读到中文正文。这不是美观问题，是提示词内部语言切换会让模型对"这一段是哪一类要求"的判断变模糊。
+
+   三种做法与代价：
+
+   | 做法 | 改动面 | 代价 |
+   |---|---|---|
+   | 只翻这两份 | 2 份文件、12 行 | 英文标题挂中文正文，语言断裂 |
+   | 连 `system.md` 一起翻 | 3 份文件、62 行 | 标题与正文都变中文，语言一致；但 `system.md` 是主提示词骨架，上游每次改它都会冲突，冲突面从 4 段常量扩到整份骨架 |
+   | 连 `coding.md` 一起翻 | 4 份文件、71 行 | 全中文一致；冲突面同上，再加一份 |
+
+   我建议第二或第三种。理由：本线的目标本来就是"发给模型看的提示词改成中文"，只翻两段正文是把中文化做了一半，反而造出更差的形态。冲突面扩大是真的，但 `system.md` 与 `coding.md` 的内容结构稳定（上游这两个月没改过它们，实测 `git log` 只有 2026-09-01 那次精简），冲突成本没有想象中高。
+
+   不做的后果：模型继续在中文与英文之间切换读提示词。这一条不影响程序能否运行，只影响模型读提示词时的判断质量。
+
+   查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
 
 3. **`~/.kimi-code/SYSTEM.md` 与仓库内提示词的关系**。用户数据根下有一份 `SYSTEM.md`，本仓代码在 `SYSTEM_MD_FILENAME` 处加载它作为主 agent 提示词覆盖层。它与仓库内 `system.md`、四段散文常量的组合顺序未系统核对过。查实后改 `docs/kimi-code定制清单.md` 第 10 节与本章。
 
 4. **新同步脚本在真实仓库上的完整一轮**。2026-11-13 已在真实仓库跑完一轮完整同步（`plan` → `apply` → 处置 7 件冲突 → `finish` → `verify` → 构建与测试），八项核对判据全过。当次结果：ECR 层 `790f3e5c6`、验收结论见台账 ECR-2611-004 第 5 条；`pnpm install --frozen-lockfile`、`pnpm build`、`pnpm -C apps/kimi-code run smoke`、`pnpm -C packages/agent-core-v2 run typecheck` 退出码全部 0。
-   **仍未做的**：`pnpm --filter @moonshot-ai/kimi-code run build:native:sea`、`test:native:smoke`、`package:native` 三步出包（第 5 章），以及把新包换到本机现役程序（只能用户亲手做，见 5.4）。
+   出包三步 2026-11-13 已补做两轮（第二轮含 skill 清单跟随改动，是当前交付物），结果见台账 ECR-2611-004 第 9 条。**仍未做的只剩一件**：把新包换到本机现役程序（只能用户亲手做，见 5.4）。
    已查实、结论进正文的那部分：上一轮登记的"克隆上跑通、真仓未跑"已在第 16 轮补齐，本条缩窄为"出包三步未跑"。
 
 5. **快照类文件的 `-u` 重录**。2026-11-13 已在真实仓库完成：`plan.test.ts` 32 用例全过（无需重录）、`tool.test.ts` 166 用例全过（重录 5 处快照，另需回填本线形态，见 3.4）、`fullCompaction.test.ts` 114 用例全过（三处冲突取本线侧后无需重录）。已补进 3.4 的实例清单，本条删除。
