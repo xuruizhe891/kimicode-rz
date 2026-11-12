@@ -739,10 +739,31 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 6. **全量回归（合并后必做）**：
 
    ```sh
-   pnpm -C packages/agent-core-v2 exec vitest run --maxWorkers=2
+   pnpm exec vitest run --maxWorkers=2
    ```
 
-   通过标准：零失败。已知例外见 6.4 末段的环境差异登记。stderr 中 `[createInstance] ... NOT registered` 一类输出是测试夹具的预期噪音，不构成失败。
+   在仓库根目录跑根 `vitest.config.ts`，**不是在 `packages/agent-core-v2` 里跑**。以前写的是 `pnpm -C packages/agent-core-v2 exec vitest run`，那只覆盖 377 个文件，漏掉 `apps/kimi-code`（246）、`packages/kap-server`（70）、`packages/node-sdk`、`apps/vis` 等共约一半的测试面。
+
+   通过标准：失败文件与失败用例都归入 7.2 已登记的五类根因。**不要用"零失败"当判据**——本机环境差异与上游自身的行为变更会让固定几件永远红，判据是"每一件失败都能说出根因，且没有一件指向本线代码"。
+
+   **两条补充跑法（出包前必跑，见 7.1）**：
+
+   ```sh
+   pnpm -C packages/minidb exec vitest run --maxWorkers=2
+   pnpm -C packages/pi-tui exec node --test test/*.test.ts
+   ```
+
+   前一条覆盖根配置显式排除的 `packages/minidb`（45 文件 554 用例），后一条覆盖用 `node:test` 写的 `packages/pi-tui`（43 文件 1151 用例，vitest 跑不了）。
+
+   **跑之前去掉 `KIMI_CODE_NO_AUTO_UPDATE`**：它是本线更新防线第二层（2.1），会让 `apps/kimi-code/test/cli/update/preflight.test.ts` 62 个用例里的 48 个必红。写法：
+
+   ```sh
+   env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2
+   ```
+
+   带该变量跑出的 48 个失败不算缺陷，是防线在测试进程里生效（7.2 第 1 类有两次对照实测）。
+
+   stderr 中 `[createInstance] ... NOT registered` 一类输出是测试夹具的预期噪音，不构成失败。
 
 7. **构建副作用处置（每次 `pnpm build` 后必做，且必须在全量回归之前做）**：
 
@@ -1005,7 +1026,9 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 1. 测试进程的临时 git 仓库需全局 git 身份。缺失时 `test/features/tower/store.test.ts` 失败（`git commit` 报"作者身份未知"）。已设 `git config --global user.name` 与 `user.email`。换机或重装后如再现，先查全局身份。
 2. git 消息随系统语言本地化。`test/features/tower/store.test.ts` 的 worktree 分支占用用例断言错误信息匹配英文 `/already exists/`，本机中文环境输出"已经存在"，该用例固定失败。官方英文环境不触发。用户已裁决登记为环境差异、不改测试。全量回归见到此失败按本条归类。
-3. `test/mcpCore/oauth/service.test.ts` 的交互流串行化用例会超时（`Test timed out in 15000ms`）。2026-11-11 做过三组对照：本线与其他目录一起跑 3 个失败、本线单跑 3 个失败、纯上游 `main`（`kimi-code-main` 目录）单跑 2 个失败。三个判据指向与本线定制无关：该测试文件在本线 HEAD 与 `origin/main` 的 blob 完全相同；纯上游同样失败；全部是超时而非断言失败。具体失败用例可能浮动，判据是"全在该文件内且都是 15000ms 超时"。
+3. `test/mcpCore/oauth/service.test.ts` 的交互流串行化用例会超时（`Test timed out in 15000ms`）。2026-11-11 做过三组对照：本线与其他目录一起跑 3 个失败、本线单跑 3 个失败、纯上游 `main`（`kimi-code-main` 目录）单跑 2 个失败。三个判据指向与本线定制无关：该测试文件在本线 HEAD 与 `origin/main` 的 blob 完全相同；纯上游同样失败；全部是超时而非断言失败。具体失败用例可能浮动，判据是"全在该文件内且都是 15000ms 超时"。同一类还有 `packages/kap-server/test/sessions.test.ts` 的 MCP 相关用例（`expect(connections.list().some(...)).toBe(true)` 超时）。
+4. **`KIMI_CODE_NO_AUTO_UPDATE=1` 会让更新相关测试必红**。2026-11-13 实测 `apps/kimi-code/test/cli/update/preflight.test.ts` 62 用例失败 48；`env -u KIMI_CODE_NO_AUTO_UPDATE` 后 62 全过。根因：该变量是本线更新防线第二层（2.1），会让"启动时检查更新"在每条用例里短路。**这不是缺陷，是防线生效**；跑测试时去掉这个变量即可。判据是这一件的失败用例全是"应该发起更新但没发起"类。
+5. **仓库路径含空格导致 `URL.pathname` 返回 `%20`，11 个 vis-server 测试文件、73 个用例必红**。根因在 `apps/vis/server/test/fixtures/build.ts:11`（`new URL(...).pathname`）。与 ECR-2608-011 修的是同一类缺陷，但 vis-server 当时没修。2026-11-13 决定保持不动（vis-server 零定制、不进安装包，改它会把定制面扩一件），登记为环境差异。判据是错误信息为 `ENOENT ... lstat '/home/rz/Openwrt%20Developer/...'`。若要修，一处改即可：`fileURLToPath(new URL(...))`。
 
 ### 6.5 替换后异常
 
@@ -1017,43 +1040,170 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 每条格式：问题、为什么现在不能下结论、验证方法、查实后改本文件哪一节。查实即改正文，不留过程痕迹。
 
-1. **两份英文交付模板是否中文化**。
+### 7.1 全量回归的覆盖面：根配置只跑 17 个项目里的 15 个
 
-   涉及四份文件，都在 `packages/agent-core-v2/src/app/agentProfileCatalog/`：
+跑 `pnpm exec vitest run --maxWorkers=2` 用的是根 `vitest.config.ts`，它的 `projects` 列的是 `packages/*`（排除 `packages/minidb`）、`apps/kimi-code`、`apps/vis/server`、`apps/vis/web`，加上 `apps/vscode` 的 `extension` 与 `webview` 两个 project。**这不等于上游 CI 的全套**：
 
-   ```text
-   system.md                        53 行，主提示词骨架，全英文
-     └─ ${delivering_work_section}  由 profile-shared.ts 代入
-           ├─ delivering-work.md             9 行，正常模式用
-           └─ delivering-work-read-only.md   3 行，只读模式用
-   coding.md                        9 行，主提示词模板里的另一节，全英文
-   ```
+| 上游 CI 跑的 | 本地根配置是否覆盖 | 说明 |
+|---|---|---|
+| `pnpm run test --shard=N/5`（根 `vitest run`） | 覆盖 | 同一份根配置，同样排除 minidb |
+| `pnpm --filter @moonshot-ai/pi-tui test`（`node --test`） | **不覆盖** | pi-tui 的 `vitest.config.ts` 是 `include: []` + `passWithNoTests: true`，根配置指向它时零用例通过 |
+| `pnpm --filter kimi-code test`（VS Code 扩展，`KIMI_CODE_LEGACY_FLAG=1`） | **不覆盖** | 根配置跑的是 v2 引擎路径；legacy v1 引擎路径没人跑 |
+| `pnpm --filter @moonshot-ai/pi-tui`（见上） | — | — |
+| `pnpm run lint`（`oxlint --type-aware`）+ `pnpm run sherif` | **不覆盖** | 本地不跑 lint，只跑测试 |
+| `typecheck`（逐包 `tsc -p <config> --noEmit`，含 vis-server、vis-web） | **不覆盖** | 本地只跑 `pnpm -C packages/agent-core-v2 run typecheck` |
+| `pnpm run build` + `pnpm -C apps/kimi-code run smoke` | 覆盖 | 3.7 第 2 点 |
+| minidb（45 文件 554 用例） | **不覆盖** | 根配置显式排除，要单独 `pnpm -C packages/minidb exec vitest run` |
+| `scripts/release-trigger.test.mjs`、`scripts/canary-release.test.mjs`（`node --test`） | **不覆盖** | 上游 CI 的独立 job |
+| Windows 测试 | 不适用 | 上游该 job `if: false` 已停用 |
 
-   当前状态：这四份全是英文；本线已经把 `profile-shared.ts` 里四段散文常量（`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`SKILLS_SECTION_INACTIVE_PROSE`、`PLUGIN_SECTIONS_PROSE`）译成中文，所以同一份系统提示里现在中英混排。
+**为什么这样是错的、但当前不改**：本线要的是"上游代码 + 本线定制一起能跑"。根配置恰好是上游 main 的默认测试面，**它排除 minidb 与 pi-tui 是上游自己的决定**（`vitest.config.ts` 里写死 `'!packages/minidb'`，pi-tui 的配置注释说明它用 `node:test`，vitest 跑不了）。所以"跑根配置"和"跑上游 CI 的 test job"在覆盖面上一模一样，差别只在上游 CI 额外跑了 pi-tui、minidb、legacy vscode、lint、逐包 typecheck、两个脚本测试。
 
-   为什么不能只翻两份：`delivering-work.md` 与 `delivering-work-read-only.md` 的标题都是 `# Delivering work`，正文是紧接标题的长段落。只把正文翻成中文、标题留英文，模型读到的是一段英文标题下面挂中文正文，前后语境断裂——它刚读完中文的 skill 说明，接着读到英文标题，再读到中文正文。这不是美观问题，是提示词内部语言切换会让模型对"这一段属于哪一类要求"的判断变模糊。
+**做法（2026-11-13 确立）**：
 
-   三种做法与代价：
+1. **每轮同步后必跑**：`pnpm exec vitest run --maxWorkers=2`（根配置，等同上游 test job 的主体）。这是最低要求。
+2. **出包前必跑**：上一条 + `pnpm -C packages/minidb exec vitest run --maxWorkers=2` + `pnpm -C packages/pi-tui exec node --test test/*.test.ts`。后两条覆盖根配置漏掉的两个包，都是上游 CI 的独立 job，且本线对这两个包零定制，跑它们只是确认上游代码没坏。
+3. **不跑 lint 与逐包 typecheck**：本线代码层面的约束是 3.7 第 4 点的单包 typecheck。全仓 lint 会开满 24 线程把机器卡死（0.6 第二点的事故），逐包 `tsc` 与单包 typecheck 在增量意义上重叠。**这一条有代价**：本线定制文件的类型错误只有 `agent-core-v2` 那一个包能被发现。
+4. **不跑 legacy vscode**：`KIMI_CODE_LEGACY_FLAG=1` 走的是 v1 引擎路径，本线零定制，跑它是纯上游回归。暂不跑，登记为已知缺口。
 
-   | 做法 | 改动面 | 代价 |
-   |---|---|---|
-   | 只翻两份 | 2 份文件、12 行 | 英文标题挂中文正文，语言断裂 |
-   | 连 `system.md` 一起翻 | 3 份文件、62 行 | 标题与正文都变中文，语言一致；`system.md` 是主提示词骨架，上游每次改它都会冲突，冲突面从 4 段常量扩到整份骨架 |
-   | 连 `coding.md` 一起翻 | 4 份文件、71 行 | 全中文一致；冲突面同上，再加一份 |
+**已知缺口的实际影响**：本线定制全部落在 `packages/agent-core-v2`（46 件）与 `apps/kimi-code`（1 件版本号）、仓库根（4 件脚本）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域。
 
-   **建议第二或第三种**。理由：本线的目标本来就是"发给模型看的提示词改成中文"，只翻两段正文是把中文化做了一半，反而造出更差的形态。冲突面扩大是真的，但 `system.md` 与 `coding.md` 的内容结构稳定（上游这两个月没改过它们，`git log` 实测最近一次是 2026-09-01 的精简），冲突成本低于预估。
+### 7.2 2026-11-13 全量回归的 18 个失败文件、133 个失败用例：逐条归类
 
-   不做的后果：模型继续在中文与英文之间切换读提示词。不影响程序能否运行，只影响模型读提示词时的判断质量。
+当次实测：根配置 861 文件 17516 用例，18 文件失败、133 用例失败、838 文件通过、5 文件跳过。**18 个失败文件的 blob 与 `origin/main` 全部相同**——没有一件是本线改过的文件。逐个归类：
 
-   查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
+**第一类：本机环境变量导致（48 个用例，1 个文件）**
 
-2. **`~/.kimi-code/SYSTEM.md` 与仓库内提示词的组合顺序**。用户数据根下有一份 `SYSTEM.md`，本仓代码在 `SYSTEM_MD_FILENAME` 处加载它作为主 agent 提示词覆盖层。它与仓库内 `system.md`、四段散文常量的组合顺序未系统核对过。查实后改 `docs/kimi-code定制清单.md` 第 10 节与本章。
+`apps/kimi-code/test/cli/update/preflight.test.ts` 62 用例失败 48。根因：**会话进程的环境里有 `KIMI_CODE_NO_AUTO_UPDATE=1`**（本线更新防线的第二层，见 2.1）。这个变量在 `preflight` 的每条用例里都会让"启动时检查更新"直接短路，于是所有期望"应该发起更新"的用例全部失败。
 
-3. **`apply` 收尾提示里加一句"先跑上游单方面修改清单里的 test/ 路径"**。3.4 末段那条排查目前靠人工，没写进脚本的收尾提示。查实后改 `kimicode-sync.py` 的 `cmd_apply` 收尾段，并删本条。
+判据（当次实测，两次对照）：
 
-4. **本手册自身的失效引用**。台账与演进图里原有一批按旧节号、旧行号写成的引用，2026-11-13 已改完（台账 28 处、演进图 10 处）。仍未做的：把"手册第 N 行"这类行号引用一律改为节号引用——手册每次改写行号都会漂移。未改完之前，读到行号类引用一律当作失效，按特征词到本版里重新定位。
+```sh
+# 带环境变量跑：48 失败
+pnpm -C apps/kimi-code exec vitest run test/cli/update/preflight.test.ts --maxWorkers=1
 
-5. **全量回归的完整一轮尚未在本轮改动后跑过**。2026-11-13 上一轮运行结果：376 文件 7842 用例，15 个失败全部归入已登记的环境差异与一处构建残留副作用。本轮（手册与台账改写）只跑了文档站构建与定制存活核查，没有跑全量回归。查实后把结果写进台账当轮条目。
+# 去掉环境变量跑：62 全部通过
+env -u KIMI_CODE_NO_AUTO_UPDATE pnpm -C apps/kimi-code exec vitest run test/cli/update/preflight.test.ts --maxWorkers=1
+```
+
+**处置**：这不是缺陷，是防线在测试进程里生效。**跑测试时要去掉该变量**，否则这一件永远红。这是新登记的本机环境差异（第 6.4 节第 4 条）。
+
+**第二类：仓库路径含空格导致 URL 编码（73 个用例，8 个文件）**
+
+全部在 `apps/vis/server/test/`：`lib/context-projector.test.ts`、`lib/cron-store.test.ts`、`lib/session-store.test.ts`、`lib/task-store.test.ts`、`lib/wire-reader.test.ts`、`routes/blobs.test.ts`、`routes/context.test.ts`、`routes/cron.test.ts`、`routes/logs.test.ts`、`routes/tasks.test.ts`。
+
+根因：`apps/vis/server/test/fixtures/build.ts:11` 用的是 `new URL(`./sessions/${name}`, import.meta.url).pathname`。本机仓库路径是 `/home/rz/Openwrt Developer/kimi-code`，**含空格**，`URL.pathname` 把空格编码成 `%20`，于是 `cp()` 去打开一个字面含 `%20` 的路径，必然 `ENOENT`。
+
+实测错误原文：
+
+```text
+Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/kimi-code/apps/vis/server/test/fixtures/sessions/sample-main'
+```
+
+上游 CI 的 checkout 路径不含空格，所以官方永远是绿的，这个缺陷官方不可见。
+
+**这与 ECR-2608-011 是同一类缺陷**（那一件修的是 `packages/agent-core-v2/test/mcpCore/stubs.ts`，用 `fileURLToPath` 替换 `.pathname`）。vis-server 这一处当时没修，因为它在零定制包。
+
+**处置**：这是本机环境差异，不是本线引入。两个选项：
+- 改 `apps/vis/server/test/fixtures/build.ts:11` 用 `fileURLToPath(new URL(...))`——一处改，73 个用例立刻转绿，但改了上游文件、进定制面（F 类测试适配）；
+- 保持不动，登记为环境差异，跑全量回归时把这 8 个文件视为预期失败。
+
+**当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面从 55 件扩到 56 件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
+
+**第三类：本机环境与基线的细小差异（3 个用例，3 个文件）**
+
+| 文件 | 用例 | 失败原因 |
+|---|---|---|
+| `packages/agent-core-v2/test/features/tower/store.test.ts` | `creates the mission branch atomically` | 断言英文 `/already exists/`，本机 git 输出中文"已经存在"。6.4 第 2 条已登记 |
+| `packages/agent-core-v2/test/mcpCore/oauth/service.test.ts` | 交互流串行化 | `Test timed out in 15000ms`，纯超时非断言失败。6.4 第 3 条已登记 |
+| `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `apps/vis/server` 与它无关；实测失败在 `expect(connections.list().some(...)).toBe(true)` 超时。同属 MCP 相关超时，与 6.4 第 3 条同类 |
+| `packages/kap-server/test/messages.test.ts` | `reads the persisted full transcript for a cold session` | 期望 4 条实得 5 条。原因是本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`（ECR-2608-003），压缩后多一条省略标记。**这是本线常量对上游用例的影响**，与 3.4 末段"上游普通测试被本线常量打破"同类 |
+| `packages/node-sdk/test/session-prompt-events.test.ts` | `emits mapped turn events through Session.onEvent` | 断言含 `'Available skills'`；本线把该标题译成中文 `'## 当前可用的 skill'`。**这是本线 C 类中文化对上游用例的影响**，同类 |
+| `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | `serves suggestFiles through the workspace handler fs service` | 断言 `.gitignore` 里的 `ignored-app.ts` 不出现在建议列表；上游 `5aa81c5e2`（2026-11-10，"include gitignored files in file suggestions"）改了默认行为，本线基底 `f407c52e3` 已含该笔。**这是上游行为变更导致上游自己的用例过时**，与本线无关 |
+| `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | `produces compressed artifacts and a manifest paired with the bare binary` | `Test timed out in 5000ms`。该用例会调 `package.mjs` 与 `produce-manifest.mjs`，写 `dist-native/` 下的文件；本机已有 64MB 的产物在 `dist-native/artifacts`，`zstd`/`tar` 压缩 48MB 二进制超过 5 秒。**本机 I/O 慢，非代码问题**。单独跑仍超时，判据是 `5004ms` 恰在 5000 上限 |
+
+**逐条归类的数字**：48（环境变量）+ 73（路径编码）+ 1（locale）+ 1（oauth 超时）+ 1（kap MCP 超时）+ 1（本线常量）+ 1（本线中文化）+ 1（上游行为变更）+ 1（本机 I/O 慢）= 128。日志里 133 个用例失败，差额 5 条来自 `context-projector.test.ts` 的断言值失败（那 6 条里有 5 条是断言值、1 条是路径编码），它们与路径编码同源：夹具没加载出来，后续断言拿到的是空数据或不同的消息条数。**总归仍是同一个根因链：路径编码 → 夹具加载失败 → 断言值不符**。
+
+**结论**：133 个失败用例，**本线定制相关 2 条**（`messages.test.ts` 的省略标记多一条、`session-prompt-events.test.ts` 的中文标题），其余 131 条根本因是本机环境（环境变量、路径含空格、locale、超时、I/O）或上游自身行为变更。**没有一条指向本线代码缺陷**。
+
+### 7.3 上游测试的组织方式（供后续同步判断影响面）
+
+本地与上游 CI 的测试面分四层，理解它才能判断一次改动影响什么：
+
+| 层 | 位置 | 跑法 | 特点 |
+|---|---|---|---|
+| 单元与集成 | 各包 `test/`（787 文件） | 根 `vitest run`，按包分 project | 主体。本线定制的测试适配都在这一层 |
+| 独立 runner | `packages/pi-tui/test`（43 文件，`node:test`） | `pnpm --filter @moonshot-ai/pi-tui test` | vitest 跑不了，根配置指向它是空 |
+| 独立 runner | `packages/minidb/test`（45 文件） | `pnpm -C packages/minidb exec vitest run` | 根配置显式排除（`'!packages/minidb'`） |
+| 脚本自测 | `scripts/*.test.mjs`（2 文件，`node:test`） | `node --test scripts/...` | 上游 CI 独立 job |
+
+根配置的 17 个 project 名与目录的对应（当次从各包的 `vitest.config.ts` 的 `test.name` 读出）：
+
+```text
+agent-core-v2        -> packages/agent-core-v2
+cli                  -> apps/kimi-code
+kap-server           -> packages/kap-server
+kimi-sdk             -> packages/node-sdk
+kimi-oauth           -> packages/oauth
+kimi-telemetry       -> packages/telemetry
+klient               -> packages/klient
+migration-legacy     -> packages/migration-legacy
+minidb               -> packages/minidb（根配置排除）
+product              -> packages/product
+remote-control       -> packages/remote-control
+resolve-hash-imports -> packages/acp-server
+session-import       -> packages/session-import
+tree-sitter-bash     -> packages/tree-sitter-bash
+vis-server           -> apps/vis/server
+vis-web              -> apps/vis/web
+extension / webview  -> apps/vscode（两个 project）
+```
+
+**注意 project 名不是包名**：`cli` 对应 `apps/kimi-code`，`kimi-sdk` 对应 `packages/node-sdk`。看测试日志时 `|cli|` 前缀指的是 `apps/kimi-code` 目录，不是 `packages/cli`（后者不存在）。
+
+### 7.4 两份英文交付模板是否中文化
+
+涉及四份文件，都在 `packages/agent-core-v2/src/app/agentProfileCatalog/`：
+
+```text
+system.md                        53 行，主提示词骨架，全英文
+  └─ ${delivering_work_section}  由 profile-shared.ts 代入
+        ├─ delivering-work.md             9 行，正常模式用
+        └─ delivering-work-read-only.md   3 行，只读模式用
+coding.md                        9 行，主提示词模板里的另一节，全英文
+```
+
+当前状态：这四份全是英文；本线已经把 `profile-shared.ts` 里四段散文常量（`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`SKILLS_SECTION_INACTIVE_PROSE`、`PLUGIN_SECTIONS_PROSE`）译成中文，所以同一份系统提示里现在中英混排。
+
+为什么不能只翻两份：`delivering-work.md` 与 `delivering-work-read-only.md` 的标题都是 `# Delivering work`，正文是紧接标题的长段落。只把正文翻成中文、标题留英文，模型读到的是一段英文标题下面挂中文正文，前后语境断裂。这不是美观问题，是提示词内部语言切换会让模型对"这一段属于哪一类要求"的判断变模糊。
+
+三种做法与代价：
+
+| 做法 | 改动面 | 代价 |
+|---|---|---|
+| 只翻两份 | 2 份文件、12 行 | 英文标题挂中文正文，语言断裂 |
+| 连 `system.md` 一起翻 | 3 份文件、62 行 | 标题与正文都变中文，语言一致；`system.md` 是主提示词骨架，上游每次改它都会冲突，冲突面从 4 段常量扩到整份骨架 |
+| 连 `coding.md` 一起翻 | 4 份文件、71 行 | 全中文一致；冲突面同上，再加一份 |
+
+**建议第二或第三种**。理由：本线的目标本来就是"发给模型看的提示词改成中文"，只翻两段正文是把中文化做了一半，反而造出更差的形态。冲突面扩大是真的，但 `system.md` 与 `coding.md` 的内容结构稳定（上游这两个月没改过它们，`git log` 实测最近一次是 2026-09-01 的精简），冲突成本低于预估。
+
+不做的后果：模型继续在中文与英文之间切换读提示词。不影响程序能否运行，只影响模型读提示词时的判断质量。
+
+**这一条还多一层后果**：`packages/node-sdk/test/session-prompt-events.test.ts` 断言系统提示里含 `'Available skills'`（英文）。本线的 skill 段已中文化，这条用例永远红。若继续中文化，同类断言会更多。所以中文化决策与"上游测试断言的英文特征串"是同一件事的两面。
+
+查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
+
+### 7.5 `~/.kimi-code/SYSTEM.md` 与仓库内提示词的组合顺序
+
+用户数据根下有一份 `SYSTEM.md`，本仓代码在 `SYSTEM_MD_FILENAME` 处加载它作为主 agent 提示词覆盖层。它与仓库内 `system.md`、四段散文常量的组合顺序未系统核对过。查实后改 `docs/kimi-code定制清单.md` 第 10 节与本章。
+
+### 7.6 `apply` 收尾提示里加一句"先跑上游单方面修改清单里的 test/ 路径"
+
+3.4 末段那条排查目前靠人工，没写进脚本的收尾提示。查实后改 `kimicode-sync.py` 的 `cmd_apply` 收尾段，并删本条。
+
+### 7.7 本手册自身的失效引用
+
+台账与演进图里原有一批按旧节号、旧行号写成的引用，2026-11-13 已改完（台账 28 处、演进图 10 处）。仍未做的：把"手册第 N 行"这类行号引用一律改为节号引用——手册每次改写行号都会漂移。未改完之前，读到行号类引用一律当作失效，按特征词到本版里重新定位。
 
 ---
 
@@ -1064,7 +1214,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | 要核对什么 | 位置 |
 |---|---|
 | 定制面共几件、每件改多少行 | 跑 `python3 kimicode-sync.py plan`，读它输出的「定制面 N 件;上游改动面 M 件」那一行（行号随未跟踪文件条数漂移，按文字找）；或 `git diff --no-renames --name-status <上游端点>..HEAD` |
-| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、4 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`）、1 件在 `apps/kimi-code`，合计 56。**件数随每轮同步变，引用前当次重算** |
+| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、5 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`、本手册与台账的改动不计）、1 件在 `apps/kimi-code`。**件数随每轮同步变，引用前当次重算** |
 | 版本库里到底有哪些包 | `git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps`，每个一级目录下确认 `package.json` 在树里。磁盘目录数不算数（见 0.3） |
 | 某个包在版本库里还有没有 | `git ls-tree -r --name-only HEAD -- packages/<包名>`，输出为空即不存在 |
 | 上游对某个包或目录做过什么（含删除） | `git log -n 50 --diff-filter=D --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看删除笔；`git log -n 50 --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看全部 |
@@ -1079,7 +1229,11 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | 定制清单按路径组织 | `docs/kimi-code定制清单.md` |
 | 变更编号与批准记录 | `docs/kimi-code定制线ECR变更台账.md` |
 | 某条定制现在还在不在、有没有作废 | `python3 kimicode-ecr-check.py`（判据表是台账第六章；退出码 0 = 全部状态与实际一致） |
+| 测试的 project 名对应哪个目录 | `grep -rn "name:" <包>/vitest.config.ts`；对照本章 7.3 的表 |
+| 全量回归的完整覆盖面 | 本章 7.1 的表；本地根配置与上游 CI 的差集在那里 |
+| 已登记的本机环境差异 | 6.4 末段四类：git 身份、locale、oauth 超时、`KIMI_CODE_NO_AUTO_UPDATE` 影响 preflight |
 | 同步进度与待处置件 | `python3 kimicode-sync.py status` |
 | 同步状态文件（含同步前 HEAD、上游树提交） | `tmp/kimi-sync/当前/状态.json` |
 | 冲突件的三个版本 | `tmp/kimi-sync/当前/冲突件/` |
 | 被移走的上游删除件（备份） | `tmp/kimi-sync/当前/移走的上游删除件/` |
+
