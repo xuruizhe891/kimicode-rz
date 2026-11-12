@@ -75,15 +75,16 @@
 
 ---
 
-## 4 C 类：源码里的中文常量（3 件）
+## 4 C 类：源码里的中文常量（2 件）
 
 | 文件路径 | 改了什么 | 原编号 |
 |---|---|---|
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 四段系统提示词段落转中文：`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`SKILLS_SECTION_INACTIVE_PROSE`（新增，skill 工具禁用时用这段）、`PLUGIN_SECTIONS_PROSE` | ECR-2611-001、ECR-2611-005 |
 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 压缩省略标记的文案常量转中文 | ECR-2608-004 |
-| `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts` | 与上游同形态：Skill 工具禁用时不再拦掉变更提醒（本线原先那行判据已删） | ECR-2611-005 |
 
-同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。这件事的完整情况见下面第 13 节。
+**已从本类移除的一件**：`packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`。它在 2026-11-13 之前记在本类的原因是"与上游同形态"（Skill 工具禁用时不再拦掉变更提醒）。ECR-2611-005 落地后该文件与 `origin/main` 逐字相同，已不再是定制件，见第 6 节。
+
+同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。这件事的完整情况见 `docs/kimi-code定制线维护手册-v4.md` 第 7 章待验证登记第 2 条（旧写作"第 13 节"，本清单只有 12 节，那处引用不成立）。
 
 ---
 
@@ -112,23 +113,25 @@
 
 ---
 
-## 6 E 类：行为限制（5 件）
+## 6 E 类：行为限制（4 件）
 
 | 文件路径 | 改了什么 | 影响什么时候发生 | 原编号 |
 |---|---|---|---|
-| `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts` | 恢复"Skill 工具被禁用时不发 skill 变更提醒"的判断（拒绝上游 `11d9fda8e` 的行为变化） | 每次 skill 清单变化 | ECR-2611-003 |
 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 压缩产物不再追加"恢复页脚"（告诉模型如何找回被压缩掉的文件） | 每次上下文压缩 | ECR-2609-001 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 把四个超时常量注入 bash 工具描述模板（默认超时、最大超时、后台默认、后台最大） | 每次构造工具描述 | ECR-2610-008 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 主 agent 的子代理清单收紧为 `['coder']` | 每次启动主 agent | ECR-2608-008 |
 | `packages/agent-core-v2/src/tool/args-validator.ts` | 三处 Ajv 实例加 `coerceTypes: true`，让数字参数接受字符串 | 每次工具参数校验 | ECR-2610-002 |
 
-**已从本类移除的一件**：`packages/agent-core-v2/src/human/eventStore/journal.ts`（`chain.reverse()` 改成 `chain.toReversed()`）。上游 `b263e80ff`（2026-11-11，`refactor(agent-core-v2): port agent loop runtime core (#4630)`）整目录删除了 `src/human/eventStore/`，本线的这一处改动随之不再存在。按维护手册 4.4 不复活；台账的期后注记见 `docs/kimi-code定制线ECR变更台账.md` 的 ECR-2611-004。
+**已从本类移除的两件**：
+
+1. `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`（原 ECR-2611-003 恢复"Skill 工具禁用时不发变更提醒"的判断）。2026-11-13 ECR-2611-005 跟随上游 `11d9fda8e` 把该判断删掉，实测 blob 与 `origin/main` 逐字相同，定制交回上游。
+2. `packages/agent-core-v2/src/human/eventStore/journal.ts`（`chain.reverse()` 改成 `chain.toReversed()`）。上游 `b263e80ff`（2026-11-11，`refactor(agent-core-v2): port agent loop runtime core (#4630)`）整目录删除了 `src/human/eventStore/`，本线的这一处改动随之不再存在。按维护手册 4.4 不复活；台账的期后注记见 `docs/kimi-code定制线ECR变更台账.md` 的 ECR-2611-004。
 
 `packages/kap-server/src/routes/messages.ts` 已不在本类：本线的改名（`err` 改 `error`）与上游逐字相同、已被上游吸收，2026-11-11 换基底时直接取上游版。核对时不要把它算进定制面。
 
 ---
 
-## 7 F 类：测试适配（13 件）
+## 7 F 类：测试适配（11 件）
 
 这些是为配合 A、B、C、D、E 类改动的测试期望值调整。测试本身不是定制目标，是让测试继续反映实际行为。
 
@@ -138,29 +141,32 @@
 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | 压缩省略标记与最小残片形态断言（ECR-2611-004） |
 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | 压缩产物结构断言 |
 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 子代理清单断言、skill 清单在禁用时不注入 |
-| `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts` | skill 变更提醒在禁用时不发 |
 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | skill 清单在禁用时不注入 |
-| `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/agentFile.test.ts` | `skills` 变量在禁用时为空 |
-| `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` | `skills` 变量在禁用时为空 |
 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | token 计数与工具清单断言 |
+| `packages/agent-core-v2/test/harness/snapshots.ts` | 压缩指令归一化改用中文特征句（ECR-2611-004） |
 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | 夹具路径的 URL 解码 |
 | `packages/agent-core-v2/test/tool/tool.test.ts` | 工具清单与提示文本断言 |
 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 子代理清单断言 |
 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 提示文本改写配套断言（同时属 D 类配套） |
 
-**已从本类移除的一件**：`packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts`。上游 `b263e80ff` 整件删除该文件，本线的压缩省略标记中文断言随之不再存在，按维护手册 4.4 不复活。
+**已从本类移除的四件**：
+
+1. `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts`、`packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/agentFile.test.ts`、`packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` —— 2026-11-13 ECR-2611-005 交回上游，实测 blob 与 `origin/main` 逐字相同。
+2. `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts` —— 上游 `b263e80ff` 整件删除该文件，本线的压缩省略标记中文断言随之不再存在，按维护手册 4.4 不复活。
 
 `planModeInjection.test.ts` 同时出现在 D 类说明与本节，这是同一件文件的两重身份：它既是提示文本改写的配套，也属于测试适配。核算件数时按 F 类计入一次。
 
 ---
 
-## 8 G 类：仓库基建（3 件）
+## 8 G 类：仓库基建（4 件）
 
 | 文件路径 | 改了什么 | 原编号 |
 |---|---|---|
 | `.gitignore` | 挡住 `tmp/` 下各类过程文件、hook 日志、构建产生的声明文件（`packages/agent-core-v2/src/**/*.d.ts` 与 `test/**/*.d.ts`，`src/env.d.ts` 留例外） | ECR-2608-007、构建副作用处置 |
 | `apps/kimi-code/package.json` | `version` 字段加 `-custom` 后缀，用于鉴别产物是不是本线出的 | ECR-2608-005 |
 | `kimicode-backup-repo.sh` | 整仓备份脚本，破坏性操作前强制执行 | ECR-2608-007 同批 |
+| `kimicode-sync.py` | 上游同步程序本体（七个子命令，见维护手册第 3 章） | ECR-2611-004 |
+| `kimicode-ecr-check.py` | 定制存活核查程序（判据表在台账第六章） | 台账维护纪律第五章第 3 条 |
 
 ---
 
@@ -174,9 +180,11 @@
 | `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |
 | `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
 
-本清单 `.md` 是 2026-11-10 新增的。2026-11-13 第 16 轮同步后，定制面件数为 58 件（当次 `git diff --no-renames --name-status 0f7f85a54..HEAD` 实测，其中 2 件是上游删除的原定制件，按 4.4 不复活，2 件是新增的同步脚本与这份清单的后续修订）。
+本清单 `.md` 是 2026-11-10 新增的。2026-11-13 第 16 轮同步后，定制面件数为 **55 件**（当次 `git diff --no-renames --name-status 0f7f85a54..HEAD` 实测）。
 
-八类件数（2026-11-13 按本轮 ECR 层清单逐件核对）：
+**为什么从 58 降到 55**：ECR-2611-005 把 4 件交回上游（`changeNotifierService.ts` 与它的三个测试文件，实测 blob 与 `origin/main` 逐字相同），同时测试日志归一化改动新增 `test/harness/snapshots.ts` 1 件。净减 3。**这是本线第一次把定制交回上游**，不是数字漂移。
+
+八类件数（2026-11-13 按 `git diff --no-renames --name-status 0f7f85a54..HEAD` 的 55 件逐件核对，合计 55）：
 
 | 类别 | 件数 |
 |---|---|
@@ -184,13 +192,14 @@
 | B 压缩模板中文化 | 2 |
 | C 源码里的中文常量 | 2 |
 | D 提示文本改写 | 8 |
-| E 行为限制 | 5 |
-| F 测试适配 | 13 |
-| G 仓库基建 | 3 |
+| E 行为限制 | 4 |
+| F 测试适配 | 11 |
+| G 仓库基建 | 4（`.gitignore`、`apps/kimi-code/package.json`、`kimicode-backup-repo.sh`、`kimicode-sync.py`） |
 | H 本线文档 | 5 |
-| 新增：同步程序 | 1（`kimicode-sync.py`，G 类的延伸，暂无编号） |
 
-上游 `b263e80ff` 删除了两件本线定制（`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`），台账按维护手册 4.4 追加期后注记、状态改 `dropped`，件数因此比上一轮少一件（58 件的总数不变，是因为同时新增了 `kimicode-sync.py`）。
+**另有一件本次新增、尚未提交**：`kimicode-ecr-check.py`（定制存活核查程序，判据表在台账第六章）。它提交后归入 G 类，那时 G 类变 5 件、合计 56 件。上面的表按已进 HEAD 的口径写，不含它。
+
+上游 `b263e80ff` 删除了两件本线定制（`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`），台账按维护手册 4.4 追加期后注记、状态改 `dropped`，不复活。
 
 ---
 

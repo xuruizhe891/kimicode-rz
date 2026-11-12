@@ -32,7 +32,7 @@
 - **上游树提交**：每轮同步的第一笔提交。它的树完全等于上游，只记录"合入了官方哪一笔"，不含任何我们的改动。
 - **ECR 层提交**：每轮同步的第二笔提交。只包含我们的改动。历史 ECR 全部压成一笔，此后新增的 ECR 各自一笔。
 - **上游**：官方仓库 `https://github.com/MoonshotAI/kimi-code`，在 git 里叫 `origin`。只拉取，不推送（推送地址已置为无效字符串）。
-- **自有远程**：`github = https://github.com/xuruizhe891-create/kimicode-rz.git`（私有），用于云端备份，推送由用户亲手执行。
+- **自有远程**：`github = https://github.com/xuruizhe891/kimicode-rz.git`（私有），用于云端备份，推送由用户亲手执行。2026-11-13 实测：仓库账号已由 `xuruizhe891-create` 更名为 `xuruizhe891`，`git remote -v` 的 fetch 与 push 两行都是新地址。
 
 ### 0.2 代码由哪些包组成（决定"该看哪里"）
 
@@ -40,7 +40,7 @@
 
 | 包 | 职责 | 与定制的关系 |
 |---|---|---|
-| `packages/agent-core-v2` | 引擎本体。DI × Scope 架构，agent loop、上下文、工具、注入、压缩全在这里。源码量最大 | **定制面 58 件里的 49 件**（2026-11-13 当次 `git diff --no-renames --name-status <上游树提交>..HEAD` 按一级目录归并实测） |
+| `packages/agent-core-v2` | 引擎本体。DI × Scope 架构，agent loop、上下文、工具、注入、压缩全在这里。源码量最大 | **定制面 55 件里的 46 件**（2026-11-13 当次 `git diff --no-renames --name-status 0f7f85a54..HEAD` 按一级目录归并实测。58 降到 55 的来历：ECR-2611-005 把 4 件交回上游，测试归一化改动新增 1 件） |
 | `packages/kap-server` | 服务端，REST + WebSocket | 无定制。上游改动密集，读 diff 判断即可 |
 | `packages/klient` | 客户端 SDK 抽象层 | 无定制 |
 | `packages/node-sdk` | 对外 TypeScript SDK | 无定制。属于契约面，上游改动时注意兼容 |
@@ -58,22 +58,26 @@
 | `apps/vis` | 会话与重放的调试工具 | 无定制 |
 | `apps/vscode` | VS Code 扩展 | 无定制 |
 
-**定制面 58 件的完整分布**（2026-11-13 第 16 轮同步后实测，同步后可用同一口径重算）：
+**定制面 55 件的完整分布**（2026-11-13 当次实测，口径 `git diff --no-renames --name-status 0f7f85a54..HEAD` 按一级目录归并。件数会随每轮同步漂移，引用前当次重算）：
 
 | 位置 | 件数 | 内容 |
 |---|---|---|
-| `packages/agent-core-v2` | 49 | A/B/C/D/E/F 六类的全部源码与测试 |
+| `packages/agent-core-v2` | 46 | A/B/C/D/E/F 六类的全部源码与测试 |
 | `docs/` | 5 | H 类本线文档：手册、台账、清单、演进图、Tower 说明 |
 | `.gitignore` | 1 | G 类，挡 `tmp/` 与构建残留 |
 | `apps/kimi-code/package.json` | 1 | G 类，版本号后缀 |
 | `kimicode-backup-repo.sh` | 1 | G 类，整仓备份脚本 |
 | `kimicode-sync.py` | 1 | 同步程序本体（仓库根目录） |
 
-**这个分布决定了同步时的核对重点**：49 件在 `packages/agent-core-v2`，而上游改动最密集的也是它。其余包的改动基本只需读 diff 判断影响，不必逐件核；`docs/` 那 5 件与 3 件 G 类根本不会与上游产生交集（上游没有这些文件），脚本会自动把它们归入"上游没碰过的定制件"。
+**为什么不是上一版记的 58 件**：58 是第 16 轮 ECR 层提交 `790f3e5c6` 落地时的件数。之后 ECR-2611-005 把 `changeNotifierService.ts` 与它的三个测试文件（`changeNotifier.test.ts`、`agentFile.test.ts`、`systemFile.test.ts`）改回上游形态，这 4 件不再算定制；同时测试日志归一化改动 `test/harness/snapshots.ts`，新增 1 件。净减 3，58 变 55。**这不是数字漂移，是定制面真实缩小了**：首次出现"本线定制交回上游"的形态。
+
+**这个分布决定了同步时的核对重点**：46 件在 `packages/agent-core-v2`，而上游改动最密集的也是它。其余包的改动基本只需读 diff 判断影响，不必逐件核；`docs/` 那 5 件与 3 件 G 类根本不会与上游产生交集（上游没有这些文件），脚本会自动把它们归入"上游没碰过的定制件"。
 
 ### 0.3 上游会删包，本地会留下空壳目录
 
-`packages/` 下磁盘上的目录数**不等于**版本库里的包数。上游删掉一个包之后，本地那份 `dist/` 与 `node_modules/` 还在（两者都被 `.gitignore` 覆盖，`git status` 看不见），于是留下一个只有这两个子目录的空壳。2026-11-12 实测：磁盘 20 个目录、版本库 14 个包，差出来的 6 个空壳是上游陆续删掉的：
+`packages/` 与 `apps/` 下磁盘上的目录数**不等于**版本库里的包数。上游删掉一个包之后，本地那份 `dist/` 与 `node_modules/` 还在（两者都被 `.gitignore` 覆盖，`git status` 看不见），于是留下一个只有这两个子目录的空壳。
+
+2026-11-13 当次实测：`packages/` 磁盘 20 个目录、版本库 14 个包，差出 6 个空壳；`apps/` 磁盘 4 个目录、版本库 3 个包，差出 1 个空壳。合计 7 个：
 
 | 空壳目录 | 上游删除它的提交 | 日期 |
 |---|---|---|
@@ -83,17 +87,20 @@
 | `packages/kaos` | `cbd754049` | 2026-10-12 |
 | `packages/kosong` | `2c52fc1e2` | 2026-11-02 |
 | `packages/transcript` | `1dd557864` | 2026-11-06 |
+| `apps/kimi-inspect` | `1ada329b1`（`chore: remove kimi-inspect (#4514)`） | 2026-10-29 |
 
-**判据（不要凭目录存在与否下结论）**：`git ls-tree -r --name-only HEAD -- packages/<包名>` 输出为空 = 这个包在版本库里不存在。这是唯一裁判。目录在磁盘上、有 `dist/` 和 `node_modules/`、`ls` 看得见，都不构成"包还在"的证据。
+**判据（不要凭目录存在与否下结论）**：`git ls-tree -r --name-only HEAD -- packages/<包名>`（或 `apps/<包名>`）输出为空 = 这个包在版本库里不存在。这是唯一裁判。目录在磁盘上、有 `dist/` 和 `node_modules/`、`ls` 看得见，都不构成"包还在"的证据。**只查 `packages/` 会漏掉 `apps/` 面的空壳**，两面都要列。
 
 **处置**：不管它们。它们不进版本库、不产生影响构建或测试的问题（`package.json` 已随包删除，pnpm 不会尝试装它们）。只有一种情况要处理：`pnpm install` 报某个已删包的 `node_modules` 符号链接冲突时，删掉那个空壳目录即可（用 `gio trash`，不用 `rm`）。
 
 ### 0.4 上游的文档也会错，树才是裁判
 
-`origin/main` 的 `AGENTS.md` 在 2026-11-12 当次实测里有两处与树不符：
+`origin/main` 的 `AGENTS.md` 在 2026-11-13 当次实测（`origin/main` = `1c1544aba`，该文件 133 行）里有两类与树不符：
 
-1. **声称存在但树里没有**：`packages/transcript`。它在 2026-11-06 被 `1dd557864` 整包删除，同一次提交把 `AGENTS.md` 里那条描述也删了；但 2026-11-11 的 `b263e80ff` 在改动 `AGENTS.md` 时把这条又加回来了——加回的是过时内容。
-2. **树里有但没写**：`packages/acp-server`、`packages/pi-tui`、`packages/product`、`packages/migration-legacy` 四个包没有包职责条目。2026-11-12 逐个 grep 实测：`pi-tui` 与 `migration-legacy` 全文零命中；`acp-server` 只在"契约文件是绊索"一节点名过（讲的是消费方，不是包职责）；`product` 只在"静默失败最严重"那句里作为普通词出现过（不是包名）。
+1. **声称存在但树里没有**：`packages/transcript`。它在 2026-11-06 被 `1dd557864` 整包删除，同一次提交把 `AGENTS.md` 里那条描述也删了；但 2026-11-11 的 `b263e80ff` 在改动 `AGENTS.md` 时把这条又加回来了——加回的是过时内容。2026-11-13 复核：该条目仍在（第 25 行），`git ls-tree -r --name-only HEAD -- packages/transcript` 输出为空。
+2. **树里有但没写**：`packages/acp-server`、`packages/pi-tui`、`packages/product`、`packages/migration-legacy` 四个包没有包职责条目。2026-11-13 逐个检索实测：`pi-tui` 与 `migration-legacy` 全文零命中；`acp-server` 只在"契约文件是绊索"一节出现过一次（第 125 行，讲的是消费方，不是包职责）；`product` 只在"静默失败最严重"那句里作为普通英文词出现过（第 133 行，不是包名）。
+
+**2026-11-13 新增的一条事实**：上游这两笔（`aced52f21` 抽 `packages/core` 包、`1c1544aba`）给 `AGENTS.md` 加了 `packages/core` 的包职责条目（第 21 行），这是它从 132 行长到 133 行的原因。该条目本身与树相符（`packages/core` 确实在 `origin/main` 的树里）。**注意本线 HEAD 的 `AGENTS.md` 没有这一条**：本线基底是 `f407c52e3`，上游那两笔尚未合入。
 
 推论：**上游的说明文档不能当事实依据。** 判断"上游有什么、没有什么"，只认 `git ls-tree` 与源码。这条同时适用于本手册引用上游行为的场合——凡引用上游"它现在是这样"的说法，当次用 `git show origin/main:<文件>` 核对原文，不引用任何文档的转述。
 
@@ -107,6 +114,7 @@
 | 判断上游某个改动该跟还是该沿用本线 | 1.3 |
 | 收入上游新提交 | 第 3 章 |
 | 查我们改了哪些文件 | `docs/kimi-code定制清单.md` |
+| 查某条定制现在还在不在、有没有作废 | `python3 kimicode-ecr-check.py`（判据表在台账第六章） |
 | 查代码由哪些包组成、某个包还存在吗 | 0.2 与 0.3 |
 | 登记一条新改动、查编号 | 第 4 章 |
 | 登记一条定制被上游删掉了 | 4.4 |
@@ -148,7 +156,7 @@
 
 | 可以自行执行 | 需要用户先发话 | 永远不执行 |
 |---|---|---|
-| 读文件、grep、git 只读命令、跑测试、在 `tmp/` 下读写、跑 `kimicode-sync.py` 的 `plan` / `apply` / `status` / `verify` / `abort`（`abort` 内部的 `reset --hard` 目标是状态文件里记下的"同步前 HEAD"，是对象库里已存在的确定提交，不需要备份；状态文件里的值对不上 `git rev-parse HEAD` 时停下报告） | `git commit`；`kimicode-sync.py` 的 `finish`（它会让分支移动）；第 3 章程序之外的一切历史改写（rebase、reset、程序外的 merge）；覆盖性改写现有文档；删除外置盘备份以外的任何文件 | `git push` 任何形态（物理不可达）；`kimi upgrade`、`kimi update`；删除 `sessions/` 会话数据；读写 `~/.kimi-code/bin/kimi` |
+| 读文件、grep、git 只读命令、跑测试、在 `tmp/` 下读写、跑 `kimicode-sync.py` 的 `plan` / `apply` / `status` / `verify` / `abort`、跑 `kimicode-ecr-check.py`（`abort` 内部的 `reset --hard` 目标是状态文件里记下的"同步前 HEAD"，是对象库里已存在的确定提交，不需要备份；状态文件里的值对不上 `git rev-parse HEAD` 时停下报告） | `git commit`；`kimicode-sync.py` 的 `finish`（它会让分支移动）；第 3 章程序之外的一切历史改写（rebase、reset、程序外的 merge）；覆盖性改写现有文档；删除外置盘备份以外的任何文件 | `git push` 任何形态（物理不可达）；`kimi upgrade`、`kimi update`；删除 `sessions/` 会话数据；读写 `~/.kimi-code/bin/kimi` |
 
 `~/.kimi-code/bin/kimi` 是正在运行的程序本体——所有 AI 会话都跑在它上面，改它等于让执行者自己进入无法自救的故障状态。
 
@@ -580,6 +588,8 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 **第四条命令里的点号必须转义**：写成 `grep -rn '.addRules('` 时那个点匹配任意字符，会把定义行 `addRules(rules: ...)` 也命中，看着像"注入丢了"。2026-11-12 实测：转义零命中，不转义命中 2 行（都是定义行）。
 
+**这四条只是最小集合，完整核对用 `python3 kimicode-ecr-check.py`**：它按台账第六章「定制存活判据」的 66 行逐条核对全部定制（A/B/C/D/E/F 各类的中文化、行为限制、清理、路径存在性、blob 与上游异同）。2026-11-13 实测退出码 0。**同步后除了跑 `verify`，也要跑它**——`verify` 只看那四条内容级判据，覆盖不到"某件定制是否被上游悄悄改掉"。判据表由台账维护，本脚本不内嵌判据。
+
 ### 3.7 第七步：构建与测试
 
 **全部命令限并发**（纪律见 0.6 第二点）。命令直接在仓库根目录跑，不要在别的目录。
@@ -939,7 +949,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | 要核对什么 | 位置 |
 |---|---|
 | 定制面共几件、每件改多少行 | 跑 `python3 kimicode-sync.py plan`，读它输出的「定制面 N 件;上游改动面 M 件」那一行（行号随未跟踪文件条数漂移，按文字找）；或 `git diff --no-renames --name-status <上游端点>..HEAD` |
-| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 49 件在 `packages/agent-core-v2`、5 件在 `docs/`、3 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`）、1 件在 `apps/kimi-code`，合计 58 |
+| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、3 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`）、1 件在 `apps/kimi-code`，合计 55。**件数随每轮同步变，引用前当次重算** |
 | 版本库里到底有哪些包 | `git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps`，每个一级目录下确认 `package.json` 在树里。磁盘目录数不算数（见 0.3） |
 | 某个包在版本库里还有没有 | `git ls-tree -r --name-only HEAD -- packages/<包名>`，输出为空即不存在 |
 | 上游对某个包或目录做过什么（含删除） | `git log -n 50 --diff-filter=D --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看删除笔；`git log -n 50 --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看全部 |
@@ -953,6 +963,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | 上游是否已实现本线待办的能力 | 看 `.changeset/*.md` 的正文，再 grep 对应实现 |
 | 定制清单按路径组织 | `docs/kimi-code定制清单.md` |
 | 变更编号与批准记录 | `docs/kimi-code定制线ECR变更台账.md` |
+| 某条定制现在还在不在、有没有作废 | `python3 kimicode-ecr-check.py`（判据表是台账第六章；退出码 0 = 全部状态与实际一致） |
 | 同步进度与待处置件 | `python3 kimicode-sync.py status` |
 | 同步状态文件（含同步前 HEAD、上游树提交） | `tmp/kimi-sync/当前/状态.json` |
 | 冲突件的三个版本 | `tmp/kimi-sync/当前/冲突件/` |
