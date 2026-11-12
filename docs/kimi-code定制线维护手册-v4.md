@@ -124,7 +124,7 @@
 
 | 包 | 职责 | 与定制的关系 |
 |---|---|---|
-| `packages/agent-core-v2` | 引擎本体。依赖注入与作用域架构；agent 循环、上下文、工具、注入、压缩都在这里 | **定制面 55 件里的 46 件** |
+| `packages/agent-core-v2` | 引擎本体。依赖注入与作用域架构；agent 循环、上下文、工具、注入、压缩都在这里 | **定制面 56 件里的 46 件** |
 | `packages/kap-server` | 服务端，REST 与 WebSocket | 无定制。上游改动密集，读 diff 判断影响即可 |
 | `packages/klient` | 客户端 SDK 抽象层 | 无定制 |
 | `packages/node-sdk` | 对外 TypeScript SDK | 无定制。属于契约面，上游改动时注意兼容 |
@@ -142,20 +142,18 @@
 | `apps/vis` | 会话与重放的调试工具 | 无定制 |
 | `apps/vscode` | VS Code 扩展 | 无定制 |
 
-**定制面 55 件的分布**（2026-11-13 实测，口径 `git diff --no-renames --name-status 0f7f85a54..HEAD` 按一级目录归并。件数随每轮同步变化，引用前当次重算）：
+**定制面 56 件的分布**（2026-11-13 实测，口径 `git diff --no-renames --name-status 0f7f85a54..HEAD` 按一级目录归并。件数随每轮同步变化，引用前当次重算）：
 
 | 位置 | 件数 | 内容 |
 |---|---|---|
 | `packages/agent-core-v2` | 46 | 工具描述中文化、压缩模板中文化、源码中文常量、提示文本改写、引擎行为限制、测试适配六类的全部源码与测试 |
 | `docs/` | 5 | 本线文档：本手册、台账、清单、演进图、Tower 说明 |
-| `.gitignore` | 1 | 仓库基建 |
-| `apps/kimi-code/package.json` | 1 | 仓库基建 |
-| `kimicode-backup-repo.sh` | 1 | 仓库基建 |
-| `kimicode-ecr-check.py` | 1 | 仓库基建 |
+| 仓库根 | 4 | 仓库基建：`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py` |
+| `apps/kimi-code/package.json` | 1 | 仓库基建：版本号后缀 |
 
-**为什么不是更早记的 58 件**：58 是第 16 轮 ECR 层提交 `790f3e5c6` 落地时的件数。之后 ECR-2611-005 把 `changeNotifierService.ts` 与它的三个测试文件按上游形态改写，这 4 件不再是定制；同时测试日志归一化改动 `test/harness/snapshots.ts`，新增 1 件。净减 3。**这是定制面第一次真实缩小**，形态是"本线定制交回上游"，台账里对应的状态值是 `reverted`。
+**为什么不是更早记的 58 件**：58 是第 16 轮 ECR 层提交 `790f3e5c6` 落地时的件数。之后发生两件事：ECR-2611-005 把 `changeNotifierService.ts` 与它的三个测试文件按上游形态改写，这 4 件不再是定制；`kimicode-ecr-check.py` 新增 1 件。净减 2，58 变 56。**其中"4 件交回上游"是定制面第一次真实缩小**，台账里对应的状态值是 `reverted`。
 
-**这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 4 件仓库基建不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。
+**这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 5 件仓库基建不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。
 
 ### 0.3 上游删包后本地留下的空壳目录
 
@@ -1089,7 +1087,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 3. **不跑 lint 与逐包 typecheck**：本线代码层面的约束是 3.7 第 4 点的单包 typecheck。全仓 lint 会开满 24 线程把机器卡死（0.6 第二点的事故），逐包 `tsc` 与单包 typecheck 在增量意义上重叠。**这一条有代价**：本线定制文件的类型错误只有 `agent-core-v2` 那一个包能被发现。
 4. **不跑 legacy vscode**：`KIMI_CODE_LEGACY_FLAG=1` 走的是 v1 引擎路径，本线零定制，跑它是纯上游回归。暂不跑，登记为已知缺口。
 
-**已知缺口的实际影响**：本线定制全部落在 `packages/agent-core-v2`（46 件）与 `apps/kimi-code`（1 件版本号）、仓库根（4 件脚本）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域。
+**已知缺口的实际影响**：本线定制全部落在 `packages/agent-core-v2`（46 件）与 `apps/kimi-code`（1 件版本号）、仓库根（4 件脚本）、`docs/`（5 件文档）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域。
 
 ### 7.2 2026-11-13 全量回归的 18 个失败文件、133 个失败用例：逐条归类
 
@@ -1131,7 +1129,7 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 - 改 `apps/vis/server/test/fixtures/build.ts:11` 用 `fileURLToPath(new URL(...))`——一处改，73 个用例立刻转绿，但改了上游文件、进定制面（测试适配类）；
 - 保持不动，登记为环境差异，跑全量回归时把这 8 个文件视为预期失败。
 
-**当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面从 55 件扩到 56 件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
+**当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面从 56 件扩到 57 件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
 
 **第三类：本机环境与基线的细小差异**
 
@@ -1271,7 +1269,7 @@ coding.md                        9 行，主提示词模板里的另一节，全
 | 要核对什么 | 位置 |
 |---|---|
 | 定制面共几件、每件改多少行 | 跑 `python3 kimicode-sync.py plan`，读它输出的「定制面 N 件;上游改动面 M 件」那一行（行号随未跟踪文件条数漂移，按文字找）；或 `git diff --no-renames --name-status <上游端点>..HEAD` |
-| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、5 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`、本手册与台账的改动不计）、1 件在 `apps/kimi-code`。**件数随每轮同步变，引用前当次重算** |
+| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、4 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`）、1 件在 `apps/kimi-code`，合计 56。**件数随每轮同步变，引用前当次重算** |
 | 版本库里到底有哪些包 | `git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps`，每个一级目录下确认 `package.json` 在树里。磁盘目录数不算数（见 0.3） |
 | 某个包在版本库里还有没有 | `git ls-tree -r --name-only HEAD -- packages/<包名>`，输出为空即不存在 |
 | 上游对某个包或目录做过什么（含删除） | `git log -n 50 --diff-filter=D --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看删除笔；`git log -n 50 --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看全部 |
