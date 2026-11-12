@@ -372,11 +372,47 @@
    - 全量回归 376 文件 7842 用例,15 失败。逐条归类:1 件是构建残留 `.d.ts` 导致的 `configManifest.test.ts` 必红(清掉 332 件残留后单跑通过,`/tmp/test-manifest-2.log`);1 件是手册 6.4 第 2 条已登记的本机语言环境差异(`tower/store.test.ts` 中文错误信息);13 件全在 `mcpCore/oauth/service.test.ts` 且全部是 `Test timed out in 15000ms`(手册 6.4 第 3 条已登记的本机环境差异,与本线定制无关)。本线定制相关测试零失败。日志 `/tmp/test-full-1.log`(9358 行)。
    - 构建残留处置:332 件 `.d.ts` 复制到 `tmp/构建残留-dts-20261113-第16轮/` 并逐件 sha256 校验一致,随后 `gio trash` 移入回收站。
 
-6. 状态:done。**未做**:第 5 章出包三步(`build:native:sea`、`test:native:smoke`、`package:native`)与替换现役程序(只能用户亲手做)。已登记进手册第 7 章第 4 条。
+6. 状态:done。
 
 7. 期后注记:
    - 2026-11-13 全量回归暴露的 15 个失败里 14 个属已登记的环境差异,1 个是构建残留副作用(处置顺序问题,非代码问题)。手册 3.7 第 7 点已补"必须在全量回归之前清残留"并写明机制。
    - 本轮新发现的失败模式"上游普通测试被本线常量打破"已写进手册 3.4 末段,处置方法为按本线形态改期望值(不改实现、不改常量)。
+   - 2026-11-13 01:0x 补做第 5 章出包三步并完成产物核验,见下面第 8 条。
+
+8. 出包补充记录(2026-11-13 当次实测):
+   1. `node apps/kimi-code/scripts/check-web-assets.mjs` 输出 `Web assets OK: ... (639 entries, synced from code-app)`。
+   2. `pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea` 退出码 0,末行 `==> Native build complete`(日志 `/tmp/native-build-20261113.log`)。日志中 10 行 `warning: Can't find string offset for section name '.note...'` 是 postject 注入的已知噪音,不构成本次失败。
+   3. `pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke` 退出码 0,末行 `Native smoke passed: apps/kimi-code/dist-native/bin/linux-x64/kimi`(日志 `/tmp/native-smoke-20261113.log`)。
+   4. `pnpm --filter "@moonshot-ai/kimi-code" run package:native` 退出码 0(日志 `/tmp/native-package-20261113.log`)。
+   5. 产物 `apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`,64804742 字节,sha256 `b5785c698cf141bf35c26975d118e1665143da78b782174558435b7cca6c1ce7`,`sha256sum -c` 输出"成功";解包到 `/tmp/kimi-new-20261113` 后 `--version` 输出 `2.6.0-custom`。
+   6. 时效复验:4513 个跟踪文件里 0 件修改时间晚于产物(`/tmp/check-freshness.py`)。
+   7. 未替换现役程序,按手册 5.4 只能用户亲手做。
+
+9. 期后注记(2026-11-13,与 ECR-2611-005 联动): `profile-shared.ts` 的 `SKILLS_SECTION_INACTIVE_PROSE` 引入后,该文件从"三段中文散文"变成"四段中文散文",但仍是同一件定制文件,定制面件数与分类不变。
+
+### ECR-2611-005 skill 清单在 Skill 工具禁用时仍注入(跟随上游 11d9fda8e 并中文化)
+
+1. 动机:上游 `11d9fda8e`(`fix: keep skill catalog visible when Skill tool is disabled`, PR #4799,2026-11-10)改了两件事:skill 工具被禁用时仍把 skill 清单注入系统提示,为此新增一段提示词(工具在时用 `SKILLS_SECTION_PROSE`,工具不在时用 `SKILLS_SECTION_INACTIVE_PROSE`);同时删掉 `changeNotifierService.ts` 里"Skill 工具禁用时不发 skill 变更提醒"那行判据。本线此前按 ECR-2611-003 保留旧行为(工具禁用时整段不注入)。用户 2026-11-13 指示:"现看代码是否有变动 如果有就跟上游改动(并中文化)"。该笔属"文本与承载该文本行为的实现同笔改动"(维护手册 1.3 第三种形态),用户已明确指示跟随。
+
+2. 改动内容(逐件):
+   1. `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`:新增 `SKILLS_SECTION_INACTIVE_PROSE` 中文版。翻译上的两处实质调整:上游原文 `read their SKILL.md files for instructions` 译为"读取它的 `SKILL.md` 文件获取做法";上游原文 `use a user-initiated skill command` 译为"使用用户主动发起的 skill 命令"。与 active 版的差别只在"用 `Skill` 工具调用"与"读 `SKILL.md` 或等用户发起"这一处,其余三段文字与 active 版完全相同(与上游两段的关系一致)。
+   2. 同一文件:`skills` 取值由 `skillActive ? (context.skills ?? '') : ''` 改为 `context.skills ?? ''`;`skills_section` 由固定用 `SKILLS_SECTION_PROSE` 改为按 `skillActive` 二选一。这两处与上游改动逐字等价。
+   3. `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`:删掉 `if (!this.toolActiveForBoundProfile(profileData, 'Skill')) return;` 一行,与上游同形态。该方法仍被 Agent/AgentSwarm 的两处判据使用,未删除。
+   4. 五个测试文件翻向:`test/app/agentProfileCatalog/profile-shared.test.ts` 两个用例(禁用时保留清单段、profile 禁用时仍含 `# Skills`)、`test/workspace/workspaceAgentProfileLoader/agentFile.test.ts` 两个用例(`${skills}` 在 allowlist 与 disallowedTools 场景下保留)、`test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` 一个用例、`test/agent/profile/binding.test.ts` 一个用例、`test/agent/changeNotifier/changeNotifier.test.ts` 两个用例。断言文字按本线中文版调整(用中文特征句而不是上游的英文特征句做判据)。
+
+3. 权衡记录:不跟随的代价是上下游行为分叉——上游模型在工具禁用时能看到 skill 清单,本线看不到,后续每一轮同步都要为这两件重新处置。跟随的代价是行为改变:模型在 skill 工具被禁用时会看到清单,可能尝试调用不可用的工具(本线中文版已把"用 `Skill` 工具调用"改成"读取 `SKILL.md` 或使用用户主动发起的命令",这一层已规避)。用户已裁决跟随。
+
+4. 实施提交:`4cddb2b61`(`feat: skill 清单在 Skill 工具禁用时仍注入并对齐上游行为`,7 文件 +39/-32);文档登记 `f2b5cfb10`。
+
+5. 验证证据出处(2026-11-13 当次):
+   - 直接受影响面 14 文件 392 用例全过(`/tmp/test-skillchange-1.log`)。
+   - 扩大到 skill/workspace/profile/changeNotifier 四面 40 文件 811 用例全过、1 跳过(`/tmp/test-skillchange-2.log`)。
+   - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0。
+   - `pnpm build` 退出码 0(697 行,`/tmp/build-after-skillchange.log`);`pnpm -C apps/kimi-code run smoke` 输出 `Bundle smoke passed`。
+
+6. 状态:done。
+
+7. 期后注记(2026-11-13): 本条实施后与上游 `origin/main` 的 `changeNotifierService.ts` 逐字相同(`git diff --no-renames origin/main -- <该文件>` 输出 0 行)。这是本线第一次把一件定制完全交回上游——ECR-2611-003 当初为拒绝该行为专门搬了 5 件文件,本轮其中 3 件(changeNotifierService.ts、agentFile.test.ts、systemFile.test.ts)连同 binding.test.ts 与 profile-shared 的相关断言一起跟随。`SKILLS_SECTION_INACTIVE_PROSE` 保留中文版,所以 profile-shared.ts 仍是定制文件(E 类的 skill 清单注入行为已与上游一致,但 C 类的中文化仍保留)。
 
 ---
 
