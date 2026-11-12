@@ -75,14 +75,15 @@
 
 ---
 
-## 4 C 类：源码里的中文常量（2 件）
+## 4 C 类：源码里的中文常量（3 件）
 
 | 文件路径 | 改了什么 | 原编号 |
 |---|---|---|
-| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 三段系统提示词段落转中文：`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`PLUGIN_SECTIONS_PROSE` | ECR-2611-001 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 四段系统提示词段落转中文：`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`SKILLS_SECTION_INACTIVE_PROSE`（新增，skill 工具禁用时用这段）、`PLUGIN_SECTIONS_PROSE` | ECR-2611-001、ECR-2611-005 |
 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 压缩省略标记的文案常量转中文 | ECR-2608-004 |
+| `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts` | 与上游同形态：Skill 工具禁用时不再拦掉变更提醒（本线原先那行判据已删） | ECR-2611-005 |
 
-同文件里还有第四段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。
+同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。这件事的完整情况见下面第 13 节。
 
 ---
 

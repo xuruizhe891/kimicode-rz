@@ -875,7 +875,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 每条格式：问题、为什么现在不能下结论、验证方法、查实后改本文件哪一节。查实即改正文，不留过程痕迹。
 
-1. **`SKILLS_SECTION_INACTIVE_PROSE` 是否引入**。上游在 skill 工具被禁用时仍注入 skill 清单，并为此新增一段英文提示词。本线当前行为是"工具禁用时整段不注入"。问题：要不要接受上游这个行为变化；接受的话新段要不要写中文。现状：按 1.3 默认沿用本线旧版。查实后改 1.3 与 `docs/kimi-code定制清单.md` 第 4 节。
+1. **`SKILLS_SECTION_INACTIVE_PROSE` 已按用户 2026-11-13 指示引入并中文化**。上游在 skill 工具被禁用时仍注入 skill 清单，并为此新增一段提示词（`11d9fda8e`，PR #4799）。用户 2026-11-13 指示"现看代码是否有变动，如果有就跟上游改动（并中文化）"。已实施：`profile-shared.ts` 新增 `SKILLS_SECTION_INACTIVE_PROSE`（中文版，把"用 Skill 工具调用"改成"读取 SKILL.md 或使用用户主动发起的 skill 命令"），`skills` 取值改为不再按 `skillActive` 置空，`skills_section` 按 `skillActive` 二选一；同时 `changeNotifierService.ts` 删掉"Skill 工具禁用时不发变更提醒"的那行判据（与上游一致）；五个测试文件的对应断言翻了向。验证见台账 ECR-2611-005。**本节待验证项已关闭**。
 
 2. **`delivering-work.md` 与 `delivering-work-read-only.md` 是否中文化**。这两份是 `system.md` 里 `${delivering_work_section}` 的正文，仍是英文。只改它们会在同一段系统提示里造出英文标题加中文正文的混排。整体中文化涉及 `system.md` 与 `coding.md`，属另一个量级。查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
 
