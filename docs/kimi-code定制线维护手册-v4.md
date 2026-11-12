@@ -936,6 +936,20 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 **时效复验**（必须）：产物时间戳必须晚于全部参与构建的源文件修改时间。做法：遍历 `git ls-files` 的每个文件，取修改时间，与产物时间比较，统计"晚于产物时间"的件数，应为 0（文档类不参与构建的可以单独列出并说明）。
 
+**本地打包与上游发版流程的差别（了解这一点才不会误判产物是否合格）**：
+
+| 环节 | 上游怎么做 | 本线怎么做 | 差别的影响 |
+|---|---|---|---|
+| 触发 | `release/*` 分支推送触发 `release.yml`；另有 `canary-release.yml` 手动触发 | 本地手动跑 5.2 的四步 | 无。本线不发版，产物只作自用 |
+| 版本号 | changesets 版本 PR 落定后由 `_native-build.yml` 的 `version` 输入覆盖 `package.json` | `apps/kimi-code/package.json` 写死 `<上游版本>-custom` | 本线版本号带 `-custom` 后缀，见 ECR-2608-005 |
+| 构建 profile | macOS 签名用 `build:native:release`，其余平台用 `build:native:sea`（local profile） | 一律 `build:native:sea`（local profile） | **本线不做签名与公证**。产物在自己机器上用，无需 Apple/Azure 证书 |
+| 内置目录（built-in catalog） | `_native-build.yml` 先跑 `update-catalog.mjs` 产出 JSON，通过 `KIMI_CODE_BUILT_IN_CATALOG_FILE` 注入；`release` profile 缺这个变量会自己补跑一次（`build.mjs:38`） | 不设该变量 | local profile 下 catalog 为 `undefined`（`builtInCatalogDefine` 对空变量返回字符串 `'undefined'`）。**后果：产物里没有内置目录**，若日后用到与内置目录相关的功能会缺数据。目前未用到 |
+| 打包产物 | `package.mjs` 产 zip 与 sha256；`produce-manifest.mjs` 另产 `.zst`、`.tar.gz` 与 `manifest.json` | 只跑 `package:native`（产 zip 与 sha256） | 少 `.zst`、`.tar.gz`、`manifest.json` 三件。这三件是给 GitHub Release 下载用的，本线不需要 |
+| 产物校验 | `test:native:smoke` + 上传 artifact | `test:native:smoke` + `sha256sum -c` + 解包 `--version` + 时效复验 | 本线多两项人工校验，少上传 |
+| 多平台 | 6 个 target（linux-x64/arm64、darwin-x64/arm64、win32-x64/arm64） | 只有 linux-x64 | 本机是 Linux x64 |
+
+**注意 `dist-native/artifacts` 会被测试脚本写到**：`apps/kimi-code/test/scripts/native/release-artifacts.test.ts` 会调 `package.mjs` 与 `produce-manifest.mjs`，在 `dist-native/` 下写临时产物（`test-zip-artifact` target），`afterEach` 里清掉。它不动 `kimi-code-linux-x64.*` 那几个真产物，但会因为在 `dist-native/bin/linux-x64` 下创建 48MB 假二进制再压缩而超时（7.2 已登记）。
+
 ### 5.4 替换现役程序（只能用户亲手执行）
 
 > 本节 AI 一律不得代为执行。正在运行的 AI 会话本身就跑在这个程序上，替换失误会让执行者自己进入无法自救的状态。AI 的职责是把下表逐行报给用户，并核对每步实际输出是否与预期一致，不符即停。
@@ -1028,7 +1042,11 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 2. git 消息随系统语言本地化。`test/features/tower/store.test.ts` 的 worktree 分支占用用例断言错误信息匹配英文 `/already exists/`，本机中文环境输出"已经存在"，该用例固定失败。官方英文环境不触发。用户已裁决登记为环境差异、不改测试。全量回归见到此失败按本条归类。
 3. `test/mcpCore/oauth/service.test.ts` 的交互流串行化用例会超时（`Test timed out in 15000ms`）。2026-11-11 做过三组对照：本线与其他目录一起跑 3 个失败、本线单跑 3 个失败、纯上游 `main`（`kimi-code-main` 目录）单跑 2 个失败。三个判据指向与本线定制无关：该测试文件在本线 HEAD 与 `origin/main` 的 blob 完全相同；纯上游同样失败；全部是超时而非断言失败。具体失败用例可能浮动，判据是"全在该文件内且都是 15000ms 超时"。同一类还有 `packages/kap-server/test/sessions.test.ts` 的 MCP 相关用例（`expect(connections.list().some(...)).toBe(true)` 超时）。
 4. **`KIMI_CODE_NO_AUTO_UPDATE=1` 会让更新相关测试必红**。2026-11-13 实测 `apps/kimi-code/test/cli/update/preflight.test.ts` 62 用例失败 48；`env -u KIMI_CODE_NO_AUTO_UPDATE` 后 62 全过。根因：该变量是本线更新防线第二层（2.1），会让"启动时检查更新"在每条用例里短路。**这不是缺陷，是防线生效**；跑测试时去掉这个变量即可。判据是这一件的失败用例全是"应该发起更新但没发起"类。
-5. **仓库路径含空格导致 `URL.pathname` 返回 `%20`，11 个 vis-server 测试文件、73 个用例必红**。根因在 `apps/vis/server/test/fixtures/build.ts:11`（`new URL(...).pathname`）。与 ECR-2608-011 修的是同一类缺陷，但 vis-server 当时没修。2026-11-13 决定保持不动（vis-server 零定制、不进安装包，改它会把定制面扩一件），登记为环境差异。判据是错误信息为 `ENOENT ... lstat '/home/rz/Openwrt%20Developer/...'`。若要修，一处改即可：`fileURLToPath(new URL(...))`。
+5. **仓库路径含空格导致 `URL.pathname` 返回 `%20`，影响 2 处、11 个测试文件、74 个用例**。两处：
+   - `apps/vis/server/test/fixtures/build.ts:11` —— 影响 vis-server 的 10 个测试文件、73 个用例；
+   - `packages/kap-server/test/sessions.test.ts:1430` —— 影响 1 个用例（MCP 子进程用 `%20` 路径起不来，后续等连接超时）。
+
+   与 ECR-2608-011 修的是同一类缺陷（那一件修的是 `packages/agent-core-v2/test/mcpCore/stubs.ts`），这两处当时没修。2026-11-13 决定保持不动（两处都在零定制包，改它们会把定制面各扩一件），登记为环境差异。判据是错误信息含 `%20` 或 MCP 相关用例超时前先查 `URL.pathname`。若要修，一处改即可：`fileURLToPath(new URL(...))`。
 
 ### 6.5 替换后异常
 
@@ -1088,7 +1106,7 @@ env -u KIMI_CODE_NO_AUTO_UPDATE pnpm -C apps/kimi-code exec vitest run test/cli/
 
 **处置**：这不是缺陷，是防线在测试进程里生效。**跑测试时要去掉该变量**，否则这一件永远红。这是新登记的本机环境差异（第 6.4 节第 4 条）。
 
-**第二类：仓库路径含空格导致 URL 编码（73 个用例，8 个文件）**
+**第二类：仓库路径含空格导致 URL 编码（73 个用例，11 个文件）**
 
 全部在 `apps/vis/server/test/`：`lib/context-projector.test.ts`、`lib/cron-store.test.ts`、`lib/session-store.test.ts`、`lib/task-store.test.ts`、`lib/wire-reader.test.ts`、`routes/blobs.test.ts`、`routes/context.test.ts`、`routes/cron.test.ts`、`routes/logs.test.ts`、`routes/tasks.test.ts`。
 
@@ -1110,21 +1128,30 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 
 **当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面从 55 件扩到 56 件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
 
-**第三类：本机环境与基线的细小差异（3 个用例，3 个文件）**
+**第三类：本机环境与基线的细小差异**
 
 | 文件 | 用例 | 失败原因 |
 |---|---|---|
 | `packages/agent-core-v2/test/features/tower/store.test.ts` | `creates the mission branch atomically` | 断言英文 `/already exists/`，本机 git 输出中文"已经存在"。6.4 第 2 条已登记 |
 | `packages/agent-core-v2/test/mcpCore/oauth/service.test.ts` | 交互流串行化 | `Test timed out in 15000ms`，纯超时非断言失败。6.4 第 3 条已登记 |
-| `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `apps/vis/server` 与它无关；实测失败在 `expect(connections.list().some(...)).toBe(true)` 超时。同属 MCP 相关超时，与 6.4 第 3 条同类 |
+| `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `expect(connections.list().some(...)).toBe(true)` 超时。**这一件的根因是路径编码，不是超时**：它在 `:1430` 用 `new URL('../../agent-core-v2/test/mcpCore/fixtures/mock-stdio-server.mjs', import.meta.url).pathname`，本机路径含空格变成 `%20`。当次实测：真实路径执行 exit 0，`%20` 路径执行 exit 1（`node:internal/modules/cjs/loader` 报错）。所以 MCP 子进程根本没起来，后面等连接自然超时。与第二类同源，见下面"5 条差额"的说明 |
 | `packages/kap-server/test/messages.test.ts` | `reads the persisted full transcript for a cold session` | 期望 4 条实得 5 条。原因是本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`（ECR-2608-003），压缩后多一条省略标记。**这是本线常量对上游用例的影响**，与 3.4 末段"上游普通测试被本线常量打破"同类 |
 | `packages/node-sdk/test/session-prompt-events.test.ts` | `emits mapped turn events through Session.onEvent` | 断言含 `'Available skills'`；本线把该标题译成中文 `'## 当前可用的 skill'`。**这是本线 C 类中文化对上游用例的影响**，同类 |
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | `serves suggestFiles through the workspace handler fs service` | 断言 `.gitignore` 里的 `ignored-app.ts` 不出现在建议列表；上游 `5aa81c5e2`（2026-11-10，"include gitignored files in file suggestions"）改了默认行为，本线基底 `f407c52e3` 已含该笔。**这是上游行为变更导致上游自己的用例过时**，与本线无关 |
-| `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | `produces compressed artifacts and a manifest paired with the bare binary` | `Test timed out in 5000ms`。该用例会调 `package.mjs` 与 `produce-manifest.mjs`，写 `dist-native/` 下的文件；本机已有 64MB 的产物在 `dist-native/artifacts`，`zstd`/`tar` 压缩 48MB 二进制超过 5 秒。**本机 I/O 慢，非代码问题**。单独跑仍超时，判据是 `5004ms` 恰在 5000 上限 |
+| `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | `produces compressed artifacts and a manifest paired with the bare binary` | `Test timed out in 5000ms`。该用例会调 `package.mjs` 与 `produce-manifest.mjs`，在 `dist-native/` 下写临时产物（`test-zip-artifact` target，48MB 假二进制），本机 zstd 与 tar 压缩超过 5 秒。**本机 I/O 慢，非代码问题**。单独跑仍超时，实测 `5004ms` 恰在 5000 上限。它不影响 `kimi-code-linux-x64.*` 那几个真产物（`afterEach` 只清自己的 target） |
 
-**逐条归类的数字**：48（环境变量）+ 73（路径编码）+ 1（locale）+ 1（oauth 超时）+ 1（kap MCP 超时）+ 1（本线常量）+ 1（本线中文化）+ 1（上游行为变更）+ 1（本机 I/O 慢）= 128。日志里 133 个用例失败，差额 5 条来自 `context-projector.test.ts` 的断言值失败（那 6 条里有 5 条是断言值、1 条是路径编码），它们与路径编码同源：夹具没加载出来，后续断言拿到的是空数据或不同的消息条数。**总归仍是同一个根因链：路径编码 → 夹具加载失败 → 断言值不符**。
+**逐条归类的数字**：48（环境变量）+ 73（路径编码，vis-server 10 个文件）+ 1（locale）+ 1（oauth 超时）+ 1（kap-server `sessions.test.ts` 的 MCP 子进程因路径编码起不来）+ 1（本线常量）+ 1（本线中文化）+ 1（上游行为变更）+ 1（本机 I/O 慢）= 128。日志里 133 个用例失败，差额 5 条来自 `context-projector.test.ts` 的断言值失败（那 6 条里 5 条是断言值、1 条是路径编码），它们与路径编码同源：夹具没加载出来，后续断言拿到的是空数据或不同的消息条数。**整条根因链是：路径编码 → 夹具或子进程加载失败 → 断言值不符或超时**。
 
 **结论**：133 个失败用例，**本线定制相关 2 条**（`messages.test.ts` 的省略标记多一条、`session-prompt-events.test.ts` 的中文标题），其余 131 条根本因是本机环境（环境变量、路径含空格、locale、超时、I/O）或上游自身行为变更。**没有一条指向本线代码缺陷**。
+
+**两处 `URL.pathname` 的完整清单**（2026-11-13 用 `git grep` 实测，HEAD 里只有这两处）：
+
+```text
+apps/vis/server/test/fixtures/build.ts:11            影响 10 个测试文件、73 个用例
+packages/kap-server/test/sessions.test.ts:1430      影响 1 个用例（MCP 子进程起不来）
+```
+
+**若要统一修**：两处都改成 `fileURLToPath(new URL(..., import.meta.url))`，`import { fileURLToPath } from 'node:url'`。一处改，74 个用例立刻转绿。**当前决定是不修**：两处都在零定制包（`apps/vis/server`、`packages/kap-server`），改它们会把定制面各扩一件，每轮同步多两件可能冲突的文件。上游 CI 的 checkout 路径不含空格，官方看不见这个缺陷，不会自己修。
 
 ### 7.3 上游测试的组织方式（供后续同步判断影响面）
 
@@ -1161,7 +1188,32 @@ extension / webview  -> apps/vscode（两个 project）
 
 **注意 project 名不是包名**：`cli` 对应 `apps/kimi-code`，`kimi-sdk` 对应 `packages/node-sdk`。看测试日志时 `|cli|` 前缀指的是 `apps/kimi-code` 目录，不是 `packages/cli`（后者不存在）。
 
-### 7.4 两份英文交付模板是否中文化
+### 7.4 上游 CI/CD 的十个 workflow（2026-11-13 逐个读过）
+
+`.github/workflows/` 下 10 个文件，合计 1173 行。本线不合入上游的发版流程（不做 npm 发布、不做 GitHub Release、不做 Nix 构建），但**理解它们才能判断一次上游改动会不会带来新的检查项**。
+
+| workflow | 触发 | 干什么 | 与本线的关系 |
+|---|---|---|---|
+| `ci.yml`（170 行） | PR 与 push 到 main / release/* | 七个 job：`release-workflow-tests`（2 个 `node:test` 脚本）、`build`（`pnpm run build` + smoke）、`test`（根 `vitest run` 分 5 个 shard）、`test-pi-tui`（`node --test`）、`test-vscode-legacy`（v1 引擎）、`lint`（`oxlint --type-aware` + `sherif`）、`typecheck`（逐包 `tsc --noEmit`） | **这是本线要对齐的基准**。7.1 的差集表列的正是它 |
+| `release.yml`（208 行） | push 到 release/* 或手动 | 版本 PR → 等 CI 绿 → npm 发布 → 构建 6 平台原生产物 → 上传 GitHub Release → 触发文档部署 | 本线不发布。但 `_native-build.yml` 的构建步骤是本线 5.2 的上游来源 |
+| `_native-build.yml`（167 行） | 被 release / canary / manual 调用 | 6 平台矩阵构建：装依赖 → 可选覆写版本 → 生成 built-in catalog → 校验 web 资产 → 构建 SEA → 签名公证 → smoke → 打包 → 上传 artifact | **与本线最相关**。本机只跑 linux-x64、不签名、不传 catalog（5.3 的表已列差别） |
+| `canary-release.yml`（146 行） | 手动 | 取 main 最新提交 → 算 canary 版本 → 原生构建 → 发布 npm canary dist-tag + GitHub prerelease | 本线不做。**注意：本线安装包的版本号后缀 `-custom` 在 semver 下小于裸版**，若无防线会被 canary 更高版本覆盖（ECR-2608-005 已登记该风险） |
+| `manual-native-bundle.yml`（25 行） | 手动 | 调 `_native-build.yml`，sign 全开 | 本线相当于它的 linux-x64 非签名版本 |
+| `nix-build.yml`（190 行） | PR 与 push 到 main | `check-nix-workspace.mjs` 校验 `flake.nix` 的工作区列表 + `nix build .#kimi-code` | 本线不跑 Nix。**但有一个坑**：上游 `AGENTS.md` 规定增删包必须同步 `flake.nix`。本线不增删包，所以不会触发 |
+| `docs-deploy.yml`（51 行） | 被 release 调用或手动 | `pnpm -C docs run build` 后部署到 GitHub Pages | 本线本地跑 `pnpm -C docs run build` 就是为了提前发现 VitePress 解析错误（3.7 之外单独一步） |
+| `vscode-publish.yml`（151 行） | 被 release 调用 | 逐平台核验两个市场是否已发布，未发布则打包 VSIX + 扩展宿主 smoke + 发布 | 本线不做 |
+| `pkg-pr-new.yml`（50 行） | PR | 用 `pkg-pr-new` 发预览包供 PR 试用 | 本线不做 |
+| `pr-title-checker.yml`（15 行） | PR 开/编辑/打标签 | 校验 PR 标题符合 Conventional Commit | 本线不建 PR。但**本线的 commit message 类型前缀纪律与此同源**（01-commit-message skill 的清单） |
+
+**如果要判断"上游这次改动会不会新增检查项"**：看这 10 个文件有没有被改。判据：
+
+```sh
+git diff --no-renames --name-status <上游端点>..origin/main -- .github/workflows
+```
+
+输出非空时，逐条读改动：新增的检查项要不要在本线补跑，改过的通过标准要不要更新到 7.1。
+
+### 7.5 两份英文交付模板是否中文化
 
 涉及四份文件，都在 `packages/agent-core-v2/src/app/agentProfileCatalog/`：
 
@@ -1189,19 +1241,19 @@ coding.md                        9 行，主提示词模板里的另一节，全
 
 不做的后果：模型继续在中文与英文之间切换读提示词。不影响程序能否运行，只影响模型读提示词时的判断质量。
 
-**这一条还多一层后果**：`packages/node-sdk/test/session-prompt-events.test.ts` 断言系统提示里含 `'Available skills'`（英文）。本线的 skill 段已中文化，这条用例永远红。若继续中文化，同类断言会更多。所以中文化决策与"上游测试断言的英文特征串"是同一件事的两面。
+**这一条还多一层后果**：`packages/node-sdk/test/session-prompt-events.test.ts` 断言系统提示里含 `'Available skills'`（英文）。本线的 skill 段已中文化，这条用例永远红（7.2 已登记）。若继续中文化，同类断言会更多。所以中文化决策与"上游测试断言的英文特征串"是同一件事的两面：**每中文化一段提示，就可能有上游用例按英文特征串断言它，于是多一条永红**。截至 2026-11-13 只有 1 条（`Available skills`），可接受；中文化扩到 `system.md` 骨架时，要先把这条预期写进台账。
 
 查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
 
-### 7.5 `~/.kimi-code/SYSTEM.md` 与仓库内提示词的组合顺序
+### 7.6 `~/.kimi-code/SYSTEM.md` 与仓库内提示词的组合顺序
 
 用户数据根下有一份 `SYSTEM.md`，本仓代码在 `SYSTEM_MD_FILENAME` 处加载它作为主 agent 提示词覆盖层。它与仓库内 `system.md`、四段散文常量的组合顺序未系统核对过。查实后改 `docs/kimi-code定制清单.md` 第 10 节与本章。
 
-### 7.6 `apply` 收尾提示里加一句"先跑上游单方面修改清单里的 test/ 路径"
+### 7.7 `apply` 收尾提示里加一句"先跑上游单方面修改清单里的 test/ 路径"
 
 3.4 末段那条排查目前靠人工，没写进脚本的收尾提示。查实后改 `kimicode-sync.py` 的 `cmd_apply` 收尾段，并删本条。
 
-### 7.7 本手册自身的失效引用
+### 7.8 本手册自身的失效引用
 
 台账与演进图里原有一批按旧节号、旧行号写成的引用，2026-11-13 已改完（台账 28 处、演进图 10 处）。仍未做的：把"手册第 N 行"这类行号引用一律改为节号引用——手册每次改写行号都会漂移。未改完之前，读到行号类引用一律当作失效，按特征词到本版里重新定位。
 
