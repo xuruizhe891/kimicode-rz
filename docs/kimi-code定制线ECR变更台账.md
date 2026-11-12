@@ -100,7 +100,7 @@
    - `fullCompaction.test.ts` normalizeInputText 函数(约 :3430)以英文特征串 first-person handoff note 归一化,模板中文化后恒不命中,退化为恒等映射,导致部分 inputs 内联快照嵌入完整中文模板文本(快照体积大,模板再润色时这些快照会再漂移)--清理候选,与 token 数字断言的进一步结构化改造同批裁决.【2026-10-15 期后注记:2.1.1 合并后当次核对,该函数仍在(fullCompaction.test.ts:3855-3857),英文归一化串在模板中零命中(grep -c 为 0),恒等映射状态不变,结论维持.】
    - token 计数类断言脆弱面(随系统提示与工具描述文本长度漂移)已登记于维护手册 3.7 第 7 点与 6.3 的分类表(旧写作"手册 4.6 第 4 条");ECR-2608-011 已对七处绝对值断言弱化.
    - 源码阅读缺口:fullCompactionService.ts 主流程曾登记无任何会话全文读过,建议在出包替换前检查批次内全文读完(本会话已分段读相关段落,全文覆盖仍待补).
-7. 状态:done.
+7. 状态:partial-dropped(2026-11-13 改判).**仍生效**:`fullCompaction.test.ts` 的显式断言改写与 inline snapshot 基线、`contextTranscript.test.ts` 的同类断言适配。**已作废**:`splice-replay.test.ts` 的同类断言适配 —— 上游 `b263e80ff` 整件删除该文件(见下方期后注记)。
    【2026-11-13 期后注记(上游删除承载文件): 上游 `b263e80ff`(`refactor(agent-core-v2): port agent loop runtime core (#4630)`, 2026-11-11) 删除了 `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts`(该笔同时整目录删除 `src/human/eventStore/`)。本条第 2 条里"`splice-replay` 两文件的同类断言一并处理"所指的那件随之不再存在,ECR 层重打不做复活。本条其余部分(尤其 `fullCompaction.test.ts` 的断言适配)仍然有效,故本条状态维持 done;仅 `splice-replay.test.ts` 这一件按维护手册 4.4 视为 dropped,原因: 上游删除承载文件(`b263e80ff`)。同一笔还删掉了另一件本线定制 `src/human/eventStore/journal.ts`(其 `chain.reverse()` 改 `chain.toReversed()` 未单独立号,清单里记为"随合并提交"),两件的删除登记同见 ECR-2611-004 第 3 条。】
 
 ### ECR-2608-010 工具描述文档中文化(第一批,活跃域二十二件)
@@ -213,11 +213,11 @@
 3. 实施提交:`c052310c6`(fix: 渲染面 AskUserQuestion 死引用清理,13 md + 3 测试快照共 16 文件).
 4. 验证证据出处(2026-10-15 当次):改后 13 文件 grep AskUserQuestion 残留全部为 0;loop/plan/tool 三目录内联快照重录 6 处(`-u` 置 filter 后),非更新复跑 15 文件 358 用例零失败;plan.test.ts 110 行 diff 与 loop.test.ts diff 人工核对--仅 toolsHash 成对变化与 token 计数漂移(描述文本缩短),systemPromptHash 未变,无计划外内容.
 5. 状态:superseded(2026-11-13 改判).**重做动作已由 ECR-2611-002 完成,实施提交 `37a52ec95`;本条原实施 hash 保留 `c052310c6`。**逐件终态(2026-11-13 用 `kimicode-ecr-check.py` 复核)**:7 件重做的文件 `AskUserQuestion` 零命中,清理在位;`exit-plan-mode.md` 与 `wait-for.md` 两件被上游整体重写后已不含该工具名;`enter-plan-mode.md` 被上游删除;`task-output.md` 与 `task-wait.md` 在位(本线中文版);`tower-mode-full-reminder.md` 在位(合并结果)。**本条不再是"待重做"状态**:重做已完成,本条只作为这次清理的来龙去脉保留。
-   注:2026-10-30 期后注记里的「手册 10.2」是旧版手册节号,现行手册对应 3.4(处置冲突件)。
-   【2026-10-30 期后注记: 上游本次区间将 enter-plan-mode 工具整体删除(三文件 119 行, #4247 leave Plan mode to the user), 本条实施点 enter-plan-mode.md 随之消失; 合并后该文件不存在, 其定制无需保留; exit-plan-mode.md, task-wait.md, task-output.md 仍在且被上游瘦身改动, 合并时按手册 10.2 预期内冲突处置.】
+   注:2026-10-30 期后注记里的「手册 10.2」是旧版手册节号,现行手册对应 3.4(处置冲突件);该行内容按原文保留,读到时按 3.4 理解。
+   【2026-10-30 期后注记: 上游本次区间将 enter-plan-mode 工具整体删除(三文件 119 行, #4247 leave Plan mode to the user), 本条实施点 enter-plan-mode.md 随之消失; 合并后该文件不存在, 其定制无需保留; exit-plan-mode.md, task-wait.md, task-output.md 仍在且被上游瘦身改动, 合并时按预期内冲突处置(处置程序见维护手册 3.4).】
    【2026-11-10 期后注记(清理存活复核): 逐件比对 HEAD 与 origin/main 的 blob(命令 `git rev-parse HEAD:<文件>` 与 `git rev-parse origin/main:<文件>`), 本条 13 件实施点的清理当前 0 件在位. 9 件被合并提交 1d8381a5b(2.4.1 合并, 2026-10-31)整体取成上游版: permission-mode-auto-enter-reminder.md(残留 1), plan-mode-full-reminder.md(4), plan-mode-inline-full-reminder.md(3), plan-mode-inline-reentry-reminder.md(2), plan-mode-inline-sparse-reminder.md(2), plan-mode-reentry-reminder.md(2), plan-mode-sparse-reminder.md(2), exit-plan-mode.md(0), wait-for.md(0). 括号内为当次工作区 AskUserQuestion 命中数, 实测命令 `grep -c`. 另 3 件本线另有版本(task-output.md 与 task-wait.md 中文版, tower-mode-full-reminder.md 合并结果), 1 件已删除(enter-plan-mode.md). 判据补充: `git diff 1d8381a5b^1 1d8381a5b -- <文件>` 的删除行里含该文件的中文版内容, 说明覆盖发生在该次合并; 该次合并相对 second-parent 的 diff 对这些文件为空, 即合并结果与上游侧逐字相同. 复核口径更正一条: c052310c6 当时对这些文件删掉的 AskUserQuestion 处数, 从该笔 diff 的 `-` 行统计为 exit-plan-mode.md 4 处, wait-for.md 1 处(不是各 2 处); 两件当前都是 0 处, 因上游 #4247 与 human 层重构已重写这两件, 提法本身不再出现.
-   处置结论: 本条所列清理要重做. 重做面按当前工作区实测为 7 件(不是 9 件): 上游已把 exit-plan-mode.md 与 wait-for.md 整体重写, 这两件当前 0 处 AskUserQuestion, 本线无需再动; 其余 7 件仍需以当前上游版为底改写, 逐件残留处数为 permission-mode-auto-enter-reminder.md 1 处, plan-mode-full-reminder.md 4 处, plan-mode-inline-full-reminder.md 3 处, plan-mode-inline-reentry-reminder.md 2 处, plan-mode-inline-sparse-reminder.md 2 处, plan-mode-reentry-reminder.md 2 处, plan-mode-sparse-reminder.md 2 处. 改完按手册 4.6 第 5 条重录 loop/plan/tool 三件内联快照(工具描述文本变化使 toolsHash 与 token 计数漂移). 重做属新的实施动作, 按 2.2 第 1 条立新编号, 不沿用本条 done 状态. 】
-   【2026-11-10 期后注记(重做完成): 需要重做的 7 个文件已按 ECR-2611-002 实施完成(实施提交 `37a52ec95`)。7 个文件 grep AskUserQuestion 命中数全部为 0。plan.test.ts 与 tool.test.ts 里写死的期望文本更新 5 处。用不更新快照的模式重跑 10 个文件 339 个用例,全部通过。本条状态按手册 2.2 第 5 条重新判定为 done。13 个文件的最终状态:7 个重做的文件清理已生效;3 个本线版本的文件清理还在(task-output.md、task-wait.md、tower-mode-full-reminder.md);2 个文件被上游重写后已不含这个工具名(exit-plan-mode.md、wait-for.md,不用再动);1 个文件被上游删除(enter-plan-mode.md)。】
+   处置结论: 本条所列清理要重做. 重做面按当前工作区实测为 7 件(不是 9 件): 上游已把 exit-plan-mode.md 与 wait-for.md 整体重写, 这两件当前 0 处 AskUserQuestion, 本线无需再动; 其余 7 件仍需以当前上游版为底改写, 逐件残留处数为 permission-mode-auto-enter-reminder.md 1 处, plan-mode-full-reminder.md 4 处, plan-mode-inline-full-reminder.md 3 处, plan-mode-inline-reentry-reminder.md 2 处, plan-mode-inline-sparse-reminder.md 2 处, plan-mode-reentry-reminder.md 2 处, plan-mode-sparse-reminder.md 2 处. 改完按维护手册 3.7 第 5 点重录 loop/plan/tool 三件内联快照(工具描述文本变化使 toolsHash 与 token 计数漂移;旧写作"手册 4.6 第 5 条"). 重做属新的实施动作, 按当时维护手册的规则立新编号, 不沿用本条 done 状态(该重做后来由 ECR-2611-002 承担). 】
+   【2026-11-10 期后注记(重做完成): 需要重做的 7 个文件已按 ECR-2611-002 实施完成(实施提交 `37a52ec95`)。7 个文件 grep AskUserQuestion 命中数全部为 0。plan.test.ts 与 tool.test.ts 里写死的期望文本更新 5 处。用不更新快照的模式重跑 10 个文件 339 个用例,全部通过。本条状态按当时维护手册的规则重新判定为 done(2026-11-13 因重做已由 ECR-2611-002 完成,状态改判为 superseded,见上方状态行)。13 个文件的最终状态:7 个重做的文件清理已生效;3 个本线版本的文件清理还在(task-output.md、task-wait.md、tower-mode-full-reminder.md);2 个文件被上游重写后已不含这个工具名(exit-plan-mode.md、wait-for.md,不用再动);1 个文件被上游删除(enter-plan-mode.md)。】
 
 ### ECR-2610-006 explore 子代理禁用(profiles.ts 一行改动)
 
@@ -276,9 +276,9 @@
    2. 测试适配: fullCompaction.test.ts 恢复指针组与 13 个定制用例块按 2609-001 形态回置(顶层 function 测试基建区保留上游版); contextTranscript.test.ts 两处断言改回本线压缩链适配值(foldedLength 3、compaction('SUM', 4, 2, 1)、length 7、索引 3/4); tool.test.ts 三断言改本线渲染(coder 全工具清单与 explore 不在场), 执行契约与 AgentSwarm 八用例块 explore 改 coder, agentSwarmCall 块外 helper 同步; binding.test.ts 与 profiles.test.ts 断言改 ['coder'] 语义(2610-006/007 裁决后行为);
    3. 快照重录: loop/plan/config/tool 两次重录(第二次系 bashTool 变量修复后描述文本漂移);
    4. 维护手册 v4 两处: 4.6 新增测试并发约束(多文件及以上测试一律 --maxWorkers=2, 最多 3, 不与其他大内存任务并行), 10.4 分类表新增 systemd-oomd 击杀行.
-4. 事故与教训登记: 全量回归默认并发首跑触发 systemd-oomd 整组击杀(2026-10-31 00:53:48, journalctl 记录 memory pressure 67.53% > 50.00% 持续 20 秒以上, 被杀进程组 8.7G), 定性为执行侧未限制并发, 非软件缺陷, 处置为手册 4.6 并发约束(见第 3.4 条); describe 组整体替换连带卷入组间顶层 function 测试基建区(textResult/deferred 等), theirs 自有用例依赖的 helper 语义(requestId)被换为 ours 语义(traceId)致 4 个无关用例恒红加 1 个挂死, 修复为 function 区回退上游版, 教训=块替换边界必须落在 function 区之外, 测试基建 helper 永远跟上游; 快照先录后改渲染代码致二次漂移, 教训=渲染代码与工具描述全部定稿后再统一重录快照.
+4. 事故与教训登记: 全量回归默认并发首跑触发 systemd-oomd 整组击杀(2026-10-31 00:53:48, journalctl 记录 memory pressure 67.53% > 50.00% 持续 20 秒以上, 被杀进程组 8.7G), 定性为执行侧未限制并发, 非软件缺陷, 处置为维护手册 0.6 第二点的并发约束(旧写作"手册 4.6 并发约束"); describe 组整体替换连带卷入组间顶层 function 测试基建区(textResult/deferred 等), theirs 自有用例依赖的 helper 语义(requestId)被换为 ours 语义(traceId)致 4 个无关用例恒红加 1 个挂死, 修复为 function 区回退上游版, 教训=块替换边界必须落在 function 区之外, 测试基建 helper 永远跟上游; 快照先录后改渲染代码致二次漂移, 教训=渲染代码与工具描述全部定稿后再统一重录快照.
 5. 实施提交: 1d8381a5b(2026-10-31, Merge origin/main (2.4.1) into rz-custom, 双 parent eb6e610e2 与 a2afdbc7d, 合并区间 f28c51c01..a2afdbc7d).
-6. 验证证据出处: 全量回归 `pnpm exec vitest run --maxWorkers=2` 394 文件 393 过 1 失败, 7786 用例 7782 通过 3 跳过(日志 /tmp/merge-test-full-package-limited2.log, 2026-10-31 01:13 实测); 唯一失败为 tower/store.test.ts:3960 locale 环境差异(断言期望英文 git 错误信息 /already exists/, 本机 git 输出中文), 手册 10.4 恒红放行口径; 定向 fullCompaction 134/134、tool 156/156、bash 56/56(日志 /tmp/merge-test-fullcompaction-rerun3.log、/tmp/merge-test-tool-rerun3.log、/tmp/merge-test-bash.log).
+6. 验证证据出处: 全量回归 `pnpm exec vitest run --maxWorkers=2` 394 文件 393 过 1 失败, 7786 用例 7782 通过 3 跳过(日志 /tmp/merge-test-full-package-limited2.log, 2026-10-31 01:13 实测); 唯一失败为 tower/store.test.ts:3960 locale 环境差异(断言期望英文 git 错误信息 /already exists/, 本机 git 输出中文), 按维护手册 6.4 已登记的环境差异放行(旧写作"手册 10.4 恒红放行口径"); 定向 fullCompaction 134/134、tool 156/156、bash 56/56(日志 /tmp/merge-test-fullcompaction-rerun3.log、/tmp/merge-test-tool-rerun3.log、/tmp/merge-test-bash.log).
 7. 状态: done(全量验收通过, 合并核验通过).
 
 ---
@@ -287,7 +287,7 @@
 
 > 本节现无独立条目。既有五条目(003/004/008/009/010)2026-08-28 移入第一节;ECR-2609-001 于 2026-09-05 登记并当日实施完成,直接入第一节.恢复使用条件:新的 proposed 条目经用户同意转 active 时登记于此.
 >
-> 例外说明(2026-11-10):ECR-2610-005 的状态按手册 2.2 第 3 条改回 active(其 13 件清理在 2.4.1 合并 `1d8381a5b` 里 9 件被上游版整体覆盖),但条目本体保留在第一节原位,理由是它的期后注记记录着覆盖点与重做面,与实施那一笔 `c052310c6` 放在一起才能连贯追溯。重做动作按手册 2.2 第 5 条另立新号,登记到本节。
+> 例外说明(2026-11-10,2026-11-13 更新):ECR-2610-005 的状态当时按维护手册 4.3 第 3 条改回 active(其 13 件清理在 2.4.1 合并 `1d8381a5b` 里 9 件被上游版整体覆盖),条目本体保留在第一节原位,理由是它的期后注记记录着覆盖点与重做面,与实施那一笔 `c052310c6` 放在一起才能连贯追溯。重做动作按当时手册另立新号,登记到本节。**2026-11-13 更新**:重做已由 ECR-2611-002 完成,ECR-2610-005 的状态已定为 `superseded`,不再是 active。(原文写"手册 2.2 第 3 条"与"第 5 条",都是 2026-11-12 重写前的旧版节号。)
 
 ### ECR-2611-001 提示词中文表述重写(19 件工具描述与三段系统提示词散文)
 
@@ -302,7 +302,7 @@
    1. 两份 `delivering-work.md` 与 `delivering-work-read-only.md` 不在本条范围。它们是 `system.md` 里 `${delivering_work_section}` 的正文,与整份 `system.md`(53 行全英文)同层。只把这两份转中文会在同一段系统提示词里造出英文标题加中文正文的混排。整体中文化属于另一个量级(另有 `system.md` 2200 字符与 `coding.md` 759 字符),另行裁决。
    2. `compaction-instruction.md` 与 `compaction-summary-prefix.md` 不在本条范围,已是本线定稿中文文本。
 
-4. 实施提交:随 merge commit `f52d86bb5`(2.5.2 合并提交,2026-11-10 用户发话后执行;因为合并冲突的解决和本条改动落在同一批文件上、无法拆成两个提交,按手册 2.2 第 4 条随 merge commit 记录,不另立独立提交)。
+4. 实施提交:随 merge commit `f52d86bb5`(2.5.2 合并提交,2026-11-10 用户发话后执行;因为合并冲突的解决和本条改动落在同一批文件上、无法拆成两个提交,按维护手册 4.3 第 2 条随 merge commit 记录,不另立独立提交;旧写作"手册 2.2 第 4 条").
 
 5. 验证证据出处(2026-11-10 当次):
    - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0(日志 `/tmp/20261110-typecheck-中文化后.log`,4 行);
@@ -323,7 +323,7 @@
 3. 测试适配:planModeInjection.test.ts 第 190 行的断言由 `toContain('AskUserQuestion')` 改为 `toContain('clarifying question in your reply')`——上游的断言检查的是上游文本里的词,本线文本改了以后按本线文本改断言。plan.test.ts 与 tool.test.ts 里写死的期望文本更新 5 处(测试快照更新参数 `-u` 放在文件参数之后),loop.test.ts 无变化。
 4. 实施提交:`37a52ec95`(fix: 提示文本里的 AskUserQuestion 引用改写为直接提问,10 文件)。
 5. 验证证据出处(2026-11-10 当次):7 个文件 grep AskUserQuestion 命中数全部为 0。期望文本更新后,用不更新快照的模式重跑 test/agent/loop、test/features/plan、test/tool/tool.test.ts,10 个文件 339 个用例全部通过(日志 `/tmp/20261110-复跑验证-2610-005重做.log`)。更新期望文本那一轮的 1 个失败是第 3 条说的断言还没改的状态,改完就通过。
-6. 状态:done。与 ECR-2610-005 互引:原条目的状态随本条完成按手册 2.2 第 5 条重新判定为 done。
+6. 状态:done。与 ECR-2610-005 互引:原条目的状态随本条完成按维护手册 4.3 第 3 条重新判定为 done(旧写作"手册 2.2 第 5 条",该节是旧版手册的实施纪律).
 
 ### ECR-2611-003 定制面压成单一历史 ECR 层并把基底换到 2.5.3
 
