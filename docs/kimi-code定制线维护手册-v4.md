@@ -124,7 +124,8 @@
 
 | 包 | 职责 | 与定制的关系 |
 |---|---|---|
-| `packages/agent-core-v2` | 引擎本体。依赖注入与作用域架构；agent 循环、上下文、工具、注入、压缩都在这里 | **定制面 56 件里的 46 件** |
+| `packages/agent-core-v2` | 引擎本体。依赖注入与作用域架构；agent 循环、上下文、工具、注入、压缩都在这里 | **定制面 57 件里的 46 件** |
+| `packages/core` | 上游 `aced52f21` 新建的 DI-free 基础包（loop、llm、tool 的实现搬到这里） | 1 件：`src/tool/args-validator.ts` 的 `coerceTypes: true`（ECR-2610-002 的落点，第 17 轮同步后从 `agent-core-v2` 搬来） |
 | `packages/kap-server` | 服务端，REST 与 WebSocket | 无定制。上游改动密集，读 diff 判断影响即可 |
 | `packages/klient` | 客户端 SDK 抽象层 | 无定制 |
 | `packages/node-sdk` | 对外 TypeScript SDK | 无定制。属于契约面，上游改动时注意兼容 |
@@ -142,7 +143,7 @@
 | `apps/vis` | 会话与重放的调试工具 | 无定制 |
 | `apps/vscode` | VS Code 扩展 | 无定制 |
 
-**定制面 56 件的分布**（2026-11-13 实测，口径 `git diff --no-renames --name-status 0f7f85a54..HEAD` 按一级目录归并。件数随每轮同步变化，引用前当次重算）：
+**定制面 57 件的分布**（2026-11-13 第 17 轮同步后实测，口径 `git diff --no-renames --name-status 8d939f7dc..HEAD` 按一级目录归并。件数随每轮同步变化，引用前当次重算）：
 
 | 位置 | 件数 | 内容 |
 |---|---|---|
@@ -150,8 +151,11 @@
 | `docs/` | 5 | 本线文档：本手册、台账、清单、演进图、Tower 说明 |
 | 仓库根 | 4 | 仓库基建：`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py` |
 | `apps/kimi-code/package.json` | 1 | 仓库基建：版本号后缀 |
+| `packages/core/src/tool/args-validator.ts` | 1 | 引擎行为限制：`coerceTypes: true`（第 17 轮随上游 `aced52f21` 从 `agent-core-v2` 搬来） |
 
 **为什么不是更早记的 58 件**：58 是第 16 轮 ECR 层提交 `790f3e5c6` 落地时的件数。之后发生两件事：ECR-2611-005 把 `changeNotifierService.ts` 与它的三个测试文件按上游形态改写，这 4 件不再是定制；`kimicode-ecr-check.py` 新增 1 件。净减 2，58 变 56。**其中"4 件交回上游"是定制面第一次真实缩小**，台账里对应的状态值是 `reverted`。
+
+**为什么又从 56 增到 57**：第 17 轮同步（`f2f6c6cd1`）里上游 `aced52f21` 新建 `packages/core` 并把 `args-validator` 的实现搬过去。ECR-2610-002 的 `coerceTypes: true` 随之落到新地址，旧地址只剩一行转发、不再属定制。定制件从一个包移动到另一个包，件数净增 1。**这不是数字漂移，是定制随上游搬家**；同一轮里 `journal.test.ts` 因本线双常量适配新增为定制件，这一件属测试适配类的正常增长。
 
 **这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 5 件仓库基建不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。
 
@@ -500,25 +504,26 @@ python3 kimicode-sync.py abort     # 退回同步前状态
 python3 kimicode-sync.py plan
 ```
 
-输出形如（真实仓库 2026-11-13 那次，上游已到 2.6.0）：
+输出形如（真实仓库 2026-11-13 第 17 轮那次，上游已到 2.6.1）：
 
 ```text
-上游端点(上一轮合入的位置) = 7490d07d3...
-上游新版 = f407c52e3...
-待合入上游提交 = 21 笔
-上游本轮改动:  778 files changed, 49323 insertions(+), 53937 deletions(-)
-定制面 59 件;上游改动面 778 件
-交集: 正文改动(M) 13 件, 上游新增(A) 0 件, 上游删除(D) 2 件
-上游没碰过的定制件 44 件
-上游单方面改动: 新增 146 件, 删除 211 件, 修改 408 件
+上游端点(上一轮合入的位置) = f407c52e3...
+上游新版 = 8d939f7dc...
+待合入上游提交 = 16 笔
+上游本轮改动:  827 files changed, 35971 insertions(+), 32693 deletions(-)
+定制面 56 件;上游改动面 827 件
+交集: 正文改动(M) 10 件, 上游新增(A) 0 件, 上游删除(D) 0 件
+上游没碰过的定制件 46 件
+上游单方面改动: 新增 287 件, 删除 196 件, 修改 334 件
 ```
 
 **判读要点**：
 
 1. **"上游端点"必须等于上一轮合入的那个上游提交**。脚本用 `git merge-base HEAD origin/main` 算它。2026-11-11 在独立小仓库连跑四轮实测：每轮都落在上一轮合入的上游端点，`git merge-base --all` 每次 1 行。**脚本不检查 `--all`**，所以有多个最佳共同祖先（历史里出现过分叉再合并）时它不会报错、只会静默取其中一个。自行加跑一条 `git merge-base --all HEAD origin/main`，输出多于 1 行就停下报告。
 2. **"待合入上游提交 = 0 笔"时本次同步到此结束**，不造空提交。
-3. **交集三个数字要与定制面规模相称**。12 到 13 件正文改动是常态（定制面近 60 件的五分之一落在上游最常改的引擎域）。
+3. **交集三个数字要与定制面规模相称**。10 到 13 件正文改动是常态（定制面近 60 件的五分之一落在上游最常改的引擎域）。
 4. **脚本会逐件列出"交集正文改动"由哪些上游提交改过**。这份溯源是第二步判断的输入。
+5. **"定制面"这个数字在 `plan` 与 `finish` 之后会变**：`plan` 打印的是当前 HEAD 的件数，`finish` 落地后件数可能变（定制随上游搬家、上游删件、新增适配件）。件数以 `verify` 第 6 项为准。
 
 ### 3.2 第二步：判断交集正文改动的处置方式
 
@@ -597,6 +602,17 @@ python3 kimicode-sync.py take-upstream <路径>
 
 **这张表的用途**：3.8 写提交说明时逐条引用；台账登记时逐条引用。写完不回顾，等于没做。
 
+**第 17 轮实测的四件处置样例**（2026-11-13，上游端点 `f407c52e3` 到 `8d939f7dc`，16 笔）：
+
+| 路径 | 类别 | 上游这几笔 | 处置 |
+|---|---|---|---|
+| `apps/kimi-code/package.json` | 版本行 | `8d939f7dc` 把版本升到 `2.6.1` | 直接写 `2.6.1-custom`，不做三路合成 |
+| `packages/agent-core-v2/src/tool/args-validator.ts` | 转发层 | `aced52f21` 把实现搬到新建的 `packages/core/src/tool/args-validator.ts`，旧地址只剩一行转发 | 旧地址整件取上游版；本线的 `coerceTypes: true` **搬到新地址补回**，不照旧文件补 |
+| `packages/agent-core-v2/test/features/plan/plan.test.ts` | 快照类 | `aced52f21` 改导入路径与类型构造，新增 `llm.tools_snapshot` 事件 | 整件取上游版，`-u` 重录 2 处 |
+| `packages/agent-core-v2/test/tool/tool.test.ts` | 快照类（含本线形态断言） | `aced52f21` 改导入路径、`Model` 构造、`max_context_tokens` 改 `maxContextSize`，新增一处 `llm.tools_snapshot` | 整件取上游版后逐处回填本线形态（28 处形态归一 + 3 处特殊行），`-u` 重录 3 处 |
+
+**"实现搬家"这一类要特别留意**：上游把某个模块的实现搬到新包、旧地址只留 `export * from ...` 一行转发时，本线在该文件上的定制**不能照旧文件补回**——旧文件已经不是实现在的地方。正确做法是旧地址整件取上游版（转发保留），定制写到新地址。第 17 轮的 `args-validator.ts` 就是这一形态，上一轮台账的期后注记已预判到它。
+
 **第 16 轮实测的七件处置样例**（2026-11-13，上游端点 `7490d07d3` 到 `f407c52e3`，21 笔）：
 
 | 路径 | 类别 | 上游这几笔 | 处置 |
@@ -616,6 +632,8 @@ python3 kimicode-sync.py take-upstream <路径>
 **一个容易漏的失败模式：上游的普通测试文件也会被本线常量打破。** 第 16 轮实测 `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` 出现在"上游单方面修改"清单里（不在交集），因为它这一轮被上游改过、而本线没改过它。但本线把 `COMPACT_USER_MESSAGE_MAX_TOKENS` 改成 2、`COMPACT_USER_MESSAGE_HEAD_TOKENS` 改成 1（ECR-2608-003），于是上游那条按 20000 预算写成的用例 `keeps injections appended after the compacted prefix and drops those inside it` 在本线形态下触发省略标记，期望 5 条实得 6 条，红。
 
 **处置**：按本线形态改那条用例的期望值（不是改实现、不是改常量）。判据是跑一遍该文件，零失败即完成；改完在台账当期条目追加期后注记，写明"上游新增用例按上游预算写，本线常量下需多一条省略标记"。
+
+**第 17 轮的第二例**：`packages/agent-core-v2/test/agent/loop/journal.test.ts` 的 `restores multi-step tool exchanges and mid-step compaction without mutating input records`。上游按自己预算写的恢复断言期望 4 条消息，本线双常量触发省略标记后实得 6 条（多出省略标记与残片），且 `compaction_continuation` 注入使下标偏移。这一件不在交集清单里，是全量回归才暴露的。按本线形态改期望值（6 条、冻结下标由 3 改 5）后单跑 7 用例全过。
 
 **这一类问题怎么提前发现**：`apply` 之后、`finish` 之前，把"上游单方面修改"清单里的 `test/` 路径跑一遍（数量通常几十件，跑一次十几秒），红的件就是这一类。不要等到全量回归才发现——那时已经落进 ECR 层，改起来要另起一笔提交。
 
@@ -1061,9 +1079,11 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 每条格式：问题、为什么现在不能下结论、验证方法、查实后改本文件哪一节。查实即改正文，不留过程痕迹。
 
-### 7.1 全量回归的覆盖面：根配置只跑 17 个项目里的 15 个
+### 7.1 全量回归的覆盖面：根配置覆盖 18 个 project，不等于上游 CI 全套
 
 跑 `pnpm exec vitest run --maxWorkers=2` 用的是根 `vitest.config.ts`，它的 `projects` 列的是 `packages/*`（排除 `packages/minidb`）、`apps/kimi-code`、`apps/vis/server`、`apps/vis/web`，加上 `apps/vscode` 的 `extension` 与 `webview` 两个 project。**这不等于上游 CI 的全套**：
+
+**注意 project 名与包名不是一回事**（7.3 有完整对照表）。下面第一列写的是上游 CI 的步骤名，不是 project 名。
 
 | 上游 CI 跑的 | 本地根配置是否覆盖 | 说明 |
 |---|---|---|
@@ -1087,11 +1107,25 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 3. **不跑 lint 与逐包 typecheck**：本线代码层面的约束是 3.7 第 4 点的单包 typecheck。全仓 lint 会开满 24 线程把机器卡死（0.6 第二点的事故），逐包 `tsc` 与单包 typecheck 在增量意义上重叠。**这一条有代价**：本线定制文件的类型错误只有 `agent-core-v2` 那一个包能被发现。
 4. **不跑 legacy vscode**：`KIMI_CODE_LEGACY_FLAG=1` 走的是 v1 引擎路径，本线零定制，跑它是纯上游回归。暂不跑，登记为已知缺口。
 
-**已知缺口的实际影响**：本线定制全部落在 `packages/agent-core-v2`（46 件）与 `apps/kimi-code`（1 件版本号）、仓库根（4 件脚本）、`docs/`（5 件文档）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域。
+**已知缺口的实际影响**：本线定制落在 `packages/agent-core-v2`（46 件）、`packages/core`（1 件）、`apps/kimi-code`（1 件版本号）、仓库根（4 件脚本与 `.gitignore`）、`docs/`（5 件文档）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域——**但 `packages/core` 是新包，第 17 轮起它有 1 件定制，而单包 typecheck 只跑 `agent-core-v2`，这一件的类型问题不会被发现**。这是第 17 轮登记的新缺口。
 
-### 7.2 2026-11-13 全量回归的 18 个失败文件、133 个失败用例：逐条归类
+### 7.2 全量回归失败用例的逐条归类（2026-11-13 第 16 轮与第 17 轮两次实测）
 
-当次实测：根配置 861 文件 17516 用例，18 文件失败、133 用例失败、838 文件通过、5 文件跳过。**18 个失败文件的 blob 与 `origin/main` 全部相同**——没有一件是本线改过的文件。逐个归类：
+**第 17 轮（当前最新实测，口径 `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，日志 `/tmp/test-full-sync17.log` 17693 行）**：根配置 864 文件 17570 用例，18 文件失败、103 用例失败、841 文件通过、5 文件跳过、3 个未处理拒绝，931 秒。18 个失败文件的工作区 blob 逐件与 `origin/main` 比对，17 件同上游、1 件（`journal.test.ts`）是本线常量适配（当次已改好，单跑全过）。逐条归类表见 `tmp/kimi-sync/当前/处置决定.md` 第四节，形如下表：
+
+| 失败文件 | 用例 | 根因 | 已登记的对应条目 |
+|---|---|---|---|
+| `apps/vis/server/test/lib/session-store.test.ts` 等 10 个 vis-server 文件 | 79 | 仓库路径含空格，`test/fixtures/build.ts:11` 的 `URL.pathname` 返回 `%20` | 6.4 第 5 条 |
+| `packages/agent-core-v2/test/mcpCore/oauth/service.test.ts` | 21 | `Test timed out in 15000ms`，另含同源未处理拒绝 | 6.4 第 3 条 |
+| `packages/agent-core-v2/test/agent/loop/journal.test.ts` | 1 | 本线双常量触发省略标记，恢复后 4 条变 6 条 | 3.4 末段（当次已改好） |
+| `packages/agent-core-v2/test/features/tower/store.test.ts` | 1 | 断言英文 `/already exists/`，本机 git 输出中文 | 6.4 第 2 条 |
+| `packages/kap-server/test/messages.test.ts` | 1 | 本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2` 多一条省略标记 | 本节第三类 |
+| `packages/kap-server/test/sessions.test.ts` | 1 | MCP 子进程因 `%20` 路径起不来，后续超时 | 6.4 第 5 条 |
+| `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | 1 | `Test timed out in 5000ms`，本机 I/O 慢 | 本节第三类 |
+| `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | 1 | 上游行为变更致上游自己的用例过时（`.gitignore` 文件现在会进建议列表） | 本节第三类 |
+| `packages/node-sdk/test/session-prompt-events.test.ts` | 1 | 断言含 `'Available skills'`；本线译成 `'## 当前可用的 skill'` | 本节第三类 |
+
+**第 16 轮（历史实测，口径同上，日志 `/tmp/test-full-repo-1.log` 17882 行）**：861 文件 17516 用例，18 文件失败、133 用例失败、838 文件通过、5 文件跳过。**18 个失败文件的 blob 与 `origin/main` 全部相同**——没有一件是本线改过的文件。逐个归类：
 
 **第一类：本机环境变量导致（48 个用例，1 个文件）**
 
@@ -1129,7 +1163,7 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 - 改 `apps/vis/server/test/fixtures/build.ts:11` 用 `fileURLToPath(new URL(...))`——一处改，73 个用例立刻转绿，但改了上游文件、进定制面（测试适配类）；
 - 保持不动，登记为环境差异，跑全量回归时把这 8 个文件视为预期失败。
 
-**当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面从 56 件扩到 57 件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
+**当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面再扩一件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
 
 **第三类：本机环境与基线的细小差异**
 
@@ -1140,12 +1174,17 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 | `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `expect(connections.list().some(...)).toBe(true)` 超时。**这一件的根因是路径编码，不是超时**：它在 `:1430` 用 `new URL('../../agent-core-v2/test/mcpCore/fixtures/mock-stdio-server.mjs', import.meta.url).pathname`，本机路径含空格变成 `%20`。当次实测：真实路径执行 exit 0，`%20` 路径执行 exit 1（`node:internal/modules/cjs/loader` 报错）。所以 MCP 子进程根本没起来，后面等连接自然超时。与第二类同源，见下面"5 条差额"的说明 |
 | `packages/kap-server/test/messages.test.ts` | `reads the persisted full transcript for a cold session` | 期望 4 条实得 5 条。原因是本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`（ECR-2608-003），压缩后多一条省略标记。**这是本线常量对上游用例的影响**，与 3.4 末段"上游普通测试被本线常量打破"同类 |
 | `packages/node-sdk/test/session-prompt-events.test.ts` | `emits mapped turn events through Session.onEvent` | 断言含 `'Available skills'`；本线把该标题译成中文 `'## 当前可用的 skill'`。**这是本线源码中文常量对上游用例的影响**，同类 |
-| `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | `serves suggestFiles through the workspace handler fs service` | 断言 `.gitignore` 里的 `ignored-app.ts` 不出现在建议列表；上游 `5aa81c5e2`（2026-11-10，"include gitignored files in file suggestions"）改了默认行为，本线基底 `f407c52e3` 已含该笔。**这是上游行为变更导致上游自己的用例过时**，与本线无关 |
+| `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | `serves suggestFiles through the workspace handler fs service` | 断言 `.gitignore` 里的 `ignored-app.ts` 不出现在建议列表；上游 `5aa81c5e2`（2026-11-10，"include gitignored files in file suggestions"）改了默认行为，本线基底 `f407c52e3` 已含该笔。**这是上游行为变更导致上游自己的用例过时**，与本线无关。第 17 轮同一件仍然失败，实测该文件与 `origin/main` 的 blob 完全相同（`git diff` 输出 0 行） |
+| `packages/agent-core-v2/test/agent/loop/journal.test.ts` | `restores multi-step tool exchanges and mid-step compaction without mutating input records` | 第 17 轮新出现。本线双常量触发省略标记，恢复后消息条数 4 条变 6 条、`compaction_continuation` 注入使下标偏移。**本线常量对上游用例的影响**，当次已按本线形态改好（6 条、冻结下标 3 改 5），单跑 7 用例全过 |
 | `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | `produces compressed artifacts and a manifest paired with the bare binary` | `Test timed out in 5000ms`。该用例会调 `package.mjs` 与 `produce-manifest.mjs`，在 `dist-native/` 下写临时产物（`test-zip-artifact` target，48MB 假二进制），本机 zstd 与 tar 压缩超过 5 秒。**本机 I/O 慢，非代码问题**。单独跑仍超时，实测 `5004ms` 恰在 5000 上限。它不影响 `kimi-code-linux-x64.*` 那几个真产物（`afterEach` 只清自己的 target） |
 
 **逐条归类的数字**：48（环境变量）+ 73（路径编码，vis-server 10 个文件）+ 1（locale）+ 1（oauth 超时）+ 1（kap-server `sessions.test.ts` 的 MCP 子进程因路径编码起不来）+ 1（本线常量）+ 1（本线中文化）+ 1（上游行为变更）+ 1（本机 I/O 慢）= 128。日志里 133 个用例失败，差额 5 条来自 `context-projector.test.ts` 的断言值失败（那 6 条里 5 条是断言值、1 条是路径编码），它们与路径编码同源：夹具没加载出来，后续断言拿到的是空数据或不同的消息条数。**整条根因链是：路径编码 → 夹具或子进程加载失败 → 断言值不符或超时**。
 
-**结论**：133 个失败用例，**本线定制相关 2 条**（`messages.test.ts` 的省略标记多一条、`session-prompt-events.test.ts` 的中文标题），其余 131 条根本因是本机环境（环境变量、路径含空格、locale、超时、I/O）或上游自身行为变更。**没有一条指向本线代码缺陷**。
+**结论（第 16 轮）**：133 个失败用例，**本线定制相关 2 条**（`messages.test.ts` 的省略标记多一条、`session-prompt-events.test.ts` 的中文标题），其余 131 条根本因是本机环境（环境变量、路径含空格、locale、超时、I/O）或上游自身行为变更。**没有一条指向本线代码缺陷**。
+
+**结论（第 17 轮，当前最新）**：103 个失败用例，**本线定制相关 1 条**（`journal.test.ts` 的省略标记与残片，当次已按本线形态改好）。其余 102 条根本因是本机环境（路径含空格 79 条、locale 1 条、oauth 超时 21 条、I/O 慢 1 条）或上游自身行为变更（1 条）。**没有一条指向本线代码缺陷**。
+
+两轮之间的用例数差（133 减到 103）有三个原因：第 17 轮已按手册 3.7 先跑 `env -u KIMI_CODE_NO_AUTO_UPDATE`（第 16 轮没去变量，48 条环境变量失败本不该算）；新包 `packages/core` 带来 3 个新测试文件；上游修掉了几件自己过时的用例。**两轮的数字不可直接相减比较**，每轮都要按当次的失败文件逐件归因。
 
 **两处 `URL.pathname` 的完整清单**（2026-11-13 用 `git grep` 实测，HEAD 里只有这两处）：
 
@@ -1167,10 +1206,12 @@ packages/kap-server/test/sessions.test.ts:1430      影响 1 个用例（MCP 子
 | 独立 runner | `packages/minidb/test`（45 文件） | `pnpm -C packages/minidb exec vitest run` | 根配置显式排除（`'!packages/minidb'`） |
 | 脚本自测 | `scripts/*.test.mjs`（2 文件，`node:test`） | `node --test scripts/...` | 上游 CI 独立 job |
 
-根配置的 17 个 project 名与目录的对应（当次从各包的 `vitest.config.ts` 的 `test.name` 读出）：
+根配置实际跑的 18 个 project 名与目录的对应（2026-11-13 第 17 轮从各包的 `vitest.config.ts` 的 `test.name` 与 `package.json` 的 `name` 读出，另从当日全量回归日志里的 `|project|` 前缀核实实际跑了 18 个）：
 
 ```text
 agent-core-v2        -> packages/agent-core-v2
+@moonshot-ai/core    -> packages/core
+acp-server           -> packages/acp-server
 cli                  -> apps/kimi-code
 kap-server           -> packages/kap-server
 kimi-sdk             -> packages/node-sdk
@@ -1178,16 +1219,17 @@ kimi-oauth           -> packages/oauth
 kimi-telemetry       -> packages/telemetry
 klient               -> packages/klient
 migration-legacy     -> packages/migration-legacy
-minidb               -> packages/minidb（根配置排除）
 product              -> packages/product
 remote-control       -> packages/remote-control
-resolve-hash-imports -> packages/acp-server
 session-import       -> packages/session-import
 tree-sitter-bash     -> packages/tree-sitter-bash
 vis-server           -> apps/vis/server
 vis-web              -> apps/vis/web
-extension / webview  -> apps/vscode（两个 project）
+extension            -> apps/vscode（project 之一）
+webview              -> apps/vscode（project 之二）
 ```
+
+**第 17 轮起 `packages/core` 进了根配置**：上游 `aced52f21` 新建该包，根配置的 `packages/*` glob 自动纳入它，日志里出现 `@moonshot-ai/core` 前缀、8 个测试文件。此前手册记的 17 个 project 不含它。
 
 **注意 project 名不是包名**：`cli` 对应 `apps/kimi-code`，`kimi-sdk` 对应 `packages/node-sdk`。看测试日志时 `|cli|` 前缀指的是 `apps/kimi-code` 目录，不是 `packages/cli`（后者不存在）。
 

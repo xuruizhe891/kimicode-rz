@@ -39,16 +39,16 @@
 
 ## 当前状态分布
 
-2026-11-13 用 `python3 kimicode-ecr-check.py` 全量核对的结果。这张表只给分布，逐条依据在正文各条的状态行与第六章判据表。
+2026-11-13 第 17 轮同步后用 `python3 kimicode-ecr-check.py` 全量核对的结果。这张表只给分布，逐条依据在正文各条的状态行与第六章判据表。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 23 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005 |
+| `done` | 24 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005、2611-006 |
 | `partial-dropped` | 3 | 2608-008、2608-009、2608-011 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 27 | — |
+| 合计 | 28 | — |
 
-其中 4 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）、2611-004（`args-validator.ts` 下一轮需搬家）。看这四条时要连「现状」行一起看，不能只看状态字段。
+其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需搬家」预判已在第 17 轮兑现，不再是待办。
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算，不要照抄这张表。
 
@@ -127,7 +127,7 @@
 现状：done，仍生效。失效点：无。版本号每轮同步随上游版本改写，后缀 `-custom` 不变。
 
 1. 动机:标识定制构建产物,防止与官方包混淆互换.
-2. 改动内容:`apps/kimi-code/package.json` 的 `version` 字段加 `-custom` 后缀;现行值 **`2.6.0-custom`**(2026-11-13 当次实测).升格历史:`0.38.0-custom` → `0.39.0-custom`(0.39.0 merge 落定,重写后由 0.39.1 merge `78547e2c1` 承载)→ `0.39.1-custom` → `0.40.1-custom` → `0.41.0-custom` → `2.1.1-custom`(2.1.1 merge `7228a3a9c` 落定)→ `2.4.1-custom`(2.4.1 merge `1d8381a5b` 落定)→ `2.5.2-custom`(2.5.2 merge `f52d86bb5` 落定)→ `2.5.3-custom`(ECR-2611-003 换基底)→ **`2.6.0-custom`**(第 16 轮同步 `790f3e5c6` 落定).
+2. 改动内容:`apps/kimi-code/package.json` 的 `version` 字段加 `-custom` 后缀;现行值 **`2.6.1-custom`**(2026-11-13 第 17 轮同步后当次实测).升格历史:`0.38.0-custom` → `0.39.0-custom`(0.39.0 merge 落定,重写后由 0.39.1 merge `78547e2c1` 承载)→ `0.39.1-custom` → `0.40.1-custom` → `0.41.0-custom` → `2.1.1-custom`(2.1.1 merge `7228a3a9c` 落定)→ `2.4.1-custom`(2.4.1 merge `1d8381a5b` 落定)→ `2.5.2-custom`(2.5.2 merge `f52d86bb5` 落定)→ `2.5.3-custom`(ECR-2611-003 换基底)→ `2.6.0-custom`(第 16 轮同步 `790f3e5c6` 落定)→ **`2.6.1-custom`**(第 17 轮同步 `f2f6c6cd1` 落定).
 3. 已知代价与边界(登记在案的风险):semver 排序下 `<版本>-custom` 小于裸版 `<版本>`;若本机两层更新防线失效,官方更高版本载荷仍可通过 native-swap 守卫造成覆盖.缓解事实:tui.toml 关闭与环境变量总闸双层防护在位(手册第 2 章).
 4. 实施提交:`1e9f991f3`(初始实施),版本升格随各次 merge 落定.
 5. 验证证据出处:产物解压后 `--version` 输出带 `-custom` 后缀(各次出包实测);OpenRouter 请求头实测同值.
@@ -262,11 +262,11 @@
 
 ### ECR-2610-002 工具参数校验数字类型归一(mimo line_offset 字符串化修复)
 
-现状：done，仍生效。失效点：无。上游 `aced52f21` 已把该文件改成一行转发到 `packages/core`，下一轮同步时这处定制要随实现搬到新位置，见手册 0.2 与台账 2611-004 期后注记。
+现状：done，仍生效。失效点：无。上游 `aced52f21` 已把该文件改成一行转发到 `packages/core`，第 17 轮同步已把 `coerceTypes: true` 搬到新地址 `packages/core/src/tool/args-validator.ts`，本条判据随之改到新地址。
 
 1. 动机:mimo v2.6 模型在带 `line_offset` 参数的 Read 调用中,参数值以字符串形态输出(如 "212"),JSON Schema 层为 anyOf 联合类型(z.union(anyOf) 是全仓模型可见参数中唯一 union),Ajv 校验无类型归一时必然拒绝--实测 3 次全部失败(报错与 2026-08-30 档案逐字一致),mimo 会话分段读取不可用.缺陷在生成层(模型思考正确但输出带引号),provider/解析层已排除(2026-08-30 探索记录).
-2. 改动内容:`packages/agent-core-v2/src/tool/args-validator.ts` 三处惰性工厂(draft07/draft2019/draft2020,现行 :18/:22/:26)的 `new Ajv(...)` 构造参数各加 `coerceTypes: true`--Ajv 校验前把 "212" 归一为 212 再校验.上游 #3975 已把该文件改为惰性工厂形态,实施落点为新结构三处工厂内(2026-10-15 当次定位).
-3. 代价登记:(1) coercion 原地改写 args,日志 tool.call 记录归一后值,模型原始字符串在日志层不再可见;(2) 影响面为所有工具的数字/布尔字段(字符串互转),非仅 line_offset;(3) 改动上游活跃文件,每次合并增加落点核对(与 ECR-2608-006 同类权衡);(4) 与"不替模型修复输入"的保守态度的关系:本例为模型无法自愈的生成层缺陷,替代路径(grep/git show 绕行)成本高于一处构造参数.
+2. 改动内容:`packages/agent-core-v2/src/tool/args-validator.ts` 三处惰性工厂(draft07/draft2019/draft2020,现行 :18/:22/:26)的 `new Ajv(...)` 构造参数各加 `coerceTypes: true`--Ajv 校验前把 "212" 归一为 212 再校验.上游 #3975 已把该文件改为惰性工厂形态,实施落点为新结构三处工厂内(2026-10-15 当次定位).**2026-11-13 第 17 轮同步: 上游 `aced52f21` 把实现整体搬到 `packages/core/src/tool/args-validator.ts`, `agent-core-v2` 那一份只剩一行转发(`export * from '@moonshot-ai/core/tool/args-validator';`); 三处 `coerceTypes: true` 随之搬到新地址(新地址第 22、26、30 行).**
+3. 代价登记:(1) coercion 原地改写 args,日志 tool.call 记录归一后值,模型原始字符串在日志层不再可见;(2) 影响面为所有工具的数字/布尔字段(字符串互转),非仅 line_offset;(3) 改动上游活跃文件,每次合并增加落点核对(与 ECR-2608-006 同类权衡);(4) 与"不替模型修复输入"的保守态度的关系:本例为模型无法自愈的生成层缺陷,替代路径(grep/git show 绕行)成本高于一处构造参数;(5) **落点随上游搬家: 2026-11-13 起定制落在 `packages/core/src/tool/args-validator.ts`, 每轮同步要在该新地址核对, 旧地址已只剩转发.**
 4. 实施提交:`5f1cf040f`(fix: 工具参数校验 Ajv 实例加 coerceTypes 类型归一,2026-10-15 入库).
 5. 验证证据出处:2026-10-15 当次 vitest run test/tool test/agent/fullCompaction test/agent/contextMemory--15 文件 394 用例全过零失败.
 6. 状态:done
@@ -548,6 +548,43 @@
 
 7. 期后注记(2026-11-13): 本条实施后与上游 `origin/main` 的 `changeNotifierService.ts` 逐字相同(`git diff --no-renames origin/main -- <该文件>` 输出 0 行)。这是本线第一次把一件定制完全交回上游——ECR-2611-003 当初为拒绝该行为专门搬了 5 件文件,本轮其中 3 件(changeNotifierService.ts、agentFile.test.ts、systemFile.test.ts)连同 binding.test.ts 与 profile-shared 的相关断言一起跟随。`SKILLS_SECTION_INACTIVE_PROSE` 保留中文版,所以 profile-shared.ts 仍是定制文件(引擎行为限制类的 skill 清单注入行为已与上游一致,但源码中文常量类的改动仍保留)。
 
+### ECR-2611-006 第 17 轮上游同步(2.6.0 到 2.6.1, 16 笔)
+
+现状：done。失效点：无（本条是第 17 轮同步的处置记录）。
+
+1. 动机：上游 2026-11-13 发版到 2.6.1（`8d939f7dc`），本线基底是 2.6.0（`f407c52e3`），待合入 16 笔、827 文件（35971 增、32693 删）。其中 `aced52f21`（`refactor(core): extract loop, llm, and tool into a DI-free package (#4820)`）新建 `packages/core`，把 `args-validator` 等模块的实现整体搬走。
+
+2. 改动内容（按维护手册第 3 章程序执行，逐件处置见 `tmp/kimi-sync/当前/处置决定.md`）：
+   1. 上游树提交 `90e9c88e8`（树 `6c17d161d` 等于 `8d939f7dc` 的树）；ECR 层提交 `f2f6c6cd1`（57 件定制）。
+   2. 交集 10 件正文改动、4 件有冲突：
+      - 版本行取 `2.6.1-custom`。
+      - `packages/agent-core-v2/src/tool/args-validator.ts` 整件取上游版（一行转发）。
+      - ECR-2610-002 的 `coerceTypes: true` 搬到新地址 `packages/core/src/tool/args-validator.ts` 补回三处（这正是 ECR-2611-004 第 12 条预判的那件）。**这件是本轮定制面从 56 件增到 57 件的唯一来源**。
+      - `plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态，再 `-u` 重录快照（分别 2 处与 3 处）。
+   3. 无交集 A、无交集 D；上游没碰过的定制件 46 件写回索引。
+   4. 交集外新增一件适配：`test/agent/loop/journal.test.ts` 的恢复断言按本线双常量形态改期望值（4 条改 6 条，冻结下标由 3 改 5）。
+
+3. 权衡记录：本轮没有第三种形态（文本与实现同笔改动）需要停下问用户。代价是 `args-validator.ts` 的定制从此落在 `packages/core`，后续每轮合并要在新地址核对；收益是基底进到 2.6.1。
+
+4. 实施提交：上游树提交 `90e9c88e8`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `f2f6c6cd1`（`feat: ECR 层重打(本轮上游碰 4 件)`，57 文件）。
+
+5. 验证证据出处（2026-11-13 当次）：
+   - `python3 kimicode-sync.py verify` 八项判据全过（`/tmp/verify-sync17-after.log` 100 行）：`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `8d939f7dc` 的树、端点等于 merge-base、工作区零改动、定制面 57 件、本线提交 30 笔、四条内容级判据全部符合。
+   - `pnpm install --frozen-lockfile` 退出码 0（`/tmp/pnpm-install.log` 26 行）。
+   - `pnpm build` 退出码 0（`/tmp/build-sync17.log`）；`pnpm -C apps/kimi-code run smoke` 输出 `Bundle smoke passed`（`/tmp/smoke-sync17.log` 5 行）。
+   - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0（`/tmp/typecheck-sync17.log` 4 行）。
+   - 定向测试：压缩域 7 文件 220 用例全过（`/tmp/test-compaction-domain.log`）；`tool.test.ts` 166 用例全过（`/tmp/test-tool-verify.log`）；`plan.test.ts` 32 用例全过（`/tmp/test-plan-record.log`）；`binding.test.ts` 66 用例全过（`/tmp/test-binding.log`）；其余交集 235 用例全过（`/tmp/test-rest-intersect.log`）；`journal.test.ts` 7 用例全过（`/tmp/test-journal.log`）。
+   - 构建残留 190 件 `.d.ts` 复制到 `tmp/构建残留-dts-20261113-第17轮/` 并逐件 sha256 校验一致后 `gio trash`（清单 `/tmp/dts-residual.txt`、脚本 `/tmp/backup-dts-residual.py` 与 `/tmp/trash-dts-residual.py`）。清理后复查残留 0 件。
+   - 全量回归（`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，`/tmp/test-full-sync17.log` 17693 行）：864 文件 17570 用例，18 文件失败、103 用例失败、841 文件通过、5 跳过、3 个未处理拒绝，931 秒。18 个失败文件的工作区 blob 逐件与 `origin/main` 比对：17 件同上游，1 件（`journal.test.ts`）是本线常量适配且当次已改好。**没有一条失败指向本线代码缺陷**。逐条归类见 `tmp/kimi-sync/当前/处置决定.md` 第四节。
+   - `python3 kimicode-ecr-check.py --quiet` 退出码 0，66 条判据全过（`/tmp/ecr-check-after2.log`）。
+
+6. 状态：done。
+
+7. 期后注记：
+   - 判据表第 `ECR-2610-002` 行的路径已随定制搬家改到 `packages/core/src/tool/args-validator.ts`（同步落地后首次跑核查时正是这一条不通过，改路径后全过）。
+   - 本轮新增的定制面第 57 件（`packages/core/src/tool/args-validator.ts`）已写入 `verify` 的定制面清单与判据表，`docs/kimi-code定制清单.md` 的件数与分布随之更新。
+   - 全量回归在「改好 `journal.test.ts` 之后」没有重跑（当时已跑完 931 秒）。登记为待验证：下一轮同步或出包前的全量回归会覆盖到它，单跑该文件 7 用例全过是当次证据。
+
 ---
 
 ## 三 待用户裁决条目
@@ -647,7 +684,7 @@
 | ECR-2609-001 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | `subagents).toEqual(['coder']);` | 至少 1 处 |
 | ECR-2608-008 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | `subagents).toEqual(['coder` | 至少 1 处 |
 | ECR-2610-001 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `摘要长度与任务相称` | 至少 1 处 |
-| ECR-2610-002 | `packages/agent-core-v2/src/tool/args-validator.ts` | `coerceTypes: true` | 恰好 3 处 |
+| ECR-2610-002 | `packages/core/src/tool/args-validator.ts` | `coerceTypes: true` | 恰好 3 处 |
 | ECR-2610-003 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `hook 按证据纪律拦截` | 至少 1 处 |
 | ECR-2610-005 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `AskUserQuestion` | 零处 |
 | ECR-2610-005 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-full-reminder.md` | `AskUserQuestion` | 零处 |

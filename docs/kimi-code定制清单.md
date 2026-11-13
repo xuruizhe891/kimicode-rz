@@ -122,7 +122,7 @@
 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 压缩产物不再追加"恢复页脚"（告诉模型如何找回被压缩掉的文件） | 每次上下文压缩 | ECR-2609-001 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 把四个超时常量注入 bash 工具描述模板（默认超时、最大超时、后台默认、后台最大） | 每次构造工具描述 | ECR-2610-008 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 主 agent 的子代理清单收紧为 `['coder']` | 每次启动主 agent | ECR-2608-008 |
-| `packages/agent-core-v2/src/tool/args-validator.ts` | 三处 Ajv 实例加 `coerceTypes: true`，让数字参数接受字符串 | 每次工具参数校验 | ECR-2610-002 |
+| `packages/core/src/tool/args-validator.ts` | 三处 Ajv 实例加 `coerceTypes: true`，让数字参数接受字符串（第 17 轮同步后落点搬到新包；旧地址 `packages/agent-core-v2/src/tool/args-validator.ts` 已只剩一行转发） | 每次工具参数校验 | ECR-2610-002 |
 
 **已从本类移除的两件**：
 
@@ -182,11 +182,13 @@
 | `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |
 | `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
 
-本清单 `.md` 是 2026-11-10 新增的。2026-11-13 当次实测，定制面件数为 **56 件**（口径 `git diff --no-renames --name-status 0f7f85a54..HEAD`）。
+本清单 `.md` 是 2026-11-10 新增的。2026-11-13 第 17 轮同步后当次实测，定制面件数为 **57 件**（口径 `git diff --no-renames --name-status 8d939f7dc..HEAD`）。
 
-**为什么从 58 降到 56**：ECR-2611-005 把 4 件交回上游（`changeNotifierService.ts` 与它的三个测试文件，实测 blob 与 `origin/main` 逐字相同），`kimicode-ecr-check.py` 新增 1 件。净减 2。**其中"4 件交回上游"是本线第一次把定制交回上游**，不是数字漂移。
+**为什么从 56 增到 57**：第 17 轮同步里上游 `aced52f21` 把 `args-validator` 的实现搬到新包 `packages/core`，ECR-2610-002 的 `coerceTypes: true` 随之落到 `packages/core/src/tool/args-validator.ts`——新地址是一件新的定制件，旧地址 `packages/agent-core-v2/src/tool/args-validator.ts` 已只剩上游的一行转发、不再属定制。这不是数字漂移，是定制随上游搬家。
 
-各类件数（2026-11-13 按 `git diff --no-renames --name-status 0f7f85a54..HEAD` 的 56 件逐件核对，合计 56）：
+**为什么此前从 58 降到 56**：ECR-2611-005 把 4 件交回上游（`changeNotifierService.ts` 与它的三个测试文件，实测 blob 与 `origin/main` 逐字相同），`kimicode-ecr-check.py` 新增 1 件。净减 2。**其中"4 件交回上游"是本线第一次把定制交回上游**，不是数字漂移。
+
+各类件数（2026-11-13 第 17 轮后按 `git diff --no-renames --name-status 8d939f7dc..HEAD` 的 57 件逐件核对，合计 57）：
 
 | 类 | 件数 |
 |---|---|
@@ -194,8 +196,8 @@
 | 压缩模板中文化 | 2 |
 | 源码中文常量 | 2 |
 | 提示文本改写 | 8 |
-| 引擎行为限制 | 4 |
-| 测试适配 | 11 |
+| 引擎行为限制 | 4（含搬家后的 `packages/core/src/tool/args-validator.ts`） |
+| 测试适配 | 12（第 17 轮新增 `test/agent/loop/journal.test.ts`，本线双常量对上游恢复用例的适配） |
 | 仓库基建 | 5（`.gitignore`、`apps/kimi-code/package.json`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`） |
 | 本线文档 | 5 |
 
