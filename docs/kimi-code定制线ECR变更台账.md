@@ -52,7 +52,7 @@
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算，不要照抄这张表。
 
-**2026-11-13 起失效的六处**（明细在各条的「现状」行）：
+**2026-11-13 起失效的五处**（明细在各条的「现状」行）：
 
 | 件 | 失效原因 | 失效点 |
 |---|---|---|
@@ -131,7 +131,7 @@
 3. 已知代价与边界(登记在案的风险):semver 排序下 `<版本>-custom` 小于裸版 `<版本>`;若本机两层更新防线失效,官方更高版本载荷仍可通过 native-swap 守卫造成覆盖.缓解事实:tui.toml 关闭与环境变量总闸双层防护在位(手册第 2 章).
 4. 实施提交:`1e9f991f3`(初始实施),版本升格随各次 merge 落定.
 5. 验证证据出处:产物解压后 `--version` 输出带 `-custom` 后缀(各次出包实测);OpenRouter 请求头实测同值.
-6. 状态:done.**现役程序仍是 `2.5.3-custom`**(用户尚未替换;2026-11-13 三轮出包的最新产物是 `2.6.0-custom`,sha256 `01714ce8...`,替换步骤见维护手册 5.4,只能用户亲手做).
+6. 状态:done.**现役程序仍是 `2.5.3-custom`**(用户尚未替换;2026-11-13 第 17 轮出包的最新产物是 `2.6.1-custom`,65222022 字节,sha256 `11ae5d39...`,替换步骤见维护手册 5.4,只能用户亲手做).前三轮 2.6.0 产物已被取代,不再作为交付物.
 
 ### ECR-2608-007 `.gitignore` 凭证目录排除防线(补登)
 
@@ -173,7 +173,7 @@
    - token 计数类断言脆弱面(随系统提示与工具描述文本长度漂移)已登记于维护手册 3.7 第 7 点与 6.3 的分类表(旧写作"手册 4.6 第 4 条");ECR-2608-011 已对七处绝对值断言弱化.
    - 源码阅读缺口:fullCompactionService.ts 主流程曾登记无任何会话全文读过,建议在出包替换前检查批次内全文读完(本会话已分段读相关段落,全文覆盖仍待补).
 7. 状态:partial-dropped(2026-11-13 改判).**仍生效**:`fullCompaction.test.ts` 的显式断言改写与 inline snapshot 基线、`contextTranscript.test.ts` 的同类断言适配。**已作废**:`splice-replay.test.ts` 的同类断言适配 —— 上游 `b263e80ff` 整件删除该文件(见下方期后注记)。
-   【2026-11-13 期后注记(上游删除承载文件): 上游 `b263e80ff`(`refactor(agent-core-v2): port agent loop runtime core (#4630)`, 2026-11-11) 删除了 `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts`(该笔同时整目录删除 `src/human/eventStore/`)。本条第 2 条里"`splice-replay` 两文件的同类断言一并处理"所指的那件随之不再存在,ECR 层重打不做复活。本条其余部分(尤其 `fullCompaction.test.ts` 的断言适配)仍然有效,故本条状态维持 done;仅 `splice-replay.test.ts` 这一件按维护手册 4.4 视为 dropped,原因: 上游删除承载文件(`b263e80ff`)。同一笔还删掉了另一件本线定制 `src/human/eventStore/journal.ts`(其 `chain.reverse()` 改 `chain.toReversed()` 未单独立号,清单里记为"随合并提交"),两件的删除登记同见 ECR-2611-004 第 3 条。】
+   【2026-11-13 期后注记(上游删除承载文件): 上游 `b263e80ff`(`refactor(agent-core-v2): port agent loop runtime core (#4630)`, 2026-11-11) 删除了 `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts`(该笔同时整目录删除 `src/human/eventStore/`)。本条第 2 条里"`splice-replay` 两文件的同类断言一并处理"所指的那件随之不再存在,ECR 层重打不做复活。本条其余部分(尤其 `fullCompaction.test.ts` 的断言适配)仍然有效;仅 `splice-replay.test.ts` 这一件按维护手册 4.4 视为 dropped,原因: 上游删除承载文件(`b263e80ff`)。本条状态因此定为 `partial-dropped`(2026-11-13 改判,与状态行一致)。同一笔还删掉了另一件本线定制 `src/human/eventStore/journal.ts`(其 `chain.reverse()` 改 `chain.toReversed()` 未单独立号,清单里记为"随合并提交"),两件的删除登记同见 ECR-2611-004 第 3 条。】
 
 ### ECR-2608-010 工具描述文档中文化(第一批,活跃域二十二件)
 
@@ -472,7 +472,7 @@
 
 2. 改动内容(本轮按维护手册第 3 章程序执行,逐件处置见 `tmp/kimi-sync/当前/处置决定.md`):
    1. 上游树提交 `0f7f85a54`(树 `e9e38b201` 等于 `f407c52e3` 的树);ECR 层提交 `790f3e5c6`(58 件定制)。
-   2. 交集 13 件正文改动、7 件有冲突,逐件处置:版本行取 `2.6.0-custom`;`fullCompactionService.ts` 删掉上游新版重新调用的 `renderRecoveryFooter` 两行与对应 token 补计;`task-wait.md` 按用户 2026-11-12 已裁决的写法改那一句;`binding.test.ts` 两处子代理断言改回 `['coder']` 与 `['coder', 'code-reviewer']`;`fullCompaction.test.ts` 三处冲突取本线侧;`plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态。
+   2. 交集 13 件正文改动、7 件有冲突,逐件处置(以下都是**第 16 轮当时的处置,历史值**):版本行取 `2.6.0-custom`;`fullCompactionService.ts` 删掉上游新版重新调用的 `renderRecoveryFooter` 两行与对应 token 补计;`task-wait.md` 按用户 2026-11-12 已裁决的写法改那一句;`binding.test.ts` 两处子代理断言改回 `['coder']` 与 `['coder', 'code-reviewer']`;`fullCompaction.test.ts` 三处冲突取本线侧;`plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态。
    3. 交集 2 件上游整件删除(`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`,上游 `b263e80ff` 删),按 4.4 不复活,清单与台账状态同步。
    4. 新增一件常规测试被本线常量打破:`test/agent/contextMemory/context.test.ts` 的 `keeps injections appended after the compacted prefix and drops those inside it` 期望 5 条实得 6 条(本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`、`HEAD_TOKENS=1` 触发省略标记),按本线形态改为 6 条并补两处结构断言(省略标记 origin、尾残片内容)。
 
@@ -520,7 +520,7 @@
     4. 定向测试(压缩域两目录)退出码 0,7 文件 218 用例全过(日志 `/tmp/test-directed-3.log`)。
     5. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4,只能用户亲手做。第二轮的 `53642e8c...` 已被本轮取代,不再作为交付物。
 
-12. 期后注记(2026-11-13,上游新进两笔后的处置预判): 上游在 `f407c52e3` 之后又进两笔——`aced52f21`(`refactor(core): extract loop, llm, and tool into a DI-free package (#4820)`,505 文件)与 `1c1544aba`(`fix(prediction): refine ghost text presentation (#4878)`)。与本线定制面交集 9 件,其中一件需特殊处置:`packages/agent-core-v2/src/tool/args-validator.ts` 被上游改成一行转发(`export * from '@moonshot-ai/core/tool/args-validator';`),实现搬到新的 `packages/core/src/tool/args-validator.ts`(107 行),而该实现**没有**本线的 `coerceTypes: true`(ECR-2610-002)。下一轮同步时,这件定制要从旧地址搬到新地址去改,不能照旧文件补回。其余 8 件交集:`fullCompactionService.ts`(上游 41 增 16 删,本线的删恢复页脚定制要重做)、`compactionHandoff.ts`(2 行)、6 个测试文件(其中 `fullCompaction.test.ts` 上游改了 613 行)。另:上游给 `AGENTS.md` 新增了 `packages/core` 的包职责条目(手册 0.4 已记)。
+12. 期后注记(2026-11-13,上游新进两笔后的处置预判): 上游在 `f407c52e3` 之后又进两笔——`aced52f21`(`refactor(core): extract loop, llm, and tool into a DI-free package (#4820)`,505 文件)与 `1c1544aba`(`fix(prediction): refine ghost text presentation (#4878)`)。与本线定制面交集 9 件,其中一件需特殊处置:`packages/agent-core-v2/src/tool/args-validator.ts` 被上游改成一行转发(`export * from '@moonshot-ai/core/tool/args-validator';`),实现搬到新的 `packages/core/src/tool/args-validator.ts`(107 行),而该实现**没有**本线的 `coerceTypes: true`(ECR-2610-002)。**该预判已在第 17 轮兑现**:第 17 轮同步把旧地址整件取上游版、`coerceTypes: true` 搬到 `packages/core/src/tool/args-validator.ts`(见 ECR-2611-006 第 2 条)。其余 8 件交集:`fullCompactionService.ts`(上游 41 增 16 删,本线的删恢复页脚定制要重做)、`compactionHandoff.ts`(2 行)、6 个测试文件(其中 `fullCompaction.test.ts` 上游改了 613 行)。另:上游给 `AGENTS.md` 新增了 `packages/core` 的包职责条目(手册 0.4 已记)。
 
 ### ECR-2611-005 skill 清单在 Skill 工具禁用时仍注入(跟随上游 11d9fda8e 并中文化)
 
@@ -569,7 +569,7 @@
 4. 实施提交：上游树提交 `90e9c88e8`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `f2f6c6cd1`（`feat: ECR 层重打(本轮上游碰 4 件)`，57 文件）。
 
 5. 验证证据出处（2026-11-13 当次）：
-   - `python3 kimicode-sync.py verify` 八项判据全过（`/tmp/verify-sync17-after.log` 100 行）：`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `8d939f7dc` 的树、端点等于 merge-base、工作区零改动、定制面 57 件、本线提交 30 笔、四条内容级判据全部符合。
+   - `python3 kimicode-sync.py verify` 八项判据全过（`/tmp/verify-sync17-after.log` 100 行）：`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `8d939f7dc` 的树、端点等于 merge-base、工作区零改动、定制面 57 件、本线提交 30 笔（**当次 `verify` 运行时的值**；本轮后续又加了三笔文档提交，现为 34 笔）、四条内容级判据全部符合。
    - `pnpm install --frozen-lockfile` 退出码 0（`/tmp/pnpm-install.log` 26 行）。
    - `pnpm build` 退出码 0（`/tmp/build-sync17.log`）；`pnpm -C apps/kimi-code run smoke` 输出 `Bundle smoke passed`（`/tmp/smoke-sync17.log` 5 行）。
    - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0（`/tmp/typecheck-sync17.log` 4 行）。
@@ -600,8 +600,9 @@
       - **这两件为什么会出现**：本线的 `package:native` 只调 `package.mjs`，不产它们。它们来自全量回归里 `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` 的 `produces compressed artifacts and a manifest paired with the bare binary` 用例（该用例第 140 行调 `produce-manifest.mjs`，脚本按目录里所有 `kimi-code-<target>.zip.sha256` 逐个处理，因此把本包 zip 的 sha256 也一起处理了）。该用例的 `afterEach` 只删自己 target（`test-zip-artifact`）的产物与 `manifest.json`，不删 `linux-x64` 派生件。
       - 结论：交付物只认 zip 与它的 sha256；另两件的字节内容由 `linux-x64` 的 zip 内容派生，不是独立构建产物，也不应作为交付物。
 
-9. 出包前的全量回归复跑（补第 5 条与第 7 条最后一个待验证项）：
+9. 与出包重叠的全量回归复跑（补第 5 条与第 7 条最后一个待验证项；**本轮违反了并发纪律，如实登记**）：
    1. 口径与第 5 条相同：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，仓库根，日志 `/tmp/test-full-sync17-final.log`（17481 行）。
+   0. **时序如实登记**：本次回归 18:19:25 启动、18:34:46 结束（Duration 921s）；`build:native:sea` 日志 18:20:49、`test:native:smoke` 18:21:25、`package:native` 18:21:40。**打包三步全程落在回归窗口内，违反了手册 0.6 第二点"全仓构建、全仓 lint、全量测试三者不并行"**。本次未触发 oomd（机器撑住），但违规是事实。处置：手册 5.1 已补"全量回归必须先跑完再开始 5.2 四步"的时序要求；下一轮出包按该顺序执行。
    2. 结果：864 文件 17570 用例，18 文件失败、**95 用例失败**（汇总行 `Tests 95 failed | 17455 passed | 20 skipped`）、841 文件通过、5 文件跳过、1 个未处理拒绝，922 秒。三个计数口径不一致，如实登记：日志里 ` FAIL  |` 开头的行共 96 条；按 `(project, path, 用例标题)` 去重后 94 条（`mcpCore/oauth/service.test.ts` 的 `serializes an interactive flow behind a refresh whose token read is in flight` 与 `vis-server/lib/session-store.test.ts` 的 `marks a session broken_main_wire when metadata is malformed` 各出现 2 次）；汇总行 95 条。三者差 1 至 2 条的原因**当次未查明**，登记为待验证。这不影响结论——三种口径下的失败行都出自同一批 18 个文件，而 18 个文件的 blob 全部与 `origin/main` 相同。
    3. **与第 5 条那次（103 用例失败）的差额逐件核对**（脚本 `/tmp/compare-two-runs.py`）：
       - `journal.test.ts` 那 1 例消失（当次已改好）。
@@ -735,6 +736,6 @@
 | ECR-2611-005 | `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` | `-` | 与上游相同 |
 | ECR-2611-005 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | `使用用户主动发起的 skill 命令` | 至少 1 处 |
 
-**判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑:68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
+**判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
 **判据随定制面一起维护**:新增定制时在台账立号,同时在本表加一行;定制作废时改该行的判据形态(改成"路径不存在"/"与上游相同"),不删行——删了就没法再核对"它真的不在了"。

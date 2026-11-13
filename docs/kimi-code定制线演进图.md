@@ -42,11 +42,11 @@
 读过的（2026-11-13 这一轮按当次 `Read` 或 `grep` 取得）：
 
 - 规则类：0802 仓 `docs/01-rules.md`（154 行全文）、`.kimi-code/skills/05-naming-discipline.md`（67 行全文）、0802 仓 `docs/SYSTEM.md`（242 行全文）。
-- 手册与台账：`docs/kimi-code定制线维护手册-v4.md` 全文（2026-11-13 第 17 轮后 1336 行，分七段读完）、`docs/kimi-code定制线ECR变更台账.md` 全文（714 行，分四段读完）、`docs/kimi-code定制清单.md` 全文（296 行，分三段读完）。
+- 手册与台账：`docs/kimi-code定制线维护手册-v4.md` 全文（2026-11-13 第 17 轮后 1336 行，分七段读完）、`docs/kimi-code定制线ECR变更台账.md` 全文（740 行，分四段读完）、`docs/kimi-code定制清单.md` 全文（296 行，分三段读完）。
 - 上游 CI/CD：`.github/workflows/` 下十个文件，合计 1173 行，逐个读完。
 - 源码与配置的核对点：`compaction-instruction.md`、`compaction-summary-prefix.md`、`compactionHandoff.ts`、`fullCompactionService.ts` 的 `renderRecoveryFooter` 定义、`packages/core/src/tool/args-validator.ts` 的三处 `coerceTypes`、`profiles.ts` 第 91 行、五件工具描述的实际行数、`apps/kimi-code/package.json` 第 3 行、`.gitignore` 的 tmp 规则行。
-- git 事实：现行形态的 2 笔 merge、归档分支的 7 笔 merge、57 件定制面与分布、28 条台账、82 件 `?raw` 提示词文件的语种分布。
-- 全量回归：第 17 轮根配置 864 文件 17570 用例的失败清单（18 文件 103 用例）与第 16 轮 861 文件 17516 用例（18 文件 133 用例）、三处单独复跑（preflight、minidb、pi-tui）。
+- git 事实：现行形态的 2 笔 merge、归档分支的 7 笔 merge、57 件定制面与分布、28 条台账、81 件 `?raw` 提示词文件的语种分布（grep 命中 82 行，其中 `env.d.ts` 的类型声明不是导入）。
+- 全量回归：第 17 轮根配置 864 文件 17570 用例两次（首次 18 文件 103 用例失败、出包前复跑 18 文件 95 用例失败）与第 16 轮 861 文件 17516 用例（18 文件 133 用例）、三处单独复跑（preflight、minidb、pi-tui）。
 
 **没读的材料**（读者要知道本文没覆盖到哪里）：
 
@@ -61,7 +61,7 @@
 
 ### 1.1 完整时间线
 
-现行历史形态自 2026-11-11 起：每轮同步产生两笔提交（上游树提交 + ECR 层提交），不再用 merge。所以**现在 HEAD 的祖先链里只有一笔 merge**（`0f7f85a54`，第 16 轮取上游树）。下表的早期形态（每次同步一笔 merge）已归档到 `archive/rz-custom-merge-20261111`，只作追溯。
+现行历史形态自 2026-11-11 起：每轮同步产生两笔提交（上游树提交 + ECR 层提交），不再用旧式 merge。但**上游树提交本身仍是一笔 merge**（它的树等于上游，第二父是上游端点），所以 merge 笔数随轮次增长：2026-11-13 第 17 轮后 HEAD 的祖先链里有 **2 笔**（`90e9c88e8` 第 17 轮、`0f7f85a54` 第 16 轮）。下表的早期形态（每轮同步一笔普通 merge）已归档到 `archive/rz-custom-merge-20261111`，只作追溯。
 
 **第一段：merge 形态（2026-08-25 至 2026-11-10，已归档）**
 
@@ -98,9 +98,9 @@ git log -n 50 --format='%h %s' --merges HEAD
 git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 ```
 
-当次实测：第一条输出 1 行（`0f7f85a54`），第二条输出 7 行（`1016fa3ca`、`f52d86bb5`、`1d8381a5b`、`7228a3a9c`、`d67b918bc`、`cc4b6a347`、`78547e2c1`）。早期四个合并（`68f791c63`、`b0d6e2c798`、`be9d68d3a`、`dfa37a829`）在 2026-08-28 历史整理时离开祖先链，对象还在对象库但 `git merge-base --is-ancestor` 对它们返回非零。历史整理的记录在 `tmp/ai-sessions/CONTEXT-20260828-01.md` 第 130 行与第 131 行。
+当次实测：第一条输出 2 行（`90e9c88e8`、`0f7f85a54`），第二条输出 7 行（`1016fa3ca`、`f52d86bb5`、`1d8381a5b`、`7228a3a9c`、`d67b918bc`、`cc4b6a347`、`78547e2c1`）。早期四个合并（`68f791c63`、`b0d6e2c798`、`be9d68d3a`、`dfa37a829`）在 2026-08-28 历史整理时离开祖先链，对象还在对象库但 `git merge-base --is-ancestor` 对它们返回非零。历史整理的记录在 `tmp/ai-sessions/CONTEXT-20260828-01.md` 第 130 行与第 131 行。
 
-**为什么这张图必须分成两段**：2026-11-11 换历史形态后，"本线有几笔 merge"这个问题已经没有意义——现行形态下每轮同步只有两笔普通提交，merge 只在第一段出现。旧版本文写"只输出五行（五个合并）"，那是 2026-11-09 的实测，现在读会让接手的人以为本线全靠 merge。
+**为什么这张图必须分成两段**：2026-11-11 换历史形态后，"本线有几笔 merge"这个问题的含义变了——现行形态下每轮同步产生两笔提交，其中上游树提交本身就是一笔 merge（第二父是上游端点），所以 merge 笔数会随轮次稳定增长（第 17 轮时 2 笔）。旧版本文写"只输出五行（五个合并）"，那是 2026-11-09 的实测；旧版又说"merge 只在第一段出现"，那是第 16 轮时的实测。两个旧说法都不能再拿来判断现在有几笔。
 
 ### 1.2 逐次同步对照表
 
@@ -183,7 +183,8 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
     登记在哪: ECR-2608-008、ECR-2610-004 006 007
 
 [4] 校验层与版本号
-    改了什么: src/tool/args-validator.ts (:18/:22/:26 三处加 coerceTypes)
+    改了什么: packages/core/src/tool/args-validator.ts (:22/:26/:30 三处加 coerceTypes;
+              第 17 轮随上游 aced52f21 从 agent-core-v2 搬到 packages/core, 旧地址只剩一行转发)
               apps/kimi-code/package.json:3 的 version 字段
     影响什么: 模型把数字参数写成字符串（"212"）时在校验前归一为整数 212；
               打包产物版本号带 -custom 后缀，与官方包区分
@@ -287,7 +288,7 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 - 选项 C（整体移除全部组件）：在 A 基础上再删约 130 行源码（第 105 行逐项列出：captureWireLines 约 15 行、compactionOps 的 state 约 12 行、WireLineRange 5 行、wireService 行号跟踪约 33 行、read 两处 wire 特判约 52 行、isWireJournalPath 约 11 行，另有若干字段），加约 5 文件 170 行以上测试（第 106 行）；隐藏成本是"删除上游新代码会让下次同步的冲突面扩大"（第 107 行）。
 - 共同边界：两者都不含 contextBudget 提醒，那是独立功能。A 与 C 的分界就是"wireLines 落账与 read 读 wire 能力留不留"（第 108 行）。
 
-有一处差别值得写下来：评估里方案 A 写的是"删 `renderRecoveryFooter` 方法"，实际实施时方法没有删，留作死代码（台账 ECR-2609-001 第 3 条"保留为死代码"）。本次实测确认：`grep -rn renderRecoveryFooter packages/agent-core-v2/src/` 只有第 862 行一处定义，没有任何调用点。也就是说实际执行比评估方案更保守一级——连方法体都没删，只是不再被调用。
+有一处差别值得写下来：评估里方案 A 写的是"删 `renderRecoveryFooter` 方法"，实际实施时方法没有删，留作死代码（台账 ECR-2609-001 第 3 条"保留为死代码"）。2026-11-13 第 17 轮实测确认：`grep -n renderRecoveryFooter packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` 只有第 940 行一处定义，没有任何调用点（2026-09-05 当时记的是 862 行，行号随上游改动漂移）。也就是说实际执行比评估方案更保守一级——连方法体都没删，只是不再被调用。
 
 用户的裁定（`CONTEXT-20260905-02.md` 第 33 行）是"最小化改动、不告知功能实现、代码有只是死的"：四个告知面里摘除 A（页脚注入）、B（模板第 3 条预告句）、C（readTool 的 event log 引导消息），保留 D（read.md 里那条工具能力描述，因为它不建立"摘要省略之后就去日志恢复"的联系）。行为层全部保留成死能力。这件登记为 ECR-2609-001，代码提交 `a2652c5da`（8 文件 +33/−83）。
 
@@ -568,9 +569,9 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 项目 | 状态 | 证据 |
 |---|---|---|
 | 分支 | `rz-custom` | `git branch --show-current` |
-| HEAD | `f2f6c6cd1`（`feat: ECR 层重打(本轮上游碰 4 件)`） | `git rev-parse --short=9 HEAD` |
-| 工作区 | 干净（仅本轮的文档改动待提交） | `git status --short --untracked-files=no` |
-| 本线自有提交 | 30 笔 | `git rev-list --count origin/main..HEAD` |
+| HEAD | `4a900e5d1`（`docs: 台账改准交付物与副产物的区分并补两个排除包的测试结果`） | `git rev-parse --short=9 HEAD` |
+| 工作区 | 干净 | `git status --short --untracked-files=no` |
+| 本线自有提交 | 34 笔 | `git rev-list --count origin/main..HEAD` |
 | 合并提交 | 2 笔（`0f7f85a54` 第 16 轮、`90e9c88e8` 第 17 轮，都是上游树提交） | `git log -n 50 --format='%h %s' --merges HEAD` |
 | 上游头 | `8d939f7dc`（2.6.1；`HEAD..origin/main` 为 0，本轮已合入） | `git rev-parse origin/main` |
 | 定制面 | 57 件 | `git diff --no-renames --name-status 8d939f7dc..HEAD` |
@@ -655,9 +656,8 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 恢复页脚方法位置 | `grep -n renderRecoveryFooter` | 只在 940 行定义，无调用点 |
 | 子代理清单 | `grep -n subagents` 于 profiles.ts | 91 行 `subagents: ['coder'],` |
 | `coerceTypes` 落点 | `grep -n coerceTypes` 于 `packages/core/src/tool/args-validator.ts` | 第 22、26、30 行三处（旧地址只剩一行转发） |
-| 参数校验三处 | `grep -n coerceTypes` 于 args-validator.ts | 18、22、26 行 |
 | .gitignore 的 tmp 规则 | `grep -n "tmp/"` | 48、51、54、57、58 行 |
-| 提示词文件总数 | `git grep '?raw'` 逐条解析去重 | 82 件（中文 21、英文原样 61） |
+| 提示词文件总数 | `git grep '?raw'` 逐条解析去重 | **81 件**（中文 21、英文原样 60）；grep 命中 82 行，其中 `packages/agent-core-v2/src/env.d.ts` 的 `declare module '*?raw'` 是类型声明不是导入 |
 | 定制存活核查 | `python3 kimicode-ecr-check.py` | 66 条判据全过 |
 | 文档站构建 | `pnpm -C docs run build` | 退出码 0，build complete |
 
