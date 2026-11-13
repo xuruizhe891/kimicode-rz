@@ -42,9 +42,9 @@
 读过的（2026-11-13 这一轮按当次 `Read` 或 `grep` 取得）：
 
 - 规则类：0802 仓 `docs/01-rules.md`（154 行全文）、`.kimi-code/skills/05-naming-discipline.md`（67 行全文）、0802 仓 `docs/SYSTEM.md`（242 行全文）。
-- 手册与台账：`docs/kimi-code定制线维护手册-v4.md` 全文（1296 行，分七段读完）、`docs/kimi-code定制线ECR变更台账.md` 全文（677 行，分四段读完）、`docs/kimi-code定制清单.md` 全文（285 行，分三段读完）。
+- 手册与台账：`docs/kimi-code定制线维护手册-v4.md` 全文（2026-11-13 第 17 轮后 1336 行，分七段读完）、`docs/kimi-code定制线ECR变更台账.md` 全文（714 行，分四段读完）、`docs/kimi-code定制清单.md` 全文（296 行，分三段读完）。
 - 上游 CI/CD：`.github/workflows/` 下十个文件，合计 1173 行，逐个读完。
-- 源码与配置的核对点：`compaction-instruction.md`、`compaction-summary-prefix.md`、`compactionHandoff.ts`、`fullCompactionService.ts` 的 `renderRecoveryFooter` 定义、`args-validator.ts` 的三处 `coerceTypes`、`profiles.ts` 第 91 行、五件工具描述的实际行数、`apps/kimi-code/package.json` 第 3 行、`.gitignore` 的 tmp 规则行。
+- 源码与配置的核对点：`compaction-instruction.md`、`compaction-summary-prefix.md`、`compactionHandoff.ts`、`fullCompactionService.ts` 的 `renderRecoveryFooter` 定义、`packages/core/src/tool/args-validator.ts` 的三处 `coerceTypes`、`profiles.ts` 第 91 行、五件工具描述的实际行数、`apps/kimi-code/package.json` 第 3 行、`.gitignore` 的 tmp 规则行。
 - git 事实：现行形态的 2 笔 merge、归档分支的 7 笔 merge、57 件定制面与分布、28 条台账、82 件 `?raw` 提示词文件的语种分布。
 - 全量回归：第 17 轮根配置 864 文件 17570 用例的失败清单（18 文件 103 用例）与第 16 轮 861 文件 17516 用例（18 文件 133 用例）、三处单独复跑（preflight、minidb、pi-tui）。
 
@@ -575,7 +575,7 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 上游头 | `8d939f7dc`（2.6.1；`HEAD..origin/main` 为 0，本轮已合入） | `git rev-parse origin/main` |
 | 定制面 | 57 件 | `git diff --no-renames --name-status 8d939f7dc..HEAD` |
 | 版本号 | `2.6.1-custom` | `grep -n '"version"' apps/kimi-code/package.json` |
-| 安装包 | `01714ce8...`、64806185 字节、2026-11-13 03:18:02，解包 `--version` 输出 `2.6.0-custom`。**这是第 16 轮的包，第 17 轮之后需要重打** | `sha256sum` + 解包实测 |
+| 安装包 | `11ae5d39...`、65222022 字节、2026-11-13 18:21，解包 `--version` 输出 `2.6.1-custom`（第 17 轮出包，当前交付物） | `sha256sum` + 解包实测 |
 | 现役程序 | `2.5.3-custom`（用户尚未替换） | `~/.kimi-code/bin/kimi --version` |
 | 自动更新防线 | `auto_install = false`（tui.toml）与 `KIMI_CODE_NO_AUTO_UPDATE=1` 两条都在位 | `grep -n auto_install ~/.kimi-code/tui.toml`；`echo` 变量 |
 | 外置盘备份 | 最新 `kimicode-repo-auto-20261113-164250.tar`，`verify_tar=ok`，2.1G | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/` |

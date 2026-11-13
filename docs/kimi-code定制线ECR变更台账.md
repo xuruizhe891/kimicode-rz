@@ -583,7 +583,28 @@
 7. 期后注记：
    - 判据表第 `ECR-2610-002` 行的路径已随定制搬家改到 `packages/core/src/tool/args-validator.ts`（同步落地后首次跑核查时正是这一条不通过，改路径后全过）。
    - 本轮新增的定制面第 57 件（`packages/core/src/tool/args-validator.ts`）已写入 `verify` 的定制面清单与判据表，`docs/kimi-code定制清单.md` 的件数与分布随之更新。
-   - 全量回归在「改好 `journal.test.ts` 之后」没有重跑（当时已跑完 931 秒）。登记为待验证：下一轮同步或出包前的全量回归会覆盖到它，单跑该文件 7 用例全过是当次证据。
+   - 全量回归在「改好 `journal.test.ts` 之后」没有重跑（当时已跑完 931 秒）。这一条已在出包前补做，见第 9 条。
+
+8. 出包记录（2026-11-13 18:21，第 17 轮）：
+   1. 打包源契约四条全过：工作区 `git status --short --untracked-files=no` 零行；定向测试在该状态下全过；产物校验全过（见下）；工作区状态快照为零改动。
+   2. 四步命令退出码全部 0：`node apps/kimi-code/scripts/check-web-assets.mjs` 输出 `Web assets OK: ... (639 entries, synced from code-app)`；`build:native:sea` 末行 `==> Native build complete`（`/tmp/native-build-sync17.log` 65 行）；`test:native:smoke` 末行 `Native smoke passed`，另有 `exec-server smoke passed (handshake in 114ms)` 与 `ssh askpass smoke passed`（`/tmp/native-smoke-sync17.log` 7 行）；`package:native` 写出 zip 与 sha256（`/tmp/native-package-sync17.log` 6 行）。
+   3. 产物 `apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`，65222022 字节（18:21），sha256 `11ae5d390ca3b275e4bfe63794fcc0fe0637cd026e5464a6ab14252bdfa095ac`，`sha256sum -c` 输出"成功"；解包到 `/tmp/kimi-new-20261113d` 后 `--version` 输出 `2.6.1-custom`。
+   4. 时效复验（`/tmp/check-artifact-freshness.py`）：4605 个跟踪文件里 0 件修改时间晚于产物、0 件磁盘缺失。
+   5. 构建日志里 8 行 `warning: Can't find string offset for section name '.note...'` 是 postject 注入的已知噪音，不构成失败。
+   6. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做。
+   7. 同目录下的 `kimi-code-linux-x64.tar.gz`（63635959 字节，17:29）与 `kimi-code-linux-x64.zst`（48879179 字节，03:17）不是本线的交付物：`.tar.gz` 是 `release-artifacts.test.ts` 写出的临时产物，`.zst` 是第 16 轮 `package:native` 之前留下的旧件，两者都不由本线 5.2 的四步产出。交付物只认 zip 与它的 sha256。
+   8. 两个被根配置排除的包（手册 7.1 第 2 条要求出包前必跑）：`pnpm -C packages/minidb exec vitest run --maxWorkers=2` 退出码 0，44 文件通过 1 跳过、553 用例通过 1 跳过（`/tmp/test-minidb-sync17.log`）；`pnpm -C packages/pi-tui exec node --test test/*.test.ts` 退出码 0，1151 用例、1149 通过、0 失败、2 跳过（`/tmp/test-pi-tui-sync17b.log`）。
+
+9. 出包前的全量回归复跑（补第 5 条与第 7 条最后一个待验证项）：
+   1. 口径与第 5 条相同：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，仓库根，日志 `/tmp/test-full-sync17-final.log`（17481 行）。
+   2. 结果：864 文件 17570 用例，18 文件失败、**95 用例失败**（汇总行 `Tests 95 failed | 17455 passed | 20 skipped`）、841 文件通过、5 文件跳过、1 个未处理拒绝，922 秒。三个计数口径不一致，如实登记：日志里 ` FAIL  |` 开头的行共 96 条；按 `(project, path, 用例标题)` 去重后 94 条（`mcpCore/oauth/service.test.ts` 的 `serializes an interactive flow behind a refresh whose token read is in flight` 与 `vis-server/lib/session-store.test.ts` 的 `marks a session broken_main_wire when metadata is malformed` 各出现 2 次）；汇总行 95 条。三者差 1 至 2 条的原因**当次未查明**，登记为待验证。这不影响结论——三种口径下的失败行都出自同一批 18 个文件，而 18 个文件的 blob 全部与 `origin/main` 相同。
+   3. **与第 5 条那次（103 用例失败）的差额逐件核对**（脚本 `/tmp/compare-two-runs.py`）：
+      - `journal.test.ts` 那 1 例消失（当次已改好）。
+      - `mcpCore/oauth/service.test.ts` 由 21 例降到 11 例——全部是 15000ms 超时类，此文件的失败用例数每次运行都浮动（手册 6.4 第 3 条已登记这一特征）。
+      - 新增 1 例 `mcpCore/oauth/callback-server.test.ts` 的 `rejects an in-flight completion when its authorization wait is cancelled`，也是 15000ms 超时；该文件的 blob 与 `origin/main` 相同（`git rev-parse origin/main:<路径>` 与 `git hash-object <路径>` 同值 `6dbb456fe`）。
+      - 其余 16 个文件失败用例数与上次一致。
+   4. 1 个未处理拒绝仍是 `McpOAuthService.refreshNow` 的 `mcp.oauth_failed`（与超时同源，上次 3 个这次 1 个，同一浮动特征）。
+   5. **归属核对（脚本 `/tmp/verify-final-run-owners.py`，口径按 project 名解析真实路径后比 `git hash-object` 与 `git rev-parse origin/main:<路径>`）**：18 个失败文件全部属于"同上游"——没有一件是本线改过的文件。**结论：没有一条失败指向本线代码缺陷**，且比上一轮更干净（上一轮唯一那条本线改过的 `journal.test.ts` 这次已通过）。
 
 ---
 
