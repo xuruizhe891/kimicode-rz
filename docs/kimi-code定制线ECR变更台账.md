@@ -592,8 +592,13 @@
    4. 时效复验（`/tmp/check-artifact-freshness.py`）：4605 个跟踪文件里 0 件修改时间晚于产物、0 件磁盘缺失。
    5. 构建日志里 8 行 `warning: Can't find string offset for section name '.note...'` 是 postject 注入的已知噪音，不构成失败。
    6. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做。
-   7. 同目录下的 `kimi-code-linux-x64.tar.gz`（63635959 字节，17:29）与 `kimi-code-linux-x64.zst`（48879179 字节，03:17）不是本线的交付物：`.tar.gz` 是 `release-artifacts.test.ts` 写出的临时产物，`.zst` 是第 16 轮 `package:native` 之前留下的旧件，两者都不由本线 5.2 的四步产出。交付物只认 zip 与它的 sha256。
+   7. 同目录下的另两件（`.tar.gz` 与 `.zst`）不是本线 5.2 四步的产物，交付物只认 zip 与它的 sha256；来源与区分方法见第 9 条。
    8. 两个被根配置排除的包（手册 7.1 第 2 条要求出包前必跑）：`pnpm -C packages/minidb exec vitest run --maxWorkers=2` 退出码 0，44 文件通过 1 跳过、553 用例通过 1 跳过（`/tmp/test-minidb-sync17.log`）；`pnpm -C packages/pi-tui exec node --test test/*.test.ts` 退出码 0，1151 用例、1149 通过、0 失败、2 跳过（`/tmp/test-pi-tui-sync17b.log`）。
+   9. 交付物与副产物的区分（当次逐项核实，因为两者同在一个目录）：
+      - 交付物：`kimi-code-linux-x64.zip`（65222022 字节、18:21:40）与 `.sha256`。由 `package.mjs` 产出，该脚本第 44 至 50 行只写这两件。
+      - 副产物：`kimi-code-linux-x64.tar.gz`（64064914 字节、18:27:23）、`kimi-code-linux-x64.zst`（49268106 字节、18:20:48）与各自的 `.sha256`，以及 `manifest.json`。由 `produce-manifest.mjs` 产出（该脚本第 86、87 行调 `zstd -T0 -19` 与 `tar -czf`）。
+      - **这两件为什么会出现**：本线的 `package:native` 只调 `package.mjs`，不产它们。它们来自全量回归里 `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` 的 `produces compressed artifacts and a manifest paired with the bare binary` 用例（该用例第 140 行调 `produce-manifest.mjs`，脚本按目录里所有 `kimi-code-<target>.zip.sha256` 逐个处理，因此把本包 zip 的 sha256 也一起处理了）。该用例的 `afterEach` 只删自己 target（`test-zip-artifact`）的产物与 `manifest.json`，不删 `linux-x64` 派生件。
+      - 结论：交付物只认 zip 与它的 sha256；另两件的字节内容由 `linux-x64` 的 zip 内容派生，不是独立构建产物，也不应作为交付物。
 
 9. 出包前的全量回归复跑（补第 5 条与第 7 条最后一个待验证项）：
    1. 口径与第 5 条相同：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，仓库根，日志 `/tmp/test-full-sync17-final.log`（17481 行）。
