@@ -789,13 +789,10 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const summary = await this.postProcessSummary(attempt.summary);
       const wireLines = await this.captureWireLines();
       signal.throwIfAborted();
-      const recoveryFooter = this.renderRecoveryFooter(wireLines);
       const summaryText = buildCompactionSummaryText(summary);
-      const contextSummary = recoveryFooter === undefined ? summaryText : `${summaryText}\n\n${recoveryFooter}`;
       const summaryOutputTokens = attempt.usage === null
         ? undefined
-        : attempt.usage.output +
-          (recoveryFooter === undefined ? 0 : this.tokenCounting.estimateText(recoveryFooter));
+        : attempt.usage.output;
       const dropped = droppedCount === 0 ? undefined : droppedCount;
       this.loopService.flushReminders();
       const currentHistory = [...this.loopService.history()];
@@ -806,7 +803,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       }
       const compacted = buildContextCompactionShape(currentHistory, {
         summary,
-        contextSummary,
+        contextSummary: summaryText,
         compactedCount: originalHistory.length,
         tokensBefore,
         summaryOutputTokens,

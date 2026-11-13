@@ -1,74 +1,33 @@
-You are about to run out of context. Create a handoff summary for the
-model that will resume this task after the earlier conversation is cleared.
+本次对话即将被压缩。system 提示中的「上下文管理」规则定义了摘要应当包含什么、按什么纪律写——该规则是本摘要的内容标准。以下只补充两件事：本次压缩场景特有的机制事实，以及对输出形态的要求。两者与 system 提示规则配合使用，不替代它。
 
---- This message is a direct task, not part of the above conversation ---
+--- 本消息是直接指令，不属于上方对话 ---
 
-Do not impose rigid section headings; let the shape follow the task. Write it
-in the same language the conversation has been using — do not switch to English
-just because these instructions happen to be in English.
+一、本次压缩的机制事实（写摘要前必须知道的）
 
-Make the summary self-sufficient: the next turn will see only the preserved
-messages and this summary — every other assistant message, tool call, and tool
-result above will be gone. In your own words, preserve what you genuinely need
-to continue:
+1. 会保留的内容：摘要写完后，新的对话上下文按物理顺序由这几样构成：最老一条消息的开头残片、中间的一条系统标记（标出被移除内容的大致规模）、最新一条消息的结尾残片（两处残片各约占一个 token，是预算机制的机械产物，不具备可读性，也不要尝试解读它们）；本摘要本身（置于最末尾）；以及摘要之后实时发生的对话。除此之外的一切——包括你的思考过程、助手消息、工具调用与工具输出——同样不做保留。因此本摘要是唯一有效的记忆载体：任何只在对话过程中出现过、却没有写进摘要的信息，都已不可恢复地丢失。
 
-- What the latest request is actually asking for: your reading of its intent and
-  any ambiguity you have already resolved — not a re-transcription, since what
-  fits is kept verbatim in the preserved messages. But those kept messages are
-  size-capped, so a long request is truncated there: if the latest request is
-  large (a big paste or file), preserve the parts at risk of being dropped —
-  above all the actual ask. If several requests are in play, say which one governs
-  the next move, and re-quote any still-relevant earlier request that may have
-  scrolled out of the kept messages.
-- The instructions and constraints currently in force (user preferences,
-  project rules, environment and tooling limits) — condensed to what still
-  matters, keeping decisions you have already settled (what you chose and why)
-  separate from questions still open, so you neither silently reopen a closed
-  choice nor treat an undecided point as decided.
-- What has actually been done, at high fidelity: keep the exact commands that
-  were run, the exact file paths touched, and whether each succeeded or failed —
-  and the results themselves, not just the commands: the concrete values
-  returned, the key lines or error text, the schema or signature a lookup
-  revealed, since re-running to recover them may be slow or impossible. Keep only
-  the final working version of any code; drop intermediate attempts and
-  already-resolved errors.
-- What you still don't know: context the next step depends on that this
-  conversation never established — files or paths referenced but not yet read,
-  schemas or APIs assumed but unseen, questions the user has not answered. Name
-  these gaps so the next turn goes and checks them instead of assuming.
-- The forward plan — and this is the moment to invest in it. Right now you
-  hold more context on this task than you ever will again; the next turn
-  resumes with less, so the plan you commit here is the one it will follow.
-  Give the exact next command or tool call, but don't stop at the next step:
-  set out the remaining sequence to finish, the decisions you have already
-  made for those upcoming steps (so the next turn doesn't reopen them), the
-  obstacles or edge cases you can already foresee and how you mean to handle
-  them, and any work you can commit to now — the exact patch, query, or shape
-  of the final answer you already know you will produce. Anything you settle
-  here is one less thing the next turn must rediscover. Include any required
-  format for the final answer.
+2. 用户消息与会话相关的处理：压缩后仅残留两处一字符级别的截断残片，不存在任何可读的原始用户消息，本摘要是这些要求的唯一去处：把分散在多条消息里的要求合并为单一的意图表述；凡属实质性内容（任务定义、约束条件、验收标准、被排除的方向、尚未达成一致的问题），必须以完整表述写入摘要而不做缩略——这不再是风格选择：没有原文备查时，摘要的完整性就是剩余信息的全部内容。
 
-This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
+3. 若本次压缩之前还存在更早的压缩摘要：其中仍然有效的约束、结论、计划与未决项必须并入本摘要，按最新状态合并——不允许同一个约束存在两个版本，也不允许因为重写而静默丢弃仍然有效的内容。
 
-Your TODO list is re-attached automatically below this summary from its live
-source, so do not transcribe it — copying it wastes space and can contradict the
-live version. What that list cannot hold is the reasoning between tasks — why one
-was reordered or dropped, or a decision on one that constrains another — so
-record that instead.
+4. 你的 TODO 列表会由系统自动附加在本摘要之后（来自实时数据），不要转写；只写列表无法承载的内容——顺序为何调整、某个决定如何约束另一个任务。
 
-Be honest about uncertainty. If an earlier step claimed something was done but
-was never verified (tests "passing", a fix "working", a file "created"), say so
-plainly and treat it as unverified rather than fact — re-check before relying
-on it. Likewise, if the code a check covers changed after it passed, mark that
-result as unverified.
+二、对 system 提示各部分的场景化细化
 
-Be concise, and keep the summary proportional to the task: a long multi-step
-task warrants detail, but a trivial or nearly finished exchange needs only a
-sentence or two — do not pad it out. Include the critical data, identifiers, and
-references needed to continue, and omit anything that does not change the next
-move.
+以下逐条对应 system 提示摘要规则中的相应部分，只写该场景下的补充要求：
 
-Respond with text only. Do not call any tools — you already have everything you
-need in the conversation history.
+1. 任务与决定——补充：意图表述以最新状态为准；早期要求若已被修改、收窄或明确排除，写演变后的最终版本并注明"已排除"的方向。任务的最初定义及其全部演变必须写入摘要——不要假设最早的原始请求仍在上下文里。生效约束清单是现行约束的权威汇总：凡属已验证的事实，附验证证据出处（执行的命令、输出的位置），核对以出处为准而不重新执行验证。
+
+2. 推理与证据链——补充：每条链写到"下一个会话能沿着它重走并得出同样结论"的程度；被放弃的错误推理简要登记（错在哪一步、被什么否定）。命令与输出仅在支撑推理链时写入，逐字照录。检查通过后若其覆盖的代码又发生了变化,该检查结果同样标为未验证.
+
+3. 心智状态——补充：必须包含首次印象——第一次接触任务对象时的判断与疑惑（以为它是什么、怀疑过什么），以及这些印象后来被证实、被推翻的过程与证据；至今未验证的标注"仍未验证"。同时写下对自己的行为教训：本会话中你自己暴露过的模式（过度自信、陷入重复、防御性回应、为减少步骤降低验证标准）及对策。
+
+4. 缺口——补充：仍在运行的后台任务逐个写明标识、预期产物与返回后的验收标准。
+
+5. 接续方式——补充：接续的第一动作是先做会话基础恢复（重读规则文档、核对仓库状态），再按本摘要继续——摘要质量未经任何验证环节，不可预设。以最后一次上下文存档（CONTEXT 文件）为界安排辅助信息：界之后的动作必须在本摘要内完整写明；界之前的动作在本摘要内简要登记并可附存档位置供扩展核对——位置引用是辅助不是依赖，这份摘要不依赖任何外部文件的完整性。
+
+三、输出形态
+
+第一人称、现在时、连续思考的口吻；使用标准化和专业化的中文书写。摘要长度与任务相称:长多步任务值得写详细,琐碎或接近完成的交流只需一两句——不注水;只保留支撑下一步继续所需的关键数据、标识与引用,删去不改变下一步走向的内容。叙述与分析的文字保持克制，但结构与位置信息必须详尽具体：文件路径、目录、端口、函数名、命令及其参数照实全录，这是硬性要求而非风格偏好。不写情绪宣泄与无信息量感叹。写完自检：下一个会话只拿到这份摘要，能否不开任何历史文件就无歧义地开工——不能，就说明还缺哪部分。未经验证的声称直说未经验证。只输出文本，不调用工具——对话历史里已有你需要的一切。
 
 ${custom_instruction_block}
