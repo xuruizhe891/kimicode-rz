@@ -107,7 +107,7 @@ describe('reduceContextTranscript', () => {
     expect(result.entries[4]!.origin).toEqual({ kind: 'compaction_summary' });
     expect(result.entries[4]!.role).toBe('user');
     expect(result.entries[4]).toHaveProperty('toolCalls', []);
-    expect(result.foldedLength).toBe(3);
+    expect(result.foldedLength).toBe(4);
   });
 
   it('uses the recorded kept-user count for foldedLength when present', () => {
@@ -441,16 +441,16 @@ describe('live fold parity', () => {
       ...assistantStep('s1', 'a1'),
       appendMessage(userMessage('u2')),
       ...assistantStep('s2', 'a2'),
-      compaction('SUM', 4, 2, 1),
+      compaction('SUM', 4, 2),
       appendMessage(userMessage('u3')),
       ...assistantStep('s3', 'a3'),
     ];
     const live = foldLive(records);
     const transcript = reduceContextTranscript(records);
-    expect(live).toHaveLength(7);
+    expect(live).toHaveLength(6);
     expect(transcript.foldedLength).toBe(live.length);
-    expect(live[3]!.origin).toEqual({ kind: 'compaction_summary' });
-    expect(live[4]!.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
+    expect(live[2]!.origin).toEqual({ kind: 'compaction_summary' });
+    expect(live[3]!.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
   });
 
   it('settles a frame left open by a failed attempt when compaction lands mid-fold', () => {

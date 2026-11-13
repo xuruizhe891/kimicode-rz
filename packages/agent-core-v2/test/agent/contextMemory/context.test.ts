@@ -1,4 +1,4 @@
-import type { Message, ToolCall } from '#human/llm/message';
+import type { Message, ToolCall } from '@moonshot-ai/core/llm/message';
 import { appendContext } from './stubs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -876,19 +876,15 @@ describe('Agent context', () => {
         tokensBefore: 0,
       });
 
-      expect(shape.messages).toHaveLength(6);
+      expect(shape.messages).toHaveLength(5);
       expect(textOf(shape.messages[0]!)).toBe('u1');
-      expect(shape.messages[1]?.origin).toEqual({
-        kind: 'injection',
-        variant: 'compaction_elision',
-      });
-      expect(textOf(shape.messages[2]!)).toBe('user');
-      expect(shape.messages[3]?.origin?.kind).toBe('compaction_summary');
-      expect(shape.messages[4]?.origin).toEqual({
+      expect(textOf(shape.messages[1]!)).toBe('new user');
+      expect(shape.messages[2]?.origin?.kind).toBe('compaction_summary');
+      expect(shape.messages[3]?.origin).toEqual({
         kind: 'injection',
         variant: 'compaction_continuation',
       });
-      expect(shape.messages[5]).toBe(history[3]);
+      expect(shape.messages[4]).toBe(history[3]);
       expect(shape.messages.map(textOf)).not.toContain('old reminder');
       expect(shape.appendedInjectionCount).toBe(1);
     });
