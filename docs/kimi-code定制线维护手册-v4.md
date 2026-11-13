@@ -118,7 +118,7 @@
 
 ### 0.2 代码由哪些包组成
 
-仓库是 pnpm 工作区，`packages/*` 与 `apps/*` 下每个含 `package.json` 的目录是一个包。**版本库里现有 17 个包**：`packages/` 下 14 个，`apps/` 下 3 个。
+仓库是 pnpm 工作区，`packages/*` 与 `apps/*` 下每个含 `package.json` 的目录是一个包。**版本库里现有 18 个包**：`packages/` 下 15 个，`apps/` 下 3 个。第 17 轮起多出来的那个是 `packages/core`（上游 `aced52f21` 新建）。
 
 核对方法（不要凭目录存在与否判断）：`git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps` 各列一遍，逐个确认 `package.json` 在树里。
 
@@ -232,7 +232,7 @@
 本机内存 17G、24 核。下列命令默认会开满线程，一条就能把机器与全部会话拖住：
 
 - `pnpm run lint`（内部跑 `oxlint --type-aware`；`oxlint` 的 `--threads` 选项文档写 "Number of threads to use. Set to 1 for using only 1 CPU core"，即默认用满核）
-- `pnpm build`（`pnpm -r` 递归跑 17 个包，工作区并发默认 4）
+- `pnpm build`（`pnpm -r` 递归跑 18 个包，工作区并发默认 4）
 - `pnpm -r` 系列
 - `vitest run` 不带 `--maxWorkers`
 - 根 `pnpm run typecheck`（先 `pnpm run build:packages`，再串 5 条 filter）
@@ -727,7 +727,7 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
    通过标准：`build` 退出码 0，末段输出 `Web assets OK: ... (N entries)`；`smoke` 末行 `Bundle smoke passed: <路径>`。
 
-   **`pnpm build` 是什么**：根 `package.json` 的 `build` 是 `pnpm -r run build`，递归跑 17 个包各自的 `build`，pnpm 的 `--workspace-concurrency` 默认 4（`pnpm help recursive` 实测）。所以它是"4 个包并行"，不是无限并行；但每个包的 `tsdown` 本身就吃内存，四个一起在本机 17G 上有风险。**跑之前不要同时跑 lint 或测试。**
+   **`pnpm build` 是什么**：根 `package.json` 的 `build` 是 `pnpm -r run build`，递归跑 18 个包各自的 `build`，pnpm 的 `--workspace-concurrency` 默认 4（`pnpm help recursive` 实测）。所以它是"4 个包并行"，不是无限并行；但每个包的 `tsdown` 本身就吃内存，四个一起在本机 17G 上有风险。**跑之前不要同时跑 lint 或测试。**
 
    根 `package.json` 的 `pnpm run typecheck` 更重：它先 `pnpm run build:packages`（也是 `pnpm -r`），再串 5 条 `--filter` 的 typecheck。**全手册只用 `pnpm -C packages/agent-core-v2 run typecheck` 这一条（单包），不要跑根 `typecheck`。**
 
