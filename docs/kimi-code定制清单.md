@@ -122,7 +122,7 @@
 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 压缩产物不再追加"恢复页脚"（告诉模型如何找回被压缩掉的文件） | 每次上下文压缩 | ECR-2609-001 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 把四个超时常量注入 bash 工具描述模板（默认超时、最大超时、后台默认、后台最大） | 每次构造工具描述 | ECR-2610-008 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 主 agent 的子代理清单收紧为 `['coder']` | 每次启动主 agent | ECR-2608-008 |
-| `packages/core/src/tool/args-validator.ts` | 三处 Ajv 实例加 `coerceTypes: true`，让数字参数接受字符串（第 17 轮同步后落点搬到新包；旧地址 `packages/agent-core-v2/src/tool/args-validator.ts` 已只剩一行转发） | 每次工具参数校验 | ECR-2610-002 |
+| `packages/core/src/tool/args.ts` | `ajvOptions` 对象加 `coerceTypes: true`（一处覆盖 drafts 07/2019/2020 三个 Ajv 实例），让数字参数接受字符串。**第 18 轮落点又搬家一次**：上游把 `args-validator.ts` 合并进新文件 `args.ts`，三个 Ajv 实例改为共用一个选项对象 | 每次工具参数校验 | ECR-2610-002 |
 
 **已从本类移除的两件**：
 
@@ -133,7 +133,7 @@
 
 ---
 
-## 7 测试适配（12 件）
+## 7 测试适配（14 件）
 
 这些是为配合前五类改动的测试期望值调整。测试本身不是定制目标，是让测试继续反映实际行为。
 
@@ -151,6 +151,8 @@
 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 子代理清单断言 |
 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 提示文本改写配套断言（同时属提示文本改写的配套） |
 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | 恢复断言按本线双常量形态改期望值（4 条改 6 条、冻结下标 3 改 5） |
+| `packages/core/test/tool/args.test.ts` | 本线 `coerceTypes: true` 打破上游「不隐式转换数字字符串」断言；改为断言 `'3'` 被接受（ECR-2611-007 第 2 条第 4 项） |
+| `packages/core/test/tool/validate.test.ts` | 同上：`toolArgsError(tool, { value: '3' })` 由期望 `'must be integer'` 改为 `null` |
 
 **已从本类移除的四件**：
 
@@ -183,13 +185,13 @@
 | `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |
 | `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
 
-本清单 `.md` 是 2026-11-10 新增的。2026-11-13 第 17 轮同步后当次实测，定制面件数为 **57 件**（口径 `git diff --no-renames --name-status 8d939f7dc..HEAD`）。
+本清单 `.md` 是 2026-11-10 新增的。2026-11-21 第 18 轮同步后当次实测，定制面件数为 **59 件**（口径 `git diff --no-renames --name-status 6ced27400..HEAD`，与 `python3 kimicode-sync.py verify` 第六项输出同值）。
 
-**为什么从 56 增到 57**：第 17 轮同步里上游 `aced52f21` 把 `args-validator` 的实现搬到新包 `packages/core`，ECR-2610-002 的 `coerceTypes: true` 随之落到 `packages/core/src/tool/args-validator.ts`——新地址是一件新的定制件，旧地址 `packages/agent-core-v2/src/tool/args-validator.ts` 已只剩上游的一行转发、不再属定制。这不是数字漂移，是定制随上游搬家。
+**为什么从 57 增到 59**：第 18 轮上游把 `packages/core/src/tool/args-validator.ts` 合并进新文件 `packages/core/src/tool/args.ts`（三个 Ajv 实例合并成一个 `ajvOptions` 对象），本线的 `coerceTypes: true` 随之写到新地址（这一件仍是 1 件，不算增减）；但该开关打破了上游两件按严格类型校验写成的测试（`packages/core/test/tool/args.test.ts` 与 `validate.test.ts`），按本线形态改写后各成为一件测试适配，件数净增 2。
 
-**为什么此前从 58 降到 56**：ECR-2611-005 把 4 件交回上游（`changeNotifierService.ts` 与它的三个测试文件，实测 blob 与 `origin/main` 逐字相同），`kimicode-ecr-check.py` 新增 1 件。净减 2。**其中"4 件交回上游"是本线第一次把定制交回上游**，不是数字漂移。
+**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）。**"4 件交回上游"是本线第一次把定制交回上游**，台账里对应的状态值是 `reverted`。
 
-各类件数（2026-11-13 第 17 轮后按 `git diff --no-renames --name-status 8d939f7dc..HEAD` 的 57 件逐件核对，合计 57）：
+各类件数（2026-11-21 第 18 轮后按 `git diff --no-renames --name-status 6ced27400..HEAD` 的 59 件逐件核对，合计 59）：
 
 | 类 | 件数 |
 |---|---|
@@ -197,10 +199,11 @@
 | 压缩模板中文化 | 2 |
 | 源码中文常量 | 2 |
 | 提示文本改写 | 8 |
-| 引擎行为限制 | 4（含搬家后的 `packages/core/src/tool/args-validator.ts`） |
-| 测试适配 | 12（第 17 轮新增 `test/agent/loop/journal.test.ts`，本线双常量对上游恢复用例的适配） |
+| 引擎行为限制 | 4（`fullCompactionService.ts`、`bashTool.ts`、`profiles.ts`、`packages/core/src/tool/args.ts`） |
+| 测试适配 | 14（`agent-core-v2` 内 12 件 + `packages/core` 2 件） |
 | 仓库基建 | 5（`.gitignore`、`apps/kimi-code/package.json`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`） |
 | 本线文档 | 5 |
+| 合计 | 59 |
 
 上游 `b263e80ff` 删除了两件本线定制（`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`），台账按维护手册 4.4 追加期后注记、状态改 `dropped`，不复活。
 
@@ -208,7 +211,9 @@
 
 ## 10 一件容易搞错的边界：提示词文件比定制面多得多
 
-仓库里进入模型上下文的提示词文件共 **81 件**（口径：被 `.ts` 以 `?raw` 导入的 `.md`。2026-11-13 第 17 轮实测：`git grep '?raw'` 命中 **82 行**，其中 `packages/agent-core-v2/src/env.d.ts` 那一行是 `declare module '*?raw'` 的类型声明、不是导入，扣除后按解析路径去重得 **81 件**）。按本线改动分四组：
+仓库里进入模型上下文的提示词文件共 **81 件**（口径：`packages/agent-core-v2/src` 与 `apps/kimi-code/src` 里被 `.ts` 以 `?raw` 导入的 `.md`。2026-11-21 第 18 轮复核实测，与第 17 轮同值：`grep -rn "?raw" --include='*.ts' packages/agent-core-v2/src apps/kimi-code/src` 命中 **82 行**，其中 `packages/agent-core-v2/src/env.d.ts` 那一行是 `declare module '*?raw'` 的类型声明、不是导入，扣除后按解析路径去重得 **81 件**）。按本线改动分四组：
+
+**注意口径边界（2026-11-21 补充）**：`?raw` 在全仓 `git grep` 下命中 362 行，其中 269 行不是提示词——它们是桌面端与前端包的图标导入（`~icons/*` 下的 svg）、`.vue` 源文件导入、以及 `vite-preset` 的测试。这些不进入模型上下文，不要算进本节的 81 件。**判据是"被 `agent-core-v2` 或 `kimi-code` 的 `.ts` 导入的 `.md`"**，不是全仓所有 `?raw`。
 
 | 组 | 件数 | 语言 |
 |---|---|---|

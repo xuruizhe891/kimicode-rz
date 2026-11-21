@@ -39,16 +39,16 @@
 
 ## 当前状态分布
 
-2026-11-13 第 17 轮同步后用 `python3 kimicode-ecr-check.py` 全量核对的结果。这张表只给分布，逐条依据在正文各条的状态行与第六章判据表。
+2026-11-21 第 18 轮同步后用 `python3 kimicode-ecr-check.py` 全量核对的结果。这张表只给分布，逐条依据在正文各条的状态行与第六章判据表。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 24 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005、2611-006 |
+| `done` | 25 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005、2611-006、2611-007 |
 | `partial-dropped` | 3 | 2608-008、2608-009、2608-011 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 28 | — |
+| 合计 | 29 | — |
 
-其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需搬家」预判已在第 17 轮兑现，不再是待办。
+其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需搬家」预判已在第 17 轮兑现；第 18 轮 `args-validator.ts` 又搬进 `args.ts`，见 ECR-2610-002 的现状行。
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算，不要照抄这张表。
 
@@ -262,7 +262,7 @@
 
 ### ECR-2610-002 工具参数校验数字类型归一(mimo line_offset 字符串化修复)
 
-现状：done，仍生效。失效点：无。上游 `aced52f21` 已把该文件改成一行转发到 `packages/core`，第 17 轮同步已把 `coerceTypes: true` 搬到新地址 `packages/core/src/tool/args-validator.ts`，本条判据随之改到新地址。
+现状：done，仍生效。失效点：无。该定制的地址随上游搬家两次：第 17 轮搬到 `packages/core/src/tool/args-validator.ts`；第 18 轮上游又把 `args-validator.ts` 合并进新文件 `packages/core/src/tool/args.ts`（三个 Ajv 实例改为共用一个 `ajvOptions` 对象），定制随之写到 `args.ts` 第 13 行，一处覆盖三个 draft。本条判据同步改到 `args.ts`，形态从「恰好 3 处」改为「至少 1 处」。
 
 1. 动机:mimo v2.6 模型在带 `line_offset` 参数的 Read 调用中,参数值以字符串形态输出(如 "212"),JSON Schema 层为 anyOf 联合类型(z.union(anyOf) 是全仓模型可见参数中唯一 union),Ajv 校验无类型归一时必然拒绝--实测 3 次全部失败(报错与 2026-08-30 档案逐字一致),mimo 会话分段读取不可用.缺陷在生成层(模型思考正确但输出带引号),provider/解析层已排除(2026-08-30 探索记录).
 2. 改动内容:`packages/agent-core-v2/src/tool/args-validator.ts` 三处惰性工厂(draft07/draft2019/draft2020,现行 :18/:22/:26)的 `new Ajv(...)` 构造参数各加 `coerceTypes: true`--Ajv 校验前把 "212" 归一为 212 再校验.上游 #3975 已把该文件改为惰性工厂形态,实施落点为新结构三处工厂内(2026-10-15 当次定位).**2026-11-13 第 17 轮同步: 上游 `aced52f21` 把实现整体搬到 `packages/core/src/tool/args-validator.ts`, `agent-core-v2` 那一份只剩一行转发(`export * from '@moonshot-ai/core/tool/args-validator';`); 三处 `coerceTypes: true` 随之搬到新地址(新地址第 22、26、30 行).**
@@ -612,6 +612,57 @@
    4. 1 个未处理拒绝仍是 `McpOAuthService.refreshNow` 的 `mcp.oauth_failed`（与超时同源，上次 3 个这次 1 个，同一浮动特征）。
    5. **归属核对（脚本 `/tmp/verify-final-run-owners.py`，口径按 project 名解析真实路径后比 `git hash-object` 与 `git rev-parse origin/main:<路径>`）**：18 个失败文件全部属于"同上游"——没有一件是本线改过的文件。**结论：没有一条失败指向本线代码缺陷**，且比上一轮更干净（上一轮唯一那条本线改过的 `journal.test.ts` 这次已通过）。
 
+### ECR-2611-007 第 18 轮上游同步(2.6.1 到 2.7.2, 80 笔)
+
+现状：done。失效点：无（本条是第 18 轮同步的处置记录）。
+
+1. 动机：上游 2026-11-13 之后连续发版到 2.7.2（`83e4dde93`），本线基底是 2.6.1（`8d939f7dc`），待合入 80 笔、4612 文件（+497349 增、−59705 删）。上游在这 8 天里新增了 `apps/desktop` 与 9 个 `app-*` / `testkit` / `vite-preset` 包（workspace project 由 18 个变成 33 个），CI workflow 由 10 个变成 16 个；`packages/core` 的 `args-validator.ts` 被合并进新文件 `args.ts`。
+
+2. 改动内容（按维护手册第 3 章程序执行）：
+   1. 上游树提交 `6ced27400`（树 `367f801e6` 等于 `83e4dde93` 的树）；ECR 层提交 `fe6c8086e`（59 件定制）。
+   2. 交集 9 件正文改动、1 件交集删除，处置如下：
+      - 版本行取 `2.7.2-custom`。
+      - `.gitignore` 冲突两段都保留：上游 desktop 段（`.env`、`.ci-signing/`、`mac_keys`、`*.log`、`test-results/`、`playwright-report/`）在前，本线六段在后。
+      - `compactionHandoff.ts` 自动合成，保留双常量 2/1 与中文省略标记（上游那一笔只删了两条 `oxlint-disable-next-line` 注释）。
+      - `bashTool.ts` 自动合成，本线四个超时常量注入与上游新增的 `KIMI_CODE_SESSION_ID` / `KIMI_CODE_WORKSPACE_ID` 并存。
+      - `tower-mode-full-reminder.md` 自动合成，本线第 7 行的「asking in your reply」改写保留，上游 work cycle 第 1 至 4 条的新内容在位。
+      - `binding.test.ts` 自动合成，三处 `subagents: ['coder']` 断言保留。
+      - `fullCompaction.test.ts`（混合件）：上游新增第 4 次调用与 `[L0:core.overflow-recovery-after-retry]` 标签，冲突段取「上游侧前 5 行 + 本线归一化行 `<compaction-instruction>`」（脚本 `/tmp/20261121-resolve-fc-conflict.py`，4812 行降到 4737 行）。重录后 116 用例全过，无需 `-u`。
+      - `plan.test.ts`（快照类）：整件取上游版，`-u` 重录 2 处，32 用例全过。
+      - `tool.test.ts`（快照类含本线形态断言）：整件取上游版后回填本线形态 25 处（`difflib` 等长归一，脚本 `/tmp/20261121-reflow-tool-test.py`）+ 3 处手工特殊行（两条工具清单断言、一处 `not.toContain('- explore:')`）+ 3 处快照重录。166 用例全过。
+      - `packages/core/src/tool/args-validator.ts`（交集删除）：上游删除该文件，实现合并进新文件 `packages/core/src/tool/args.ts`，三个 Ajv 实例改为共用一个 `ajvOptions` 对象。ECR-2610-002 的 `coerceTypes: true` 随之写到该对象（`args.ts` 第 13 行），一处覆盖三个 draft。
+   3. 无交集 A；上游没碰过的定制件 47 件写回索引。
+   4. 交集外新增两件测试适配：`packages/core/test/tool/args.test.ts` 与 `validate.test.ts` 各一处断言。上游按严格类型校验写（`validate({ type: 'integer' }, '3')` 期望 `'must be integer'`），本线 `coerceTypes: true` 下同一输入返回 `null`。按本线形态改写后 91 用例全过。
+
+3. 权衡记录：本轮无第三种形态（文本与实现同笔改动）需要停下问用户。代价是 `packages/core` 的定制地址再次变化（`args-validator.ts` → `args.ts`），且该包的测试也需要适配（定制面新增 2 件测试适配）；收益是基底进到 2.7.2，且 `apps/desktop` 相关能力随上游进入本线。
+
+4. 实施提交：上游树提交 `6ced27400`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `fe6c8086e`（`feat: ECR 层重打(本轮上游碰 5 件)`，59 文件）。
+
+5. 验证证据出处（2026-11-21 当次）：
+   - `python3 kimicode-sync.py plan` 退出码 0（`/tmp/sync18-plan.log` 51 行）；`apply` 退出码 0（`/tmp/sync18-apply.log` 52 行）；`finish` 退出码 0（`/tmp/sync18-finish.log` 19 行）；`verify` 八项判据全过（`/tmp/sync18-verify.log` 102 行）：`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `83e4dde93` 的树、端点等于 merge-base、工作区零改动、定制面 59 件、本线提交 37 笔、四条内容级判据全部符合。
+   - 同步前备份 `kimicode-repo-auto-20261121-205330.tar`（2.1G，`consistency=clean`、`verify_tar=ok`，`/tmp/backup-sync18.log` 12 行）。
+   - `pnpm install --frozen-lockfile` 退出码 0（`/tmp/pnpm-install-sync18.log` 59 行，33 个 workspace project，`+393 −23` 个包）。
+   - 两条 typecheck：`agent-core-v2` 退出码 0（`/tmp/typecheck-acv2-sync18.log` 4 行）；`packages/core` 退出码 0（`/tmp/typecheck-core-sync18.log` 4 行）。**后者是本轮新增的检查项，见本条第 7 条第 2 项。**
+   - `agent-core-v2` 全包测试：370 文件 / 7714 用例，1 失败（`test/features/tower/store.test.ts` 的 locale 问题，手册 6.4 第 2 条已登记的本机环境差异，断言 `/already exists/` 对本机中文 git 输出），7707 通过、6 跳过（`/tmp/test-acv2-sync18.log` 8804 行）。
+   - 定向测试：压缩域 7 文件 220 用例全过（`/tmp/test-compaction-sync18.log`）；`tool.test.ts` 166 全过（`/tmp/test-tool-sync18-4.log` 与 `-5.log`）；`plan.test.ts` 32 全过（`/tmp/test-plan-sync18-2.log`）；`fullCompaction.test.ts` 116 全过（`/tmp/test-fc-sync18-1.log`）；`binding.test.ts` 66 全过（`/tmp/test-binding-sync18.log`）；`packages/core` 的 `test/tool` 91 全过（`/tmp/test-core-args-sync18-2.log`）。
+   - `python3 kimicode-ecr-check.py --quiet` 退出码 0，66 条判据全过（`/tmp/sync18-ecrcheck2.log` 5 行）。**首次跑（`/tmp/sync18-ecrcheck.log` 140 行）不通过 1 条**：ECR-2610-002 的判据仍指向 `packages/core/src/tool/args-validator.ts`（该路径已不存在），已按定制搬家改到 `packages/core/src/tool/args.ts`，特征串判据从「恰好 3 处」改为「至少 1 处」（上游把三处 Ajv 实例合并成一个 `ajvOptions` 对象）。
+
+6. 状态：done。
+
+7. 期后注记与遗留：
+   1. **`packages/core` 的类型检查缺口已关闭**：上一轮登记的缺口是"单包 typecheck 只跑 `agent-core-v2`，`packages/core` 的定制类型问题发现不了"。本轮起流程改为两条命令都跑（手册 3.7 第 4 点与 5.1 已同步），本轮实测两条均退出码 0。
+   2. **手册的包数、workflow 数、project 数已按本轮实测重算并写入正文**：18 → 33 个 workspace project；10 → 16 个 workflow；project 18 → 29 个；`verify` 的定制面 57 → 59 件；台账 28 → 29 条。
+   3. **测试适配从 12 件增到 14 件**：新增 `packages/core/test/tool/args.test.ts` 与 `packages/core/test/tool/validate.test.ts`。
+   4. **构建与全量回归（本轮已跑）**：
+      - `pnpm build` 退出码 0，2438 行（`/tmp/build-sync18.log`），末段 `Web assets OK: ... (783 entries, built from the desktop renderer web variant)`。**注意 entries 从第 17 轮的 639 变成 783，原因是上游把 web 产物改成桌面渲染器变体**，不是本线改动。
+      - 构建后 `.d.ts` 残留：磁盘 219 件、被跟踪 16 件、残留 **203 件**。全部复制到 `tmp/构建残留-dts-20261121-第18轮/` 并生成 203 行 sha256 清单，逐件校验一致后分批 `gio trash`，复查残留 0 件（脚本 `/tmp/20261121-backup-dts-residual.py`、`/tmp/20261121-trash-dts-residual.py`，日志 `/tmp/dts-backup-sync18.log` 与 `/tmp/dts-trash-sync18.log`）。
+      - `pnpm -C apps/kimi-code run smoke` 退出码 0，末行 `Bundle smoke passed: .../apps/kimi-code/dist/main.mjs`，版本行 `@moonshot-ai/kimi-code@2.7.2-custom`（`/tmp/smoke-sync18.log`）。
+      - 全量回归：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，**1574 文件 / 28351 用例**、17 文件失败、85 个 FAIL 行（去重 84 用例）、1551 文件通过、6 跳过，28236 通过、30 跳过，**1141 秒**（`/tmp/test-full-sync18.log` 30254 行）。17 个失败文件的 blob **全部与 `origin/main` 相同**；逐条归类见手册 7.2（本轮的 84 条里 6 条指向本线定制、78 条本机环境或上游行为变更，**没有一条指向本线代码缺陷**）。逐条归类脚本 `/tmp/20261121-classify-full-regression2.py` 与 `/tmp/20261121-verify-fail-counts.py`，输出 `/tmp/full-classify2-sync18.log` 22 行、`/tmp/fail-counts-sync18.log` 100 行。
+      - 两个被根配置排除的包：`packages/minidb` 44 文件通过 1 跳过、**553 用例通过 1 跳过**、退出码 0、耗时 95.58 秒（`/tmp/test-minidb-sync18.log` 129 行）；`packages/pi-tui` **1152 用例、1150 通过、0 失败、2 跳过**、退出码 0、耗时 5.92 秒（`/tmp/test-pi-tui-sync18.log` 1539 行）。
+      - 文档站构建 `pnpm -C docs run build` 退出码 0，`build complete in 13.30s`（`/tmp/docs-build-sync18.log` 183 行）。
+   5. **本轮未出安装包**。用户本次指令是"同步上游"与"文档修整后提交"，没有要求出新包；手册 5.2 的四步构建未执行。现役程序仍是 `2.6.1-custom`（用户 2026-11-13 18:20 替换的那份）。若要用上 2.7.2-custom，按手册 5.1 与 5.2 单独开一轮出包：前置是全量回归已完成（本轮已完成，但出包前须在**同一工作区状态下**再确认一次），`.d.ts` 已清（本轮已清），然后四步串行执行。
+   6. **一个本轮观察到的失败面变化供下一轮参考**：`mcpCore/oauth/*` 的超时类用例本轮 0 失败（第 17 轮两次分别是 21 条与 11+1 条）。这类用例的失败条数随机器负载浮动，**不可当作"修好了"**。
+
 ---
 
 ## 三 待用户裁决条目
@@ -711,7 +762,7 @@
 | ECR-2609-001 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | `subagents).toEqual(['coder']);` | 至少 1 处 |
 | ECR-2608-008 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | `subagents).toEqual(['coder` | 至少 1 处 |
 | ECR-2610-001 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `摘要长度与任务相称` | 至少 1 处 |
-| ECR-2610-002 | `packages/core/src/tool/args-validator.ts` | `coerceTypes: true` | 恰好 3 处 |
+| ECR-2610-002 | `packages/core/src/tool/args.ts` | `coerceTypes: true` | 至少 1 处 |
 | ECR-2610-003 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `hook 按证据纪律拦截` | 至少 1 处 |
 | ECR-2610-005 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `AskUserQuestion` | 零处 |
 | ECR-2610-005 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-full-reminder.md` | `AskUserQuestion` | 零处 |

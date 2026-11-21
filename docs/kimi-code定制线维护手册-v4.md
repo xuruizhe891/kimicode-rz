@@ -55,16 +55,18 @@
 
 定制面按改动性质分八类，序号只是排列顺序，类名本身说明内容：
 
-| 类 | 类名 | 是什么 | 件数（2026-11-13） |
+| 类 | 类名 | 是什么 | 件数（2026-11-21） |
 |---|---|---|---|
 | 1 | 工具描述中文化 | 整份工具说明翻译成中文 | 19 |
 | 2 | 压缩模板中文化 | 压缩指令模板与摘要前缀 | 2 |
 | 3 | 源码中文常量 | 写在 `.ts` 文件里的提示词段落 | 2 |
 | 4 | 提示文本改写 | 把已禁用工具的名称换成等价说法，改写后仍是英文 | 8 |
 | 5 | 引擎行为限制 | 超时上限、子代理清单、参数类型归一这类引擎行为参数 | 4 |
-| 6 | 测试适配 | 因为上面某类改动，测试里的期望值要跟着改 | 11 |
-| 7 | 仓库基建 | `.gitignore`、备份脚本、同步脚本、核查脚本、版本号后缀 | 4 |
+| 6 | 测试适配 | 因为上面某类改动，测试里的期望值要跟着改 | 14 |
+| 7 | 仓库基建 | `.gitignore`、备份脚本、同步脚本、核查脚本、版本号后缀 | 5 |
 | 8 | 本线文档 | 本手册、台账、清单、演进图、Tower 说明 | 5 |
+
+八类合计 59 件，与 `verify` 第六项、`docs/kimi-code定制清单.md` 第 9 节同值。件数每轮同步后重算，引用前当次核对。
 
 **审批只取决于"改的是模型读到的内容还是引擎行为"**：第 1 至 4 类改变模型读到的内容，需用户逐件审核；第 5 类改变引擎行为，需用户批准后实施；第 6 至 8 类自行处理、事后报告。明细与逐件路径见 `docs/kimi-code定制清单.md`。
 
@@ -107,7 +109,7 @@
 
 ### 0.1 这个仓库是什么
 
-仓库路径 `/home/rz/Openwrt Developer/kimi-code`，工作分支 `rz-custom`。另有一个检出目录 `/home/rz/Openwrt Developer/kimi-code-main`，那是 git worktree，检出的是 `main` 分支（纯净上游）。**它不会自动跟随 `origin/main`**：2026-11-13 第 17 轮实测它停在 `7490d07d3`（2.5.3），落后 `origin/main` 37 笔。要用它跑"当前上游"的对照测试，先在那个目录执行 `git pull --ff-only`（该分支只接上游，不接本线改动）。
+仓库路径 `/home/rz/Openwrt Developer/kimi-code`，工作分支 `rz-custom`。另有一个检出目录 `/home/rz/Openwrt Developer/kimi-code-main`，那是 git worktree，检出的是 `main` 分支（纯净上游）。**它不会自动跟随 `origin/main`**：2026-11-21 第 18 轮实测它停在 `7490d07d3`（2.5.3），落后 `origin/main` **117 笔**。要用它跑"当前上游"的对照测试，先在那个目录执行 `git pull --ff-only`（该分支只接上游，不接本线改动）。
 
 它是终端 AI 编程助手 Kimi Code CLI 的定制版。本线在官方代码之上叠加自己的改动，目的有两个：
 
@@ -118,14 +120,16 @@
 
 ### 0.2 代码由哪些包组成
 
-仓库是 pnpm 工作区，`packages/*` 与 `apps/*` 下每个含 `package.json` 的目录是一个包。**版本库里现有 18 个包**：`packages/` 下 15 个，`apps/` 下 3 个。第 17 轮起多出来的那个是 `packages/core`（上游 `aced52f21` 新建）。
+仓库是 pnpm 工作区，`pnpm-workspace.yaml` 定义的成员有：`packages/*`、`apps/*`、`apps/vis/server`、`apps/vis/web`、`tests/scenarios`、`docs`。**工作区现有 33 个项目**（2026-11-21 第 18 轮 `pnpm install --frozen-lockfile` 输出「Scope: all 33 workspace projects」实测）。版本库里 `packages/` 下有 24 个目录、`apps/` 下有 4 个（`desktop`、`kimi-code`、`vis`、`vscode`），加上 `apps/vis/server`、`apps/vis/web`、`tests/scenarios`、`docs` 四个额外成员，合计 32 个已建成的包，`docs` 自身也是一个工作区成员。
 
-核对方法（不要凭目录存在与否判断）：`git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps` 各列一遍，逐个确认 `package.json` 在树里。
+**2026-11-21 相比第 17 轮的变化**：第 17 轮记的是「18 个包：packages 15 + apps 3」。第 18 轮上游 `5db75e0c2`（`chore: merge the code-app desktop migration into main (#5079)`）把桌面端代码并入主仓，新增 `apps/desktop` 与 8 个 `packages/app-*`；另新增 `packages/testkit` 与 `packages/vite-preset`。9 个新包加上 `apps/desktop` 共 10 个新增成员。
+
+核对方法（不要凭目录存在与否判断）：`git ls-tree -d --name-only HEAD:packages` 与 `git ls-tree -d --name-only HEAD:apps` 各列一遍，再读 `pnpm-workspace.yaml` 的成员定义。
 
 | 包 | 职责 | 与定制的关系 |
 |---|---|---|
-| `packages/agent-core-v2` | 引擎本体。依赖注入与作用域架构；agent 循环、上下文、工具、注入、压缩都在这里 | **定制面 57 件里的 46 件** |
-| `packages/core` | 上游 `aced52f21` 新建的 DI-free 基础包（loop、llm、tool 的实现搬到这里） | 1 件：`src/tool/args-validator.ts` 的 `coerceTypes: true`（ECR-2610-002 的落点，第 17 轮同步后从 `agent-core-v2` 搬来） |
+| `packages/agent-core-v2` | 引擎本体。依赖注入与作用域架构；agent 循环、上下文、工具、注入、压缩都在这里 | **定制面 59 件里的 46 件**（含测试适配 12 件） |
+| `packages/core` | 上游 `aced52f21` 新建的 DI-free 基础包（loop、llm、tool 的实现搬到这里） | 3 件：`src/tool/args.ts` 的 `coerceTypes: true`（ECR-2610-002 的落点，第 18 轮从 `args-validator.ts` 搬到 `args.ts`），以及被该开关打破的两件上游测试 `test/tool/args.test.ts`、`test/tool/validate.test.ts` |
 | `packages/kap-server` | 服务端，REST 与 WebSocket | 无定制。上游改动密集，读 diff 判断影响即可 |
 | `packages/klient` | 客户端 SDK 抽象层 | 无定制 |
 | `packages/node-sdk` | 对外 TypeScript SDK | 无定制。属于契约面，上游改动时注意兼容 |
@@ -139,11 +143,17 @@
 | `packages/session-import` | 把外部会话导入成一条用户消息 | 无定制 |
 | `packages/tree-sitter-bash` | 纯 TypeScript 的 bash 语法解析器 | 无定制 |
 | `packages/migration-legacy` | 旧版 `~/.kimi/` 数据迁移 | 无定制 |
+| `packages/app-client`、`app-components`、`app-composer`、`app-core`、`app-i18n`、`app-markdown`、`app-ui` | 桌面端前端分包（第 18 轮由 `5db75e0c2` 并入） | 无定制 |
+| `packages/testkit` | 私有测试工具包（假模型、KAP 场景夹具、进程夹具） | 无定制 |
+| `packages/vite-preset` | Vite 配置预设 | 无定制 |
 | `apps/kimi-code` | CLI 与 TUI 应用，出包的产物由它构建 | 1 件：`package.json` 的版本号后缀（仓库基建） |
-| `apps/vis` | 会话与重放的调试工具 | 无定制 |
+| `apps/desktop` | Electron 桌面应用（第 18 轮并入） | 无定制 |
+| `apps/vis`（含 `server`、`web`） | 会话与重放的调试工具 | 无定制 |
 | `apps/vscode` | VS Code 扩展 | 无定制 |
+| `tests/scenarios` | 跨服务端与引擎的 KAP 场景测试 | 无定制 |
+| `docs` | VitePress 文档站（同时也是工作区成员） | 无定制 |
 
-**定制面 57 件的分布**（2026-11-13 第 17 轮同步后实测，口径 `git diff --no-renames --name-status 8d939f7dc..HEAD` 按一级目录归并。件数随每轮同步变化，引用前当次重算）：
+**定制面 59 件的分布**（2026-11-21 第 18 轮 `finish` 后 `verify` 实测，口径 `git diff --no-renames --name-status 6ced27400..HEAD`。件数随每轮同步变化，引用前当次重算）：
 
 | 位置 | 件数 | 内容 |
 |---|---|---|
@@ -151,19 +161,19 @@
 | `docs/` | 5 | 本线文档：本手册、台账、清单、演进图、Tower 说明 |
 | 仓库根 | 4 | 仓库基建：`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py` |
 | `apps/kimi-code/package.json` | 1 | 仓库基建：版本号后缀 |
-| `packages/core/src/tool/args-validator.ts` | 1 | 引擎行为限制：`coerceTypes: true`（第 17 轮随上游 `aced52f21` 从 `agent-core-v2` 搬来） |
+| `packages/core` | 3 | 引擎行为限制 1 件（`src/tool/args.ts` 的 `coerceTypes: true`）+ 测试适配 2 件（`test/tool/args.test.ts`、`test/tool/validate.test.ts`） |
 
-**为什么不是更早记的 58 件**：58 是第 16 轮 ECR 层提交 `790f3e5c6` 落地时的件数。之后发生两件事：ECR-2611-005 把 `changeNotifierService.ts` 与它的三个测试文件按上游形态改写，这 4 件不再是定制；`kimicode-ecr-check.py` 新增 1 件。净减 2，58 变 56。**其中"4 件交回上游"是定制面第一次真实缩小**，台账里对应的状态值是 `reverted`。
+**为什么从 57 增到 59**：第 18 轮上游把 `packages/core/src/tool/args-validator.ts` 合并进新文件 `packages/core/src/tool/args.ts`（三个 Ajv 实例合并成一个 `ajvOptions` 对象），本线的 `coerceTypes: true` 随之写到新地址（件数不变）；但该开关打破了上游两件按严格类型校验写成的测试（`args.test.ts` 的 `does not implicitly coerce numeric strings`、`validate.test.ts` 的 `validates args against the current tool schema`），按本线形态改写后各成为一件测试适配，件数净增 2。
 
-**为什么又从 56 增到 57**：第 17 轮同步（`f2f6c6cd1`）里上游 `aced52f21` 新建 `packages/core` 并把 `args-validator` 的实现搬过去。ECR-2610-002 的 `coerceTypes: true` 随之落到新地址，旧地址只剩一行转发、不再属定制。定制件从一个包移动到另一个包，件数净增 1。**这不是数字漂移，是定制随上游搬家**；同一轮里 `journal.test.ts` 因本线双常量适配新增为定制件，这一件属测试适配类的正常增长。
+**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、新增 `kimicode-ecr-check.py` 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）。
 
-**这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 5 件仓库基建不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。
+**这个分布决定同步时的核对重点**：46 件在 `packages/agent-core-v2`，上游改动最密集的也是它。其余包的改动读 diff 判断影响即可；`docs/` 那 5 件与 5 件仓库基建不会与上游产生交集（上游没有这些文件），脚本自动归入"上游没碰过的定制件"。`packages/core` 那 3 件要留意：上游正把引擎实现往这个新包里收，每次合并都可能再搬家。
 
 ### 0.3 上游删包后本地留下的空壳目录
 
 `packages/` 与 `apps/` 下磁盘上的目录数**不等于**版本库里的包数。上游删掉一个包之后，本地那份 `dist/` 与 `node_modules/` 还在（两者都被 `.gitignore` 覆盖，`git status` 看不见），于是留下一个只有这两个子目录的空壳。
 
-2026-11-13 第 17 轮后实测：`packages/` 磁盘 21 个目录、版本库 15 个包，差出 6 个空壳；`apps/` 磁盘 4 个目录、版本库 3 个包，差出 1 个空壳。合计 7 个：
+2026-11-21 第 18 轮后实测：`packages/` 磁盘 30 个目录、版本库 24 个包，差出 6 个空壳；`apps/` 磁盘 5 个目录、版本库 4 个包，差出 1 个空壳。合计 7 个（与第 17 轮同一批，上游这轮没删包）：
 
 | 空壳目录 | 上游删除它的提交 | 日期 |
 |---|---|---|
@@ -181,14 +191,13 @@
 
 ### 0.4 上游文档不能当事实依据
 
-官方仓库的 `AGENTS.md` 在 2026-11-13 实测（`origin/main` = `1c1544aba`，该文件 133 行）里有两类与实际不符：
+官方仓库的 `AGENTS.md` 在 2026-11-21 实测（`origin/main` = `83e4dde93`，该文件 **213 行**，第 17 轮时是 133 行）里仍有一类与实际不符：
 
-1. **写了但树里没有**：`packages/transcript`。它在 2026-11-06 被 `1dd557864` 整包删除，同一次提交把 `AGENTS.md` 里那条描述也删了；但 2026-11-11 的 `b263e80ff` 在改动 `AGENTS.md` 时把这条又加回来了。2026-11-13 复核：该条目仍在第 25 行，`git ls-tree -r --name-only HEAD -- packages/transcript` 输出为空。
-2. **树里有但没写**：`packages/acp-server`、`packages/pi-tui`、`packages/product`、`packages/migration-legacy` 四个包没有包职责条目。2026-11-13 逐个检索：`pi-tui` 与 `migration-legacy` 全文零命中；`acp-server` 只在"契约文件是绊索"一节出现一次（第 125 行，讲的是消费方）；`product` 只在"静默失败最严重"那句里作为普通英文词出现（第 133 行）。
+1. **写了但树里没有**：`packages/transcript`。它在 2026-11-06 被 `1dd557864` 整包删除，同一次提交把 `AGENTS.md` 里那条描述也删了；但 2026-11-11 的 `b263e80ff` 在改动 `AGENTS.md` 时把这条又加回来了。2026-11-21 复核：`git ls-tree -r --name-only HEAD -- packages/transcript` 输出为空（0 行）。**这条从第 17 轮起一直存在，上游自己的文档与实际树不一致。**
 
-**2026-11-13 第 17 轮的新事实**：上游 `aced52f21` 抽出 `packages/core` 并给 `AGENTS.md` 加了它的包职责条目（第 21 行），`AGENTS.md` 因此从 132 行长到 133 行。**该条目在本线 HEAD 已在位**：第 17 轮同步已把 `aced52f21` 合入（上游树提交 `90e9c88e8`），实测 `git show HEAD:AGENTS.md` 第 21 行就是这条，HEAD 与 `origin/main` 的 `AGENTS.md` 同为 133 行。
+**第 18 轮已修复的第 2 类（树里有但没写）**：第 17 轮记的"`acp-server`、`pi-tui`、`product`、`migration-legacy` 四个包没有包职责条目"在本轮上游改动后已补上——`AGENTS.md` 第 41 至 44 行现在分别有 `packages/acp-server`、`packages/product`、`packages/migration-legacy`、`packages/pi-tui` 四条。第 18 轮新增的包（`apps/desktop`、`packages/app-*`、`testkit`、`vite-preset`）也各有条目（`apps/desktop` 在第 18 行，`packages/app-client` 在第 34 行）。**所以"树里有但没写"这一条本轮已消解**，只有 `transcript` 那条幽灵条目还在。
 
-**结论**：判断"上游有什么、没有什么"，只认 `git ls-tree` 与源码。引用上游"它现在是这样"的说法时，当次用 `git show origin/main:<文件>` 核对原文，不引用任何文档的转述。
+**结论**：判断"上游有什么、没有什么"，只认 `git ls-tree` 与源码。引用上游"它现在是这样"的说法时，当次用 `git show origin/main:<文件>` 核对原文，不引用任何文档的转述。**`AGENTS.md` 的行数每轮都在变（第 13 轮 133 → 第 18 轮 213），不要引用行号，按包名 grep。**
 
 ### 0.5 任务判别表
 
@@ -232,7 +241,7 @@
 本机内存 17G、24 核。下列命令默认会开满线程，一条就能把机器与全部会话拖住：
 
 - `pnpm run lint`（内部跑 `oxlint --type-aware`；`oxlint` 的 `--threads` 选项文档写 "Number of threads to use. Set to 1 for using only 1 CPU core"，即默认用满核）
-- `pnpm build`（`pnpm -r` 递归跑 18 个包，工作区并发默认 4）
+- `pnpm build`（`pnpm -r` 递归跑 33 个工作区项目，工作区并发默认 4）
 - `pnpm -r` 系列
 - `vitest run` 不带 `--maxWorkers`
 - 根 `pnpm run typecheck`（先 `pnpm run build:packages`，再串 5 条 filter）
@@ -504,17 +513,17 @@ python3 kimicode-sync.py abort     # 退回同步前状态
 python3 kimicode-sync.py plan
 ```
 
-输出形如（真实仓库 2026-11-13 第 17 轮那次，上游已到 2.6.1）：
+**本章输出样例**（第 18 轮，2026-11-21，上游已到 2.7.2，日志 `/tmp/sync18-plan.log`）：
 
 ```text
-上游端点(上一轮合入的位置) = f407c52e3...
-上游新版 = 8d939f7dc...
-待合入上游提交 = 16 笔
-上游本轮改动:  827 files changed, 35971 insertions(+), 32693 deletions(-)
-定制面 56 件;上游改动面 827 件
-交集: 正文改动(M) 10 件, 上游新增(A) 0 件, 上游删除(D) 0 件
-上游没碰过的定制件 46 件
-上游单方面改动: 新增 287 件, 删除 196 件, 修改 334 件
+上游端点(上一轮合入的位置) = 8d939f7dc...
+上游新版 = 83e4dde93...
+待合入上游提交 = 80 笔
+上游本轮改动:  4612 files changed, 497349 insertions(+), 59705 deletions(-)
+定制面 57 件;上游改动面 4612 件
+交集: 正文改动(M) 9 件, 上游新增(A) 0 件, 上游删除(D) 1 件
+上游没碰过的定制件 47 件
+上游单方面改动: 新增 2530 件, 删除 716 件, 修改 1357 件
 ```
 
 **这段输出里的 56 件是 `plan` 那一刻的现场值**（那时还没 `apply`，`packages/core` 的新地址尚未成为定制件）。`finish` 之后件数变成 57。**不要把示例里的 56 当成现在的定制面规模**——它是流程示例，不是现状快照。
@@ -523,7 +532,7 @@ python3 kimicode-sync.py plan
 
 1. **"上游端点"必须等于上一轮合入的那个上游提交**。脚本用 `git merge-base HEAD origin/main` 算它。2026-11-11 在独立小仓库连跑四轮实测：每轮都落在上一轮合入的上游端点，`git merge-base --all` 每次 1 行。**脚本不检查 `--all`**，所以有多个最佳共同祖先（历史里出现过分叉再合并）时它不会报错、只会静默取其中一个。自行加跑一条 `git merge-base --all HEAD origin/main`，输出多于 1 行就停下报告。
 2. **"待合入上游提交 = 0 笔"时本次同步到此结束**，不造空提交。
-3. **交集三个数字要与定制面规模相称**。10 到 13 件正文改动是常态（定制面近 60 件的五分之一落在上游最常改的引擎域）。
+3. **交集三个数字要与定制面规模相称**。9 到 13 件正文改动是常态（定制面近 60 件的五分之一落在上游最常改的引擎域）。**第 18 轮首次出现交集删除（D）1 件**（`packages/core/src/tool/args-validator.ts` 被上游合并进 `args.ts`）；出现 D 件时按 4.4 与 3.4 的"实现搬家"规则处置，**不让它复活**。
 4. **脚本会逐件列出"交集正文改动"由哪些上游提交改过**。这份溯源是第二步判断的输入。
 5. **"定制面"这个数字在 `plan` 与 `finish` 之后会变**：`plan` 打印的是当前 HEAD 的件数，`finish` 落地后件数可能变（定制随上游搬家、上游删件、新增适配件）。件数以 `verify` 第 6 项为准。
 
@@ -561,7 +570,7 @@ python3 kimicode-sync.py apply
 3. **上游删除的文件移出磁盘**：输出移走件数与备份位置。通过标准：等于盘点里的"上游单方面删除"那个数字。**这个数字已经含交集删除**（交集 D 那几件在"上游删除"清单里也算一件），不要再加一次。
 4. **上游新增的文件写到磁盘**：输出写出件数。通过标准：等于盘点里的"上游单方面新增"。
 5. **上游修改且本线没碰的文件换成上游新版**：输出覆盖件数。通过标准：等于盘点里的"上游单方面修改"。**这一项不含交集正文改动**——那几件由第 6 段的三路合成处理，不在这里覆盖成上游版。
-6. **交集三路合成**：输出两段清单——无冲突自动合成的件、有冲突需人工的件。**这一段的数字要记下来**，它决定第四步的工作量。参考值：2026-11-13 第 16 轮（上游端点 `7490d07d3` 到 `f407c52e3`）实测 13 件交集里 6 件自动合成、7 件有冲突；第 17 轮（`f407c52e3` 到 `8d939f7dc`）实测 10 件交集里 6 件自动合成、4 件有冲突。上游再前进几笔之后这个比例会变，以当次输出为准，不要把这两个数字当成固定预期。
+6. **交集三路合成**：输出两段清单——无冲突自动合成的件、有冲突需人工的件。**这一段的数字要记下来**，它决定第四步的工作量。参考值：2026-11-13 第 16 轮（上游端点 `7490d07d3` 到 `f407c52e3`）实测 13 件交集里 6 件自动合成、7 件有冲突；第 17 轮（`f407c52e3` 到 `8d939f7dc`）实测 10 件交集里 6 件自动合成、4 件有冲突；第 18 轮（`8d939f7dc` 到 `83e4dde93`）实测 9 件交集正文里 4 件自动合成、5 件有冲突。上游每前进一批这个比例都会变，以当次输出为准，不要把这三个数字当成固定预期。
 7. **定制件写回索引**：输出写回件数。通过标准：等于盘点里的"上游没碰过的定制件"。输出里出现"同步前 HEAD 里已不存在，跳过 N 件"时报错停下——说明定制面清单与 HEAD 不一致。
 8. **收尾提示**：列出待人工处置件的位置、每件的两个版本文件在哪、下一步该跑什么命令。这一段是给人看的，不需要核对数字。
 
@@ -613,7 +622,29 @@ python3 kimicode-sync.py take-upstream <路径>
 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | 快照类 | `aced52f21` 改导入路径与类型构造，新增 `llm.tools_snapshot` 事件 | 整件取上游版，`-u` 重录 2 处 |
 | `packages/agent-core-v2/test/tool/tool.test.ts` | 快照类（含本线形态断言） | `aced52f21` 改导入路径、`Model` 构造、`max_context_tokens` 改 `maxContextSize`，新增一处 `llm.tools_snapshot` | 整件取上游版后逐处回填本线形态（28 处形态归一 + 3 处特殊行），`-u` 重录 3 处 |
 
-**"实现搬家"这一类要特别留意**：上游把某个模块的实现搬到新包、旧地址只留 `export * from ...` 一行转发时，本线在该文件上的定制**不能照旧文件补回**——旧文件已经不是实现在的地方。正确做法是旧地址整件取上游版（转发保留），定制写到新地址。第 17 轮的 `args-validator.ts` 就是这一形态，上一轮台账的期后注记已预判到它。
+**第 18 轮实测的九件处置样例**（2026-11-21，上游端点 `8d939f7dc` 到 `83e4dde93`，80 笔。这是最新一轮，处置形态与第 17 轮有明显差异，**按这一轮的表执行**）：
+
+| 路径 | 类别 | 上游这几笔 | 处置 |
+|---|---|---|---|
+| `apps/kimi-code/package.json` | 版本行 | 版本升到 `2.7.2` | 直接写 `2.7.2-custom`，不做三路合成 |
+| `.gitignore` | 仓库基建 | `5db75e0c2` 加 desktop 段（`.env`、`.ci-signing/`、`mac_keys`、`*.log`、`test-results/`、`playwright-report/`） | **两段都保留**：上游段在前、本线六段在后，清标记后 75 行。本线六段与上游 desktop 段不重叠 |
+| `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 源码中文常量 | `4567ffcf5` 只删了两条 `oxlint-disable-next-line` 注释 | 自动合成即正确：双常量 2/1 与中文省略标记在第 10、11、158 行 |
+| `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 引擎行为限制 | `50ec3c394` 在 spawn env 加 `KIMI_CODE_SESSION_ID` / `KIMI_CODE_WORKSPACE_ID` | 自动合成即正确：本线四常量注入（第 109-112 行）与上游新 env（第 183-184 行）在不同位置，互不干扰 |
+| `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | 提示文本改写 | `ccc476ddd` 重写 work cycle 第 1 至 4 条（`TowerPlan`/`TowerSpawn` 等） | 自动合成即正确：本线第 7 行的「asking in your reply」改写保留，上游 work cycle 新内容在位 |
+| `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 测试适配 | `1ef139e6c` 加 5 行（subagent model choices 走 system reminder） | 自动合成即正确：三处 `subagents: ['coder']` 断言保留，66 用例全过 |
+| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | 混合件 | `3f514458d`/`4567ffcf5`/`1ccbe4127`：新增第 4 次调用、`finishReason: 'completed'`、`[L0:core.overflow-recovery-after-retry]` 标签 | **冲突段取"上游侧前 5 行 + 本线归一化行"**（不是整边取一边）。脚本 `/tmp/20261121-resolve-fc-conflict.py`，4812 行降到 4737 行；重录后 116 用例全过，**无需 `-u`** |
+| `packages/agent-core-v2/test/features/plan/plan.test.ts` | 快照类 | `7895ce4cd`/`1ccbe4127` 改事件流与 token 计数 | 整件取上游版，`-u` 重录 2 处，32 用例全过 |
+| `packages/agent-core-v2/test/tool/tool.test.ts` | 快照类（含本线形态断言） | `1ef139e6c`/`f9ee8bbf4`/`7895ce4cd`/`4567ffcf5`/`1ccbe4127`/`334d79870`（482 行改动） | 整件取上游版后回填本线形态 **25 处**（脚本 `/tmp/20261121-reflow-tool-test.py`，`difflib` 等长归一）+ **3 处手工特殊行**（两条工具清单断言、一处 `not.toContain('- explore:')`）+ `-u` 重录 3 处。166 用例全过 |
+| `packages/core/src/tool/args-validator.ts`（上游 D） | 交集删除（定制搬家） | 上游删除该文件，实现合并进新文件 `packages/core/src/tool/args.ts`（三个 Ajv 实例改为共用一个 `ajvOptions` 对象） | **按"实现搬家"规则**：旧地址整件取上游版（已由上游删除，无法复活），`coerceTypes: true` 写到 `args.ts` 第 13 行的 `ajvOptions` 对象里，**由三处变一处** |
+| `packages/core/test/tool/args.test.ts`、`validate.test.ts` | 测试适配（交集外新增） | 上游按严格类型校验写（`validate({ type: 'integer' }, '3')` 期望 `'must be integer'`） | 本线 `coerceTypes` 下同一输入返回 `null`。按本线形态改写后 91 用例全过 |
+
+**第 18 轮新确立的三条做法**：
+
+1. **形态回填的脚本化判据**：用 `difflib.SequenceMatcher` 比较"本线旧版归一后"与"上游新版"，等长段落即形态定制，逐段换回本线旧行。第 18 轮命中 25 处，与第 17 轮的 28 处形态相同但行数不同（上游重构后行号全变）。**关键是归一函数只做六个已登记变体，不做裸 `replace('coder','explore')`**（后者会误伤 `CODER_TOOLS`）。
+2. **工具清单断言必须手工改**：上游写 `Tools: Bash, Read, ReadMediaFile, Glob, Grep, FetchURL`（explore 形态），本线 `CODER_TOOLS` 更宽。这两行不是"等长替换"，是"整串替换成该 profile 的全量工具清单"，脚本猜不出，必须手工。
+3. **上游把一个多实例配置合并成一个共享对象时，定制要跟着合并**：`args.ts` 的 `ajvOptions` 就是这样。判据是该对象是否被所有实例共用；共用则一处定制即可覆盖，写三处是错的（编译期就会发现重复键）。
+
+**"实现搬家"这一类要特别留意**：上游把某个模块的实现搬到新包或合并进新文件、旧地址只留 `export * from ...` 一行转发或直接删除时，本线在该文件上的定制**不能照旧文件补回**。正确做法是旧地址整件取上游版（转发保留）或让删除生效，定制写到新地址。第 17 轮的 `args-validator.ts` 搬到 `packages/core/src/tool/args-validator.ts`，第 18 轮又搬进 `packages/core/src/tool/args.ts`——同一件定制两轮搬两次，这是上游正在把实现往 `packages/core` 收的结果，下一轮还会搬。
 
 **第 16 轮实测的七件处置样例**（2026-11-13，上游端点 `7490d07d3` 到 `f407c52e3`，21 笔）：
 
@@ -639,9 +670,9 @@ python3 kimicode-sync.py take-upstream <路径>
 
 **这一类问题怎么提前发现**：`apply` 之后、`finish` 之前，把"上游单方面修改"清单里的 `test/` 路径跑一遍（数量通常几十件，跑一次十几秒），红的件就是这一类。不要等到全量回归才发现——那时已经落进 ECR 层，改起来要另起一笔提交。
 
-#### 测试适配可以机械化到什么程度（2026-11-13 第 17 轮按 12 件实测归类）
+#### 测试适配可以机械化到什么程度（2026-11-13 第 17 轮 12 件 + 2026-11-21 第 18 轮 14 件实测归类）
 
-**先看数据**：12 件测试适配合计 +238/−420 行，按改动规模分三档：
+**先看数据（第 17 轮，12 件，历史值）**：12 件测试适配合计 +238/−420 行，按改动规模分三档：
 
 | 档 | 件数 | 文件 |
 |---|---|---|
@@ -649,12 +680,14 @@ python3 kimicode-sync.py take-upstream <路径>
 | 中（11–60 行） | 3 | `context.test.ts`(14)、`plan.test.ts`(52)、`stubs.ts`(42) |
 | 大（>60 行） | 2 | `fullCompaction.test.ts`(411)、`tool.test.ts`(106) |
 
+**第 18 轮的增量（两件 `packages/core` 测试）**：`packages/core/test/tool/args.test.ts` 与 `validate.test.ts` 各改 2 行（断言从"数字字符串必须被拒绝"改为"接受"）。这两件不是形态归一，是断言方向翻转，归入下表的"断言方向"类。
+
 **按改动形态归类**（判据是删除行里出现的标识符，脚本 `/tmp/classify-test-edits.py`）：
 
 | 形态 | 出现件数 | 代表改动 | 能否机械化 |
 |---|---|---|---|
 | 子代理名 | 3（`binding`、`profiles`、`tool`） | `'explore'` → `'coder'`、`agent-explore-1` → `agent-coder-1`、`Review files #1 (explore)` → `(coder)` | **能**，六个变体固定 |
-| 断言方向 | 4（`fullCompaction`、`profile-shared`、`planModeInjection`、`tool`） | `toContain('- explore:')` → `not.toContain(...)` | **不能**，`toContain` 与 `not.toContain` 语义相反，方向由本线裁决决定，脚本猜不出 |
+| 断言方向 | 6（`fullCompaction`、`profile-shared`、`planModeInjection`、`tool`、`packages/core` 的 `args.test.ts` 与 `validate.test.ts`） | `toContain('- explore:')` → `not.toContain(...)`；`toContain('must be integer')` → `toBeNull()` | **不能**，`toContain` 与 `not.toContain` 语义相反、拒绝与接受语义相反，方向由本线裁决决定，脚本猜不出 |
 | 内联快照 | 2（`plan`、`tool`） | 48 行 `[emit]`/`[wire]` 事件序列 | **不能**，只能 `-u` 重录 |
 | 路径解码 | 1（`stubs`） | `new URL(...).pathname` → `fileURLToPath(new URL(...))` | **能**，8 处固定 |
 | 期望值数字 | 4（`context`、`contextTranscript`、`journal`、`fullCompaction`） | `toHaveLength(4)`→`6`、`foldedLength).toBe(4)`→`3`、`compaction('SUM', 4, 2)`→`(4, 2, 1)` | **半能**，见下 |
@@ -663,7 +696,7 @@ python3 kimicode-sync.py take-upstream <路径>
 
 **三条可以写进程序的规则**：
 
-1. **子代理名六变体表**（`explore` → `coder`）：`subagent_type: 'explore'`、`profileName: 'explore'`、`profile: 'explore'`、`` agent-explore-N ``、`(explore)`、`actual_subagent_type: explore`。第 17 轮实测这六种覆盖了 `tool.test.ts` 全部 23 处子代理改动，无一遗漏。**判据**：替换后该件用例数不变、零失败。
+1. **子代理名六变体表**（`explore` → `coder`）：`subagent_type: 'explore'`、`profileName: 'explore'`、`profile: 'explore'`、`` agent-explore-N ``、`(explore)`、`actual_subagent_type: explore`。第 17 轮实测这六种覆盖了该轮 `tool.test.ts` 全部 23 处子代理改动；第 18 轮同一套变体命中 25 处（上游重构后行号全变、命中数变了 2 处），无一遗漏。**判据**：替换后该件用例数不变、零失败。
 2. **路径解码表**（1 处改法）：`new URL(<arg>, import.meta.url).pathname` → `fileURLToPath(new URL(<arg>, import.meta.url))`，同时补 `import { fileURLToPath } from 'node:url'`。第 17 轮实测 `stubs.ts` 8 处全按这一形态改完。
 3. **中文特征串替换表**：`'You are about to run out of context.'` → `'本次对话即将被压缩'`。这类是一对一映射，可枚举。
 
@@ -682,9 +715,11 @@ python3 kimicode-sync.py take-upstream <路径>
      这两类只能人工改
 ```
 
-**第 17 轮 `tool.test.ts` 的实测就是这个流程**：`difflib` 命中 28 处形态归一，另有 3 处特殊行（两条工具清单断言、一条 `not.toContain`）按精确文本单独替换，最后 `-u` 重录 3 处快照，166 用例全过。脚本在 `/tmp/reflow-tool-test-dryrun.py` 与 `/tmp/verify-tool-test-reflow.py`（`/tmp` 非永久保留，需要重用时按上面的五步重写）。
+**第 17 轮 `tool.test.ts` 的实测就是这个流程**：`difflib` 命中 28 处形态归一，另有 3 处特殊行（两条工具清单断言、一条 `not.toContain`）按精确文本单独替换，最后 `-u` 重录 3 处快照，166 用例全过。脚本在 `/tmp/reflow-tool-test-dryrun.py` 与 `/tmp/verify-tool-test-reflow.py`（`/tmp` 非永久保留）。
 
-**为什么没有把这套脚本收进仓库**：它只在一件文件上验证过（`tool.test.ts`），换一件文件时归一函数要按该件的形态重新枚举。收进仓库的时机是"至少三件不同文件都用它跑通过"。目前记在这里作为程序，不作为工具。
+**第 18 轮再次跑同一流程**：上游这 80 笔把 `tool.test.ts` 改了 482 行（重构导入、`Model` 构造、新增 `llm.tools_snapshot`、子代理模型选择改走 system reminder），`difflib` 命中 **25 处**形态归一（行号与第 17 轮完全不同），3 处特殊行按精确文本替换（两条工具清单断言 + 一处 `not.toContain`），`-u` 重录 3 处，166 用例全过。脚本 `/tmp/20261121-reflow-tool-test.py`（含 `--write` 开关，默认 dry-run 先打印命中清单）。
+
+**为什么没有把这套脚本收进仓库**（2026-11-21 复核，结论不变）：脚本的归一函数是本线定制形态的产物，每轮上游重构后行号全变、命中数量也变（28 → 25）；真正的成本在「哪些 `explore` 该换、哪些该留」这一步人工判断（第 18 轮上游版 76 处 `explore` 里只有约 25 处属本线形态，其余是上游自己在测 explore profile 的用例）。收进仓库的门槛仍是"至少三件不同形态的文件跑通"，两年轮下来只有 `tool.test.ts` 一件符合"形态归一"这一类。**替代做法是把归一函数与五步流程写在本节（已写），下一轮执行者照表重写脚本即可**，不必维护一个必然过期的工具。
 
 ### 3.5 第五步：落地
 
@@ -734,7 +769,7 @@ python3 kimicode-ecr-check.py
 
 **另一个必须人工做的事**：形态判据只核对形态，不核对内容。第 6 项列出定制面清单供人比对，但"每一件为什么在/为什么不在"的判断要执行者自己做。判断依据是 3.4 的处置决定表：表里写了几件、处置理由是什么，与清单逐件对照。
 
-**`verify` 之后必须再跑一次定制存活核查**。`verify` 只看四条内容级判据，覆盖不到"某件定制是否被上游悄悄改掉"；`kimicode-ecr-check.py` 按台账第六章的判据表逐条核对全部定制（中文化、行为限制、清理、路径存在性、blob 与上游异同各类都在内）。退出码 0 才继续。2026-11-13 实测 66 条判据全过。
+**`verify` 之后必须再跑一次定制存活核查**。`verify` 只看四条内容级判据，覆盖不到"某件定制是否被上游悄悄改掉"；`kimicode-ecr-check.py` 按台账第六章的判据表逐条核对全部定制（中文化、行为限制、清理、路径存在性、blob 与上游异同各类都在内）。退出码 0 才继续。2026-11-13 实测 66 条判据全过；2026-11-21 第 18 轮首跑不通过 1 条（ECR-2610-002 的判据仍指向已不存在的 `args-validator.ts`），改到 `args.ts` 后 66 条全过。**这条核查的作用就在这里：上游搬走定制落点时，只有它会当场报出来。**
 
 **为什么不再有"逐件与上一轮 ECR 层比对"这一步**：旧版手册要求 `git diff "$PREV_ECR" HEAD -- <定制面清单>` 逐件比。新版流程下这一步的价值有限，且有一个已实测的失效模式：用 `git checkout "$PREV_ECR" -- <文件>` 恢复后再比对，判据必然为空，把丢失掩盖掉。替代的做法是**清单加内容级判据**：定制面清单逐件列出（第 6 项），加上四条内容级判据与一次全量存活核查。
 
@@ -776,9 +811,9 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
    通过标准：`build` 退出码 0，末段输出 `Web assets OK: ... (N entries)`；`smoke` 末行 `Bundle smoke passed: <路径>`。
 
-   **`pnpm build` 是什么**：根 `package.json` 的 `build` 是 `pnpm -r run build`，递归跑 18 个包各自的 `build`，pnpm 的 `--workspace-concurrency` 默认 4（`pnpm help recursive` 实测）。所以它是"4 个包并行"，不是无限并行；但每个包的 `tsdown` 本身就吃内存，四个一起在本机 17G 上有风险。**跑之前不要同时跑 lint 或测试。**
+   **`pnpm build` 是什么**：根 `package.json` 的 `build` 是 `pnpm -r run build`，递归跑 33 个工作区项目各自的 `build`，pnpm 的 `--workspace-concurrency` 默认 4（`pnpm help recursive` 实测）。所以它是"4 个包并行"，不是无限并行；但每个包的 `tsdown` 本身就吃内存，四个一起在本机 17G 上有风险。**跑之前不要同时跑 lint 或测试。**
 
-   根 `package.json` 的 `pnpm run typecheck` 更重：它先 `pnpm run build:packages`（也是 `pnpm -r`），再串 5 条 `--filter` 的 typecheck。**全手册只用 `pnpm -C packages/agent-core-v2 run typecheck` 这一条（单包），不要跑根 `typecheck`。**
+   根 `package.json` 的 `pnpm run typecheck` 更重：它先 `pnpm run build:packages`（也是 `pnpm -r`），再串 5 条 `--filter` 的 typecheck。**全手册只跑两条单包 typecheck（第 4 点：`agent-core-v2` 与 `packages/core`），不要跑根 `typecheck`。**
 
 3. **定向测试（压缩域两目录）**：
 
@@ -788,13 +823,14 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
    通过标准：零失败。用例数以当次 vitest 汇总行实测为准。
 
-4. **类型检查**：
+4. **类型检查（两条都要跑）**：
 
    ```sh
    pnpm -C packages/agent-core-v2 run typecheck
+   pnpm -C packages/core run typecheck
    ```
 
-   通过标准：退出码 0。
+   通过标准：两条退出码都是 0。**第二条是 2026-11-21 第 18 轮新增的**：本线在 `packages/core` 有 3 件定制（`src/tool/args.ts` 的 `coerceTypes: true` 与两件被它打破的测试适配），只跑 `agent-core-v2` 覆盖不到。判据是"定制落在哪些包就检查哪些包"（7.1 已写明）。
 
 5. **快照重录（工具描述文本或引擎行为变化后必做）**：
 
@@ -839,9 +875,9 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
    `pnpm build` 会把 TypeScript 声明文件（`.d.ts`）写回 `packages/agent-core-v2/src` 与 `test`，而不是写进 `dist/`。机制：`tsdown.config.ts` 的 `dts: true` 配合该包 `tsconfig.json` 的 `include` 与根 `tsconfig.json` 的 `declaration: true`。
 
-   件数不恒定，随源码结构变化（2026-11-13 实测 332 件）。处置：先 `git status --short --untracked-files=all` 看清单，把这些未跟踪的 `.d.ts` 复制到 `tmp/构建残留-dts-<日期>/` 并生成 sha256 清单，校验一致后用 `gio trash` 移入回收站（不要 `git add`，不要直接 `rm`）。`packages/agent-core-v2/src/env.d.ts` 是上游跟踪的真实文件，不要动。
+   件数不恒定，随源码结构变化（2026-11-13 第 17 轮 332 件；2026-11-21 第 18 轮 203 件）。**统计口径必须先扣掉被跟踪的那批**：`find packages apps -name "*.d.ts" -not -path "*/node_modules/*"` 得磁盘总数（第 18 轮 219 件），`git ls-files "*.d.ts"` 得被跟踪的（16 件），差集才是残留。处置：把这些残留复制到 `tmp/构建残留-dts-<日期>/` 并生成 sha256 清单，校验一致后用 `gio trash` 移入回收站（不要 `git add`，不要直接 `rm`）。`packages/agent-core-v2/src/env.d.ts` 与 `packages/core/src/env.d.ts` 等都是上游跟踪的真实文件，`git ls-files` 会列出它们，不会落进残留。第 18 轮的脚本 `/tmp/20261121-backup-dts-residual.py` 与 `/tmp/20261121-trash-dts-residual.py` 实现了这两步（备份 + sha256 校验 + 分批 `gio trash` + 复查残留为 0）。
 
-   **为什么必须在全量回归之前做**：`test/app/config/configManifest.test.ts` 的生成器 `scripts/gen-config-manifest.mts` 用 `walk(src)` 扫全部 `.ts` 文件，`.d.ts` 也匹配（它以 `.ts` 结尾）。残留里的 `configOverlayContributions.d.ts` 含一行 `registerConfigOverlay`，会被当成真实的贡献点，于是清单里多出一条 `(overlay) overlay`，该用例必红。2026-11-13 实测：残留 332 件时该用例失败，移入回收站后通过。**这是"环境问题伪装成回归失败"的典型，排查顺序是先清残留、再跑回归。**
+   **为什么必须在全量回归之前做**：`test/app/config/configManifest.test.ts` 的生成器 `scripts/gen-config-manifest.mts` 用 `walk(src)` 扫全部 `.ts` 文件，`.d.ts` 也匹配（它以 `.ts` 结尾）。残留里的 `configOverlayContributions.d.ts` 含一行 `registerConfigOverlay`，会被当成真实的贡献点，于是清单里多出一条 `(overlay) overlay`，该用例必红。2026-11-13 实测：残留 332 件时该用例失败，移入回收站后通过。**这是"环境问题伪装成回归失败"的典型，排查顺序是先清残留、再跑回归。** 第 18 轮按同一顺序执行：203 件残留全部校验后清除，复查 0 件，全量回归里 `configManifest.test.ts` 未出现在失败清单。
 
    **`.gitignore` 已经挡了它们**（`packages/agent-core-v2/src/**/*.d.ts` 与 `test/**/*.d.ts`，`src/env.d.ts` 留例外）。所以正常情况下 `git status` 看不见它们；只有当 `.gitignore` 被重置成上游版时才会看见（旧流程的 `read-tree -u` 会这样，新流程不会）。
 
@@ -963,10 +999,11 @@ python3 kimicode-ecr-check.py
 打包允许在带未提交修改的工作区进行（产物会包含这些修改），但必须同时满足四条：
 
 1. 工作区全部修改属于已登记事项。来历不明的改动不得打包——打包前 `git status --short --untracked-files=no` 逐项核对归属。
-2. **验证强度不低于 3.7 第 6 点**，且在该工作区状态下跑过（未提交修改可能影响 token 计数类断言）。三条全过才算满足：
+2. **验证强度不低于 3.7 第 6 点**，且在该工作区状态下跑过（未提交修改可能影响 token 计数类断言）。四条全过才算满足：
       - 3.7 第 6 点的全量回归：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，判据是"失败全部归入已登记根因、没有一件指向本线代码"；
       - 两个被根配置排除的包：`pnpm -C packages/minidb exec vitest run --maxWorkers=2` 与 `pnpm -C packages/pi-tui exec node --test test/*.test.ts`，判据是零失败；
-      - 3.7 第 3 点的压缩域定向测试零失败。
+      - 3.7 第 3 点的压缩域定向测试零失败；
+      - **3.7 第 4 点的两条 typecheck 零失败**（`agent-core-v2` 与 `packages/core`，2026-11-21 第 18 轮新增）。
 
       **时序**：全量回归必须先跑完、`.d.ts` 残留必须先清（3.7 第 7 点），再开始 5.2 的四步构建。三者不能并行——全仓构建与全量测试同跑会触发内存压力（0.6 第二点）。只跑定向测试（压缩域 7 文件 220 用例）就出包是不合规的：它不覆盖全量面。
 3. 产物校验全过（见 5.3）。
@@ -1123,9 +1160,11 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 2. git 消息随系统语言本地化。`test/features/tower/store.test.ts` 的 worktree 分支占用用例断言错误信息匹配英文 `/already exists/`，本机中文环境输出"已经存在"，该用例固定失败。官方英文环境不触发。用户已裁决登记为环境差异、不改测试。全量回归见到此失败按本条归类。
 3. `test/mcpCore/oauth/service.test.ts` 的交互流串行化用例会超时（`Test timed out in 15000ms`）。2026-11-11 做过三组对照：本线与其他目录一起跑 3 个失败、本线单跑 3 个失败、纯上游 `main`（`kimi-code-main` 目录）单跑 2 个失败（当次该 worktree 停在 `7490d07d3`，即 2.5.3；重做对照前先在那个目录 `git pull --ff-only`，否则测的是旧上游）。三个判据指向与本线定制无关：该测试文件在本线 HEAD 与 `origin/main` 的 blob 完全相同；纯上游同样失败；全部是超时而非断言失败。具体失败用例可能浮动，判据是"全在该文件内且都是 15000ms 超时"。同一类还有 `packages/kap-server/test/sessions.test.ts` 的 MCP 相关用例（`expect(connections.list().some(...)).toBe(true)` 超时）。
 4. **`KIMI_CODE_NO_AUTO_UPDATE=1` 会让更新相关测试必红**。2026-11-13 实测 `apps/kimi-code/test/cli/update/preflight.test.ts` 62 用例失败 48；`env -u KIMI_CODE_NO_AUTO_UPDATE` 后 62 全过。根因：该变量是本线更新防线第二层（2.1），会让"启动时检查更新"在每条用例里短路。**这不是缺陷，是防线生效**；跑测试时去掉这个变量即可。判据是这一件的失败用例全是"应该发起更新但没发起"类。
-5. **仓库路径含空格导致 `URL.pathname` 返回 `%20`，影响 2 处、11 个测试文件、79 个用例**。两处：
-   - `apps/vis/server/test/fixtures/build.ts:11` —— 影响 vis-server 的 10 个测试文件、78 个用例；
-   - `packages/kap-server/test/sessions.test.ts:1430` —— 影响 1 个用例（MCP 子进程用 `%20` 路径起不来，后续等连接超时）。
+5. **仓库路径含空格导致 `URL.pathname` 返回 `%20`，影响 2 处、11 个测试文件、73 个用例**（第 18 轮实测：vis-server 72 + kap-server 1；第 17 轮记的 79 是因为 vis-server 当时还多一组 `context-projector` 的路径编码用例，本轮那 5 条已转为本线双常量根因）。两处（2026-11-21 第 18 轮行号复核实测，第 17 轮记的 `:11` 与 `:1430` 已漂移）：
+   - `apps/vis/server/test/fixtures/build.ts:10` —— 影响 vis-server 的 10 个测试文件、72 个用例；
+   - `packages/kap-server/test/sessions.test.ts:1395` —— 影响 1 个用例（MCP 子进程用 `%20` 路径起不来，后续等连接超时）。
+
+   **上游新增的同类位置（第 18 轮核实）**：全仓 `.pathname` 用法共 119 行，其中带 `import.meta.url` 的**仍只有这两处**（`grep -n "import.meta.url" /tmp/pathname-sync18.txt` 输出 2 行）。桌面端与前端的 `.pathname` 用法全部是浏览器 `location.pathname`，不受仓库路径含空格影响。
 
    与 ECR-2608-011 修的是同一类缺陷（那一件修的是 `packages/agent-core-v2/test/mcpCore/stubs.ts`），这两处当时没修。2026-11-13 决定保持不动（两处都在零定制包，改它们会把定制面各扩一件），登记为环境差异。判据是错误信息含 `%20` 或 MCP 相关用例超时前先查 `URL.pathname`。若要修，一处改即可：`fileURLToPath(new URL(...))`。
 
@@ -1152,7 +1191,7 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | `pnpm --filter kimi-code test`（VS Code 扩展，`KIMI_CODE_LEGACY_FLAG=1`） | **不覆盖** | 根配置跑的是 v2 引擎路径；legacy v1 引擎路径没人跑 |
 | `pnpm --filter @moonshot-ai/pi-tui`（见上） | — | — |
 | `pnpm run lint`（`oxlint --type-aware`）+ `pnpm run sherif` | **不覆盖** | 本地不跑 lint，只跑测试 |
-| `typecheck`（逐包 `tsc -p <config> --noEmit`，含 vis-server、vis-web） | **不覆盖** | 本地只跑 `pnpm -C packages/agent-core-v2 run typecheck` |
+| `typecheck`（逐包 `tsc -p <config> --noEmit`，含 vis-server、vis-web） | **部分覆盖** | 本地跑两条：`pnpm -C packages/agent-core-v2 run typecheck` 与 `pnpm -C packages/core run typecheck`（3.7 第 4 点）。其余 31 个工作区项目不跑 |
 | `pnpm run build` + `pnpm -C apps/kimi-code run smoke` | 覆盖 | 3.7 第 2 点 |
 | minidb（45 文件 554 用例） | **不覆盖** | 根配置显式排除，要单独 `pnpm -C packages/minidb exec vitest run` |
 | `scripts/release-trigger.test.mjs`、`scripts/canary-release.test.mjs`（`node --test`） | **不覆盖** | 上游 CI 的独立 job |
@@ -1164,14 +1203,41 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 1. **每轮同步后必跑**：`pnpm exec vitest run --maxWorkers=2`（根配置，等同上游 test job 的主体）。这是最低要求。
 2. **出包前必跑**：上一条 + `pnpm -C packages/minidb exec vitest run --maxWorkers=2` + `pnpm -C packages/pi-tui exec node --test test/*.test.ts`。后两条覆盖根配置漏掉的两个包，都是上游 CI 的独立 job，且本线对这两个包零定制，跑它们只是确认上游代码没坏。
-3. **不跑 lint 与逐包 typecheck**：本线代码层面的约束是 3.7 第 4 点的单包 typecheck。全仓 lint 会开满 24 线程把机器卡死（0.6 第二点的事故），逐包 `tsc` 与单包 typecheck 在增量意义上重叠。**这一条有代价**：本线定制文件的类型错误只有 `agent-core-v2` 那一个包能被发现。
+3. **不跑 lint 与逐包 typecheck**：本线代码层面的约束是 3.7 第 4 点的**两条**单包 typecheck（`agent-core-v2` 与 `packages/core`）。全仓 lint 会开满 24 线程把机器卡死（0.6 第二点的事故），逐包 `tsc` 与单包 typecheck 在增量意义上重叠。
 4. **不跑 legacy vscode**：`KIMI_CODE_LEGACY_FLAG=1` 走的是 v1 引擎路径，本线零定制，跑它是纯上游回归。暂不跑，登记为已知缺口。
 
-**已知缺口的实际影响**：本线定制落在 `packages/agent-core-v2`（46 件）、`packages/core`（1 件）、`apps/kimi-code`（1 件版本号）、仓库根（4 件脚本与 `.gitignore`）、`docs/`（5 件文档）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域——**但 `packages/core` 是新包，第 17 轮起它有 1 件定制，而单包 typecheck 只跑 `agent-core-v2`，这一件的类型问题不会被发现**。这是第 17 轮登记的新缺口。
+**已知缺口的实际影响**：本线定制落在 `packages/agent-core-v2`（46 件）、`packages/core`（3 件）、`apps/kimi-code`（1 件版本号）、仓库根（4 件脚本与 `.gitignore`）、`docs/`（5 件文档）。`apps/vis/server`（vis 调试工具）与 `packages/node-sdk`、`packages/kap-server` 本线零定制。所以"不跑 lint、不跑逐包 typecheck、不跑 legacy vscode"的漏检面只覆盖零定制区域。
 
-### 7.2 全量回归失败用例的逐条归类（2026-11-13 第 16 轮与第 17 轮两次实测）
+**`packages/core` 的 typecheck 缺口已在第 18 轮关闭**：第 17 轮登记的缺口是"单包 typecheck 只跑 `agent-core-v2`，`packages/core` 那件定制的类型问题发现不了"。第 18 轮起把 `pnpm -C packages/core run typecheck` 加进 3.7 第 4 点与 5.1 的验证清单，本轮实测该命令退出码 0（`/tmp/typecheck-core-sync18.log`）。**判据是"定制落在哪些包就检查哪些包"**，不扩到全部 33 个工作区项目（上游 CI 的逐包 `tsc` 覆盖面更大，但要跑 33 个 tsconfig，本机代价高，且零定制区域的漏检无实际影响）。
 
-**第 17 轮（当前最新实测，口径 `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，日志 `/tmp/test-full-sync17.log` 17693 行）**：根配置 864 文件 17570 用例，18 文件失败、103 用例失败、841 文件通过、5 文件跳过、3 个未处理拒绝，931 秒。18 个失败文件的工作区 blob 逐件与 `origin/main` 比对，17 件同上游、1 件（`journal.test.ts`）是本线常量适配（当次已改好，单跑全过）。逐条归类表见 `tmp/kimi-sync/当前/处置决定.md` 第四节，形如下表：
+**新增待登记（第 18 轮）**：上游把桌面端并入主仓后，`vitest.config.ts` 的 `projects` 新增了 `apps/desktop`、`tests/scenarios`，`packages/*` glob 又自动纳入 8 个 `app-*` 与 `vite-preset`、`testkit`，project 总数从 18 变 **29**（7.3 有完整对照表）。本线零定制，但**它们把全量回归时长从 931 秒拉到 1141 秒**（用例数 17570 → 28351）。若本地回归时间成为瓶颈，可只跑本线定制相关的 project（`agent-core-v2`、`@moonshot-ai/core`、`cli`、`kap-server`），其余留给出包前那一轮全量跑。**当前不这么做**：本线判据依赖全量回归才能发现"上游普通测试被本线常量打破"这一类，砍范围会漏。
+
+### 7.2 全量回归失败用例的逐条归类（2026-11-13 第 16、17 轮与 2026-11-21 第 18 轮三次实测）
+
+**第 18 轮（当前最新实测，2026-11-21，口径 `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，日志 `/tmp/test-full-sync18.log` 30254 行，耗时 1141 秒）**：根配置 **1574 文件 / 28351 用例**，17 文件失败、**85 个 FAIL 行**（其中 `session-store.test.ts > marks a session broken_main_wire when metadata is malformed` 被打印两遍，去重后 **84 个用例**）、1551 文件通过、6 文件跳过，28236 通过、30 跳过。17 个失败文件的 blob **逐件与 `origin/main` 完全相同**（脚本 `/tmp/20261121-classify-full-regression2.py`，按 project 名解析真实路径后比 `git hash-object` 与 `git rev-parse origin/main:<路径>`，输出 `/tmp/full-classify2-sync18.log` 22 行，"同上游 17 文件；非同一 0 文件"）。逐条归类（按 84 个用例计，合计 84，无差额）：
+
+| 根因 | 用例数 | 涉及文件 | 已登记的对应条目 |
+|---|---|---|---|
+| **仓库路径含空格（`URL.pathname` 返回 `%20`）** | **73** | `apps/vis/server/test/` 下 10 个文件 **72** 条（`lib/context-projector.test.ts` 1 条 + `lib/cron-store.test.ts` 7 + `lib/session-store.test.ts` 23 + `lib/task-store.test.ts` 12 + `lib/wire-reader.test.ts` 5 + `routes/blobs.test.ts` 4 + `routes/context.test.ts` 5 + `routes/cron.test.ts` 3 + `routes/logs.test.ts` 4 + `routes/tasks.test.ts` 8）；`packages/kap-server/test/sessions.test.ts` 1 条 | 6.4 第 5 条 |
+| **本线双常量（`COMPACT_USER_MESSAGE_MAX_TOKENS=2`）** | **5** | `apps/vis/server/test/lib/context-projector.test.ts` 的 `apply_compaction` 系列 5 个用例：期望 4 条 / 7 条、实得 5 条，且实得文本是本线中文省略标记 | 本节第三类（第 18 轮新发现） |
+| locale（git 输出中文） | 1 | `packages/agent-core-v2/test/features/tower/store.test.ts` | 6.4 第 2 条 |
+| i18n 选中文 | 1 | `packages/app-client/test/modelSwitchConfirmGate.test.ts`：夹具同时给 `en: 'Cache note.'` 与 `zh: '缓存提示。'`，断言写死英文 | 本节第三类（第 18 轮新发现） |
+| 上游行为变更 | 1 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts`：`.gitignore` 文件现在会进建议列表 | 本节第三类 |
+| 本线中文标题 | 1 | `packages/node-sdk/test/session-prompt-events.test.ts`：断言 `'Available skills'`，本线译成 `'## 当前可用的 skill'` | 本节第三类 |
+| 本机 I/O 慢 | 1 | `apps/kimi-code/test/scripts/native/release-artifacts.test.ts`：`Test timed out in 5000ms` | 本节第三类 |
+| Electron SUID 沙箱 | 1 | `apps/desktop/tests/main/browser/browser-local-file-probe.test.ts`：`chrome-sandbox` 未 root:4755，Electron abort | 本节第三类（第 18 轮新发现，桌面端新并入） |
+
+**合计核对（脚本 `/tmp/20261121-verify-fail-counts.py`，逐条分配唯一根因，输出 `/tmp/fail-counts-sync18.log` 100 行）**：按 85 个 FAIL 行计，73 + 5 + 1 + 1 + 1 + 1 + 1 + 1 = **84**，另 1 条是 `session-store.test.ts` 那个用例被打印两遍（两次都含 `%20`，已计入 73 里）。**所以 85 个 FAIL 行 = 84 个唯一用例 + 1 个重复打印**，与汇总行的 `Tests 85 failed` 一致。按 84 个唯一用例拆分：路径编码 72（vis-server）+ 1（kap-server）= 73；本线双常量 5；其余 6 条各 1。**合计 84，无差额。**
+
+**第 18 轮的结论**：84 个唯一用例里，**指向本线代码的只有 6 条**（`context-projector` 5 条 + `session-prompt-events` 1 条），全部是"本线定制让上游断言不再成立"，不是缺陷；其余 78 条是本机环境（路径含空格 73 条、locale 1 条、i18n 1 条、I/O 1 条、Electron 沙箱 1 条）或上游自身行为变更（1 条）。**没有一条指向本线代码缺陷。**
+
+**第 18 轮相比第 17 轮的三处变化**：
+
+1. **测试面翻了近一倍**：1574 文件 / 28351 用例（第 17 轮 864 / 17570）。原因是上游把桌面端并入主仓，`vitest.config.ts` 新增 `apps/desktop`、`tests/scenarios` 两个 project，日志里 project 名从 18 个变成 **29 个**（脚本 `/tmp/20261121-count-projects.py`，`|project|` 前缀去重实测）。
+2. **oauth 超时这一轮零失败**：`mcpCore/oauth/*` 第 17 轮是 21 条、复跑是 11+1 条，本轮 0 条（同一浮动特征）。
+3. **新增三类本机环境失败 + 一类新的本线常量影响**：i18n 选中文、Electron SUID 沙箱、vis 投影里的本线双常量（`context-projector` 5 条）。
+
+**第 17 轮（历史实测，口径同上，日志 `/tmp/test-full-sync17.log` 17693 行）**：根配置 864 文件 17570 用例，18 文件失败、103 用例失败、841 文件通过、5 文件跳过、3 个未处理拒绝，931 秒。18 个失败文件的工作区 blob 逐件与 `origin/main` 比对，17 件同上游、1 件（`journal.test.ts`）是本线常量适配（当次已改好，单跑全过）。逐条归类表见 `tmp/kimi-sync/当前/处置决定.md` 第四节，形如下表：
 
 | 失败文件 | 用例 | 根因 | 已登记的对应条目 |
 |---|---|---|---|
@@ -1238,7 +1304,7 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | `restores multi-step tool exchanges and mid-step compaction without mutating input records` | 第 17 轮新出现。本线双常量触发省略标记，恢复后消息条数 4 条变 6 条、`compaction_continuation` 注入使下标偏移。**本线常量对上游用例的影响**，当次已按本线形态改好（6 条、冻结下标 3 改 5），单跑 7 用例全过 |
 | `apps/kimi-code/test/scripts/native/release-artifacts.test.ts` | `produces compressed artifacts and a manifest paired with the bare binary` | `Test timed out in 5000ms`。该用例会调 `package.mjs` 与 `produce-manifest.mjs`，在 `dist-native/` 下写临时产物（`test-zip-artifact` target，48MB 假二进制），本机 zstd 与 tar 压缩超过 5 秒。**本机 I/O 慢，非代码问题**。单独跑仍超时，实测 `5004ms` 恰在 5000 上限。它不影响 `kimi-code-linux-x64.*` 那几个真产物（`afterEach` 只清自己的 target） |
 
-**逐条归类的数字**：48（环境变量）+ 78（路径编码，vis-server 10 个文件）+ 1（locale）+ 1（oauth 超时）+ 1（kap-server `sessions.test.ts` 的 MCP 子进程因路径编码起不来）+ 1（本线常量）+ 1（本线中文化）+ 1（上游行为变更）+ 1（本机 I/O 慢）= 133。日志里 133 个用例失败，逐条对上，无差额。`context-projector.test.ts` 那 6 条全部落在路径编码 78 条之内，不与其它根因重复计数。**整条根因链是：路径编码 → 夹具或子进程加载失败 → 断言值不符或超时**。
+**逐条归类的数字（第 16 轮，历史值）**：48（环境变量）+ 78（路径编码，vis-server 10 个文件）+ 1（locale）+ 1（oauth 超时）+ 1（kap-server `sessions.test.ts` 的 MCP 子进程因路径编码起不来）+ 1（本线常量）+ 1（本线中文化）+ 1（上游行为变更）+ 1（本机 I/O 慢）= 133。日志里 133 个用例失败，逐条对上，无差额。`context-projector.test.ts` 那 6 条全部落在路径编码 78 条之内，不与其它根因重复计数。**整条根因链是：路径编码 → 夹具或子进程加载失败 → 断言值不符或超时**。**（这是第 16 轮当次的口径；第 18 轮实测该文件的 6 条里只有 1 条是路径编码，另 5 条是本线双常量——判据见本节末段。）**
 
 **结论（第 16 轮）**：133 个失败用例，**本线定制相关 2 条**（`messages.test.ts` 的省略标记多一条、`session-prompt-events.test.ts` 的中文标题），其余 131 条根本因是本机环境（环境变量、路径含空格、locale、超时、I/O）或上游自身行为变更。**没有一条指向本线代码缺陷**。
 
@@ -1246,16 +1312,20 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 
 **结论（第 17 轮出包前复跑，95 个失败用例）**：`journal.test.ts` 那一条已消失；`oauth/service.test.ts` 由 21 条降到 11 条（该文件的超时用例数每次运行都浮动）；新增 `oauth/callback-server.test.ts` 1 条（同为 15000ms 超时，该文件 blob 与 `origin/main` 相同）。18 个失败文件的 blob 全部与 `origin/main` 相同。**没有一条指向本线代码缺陷**。逐条对照见台账 ECR-2611-006 第 9 条。
 
-各轮的失败用例数不可直接相减比较，原因有三个：第 16 轮没去 `KIMI_CODE_NO_AUTO_UPDATE`（48 条环境变量失败本不该算）；新包 `packages/core` 带来 8 个新测试文件；超时类用例（`mcpCore/oauth/` 下）每次运行的失败条数都浮动（第 17 轮两次跑分别是 21 条与 11+1 条）。**每轮都要按当次的失败文件逐件归因**，不要拿不同轮次的数字互相推断。第 17 轮两次的逐条对照见台账 ECR-2611-006 第 9 条。
+各轮的失败用例数不可直接相减比较，原因有三个：第 16 轮没去 `KIMI_CODE_NO_AUTO_UPDATE`（48 条环境变量失败本不该算）；新包 `packages/core` 带来 8 个新测试文件；超时类用例（`mcpCore/oauth/` 下）每次运行的失败条数都浮动（第 17 轮两次跑分别是 21 条与 11+1 条）。**每轮都要按当次的失败文件逐件归因**，不要拿不同轮次的数字互相推断。第 17 轮两次的逐条对照见台账 ECR-2611-006 第 9 条，第 18 轮的见 ECR-2611-007 第 5 条。
 
-**两处 `URL.pathname` 的完整清单**（2026-11-13 用 `git grep` 实测，HEAD 里只有这两处）：
+**第 17 轮 → 第 18 轮的失败数从 95（或 103）变成 84**，主要原因是 `mcpCore/oauth/*` 的超时类用例本轮全部通过（该类每次运行浮动，0 到 21 条都出现过）。**不是"改好了"，是这类用例的不稳定性**。
+
+**两处 `URL.pathname` 的完整清单**（2026-11-21 第 18 轮 `grep` 复核实测，HEAD 里带 `import.meta.url` 的只有这两处）：
 
 ```text
-apps/vis/server/test/fixtures/build.ts:11            影响 10 个测试文件、78 个用例
-packages/kap-server/test/sessions.test.ts:1430      影响 1 个用例（MCP 子进程起不来）
+apps/vis/server/test/fixtures/build.ts:10            影响 10 个测试文件、72 个用例
+packages/kap-server/test/sessions.test.ts:1395      影响 1 个用例（MCP 子进程起不来）
 ```
 
-**若要统一修**：两处都改成 `fileURLToPath(new URL(..., import.meta.url))`，`import { fileURLToPath } from 'node:url'`。一处改，79 个用例立刻转绿。**当前决定是不修**：两处都在零定制包（`apps/vis/server`、`packages/kap-server`），改它们会把定制面各扩一件，每轮同步多两件可能冲突的文件。上游 CI 的 checkout 路径不含空格，官方看不见这个缺陷，不会自己修。
+**第 18 轮 `context-projector.test.ts` 那 5 条换了根因**：第 17 轮它们算在"路径编码 78 条"之内（该文件当时也被 `%20` 夹具打断）。第 18 轮实测**该文件的 6 条失败里只有 1 条含 `%20`**，另外 5 条是纯断言差异——实得是本线中文省略标记与多出来的条数。判据：`apply_compaction` 系列用例的 diff 里出现"本次压缩已将此前的用户原始消息移出上下文"，说明测试走到了压缩投影逻辑（夹具已成功加载），失败原因是本线双常量改变了投影结果。所以 build.ts 那一处的"影响用例数"从 78 降到 72，另 5 条归入本线双常量。
+
+**若要统一修**：两处都改成 `fileURLToPath(new URL(..., import.meta.url))`，`import { fileURLToPath } from 'node:url'`。一处改，第 18 轮实测 73 个用例立刻转绿（vis-server 72 + kap-server 1）。**当前决定是不修**：两处都在零定制包（`apps/vis/server`、`packages/kap-server`），改它们会把定制面各扩一件，每轮同步多两件可能冲突的文件。上游 CI 的 checkout 路径不含空格，官方看不见这个缺陷，不会自己修。
 
 ### 7.3 上游测试的组织方式（供后续同步判断影响面）
 
@@ -1263,56 +1333,75 @@ packages/kap-server/test/sessions.test.ts:1430      影响 1 个用例（MCP 子
 
 | 层 | 位置 | 跑法 | 特点 |
 |---|---|---|---|
-| 单元与集成 | 根配置各 project 目录下的 `test/`（2026-11-13 第 17 轮实测 **859 个测试文件**） | 根 `vitest run`，按包分 project | 主体。本线定制的测试适配都在这一层 |
-| 独立 runner | `packages/pi-tui/test`（43 文件，`node:test`） | `pnpm --filter @moonshot-ai/pi-tui test` | vitest 跑不了，根配置指向它是空 |
-| 独立 runner | `packages/minidb/test`（45 文件） | `pnpm -C packages/minidb exec vitest run` | 根配置显式排除（`'!packages/minidb'`） |
+| 单元与集成 | 根配置各 project 目录下的 `test/`（2026-11-21 第 18 轮实测 **1574 个测试文件、28351 用例**） | 根 `vitest run`，按包分 project | 主体。本线定制的测试适配都在这一层 |
+| 独立 runner | `packages/pi-tui/test`（43 文件，`node:test`；第 18 轮实测 1152 用例、1150 通过、0 失败、2 跳过） | `pnpm --filter @moonshot-ai/pi-tui test` | vitest 跑不了，根配置指向它是空 |
+| 独立 runner | `packages/minidb/test`（45 文件；第 18 轮实测 554 用例、553 通过、1 跳过） | `pnpm -C packages/minidb exec vitest run` | 根配置显式排除（`'!packages/minidb'`） |
 | 脚本自测 | `scripts/*.test.mjs`（2 文件，`node:test`） | `node --test scripts/...` | 上游 CI 独立 job |
 
-根配置实际跑的 18 个 project 名与目录的对应（2026-11-13 第 17 轮从各包的 `vitest.config.ts` 的 `test.name` 与 `package.json` 的 `name` 读出，另从当日全量回归日志里的 `|project|` 前缀核实实际跑了 18 个）：
+根配置实际跑的 project 名与目录的对应（2026-11-21 第 18 轮从全量回归日志的 `|project|` 前缀去重实测，共 **29 个**；目录对应按 `vitest.config.ts` 与各包 `package.json` 的 `name` 确定）：
 
 ```text
-agent-core-v2        -> packages/agent-core-v2
-@moonshot-ai/core    -> packages/core
-acp-server           -> packages/acp-server
-cli                  -> apps/kimi-code
-kap-server           -> packages/kap-server
-kimi-sdk             -> packages/node-sdk
-kimi-oauth           -> packages/oauth
-kimi-telemetry       -> packages/telemetry
-klient               -> packages/klient
-migration-legacy     -> packages/migration-legacy
-product              -> packages/product
-remote-control       -> packages/remote-control
-session-import       -> packages/session-import
-tree-sitter-bash     -> packages/tree-sitter-bash
-vis-server           -> apps/vis/server
-vis-web              -> apps/vis/web
-extension            -> apps/vscode（project 之一）
-webview              -> apps/vscode（project 之二）
+agent-core-v2                -> packages/agent-core-v2
+@moonshot-ai/core            -> packages/core
+@moonshot-ai/app-client      -> packages/app-client
+@moonshot-ai/app-components  -> packages/app-components
+@moonshot-ai/app-composer    -> packages/app-composer
+@moonshot-ai/app-core        -> packages/app-core
+@moonshot-ai/app-i18n        -> packages/app-i18n
+@moonshot-ai/app-markdown    -> packages/app-markdown
+@moonshot-ai/app-ui          -> packages/app-ui
+@moonshot-ai/vite-preset     -> packages/vite-preset
+testkit                      -> packages/testkit
+acp-server                   -> packages/acp-server
+cli                          -> apps/kimi-code
+kimi-code-app                -> apps/desktop
+kap-server                   -> packages/kap-server
+kimi-sdk                     -> packages/node-sdk
+kimi-oauth                   -> packages/oauth
+kimi-telemetry               -> packages/telemetry
+klient                       -> packages/klient
+migration-legacy             -> packages/migration-legacy
+product                      -> packages/product
+remote-control               -> packages/remote-control
+session-import               -> packages/session-import
+tree-sitter-bash             -> packages/tree-sitter-bash
+vis-server                   -> apps/vis/server
+vis-web                      -> apps/vis/web
+extension                    -> apps/vscode（project 之一）
+webview                      -> apps/vscode（project 之二）
+scenarios                    -> tests/scenarios
 ```
 
-**第 17 轮起 `packages/core` 进了根配置**：上游 `aced52f21` 新建该包，根配置的 `packages/*` glob 自动纳入它，日志里出现 `@moonshot-ai/core` 前缀、8 个测试文件。此前手册记的 17 个 project 不含它。**18 个 project 合计 859 个测试文件**（2026-11-13 第 17 轮从全量回归日志的 `|project|` 前缀逐行统计、按路径去重后实测）。
+**第 18 轮从 18 个变 29 个**：上游 `5db75e0c2` 把桌面端并入主仓，`vitest.config.ts` 的 `projects` 新增 `apps/desktop`、`tests/scenarios`，`packages/*` glob 自动纳入 8 个 `app-*` 与 `vite-preset`、`testkit`。**29 个 project 合计 1574 个测试文件、28351 个用例**（2026-11-21 全量回归汇总行实测）。
 
-**注意 project 名不是包名**：`cli` 对应 `apps/kimi-code`，`kimi-sdk` 对应 `packages/node-sdk`。看测试日志时 `|cli|` 前缀指的是 `apps/kimi-code` 目录，不是 `packages/cli`（后者不存在）。
+**注意 project 名不是包名**：`cli` 对应 `apps/kimi-code`，`kimi-sdk` 对应 `packages/node-sdk`，`kimi-code-app` 对应 `apps/desktop`。看测试日志时 `|cli|` 前缀指的是 `apps/kimi-code` 目录，不是 `packages/cli`（后者不存在）。
 
-### 7.4 上游 CI/CD 的十个 workflow（2026-11-13 逐个读过）
+### 7.4 上游 CI/CD 的十六个 workflow（2026-11-21 逐个读过）
 
-`.github/workflows/` 下 10 个文件，合计 1173 行。本线不合入上游的发版流程（不做 npm 发布、不做 GitHub Release、不做 Nix 构建），但**理解它们才能判断一次上游改动会不会带来新的检查项**。
+`.github/workflows/` 下 16 个文件，合计 2267 行（当次 `wc -l` 实测）。本线不合入上游的发版流程（不做 npm 发布、不做 GitHub Release、不做 Nix 构建、不做桌面端构建），但**理解它们才能判断一次上游改动会不会带来新的检查项**。
 
-| workflow | 触发 | 干什么 | 与本线的关系 |
-|---|---|---|---|
-| `ci.yml`（170 行） | PR 与 push 到 main / release/* | 七个 job：`release-workflow-tests`（2 个 `node:test` 脚本）、`build`（`pnpm run build` + smoke）、`test`（根 `vitest run` 分 5 个 shard）、`test-pi-tui`（`node --test`）、`test-vscode-legacy`（v1 引擎）、`lint`（`oxlint --type-aware` + `sherif`）、`typecheck`（逐包 `tsc --noEmit`） | **这是本线要对齐的基准**。7.1 的差集表列的正是它 |
-| `release.yml`（208 行） | push 到 release/* 或手动 | 版本 PR → 等 CI 绿 → npm 发布 → 构建 6 平台原生产物 → 上传 GitHub Release → 触发文档部署 | 本线不发布。但 `_native-build.yml` 的构建步骤是本线 5.2 的上游来源 |
-| `_native-build.yml`（167 行） | 被 release / canary / manual 调用 | 6 平台矩阵构建：装依赖 → 可选覆写版本 → 生成 built-in catalog → 校验 web 资产 → 构建 SEA → 签名公证 → smoke → 打包 → 上传 artifact | **与本线最相关**。本机只跑 linux-x64、不签名、不传 catalog（5.3 的表已列差别） |
-| `canary-release.yml`（146 行） | 手动 | 取 main 最新提交 → 算 canary 版本 → 原生构建 → 发布 npm canary dist-tag + GitHub prerelease | 本线不做。**注意：本线安装包的版本号后缀 `-custom` 在 semver 下小于裸版**，若无防线会被 canary 更高版本覆盖（ECR-2608-005 已登记该风险） |
-| `manual-native-bundle.yml`（25 行） | 手动 | 调 `_native-build.yml`，sign 全开 | 本线相当于它的 linux-x64 非签名版本 |
-| `nix-build.yml`（190 行） | PR 与 push 到 main | `check-nix-workspace.mjs` 校验 `flake.nix` 的工作区列表 + `nix build .#kimi-code` | 本线不跑 Nix。**但有一个坑**：上游 `AGENTS.md` 规定增删包必须同步 `flake.nix`。本线不增删包，所以不会触发 |
-| `docs-deploy.yml`（51 行） | 被 release 调用或手动 | `pnpm -C docs run build` 后部署到 GitHub Pages | 本线本地跑 `pnpm -C docs run build` 就是为了提前发现 VitePress 解析错误（3.7 之外单独一步） |
-| `vscode-publish.yml`（151 行） | 被 release 调用 | 逐平台核验两个市场是否已发布，未发布则打包 VSIX + 扩展宿主 smoke + 发布 | 本线不做 |
-| `pkg-pr-new.yml`（50 行） | PR | 用 `pkg-pr-new` 发预览包供 PR 试用 | 本线不做 |
-| `pr-title-checker.yml`（15 行） | PR 开/编辑/打标签 | 校验 PR 标题符合 Conventional Commit | 本线不建 PR。但**本线的 commit message 类型前缀纪律与此同源**（01-commit-message skill 的清单） |
+| workflow | 行数 | 触发 | 干什么 | 与本线的关系 |
+|---|---|---|---|---|
+| `ci.yml` | 255 | PR 与 push 到 main / release/* | 七类 job：`release-workflow-tests`（2 个 `node:test` 脚本）、`build`（`pnpm run build` + smoke）、`test`（根 `vitest run` 分 5 个 shard）、`test-pi-tui`（`node --test`）、`test-vscode-legacy`（v1 引擎）、`lint`（`oxlint --type-aware` + `sherif`）、`typecheck`（逐包 `tsc --noEmit`） | **这是本线要对齐的基准**。7.1 的差集表列的正是它 |
+| `release.yml` | 310 | push 到 release/* 或手动 | 版本 PR → 等 CI 绿 → npm 发布 → 构建 6 平台原生产物 → 上传 GitHub Release → 触发文档部署 | 本线不发布。但 `_native-build.yml` 的构建步骤是本线 5.2 的上游来源 |
+| `_native-build.yml` | 169 | 被 release / canary / manual 调用 | 6 平台矩阵构建：装依赖 → 可选覆写版本 → 生成 built-in catalog → 校验 web 资产 → 构建 SEA → 签名公证 → smoke → 打包 → 上传 artifact | **与本线最相关**。本机只跑 linux-x64、不签名、不传 catalog（5.3 的表已列差别） |
+| `canary-release.yml` | 146 | 手动 | 取 main 最新提交 → 算 canary 版本 → 原生构建 → 发布 npm canary dist-tag + GitHub prerelease | 本线不做。**注意：本线安装包的版本号后缀 `-custom` 在 semver 下小于裸版**，若无防线会被 canary 更高版本覆盖（ECR-2608-005 已登记该风险） |
+| `desktop-build.yml` | 490 | push 与手动 | 桌面端（Electron）矩阵构建与打包 | 本线不做。桌面端代码第 18 轮刚并入主仓，产物与本线安装包无关 |
+| `desktop-ci.yml` | 40 | PR 与手动 | 桌面端 CI 聚合 | 本线不做 |
+| `desktop-e2e.yml` | 191 | 定时 / push / PR / 手动 | Playwright 驱动 Electron 真实窗口的用户旅程 | 本线不做。它需要 macOS runner 与图形环境 |
+| `e2e-smoke.yml` | 59 | push 到 main / PR / merge_group / 手动 | `tests/protected.yaml` 的 L0 smoke 门：`node --test scripts/protected-smoke.test.mjs` 加 `pnpm test:smoke`（core、KAP、TUI、Electron 四层 smoke），macOS runner，20 分钟超时 | **本线不跑**，但它是 7.1「L0」这一层的上游来源；本线若要摸底核心行为可用 `pnpm test:smoke` 本地跑（需先看 `package.json` 是否有该脚本） |
+| `layered-qa.yml` | 73 | 定时 / PR / 手动 | 分层 QA 门（3f514458d 引入） | 本线不做 |
+| `mutation.yml` | 50 | PR | 变异测试（stryker） | 本线不做。依赖新增的 `@stryker-mutator/*` |
+| `manual-native-bundle.yml` | 25 | 手动 | 调 `_native-build.yml`，sign 全开 | 本线相当于它的 linux-x64 非签名版本 |
+| `nix-build.yml` | 192 | PR 与 push 到 main | `check-nix-workspace.mjs` 校验 `flake.nix` 的工作区列表 + `nix build .#kimi-code` | 本线不跑 Nix。**但有一个坑**：上游 `AGENTS.md` 规定增删包必须同步 `flake.nix`。本线不增删包，所以不会触发 |
+| `docs-deploy.yml` | 51 | 被 release 调用或手动 | `pnpm -C docs run build` 后部署到 GitHub Pages | 本线本地跑 `pnpm -C docs run build` 就是为了提前发现 VitePress 解析错误（3.7 之外单独一步） |
+| `vscode-publish.yml` | 151 | 被 release 调用 | 逐平台核验两个市场是否已发布，未发布则打包 VSIX + 扩展宿主 smoke + 发布 | 本线不做 |
+| `pkg-pr-new.yml` | 50 | PR | 用 `pkg-pr-new` 发预览包供 PR 试用 | 本线不做 |
+| `pr-title-checker.yml` | 15 | PR 开/编辑/打标签 | 校验 PR 标题符合 Conventional Commit | 本线不建 PR。但**本线的 commit message 类型前缀纪律与此同源**（01-commit-message skill 的清单） |
 
-**如果要判断"上游这次改动会不会新增检查项"**：看这 10 个文件有没有被改。判据：
+**第 18 轮相比第 17 轮的变化**：第 17 轮读的是 10 个文件 1173 行。本轮上游把桌面端并入主仓（`5db75e0c2`）与新增 L0 保护门，workflow 增加 6 个：`desktop-build.yml`（490 行）、`desktop-ci.yml`（40 行）、`desktop-e2e.yml`（191 行）、`e2e-smoke.yml`（59 行）、`layered-qa.yml`（73 行）、`mutation.yml`（50 行），合计增 903 行。**新增的六个全部与桌面端或 L0 门有关，本线一个都不需要跑**；但它们带来两类对本线有影响的副作用：`package.json` 新增 `@stryker-mutator/*` 等开发依赖（`pnpm install` 实测 `+393 −23`），以及 `tests/protected.yaml` 成为新的契约文件。
+
+**如果要判断"上游这次改动会不会新增检查项"**：看这 16 个文件有没有被改。判据：
 
 ```sh
 git diff --no-renames --name-status <上游端点>..origin/main -- .github/workflows
@@ -1348,9 +1437,11 @@ coding.md                        9 行，主提示词模板里的另一节，全
 
 不做的后果：模型继续在中文与英文之间切换读提示词。不影响程序能否运行，只影响模型读提示词时的判断质量。
 
-**行数口径**（2026-11-13 第 17 轮 `wc -l` 实测）：`system.md` 53、`coding.md` 9、`delivering-work.md` 9、`delivering-work-read-only.md` 3，合计 74。三种做法分别是 12（9+3）、65（53+9+3）、74（53+9+9+3）。
+**行数口径**（2026-11-21 第 18 轮 `wc -l` 复核实测，与第 17 轮同值）：`system.md` 53、`coding.md` 9、`delivering-work.md` 9、`delivering-work-read-only.md` 3，合计 74。三种做法分别是 12（9+3）、65（53+9+3）、74（53+9+9+3）。上游第 18 轮那 80 笔提交没改这四份（行数与内容均未变）。
 
-**这一条还多一层后果**：`packages/node-sdk/test/session-prompt-events.test.ts` 断言系统提示里含 `'Available skills'`（英文）。本线的 skill 段已中文化，这条用例永远红（7.2 已登记）。若继续中文化，同类断言会更多。所以中文化决策与"上游测试断言的英文特征串"是同一件事的两面：**每中文化一段提示，就可能有上游用例按英文特征串断言它，于是多一条永红**。截至 2026-11-13 只有 1 条（`Available skills`），可接受；中文化扩到 `system.md` 骨架时，要先把这条预期写进台账。
+**这一条还多一层后果**：`packages/node-sdk/test/session-prompt-events.test.ts` 断言系统提示里含 `'Available skills'`（英文）。本线的 skill 段已中文化，这条用例永远红（7.2 已登记）。若继续中文化，同类断言会更多。所以中文化决策与"上游测试断言的英文特征串"是同一件事的两面：**每中文化一段提示，就可能有上游用例按英文特征串断言它，于是多一条永红**。截至 2026-11-21 仍是这 1 条（`Available skills`），可接受；中文化扩到 `system.md` 骨架时，要先把这条预期写进台账。
+
+**第 18 轮的新增事实**：上游把桌面端并入主仓后，`apps/desktop` 与 `packages/app-*` 里另有大量中文文案（i18n 资源），但它们不进模型上下文，与本节的提示词中文化是两件事。**不要把它们算进本节的件数。**
 
 查实后改 `docs/kimi-code定制清单.md` 第 4 节与本章。
 
@@ -1358,13 +1449,17 @@ coding.md                        9 行，主提示词模板里的另一节，全
 
 用户数据根下有一份 `SYSTEM.md`，本仓代码在 `SYSTEM_MD_FILENAME` 处加载它作为主 agent 提示词覆盖层。它与仓库内 `system.md`、四段散文常量的组合顺序未系统核对过。查实后改 `docs/kimi-code定制清单.md` 第 10 节与本章。
 
+**第 18 轮复核（仍未查实）**：本轮只确认了这四份文件的**行数未变**（`system.md` 53、`coding.md` 9、`delivering-work.md` 9、`delivering-work-read-only.md` 3），据此推断上游那 80 笔提交没改它们；**没有核对加载顺序**。这条仍是待验证。
+
 ### 7.7 `apply` 收尾提示里加一句"先跑上游单方面修改清单里的 test/ 路径"
 
 3.4 末段那条排查目前靠人工，没写进脚本的收尾提示。查实后改 `kimicode-sync.py` 的 `cmd_apply` 收尾段，并删本条。
 
 ### 7.8 本手册自身的失效引用
 
-台账与演进图里原有一批按旧节号、旧行号写成的引用，2026-11-13 已改完（台账 28 处、演进图 10 处）。仍未做的：把"手册第 N 行"这类行号引用一律改为节号引用——手册每次改写行号都会漂移。未改完之前，读到行号类引用一律当作失效，按特征词到本版里重新定位。
+台账与演进图里原有一批按旧节号、旧行号写成的引用，2026-11-13 已改完（台账 28 处、演进图 10 处）。**2026-11-21 第 18 轮又发现一批**：手册 6.4 第 5 条的 `build.ts:11` 与 `sessions.test.ts:1430` 已漂移到 `:10` 与 `:1395`；演进图 2.2 与附录核对清单里的 `.gitignore` 行号 48/51/54/57/58 已因上游新增 desktop 段下移到 56/59/62/65/66。这两处已按当次实测改准。**仍未做的**：把"手册第 N 行"这类行号引用一律改为节号引用——手册每次改写行号都会漂移。未改完之前，读到行号类引用一律当作失效，按特征词到本版里重新定位。
+
+**第 18 轮确立的做法**：凡是引用 `path:line` 形态的位置，一律在后面加注采集日期与核对命令，让下一位读者知道这个行号是哪个时点的值、该怎么重取。
 
 ---
 
@@ -1375,7 +1470,7 @@ coding.md                        9 行，主提示词模板里的另一节，全
 | 要核对什么 | 位置 |
 |---|---|
 | 定制面共几件、每件改多少行 | 跑 `python3 kimicode-sync.py plan`，读它输出的「定制面 N 件;上游改动面 M 件」那一行（行号随未跟踪文件条数漂移，按文字找）；或 `git diff --no-renames --name-status <上游端点>..HEAD` |
-| 定制面按包分布 | 同上，按一级目录归并；2026-11-13 第 17 轮实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、4 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`）、1 件在 `apps/kimi-code`、1 件在 `packages/core`（`src/tool/args-validator.ts`），合计 57。**件数随每轮同步变，引用前当次重算** |
+| 定制面按包分布 | 同上，按一级目录归并；2026-11-21 第 18 轮 `verify` 实测 46 件在 `packages/agent-core-v2`、5 件在 `docs/`、4 件在仓库根（`.gitignore`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`）、1 件在 `apps/kimi-code`、3 件在 `packages/core`（`src/tool/args.ts` 与两件测试适配），合计 59。**件数随每轮同步变，引用前当次重算** |
 | 版本库里到底有哪些包 | `git ls-tree HEAD:packages` 与 `git ls-tree HEAD:apps`，每个一级目录下确认 `package.json` 在树里。磁盘目录数不算数（见 0.3） |
 | 某个包在版本库里还有没有 | `git ls-tree -r --name-only HEAD -- packages/<包名>`，输出为空即不存在 |
 | 上游对某个包或目录做过什么（含删除） | `git log -n 50 --diff-filter=D --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看删除笔；`git log -n 50 --format='%h\|%ad\|%s' --date=short -- packages/<包名>` 看全部 |
@@ -1392,7 +1487,7 @@ coding.md                        9 行，主提示词模板里的另一节，全
 | 某条定制现在还在不在、有没有作废 | `python3 kimicode-ecr-check.py`（判据表是台账第六章；退出码 0 = 全部状态与实际一致） |
 | 测试的 project 名对应哪个目录 | `grep -rn "name:" <包>/vitest.config.ts`；对照本章 7.3 的表 |
 | 全量回归的完整覆盖面 | 本章 7.1 的表；本地根配置与上游 CI 的差集在那里 |
-| 已登记的本机环境差异 | 6.4 末段四类：git 身份、locale、oauth 超时、`KIMI_CODE_NO_AUTO_UPDATE` 影响 preflight |
+| 已登记的本机环境差异 | 6.4 末段五类：git 身份、locale、oauth 超时、`KIMI_CODE_NO_AUTO_UPDATE` 影响 preflight、`URL.pathname` 的 `%20`；第 18 轮新增三类见 7.2 表（i18n 选中文、Electron SUID 沙箱、本机 I/O 慢） |
 | 同步进度与待处置件 | `python3 kimicode-sync.py status` |
 | 同步状态文件（含同步前 HEAD、上游树提交） | `tmp/kimi-sync/当前/状态.json` |
 | 冲突件的三个版本 | `tmp/kimi-sync/当前/冲突件/` |
