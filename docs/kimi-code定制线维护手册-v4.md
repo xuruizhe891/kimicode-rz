@@ -542,10 +542,11 @@ python3 kimicode-sync.py plan
 
 **先把两类分清，处置完全不同。**
 
-| 冲突段性质 | 判据 | 处置 | 2026-11-13 实例 |
+| 冲突段性质 | 判据 | 处置 | 实例（第 16 至 18 轮都出现过） |
 |---|---|---|---|
 | **快照类** | 两版都是英文、都不含中文；差别只是上游重排了事件顺序、改了 token 计数、加了新事件 | **整件取上游新版，跑 `vitest -u` 重录快照**。不要手工合并——快照的期望值由实现算出来，手写不可靠 | `plan.test.ts`、`tool.test.ts`、以及 `fullCompaction.test.ts` 里的 inline snapshot 部分 |
 | **定制内容类** | 本线版含中文，或含本线特有的行为断言（子代理清单、`not.toContain`） | **以上游新版为底，只把本线那处改动补回去**。补回的范围按 1.3"这一处文本描述的机制是否还在"判 | `fullCompactionService.ts`（恢复页脚摘除）、`task-wait.md`（改一句）、`binding.test.ts`（子代理清单与 skill 断言）、`fullCompaction.test.ts` 的中文断言 |
+| **混合件（第 18 轮新增这一类）** | 同一件里既有 inline snapshot 又有本线中文断言（`fullCompaction.test.ts` 就是） | **冲突段按段判**：快照段取上游侧，中文断言段取本线侧。第 18 轮实测的形态是"上游侧前 5 行 + 本线侧 1 行"这种半段组合（脚本 `/tmp/20261121-resolve-fc-conflict.py`），合成后重录即全过 | `fullCompaction.test.ts` |
 
 **为什么快照类不该手工合并**：2026-11-12 实测 `plan.test.ts` 与 `tool.test.ts` 的冲突段全部是 `[wire]` 事件的 JSON 快照，两版差别在事件顺序与 `inputOther` 计数。手工合并要在几十行 JSON 里逐字段判断取谁，而正确做法是承认"上游改了引擎行为，快照自然会变"，让 `-u` 按新实现重录。手写的结果是下一个会话看到一份既不是上游也不是本线的第三种快照，没有任何出处。
 
@@ -1178,9 +1179,9 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 
 每条格式：问题、为什么现在不能下结论、验证方法、查实后改本文件哪一节。查实即改正文，不留过程痕迹。
 
-### 7.1 全量回归的覆盖面：根配置覆盖 18 个 project，不等于上游 CI 全套
+### 7.1 全量回归的覆盖面：根配置覆盖 29 个 project，不等于上游 CI 全套
 
-跑 `pnpm exec vitest run --maxWorkers=2` 用的是根 `vitest.config.ts`，它的 `projects` 列的是 `packages/*`（排除 `packages/minidb`）、`apps/kimi-code`、`apps/vis/server`、`apps/vis/web`，加上 `apps/vscode` 的 `extension` 与 `webview` 两个 project。**这不等于上游 CI 的全套**：
+跑 `pnpm exec vitest run --maxWorkers=2` 用的是根 `vitest.config.ts`。2026-11-21 第 18 轮该文件的 `projects` 是：`packages/*`（排除 `packages/minidb`）、`apps/kimi-code`、`apps/vis/server`、`apps/vis/web`、**`apps/desktop`**、**`tests/scenarios`**，加上 `apps/vscode` 的 `extension` 与 `webview` 两个 project。实测共 **29 个 project、1574 个测试文件、28351 个用例**。**这不等于上游 CI 的全套**：
 
 **注意 project 名与包名不是一回事**（7.3 有完整对照表）。下面第一列写的是上游 CI 的步骤名，不是 project 名。
 
@@ -1189,10 +1190,11 @@ unzip -o kimi-code-linux-x64.zip -d /tmp/kimi-new
 | `pnpm run test --shard=N/5`（根 `vitest run`） | 覆盖 | 同一份根配置，同样排除 minidb |
 | `pnpm --filter @moonshot-ai/pi-tui test`（`node --test`） | **不覆盖** | pi-tui 的 `vitest.config.ts` 是 `include: []` + `passWithNoTests: true`，根配置指向它时零用例通过 |
 | `pnpm --filter kimi-code test`（VS Code 扩展，`KIMI_CODE_LEGACY_FLAG=1`） | **不覆盖** | 根配置跑的是 v2 引擎路径；legacy v1 引擎路径没人跑 |
-| `pnpm --filter @moonshot-ai/pi-tui`（见上） | — | — |
 | `pnpm run lint`（`oxlint --type-aware`）+ `pnpm run sherif` | **不覆盖** | 本地不跑 lint，只跑测试 |
-| `typecheck`（逐包 `tsc -p <config> --noEmit`，含 vis-server、vis-web） | **部分覆盖** | 本地跑两条：`pnpm -C packages/agent-core-v2 run typecheck` 与 `pnpm -C packages/core run typecheck`（3.7 第 4 点）。其余 31 个工作区项目不跑 |
+| `typecheck`（逐包 `tsc -p <config> --noEmit`，含 vis-server、vis-web） | **部分覆盖** | 本地跑两条：`pnpm -C packages/agent-core-v2 run typecheck` 与 `pnpm -C packages/core run typecheck`（3.7 第 4 点）。其余 30 个工作区项目不跑 |
 | `pnpm run build` + `pnpm -C apps/kimi-code run smoke` | 覆盖 | 3.7 第 2 点 |
+| **`e2e-smoke.yml` 的 L0 门**（`node --test scripts/protected-smoke.test.mjs` + `pnpm test:smoke`） | **不覆盖** | 第 18 轮新增的 workflow。它跑的是 `tests/protected.yaml` 里登记的 L0 用例在四层（core、KAP、TUI、Electron）的 smoke；**Electron 那层在本机遇 SUID 沙箱问题**（7.2 第 18 轮表已登记） |
+| **Desktop E2E（Playwright）** | **不覆盖** | 在 vitest 之外，需图形环境；本线不跑 |
 | minidb（45 文件 554 用例） | **不覆盖** | 根配置显式排除，要单独 `pnpm -C packages/minidb exec vitest run` |
 | `scripts/release-trigger.test.mjs`、`scripts/canary-release.test.mjs`（`node --test`） | **不覆盖** | 上游 CI 的独立 job |
 | Windows 测试 | 不适用 | 上游该 job `if: false` 已停用 |
@@ -1269,11 +1271,13 @@ env -u KIMI_CODE_NO_AUTO_UPDATE pnpm -C apps/kimi-code exec vitest run test/cli/
 
 **处置**：这不是缺陷，是防线在测试进程里生效。**跑测试时要去掉该变量**，否则这一件永远红。这是新登记的本机环境差异（第 6.4 节第 4 条）。
 
-**第二类：仓库路径含空格导致 URL 编码（79 个用例，11 个文件）**
+**第二类：仓库路径含空格导致 URL 编码（第 16 轮 79 个用例、11 个文件；第 18 轮 73 个用例、11 个文件）**
+
+**这里有两轮的数字，不要混用**：第 16 轮实测 79 个用例（vis-server 78 + kap-server 1）；第 18 轮实测 73 个（vis-server 72 + kap-server 1）。差额来自 `apps/vis/server/test/lib/context-projector.test.ts`：该文件第 16 轮整份被 `%20` 夹具打断（6 条全算路径编码），第 18 轮实测只有 1 条含 `%20`，另 5 条失败转为本线双常量根因（详见 7.2 第 18 轮表）。
 
 全部在 `apps/vis/server/test/`：`lib/context-projector.test.ts`、`lib/cron-store.test.ts`、`lib/session-store.test.ts`、`lib/task-store.test.ts`、`lib/wire-reader.test.ts`、`routes/blobs.test.ts`、`routes/context.test.ts`、`routes/cron.test.ts`、`routes/logs.test.ts`、`routes/tasks.test.ts`。
 
-根因：`apps/vis/server/test/fixtures/build.ts:11` 用的是 `new URL(`./sessions/${name}`, import.meta.url).pathname`。本机仓库路径是 `/home/rz/Openwrt Developer/kimi-code`，**含空格**，`URL.pathname` 把空格编码成 `%20`，于是 `cp()` 去打开一个字面含 `%20` 的路径，必然 `ENOENT`。
+根因：`apps/vis/server/test/fixtures/build.ts:10`（第 18 轮行号；第 17 轮记的 `:11` 已因上游改动漂移）用的是 `new URL(\`./sessions/${name}\`, import.meta.url).pathname`。本机仓库路径是 `/home/rz/Openwrt Developer/kimi-code`，**含空格**，`URL.pathname` 把空格编码成 `%20`，于是 `cp()` 去打开一个字面含 `%20` 的路径，必然 `ENOENT`。
 
 实测错误原文：
 
@@ -1286,8 +1290,8 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 **这与 ECR-2608-011 是同一类缺陷**（那一件修的是 `packages/agent-core-v2/test/mcpCore/stubs.ts`，用 `fileURLToPath` 替换 `.pathname`）。vis-server 这一处当时没修，因为它在零定制包。
 
 **处置**：这是本机环境差异，不是本线引入。两个选项：
-- 改 `apps/vis/server/test/fixtures/build.ts:11` 用 `fileURLToPath(new URL(...))`——一处改，78 个用例立刻转绿，但改了上游文件、进定制面（测试适配类）；
-- 保持不动，登记为环境差异，跑全量回归时把这 11 个文件视为预期失败。
+- 改 `apps/vis/server/test/fixtures/build.ts:10` 用 `fileURLToPath(new URL(...))`——一处改，第 18 轮实测 72 个 vis-server 用例立刻转绿，但改了上游文件、进定制面（测试适配类）；
+- 保持不动，登记为环境差异，跑全量回归时把这 10 个文件视为预期失败。
 
 **当前处置：保持不动并登记**。理由：vis-server 是调试工具、零定制、不进安装包；改它会把定制面再扩一件，每轮同步多一件可能冲突的文件。若日后 vis 工具的使用频率上来，或上游自己也修了这个缺陷，再处置。
 
@@ -1297,7 +1301,7 @@ Error: ENOENT: no such file or directory, lstat '/home/rz/Openwrt%20Developer/ki
 |---|---|---|
 | `packages/agent-core-v2/test/features/tower/store.test.ts` | `creates the mission branch atomically` | 断言英文 `/already exists/`，本机 git 输出中文"已经存在"。6.4 第 2 条已登记 |
 | `packages/agent-core-v2/test/mcpCore/oauth/service.test.ts` | 交互流串行化 | `Test timed out in 15000ms`，纯超时非断言失败。6.4 第 3 条已登记 |
-| `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `expect(connections.list().some(...)).toBe(true)` 超时。**这一件的根因是路径编码，不是超时**：它在 `:1430` 用 `new URL('../../agent-core-v2/test/mcpCore/fixtures/mock-stdio-server.mjs', import.meta.url).pathname`，本机路径含空格变成 `%20`。当次实测：真实路径执行 exit 0，`%20` 路径执行 exit 1（`node:internal/modules/cjs/loader` 报错）。所以 MCP 子进程根本没起来，后面等连接自然超时。与第二类同源，见下面"5 条差额"的说明 |
+| `packages/kap-server/test/sessions.test.ts` | `archives a session, force-kills a SIGTERM-ignoring baseline MCP, and reacquires the workspace` | `expect(connections.list().some(...)).toBe(true)` 超时。**这一件的根因是路径编码，不是超时**：它在 `:1395`（第 18 轮行号；第 17 轮记的 `:1430` 已漂移）用 `new URL('../../agent-core-v2/test/mcpCore/fixtures/mock-stdio-server.mjs', import.meta.url).pathname`，本机路径含空格变成 `%20`。当次实测：真实路径执行 exit 0，`%20` 路径执行 exit 1（`node:internal/modules/cjs/loader` 报错）。所以 MCP 子进程根本没起来，后面等连接自然超时。与第二类同源 |
 | `packages/kap-server/test/messages.test.ts` | `reads the persisted full transcript for a cold session` | 期望 4 条实得 5 条。原因是本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`（ECR-2608-003），压缩后多一条省略标记。**这是本线常量对上游用例的影响**，与 3.4 末段"上游普通测试被本线常量打破"同类 |
 | `packages/node-sdk/test/session-prompt-events.test.ts` | `emits mapped turn events through Session.onEvent` | 断言含 `'Available skills'`；本线把该标题译成中文 `'## 当前可用的 skill'`。**这是本线源码中文常量对上游用例的影响**，同类 |
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | `serves suggestFiles through the workspace handler fs service` | 断言 `.gitignore` 里的 `ignored-app.ts` 不出现在建议列表；上游 `5aa81c5e2`（2026-11-10，"include gitignored files in file suggestions"）改了默认行为，本线基底 `f407c52e3` 已含该笔。**这是上游行为变更导致上游自己的用例过时**，与本线无关。第 17 轮同一件仍然失败，实测该文件与 `origin/main` 的 blob 完全相同（`git diff` 输出 0 行） |

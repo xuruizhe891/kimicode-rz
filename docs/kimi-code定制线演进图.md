@@ -669,7 +669,7 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 恢复页脚方法位置 | `grep -n renderRecoveryFooter` | 只在 940 行定义，无调用点 |
 | 子代理清单 | `grep -n subagents` 于 profiles.ts | 91 行 `subagents: ['coder'],` |
 | `coerceTypes` 落点 | `grep -n coerceTypes` 于 `packages/core/src/tool/args.ts` | 第 13 行一处（在 `ajvOptions` 对象里；第 18 轮上游把三处 Ajv 实例合并成一个对象） |
-| .gitignore 的 tmp 规则 | `grep -n "tmp/"` | 48、51、54、57、58 行 |
+| .gitignore 的 tmp 规则 | `grep -n "tmp/"` | 56、59、62、65、66 行（2026-11-21 第 18 轮实测；第 17 轮记的 48/51/54/57/58 已因上游新增 desktop 段整体下移 8 行） |
 | 提示词文件总数 | `git grep '?raw'` 逐条解析去重 | **81 件**（中文 21、英文原样 60）；grep 命中 82 行，其中 `packages/agent-core-v2/src/env.d.ts` 的 `declare module '*?raw'` 是类型声明不是导入 |
 | 定制存活核查 | `python3 kimicode-ecr-check.py` | 66 条判据全过 |
 | 文档站构建 | `pnpm -C docs run build` | 退出码 0，build complete |
