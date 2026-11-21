@@ -106,10 +106,6 @@ export class BashTool implements IBashTool {
     const allowBackground = this.allowBackground();
     return renderPrompt(bashDescriptionTemplate, {
       SHELL_NAME: this.environment.inspect().host?.shellName ?? 'sh',
-      DEFAULT_TIMEOUT_S: String(DEFAULT_TIMEOUT_S),
-      MAX_TIMEOUT_S: String(MAX_TIMEOUT_S),
-      DEFAULT_BACKGROUND_TIMEOUT_S: String(DEFAULT_BACKGROUND_TIMEOUT_S),
-      MAX_BACKGROUND_TIMEOUT_S: String(MAX_BACKGROUND_TIMEOUT_S),
       TIMEOUT_GUIDANCE: !allowBackground
         ? TIMEOUT_KILLS
         : this.autoBackgroundOnTimeout()
@@ -180,6 +176,8 @@ export class BashTool implements IBashTool {
       TERM: 'dumb',
       GIT_TERMINAL_PROMPT: process.env['GIT_TERMINAL_PROMPT'] ?? '0',
       SHELL: env.shellPath,
+      KIMI_CODE_SESSION_ID: this.ctx.sessionId,
+      KIMI_CODE_WORKSPACE_ID: this.ctx.workspaceId,
     };
 
     return processService.spawn(env.shellPath, ['-c', shellCommand], { cwd: effectiveCwd, env: noninteractiveEnv });
