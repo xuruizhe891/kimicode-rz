@@ -582,8 +582,8 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 定制面 | 59 件 | `git diff --no-renames --name-status 6ced27400..HEAD` |
 | 工作区项目 | 33 个 | `pnpm install --frozen-lockfile` 输出「Scope: all 33 workspace projects」 |
 | 版本号 | `2.7.2-custom` | `grep -n '"version"' apps/kimi-code/package.json` |
-| 安装包 | 上一轮产物（`11ae5d39...`、65222022 字节、`2.6.1-custom`）；第 18 轮的包**本轮尚未构建** | 待出包后按 5.3 校验重填 |
-| 现役程序 | `2.6.1-custom`（用户 2026-11-13 18:20 已替换） | `~/.kimi-code/bin/kimi --version` |
+| 安装包 | `da6019c0...`、**66058895 字节**、2026-11-21 23:23，解包 `--version` 输出 `2.7.2-custom`（第 18 轮出包，当前交付物） | `sha256sum -c` + 解包实测 |
+| 现役程序 | `2.6.1-custom`（用户 2026-11-13 18:20 已替换；要换成 `2.7.2-custom` 需按手册 5.4 由用户亲手做） | `~/.kimi-code/bin/kimi --version` |
 | 自动更新防线 | `auto_install = false`（`~/.kimi-code/tui.toml` 第 15 行）与 `KIMI_CODE_NO_AUTO_UPDATE=1` 两条都在位 | 第 18 轮开工时实测 |
 | 外置盘备份 | 最新 `kimicode-repo-auto-20261121-205330.tar`，`verify_tar=ok`，2.1G | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/` |
 | 定制存活核查 | 66 条判据全过 | `python3 kimicode-ecr-check.py --quiet` |
@@ -598,6 +598,7 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 2. **CI workflow 从 10 个变成 16 个**：新增的六个全是桌面端或 L0 保护门（`desktop-build`、`desktop-ci`、`desktop-e2e`、`e2e-smoke`、`layered-qa`、`mutation`），本线一个都不跑，但 `tests/protected.yaml` 成了新契约文件。
 3. **`packages/core` 的定制地址第二次搬家**：`args-validator.ts` → `args.ts`。三个 Ajv 实例被上游合并成一个 `ajvOptions` 对象，本线的 `coerceTypes: true` 随之变成一处。这件同时打破两件上游测试，是定制面从 57 增到 59 的唯一来源。
 4. **类型检查补成两条**：`agent-core-v2` 与 `packages/core` 都跑。第 17 轮登记的 `packages/core` 类型检查缺口已关闭。
+5. **第 18 轮的包已出**（2026-11-21 23:23）：`kimi-code-linux-x64.zip` 66058895 字节、sha256 `da6019c0f757c4c277ae05eab007a24c7bf1fd5f3a2b72d6c182a53d5852d8e1`，解包 `--version` 输出 `2.7.2-custom`，时效复验 6419 个跟踪文件 0 件晚于产物。**现役程序仍是 `2.6.1-custom`**，替换要用户亲手做（手册 5.4），前置是重跑 `bash kimicode-backup-repo.sh`（当前最新归档 `20261121-205330.tar` 已过 300 秒新鲜窗口）。
 
 ### 5.1 上一轮 merge 形态的记录（2026-11-11，历史保留）
 

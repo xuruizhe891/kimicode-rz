@@ -660,8 +660,28 @@
       - 全量回归：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，**1574 文件 / 28351 用例**、17 文件失败、85 个 FAIL 行（去重 84 用例）、1551 文件通过、6 跳过，28236 通过、30 跳过，**1141 秒**（`/tmp/test-full-sync18.log` 30254 行）。17 个失败文件的 blob **全部与 `origin/main` 相同**；逐条归类见手册 7.2（本轮的 84 条里 6 条指向本线定制、78 条本机环境或上游行为变更，**没有一条指向本线代码缺陷**）。逐条归类脚本 `/tmp/20261121-classify-full-regression2.py` 与 `/tmp/20261121-verify-fail-counts.py`，输出 `/tmp/full-classify2-sync18.log` 22 行、`/tmp/fail-counts-sync18.log` 100 行。
       - 两个被根配置排除的包：`packages/minidb` 44 文件通过 1 跳过、**553 用例通过 1 跳过**、退出码 0、耗时 95.58 秒（`/tmp/test-minidb-sync18.log` 129 行）；`packages/pi-tui` **1152 用例、1150 通过、0 失败、2 跳过**、退出码 0、耗时 5.92 秒（`/tmp/test-pi-tui-sync18.log` 1539 行）。
       - 文档站构建 `pnpm -C docs run build` 退出码 0，`build complete in 13.30s`（`/tmp/docs-build-sync18.log` 183 行）。
-   5. **本轮未出安装包**。用户本次指令是"同步上游"与"文档修整后提交"，没有要求出新包；手册 5.2 的四步构建未执行。现役程序仍是 `2.6.1-custom`（用户 2026-11-13 18:20 替换的那份）。若要用上 2.7.2-custom，按手册 5.1 与 5.2 单独开一轮出包：前置是全量回归已完成（本轮已完成，但出包前须在**同一工作区状态下**再确认一次），`.d.ts` 已清（本轮已清），然后四步串行执行。
+   5. **本轮未出安装包**（当时的记录，已于 2026-11-21 23:23 补做，见第 8 条）。用户当时的指令是"同步上游"与"文档修整后提交"，没有要求出新包；手册 5.2 的四步构建当时未执行。
    6. **一个本轮观察到的失败面变化供下一轮参考**：`mcpCore/oauth/*` 的超时类用例本轮 0 失败（第 17 轮两次分别是 21 条与 11+1 条）。这类用例的失败条数随机器负载浮动，**不可当作"修好了"**。
+
+8. 出包记录（2026-11-21 23:23，第 18 轮）：
+   1. **打包源契约四条全过**：工作区 `git status --short --untracked-files=no` 零行（HEAD `2a6d77cde`）；验证强度四条全过（见下）；产物校验四项全过（见下）；工作区状态快照为零改动、产物时间戳晚于全部 6419 个跟踪文件。
+   2. **时序按规定执行**：全量回归先跑完（22:46 结束，1141 秒），`.d.ts` 残留先清（磁盘 16 件全部被跟踪，残留 0），然后才跑 5.2 的四步。**三者没有并行。**
+   3. **验证强度四条**：
+      - 全量回归（出包前，同工作区状态）：`/tmp/test-full-pack-sync18.log` 30221 行，1574 文件 / 28351 用例，17 文件失败、85 个 FAIL 行、28236 通过。**与同步时那轮（`/tmp/test-full-sync18.log`）按用例标题逐条比对完全一致**（脚本 `/tmp/20261121-diff-two-runs.py`：两轮各 85 条，仅在甲轮 0 条、仅在乙轮 0 条）。失败全部归入已登记根因，没有一条指向本线代码。
+      - minidb：44 文件通过 1 跳过、553 用例通过 1 跳过、退出码 0（`/tmp/minidb-pack-sync18.log` 124 行）。
+      - pi-tui：`ℹ pass 1150`、`ℹ fail 0`、退出码 0（`/tmp/pi-tui-pack-sync18.log` 1539 行）。
+      - 压缩域定向：7 文件 220 用例全过（`/tmp/compaction-pack-sync18.log`）。
+      - 两条 typecheck：`agent-core-v2` 退出码 0（`/tmp/tc-acv2-pack-sync18.log` 4 行）、`packages/core` 退出码 0（`/tmp/tc-core-pack-sync18.log` 4 行）。
+   4. **四步命令退出码全部 0**：
+      - `node apps/kimi-code/scripts/check-web-assets.mjs` 输出 `Web assets OK: ... (783 entries, built from the desktop renderer web variant)`（`/tmp/check-web-assets-sync18.log`）。
+      - `build:native:sea` 末行 `==> Native build complete`（`/tmp/native-build-pack-sync18.log` 65 行）；中间产物 `dist-native/intermediates/main.cjs` 19.83 MB、两个 worker 各 38.46 kB 与 470.70 kB；native assets 收 4 组共 8 文件、web assets 782 文件。
+      - `test:native:smoke` 末行 `Native smoke passed: .../dist-native/bin/linux-x64/kimi`，另有 `exec-server smoke passed (handshake in 114ms)` 与 `ssh askpass smoke passed`（`/tmp/native-smoke-pack-sync18.log` 7 行）。
+      - `package:native` 写出 zip 与 sha256（`/tmp/native-package-pack-sync18.log` 5 行）。
+   5. **产物身份**：`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`，**66058895 字节**（23:23:12），sha256 **`da6019c0f757c4c277ae05eab007a24c7bf1fd5f3a2b72d6c182a53d5852d8e1`**；`sha256sum -c` 输出"成功"；解包到 `/tmp/kimi-new-20261121` 后 `--version` 输出 **`2.7.2-custom`**；解包出的二进制 sha256 与构建产物 `dist-native/bin/linux-x64/kimi` 相同（均为 `e4a965a9...`）。
+   6. **时效复验（`/tmp/20261121-check-artifact-freshness.py`）**：6419 个跟踪文件里 **0 件晚于产物、0 件磁盘缺失**（`/tmp/freshness-pack-sync18.log` 5 行）。
+   7. **交付物与副产物**：交付物只认 `kimi-code-linux-x64.zip` 与它的 `.sha256`。目录里的 `kimi-code-linux-x64.tar.gz`（22:48）与 `.zst`（11-13 18:20）是 `release-artifacts.test.ts` 调 `produce-manifest.mjs` 派生的副产物——时间戳都落在全量回归窗口内或更早，与本次打包时刻（23:23）不同。两者的 sha256 各自自洽（`sha256sum -c` 均输出"成功"），但**不是独立构建产物**。
+   8. **构建日志里的 9 行 `warning: Can't find string offset for section name '.note...'`** 是 postject 注入的固有输出，不构成失败（上一轮同样是 8 行同类噪音）。
+   9. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做；前置是整仓备份已刷新（当前最新 `20261121-205330.tar`，距今 1 小时 20 分，**超过 300 秒新鲜窗口，替换前须重跑 `bash kimicode-backup-repo.sh`**）。
 
 ---
 
