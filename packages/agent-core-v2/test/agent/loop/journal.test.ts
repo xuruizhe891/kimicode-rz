@@ -128,8 +128,9 @@ describe('loop journal restore', () => {
     journal.append({ type: 'turn.ended', turnId: 1, outcome: { type: 'done' } });
     journal.append({ type: 'turn.started', turnId: 2, trigger: 'notify', message: second });
     journal.append({ type: 'message.appended', turnId: 2, step: 0, source: 'notify', message: second });
-    journal.append({ type: 'turn.ended', turnId: 2, outcome: { type: 'done' } });
+    journal.append({ type: 'turn.ended', turnId: 2, outcome: { type: 'done' }, loopEnd: { outcome: 'idle' } });
 
+    expect(records.at(-1)).toMatchObject({ type: 'turn.ended', turnId: 2, loopEnd: { outcome: 'idle' } });
     expect(records.filter((record) => record.type === 'turn.steer')).toHaveLength(0);
     expect(records.filter((record) => record.type === 'turn.prompt')).toMatchObject([
       { turnId: 0, promptId: 'active' },
@@ -392,14 +393,12 @@ describe('loop journal restore', () => {
     expect(JSON.stringify(records)).toBe(beforeSnapshot);
     expect(restored.input.nextTurnId).toBe(1);
     expect(restored.input.messages!).toMatchObject([
-      { role: 'user', content: [{ type: 'text', text: 'run ' }] },
-      { role: 'user' },
-      { role: 'user', content: [{ type: 'text', text: 'ecks' }] },
+      { role: 'user', content: [{ type: 'text', text: 'run checks' }] },
       { role: 'user', content: [{ type: 'text', text: 'compacted summary' }] },
       { role: 'user' },
       { role: 'assistant', content: [{ type: 'text', text: 'done after compaction' }] },
     ]);
     expect(Object.isFrozen(restored.input.messages![0]!.content)).toBe(true);
-    expect(Object.isFrozen(restored.input.messages![5]!.content)).toBe(true);
+    expect(Object.isFrozen(restored.input.messages![3]!.content)).toBe(true);
   });
 });

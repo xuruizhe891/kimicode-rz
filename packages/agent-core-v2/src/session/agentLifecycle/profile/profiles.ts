@@ -37,8 +37,17 @@ const AGENT_TOOLS = [
   'SetGoalBudget',
   'UpdateGoal',
   'TowerInit',
-  'TowerStatus',
+  'TowerPlan',
+  'TowerSpawn',
+  'TowerMerge',
+  'TowerRebase',
   'TowerTeardown',
+  'TowerSend',
+  'TowerInbox',
+  'TowerFinding',
+  'TowerReview',
+  'TowerMission',
+  'TowerStatus',
   'mcp__*',
 ] as const;
 
@@ -88,7 +97,7 @@ registerAgentProfile({
   name: 'agent',
   description: 'Default agent',
   tools: AGENT_TOOLS,
-  subagents: ['coder'],
+  subagents: ['coder', 'explore', 'plan'],
   renderSystemPrompt: (context) =>
     renderSystemPromptResult('', context, { skillActive: skillActiveFor(AGENT_TOOLS) }),
 });

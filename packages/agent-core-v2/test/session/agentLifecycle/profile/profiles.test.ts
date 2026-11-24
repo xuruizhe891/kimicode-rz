@@ -20,7 +20,7 @@ describe('builtin agent profiles', () => {
 
   it('caps the default profile delegation at non-spawning profiles', () => {
     const agent = profile('agent');
-    expect(agent.subagents).toEqual(['coder']);
+    expect(agent.subagents).toEqual(['coder', 'explore', 'plan']);
   });
 
   it('keeps plan mode entry out of every builtin profile and plan review on the default one', () => {
