@@ -580,9 +580,9 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 项目 | 状态 | 证据 |
 |---|---|---|
 | 分支 | `rz-custom` | `git branch --show-current` |
-| HEAD | `acd31a91e`（`docs: 第19轮同步的四份本线文档回填与手册瘦身`）；其前是 `00b2694cd`（ECR 层重打） | `git rev-parse --short=9 HEAD` |
+| HEAD | **不写死**，以 `git rev-parse --short=9 HEAD` 当次输出为准（本行所在文件每次文档提交都会移动 HEAD，写死的值必然过期） | `git rev-parse --short=9 HEAD` |
 | 工作区 | 干净（`git status --short --untracked-files=no` 无输出） | `git status --short --untracked-files=no` |
-| 本线自有提交 | 44 笔 | `git rev-list --count origin/main..HEAD` |
+| 本线自有提交 | **不写死**，以 `git rev-list --count origin/main..HEAD` 当次输出为准（每次文档提交加 1） | `git rev-list --count origin/main..HEAD` |
 | 合并提交 | 4 笔（`0f7f85a54` 第 16 轮、`90e9c88e8` 第 17 轮、`6ced27400` 第 18 轮、`35b631859` 第 19 轮，都是上游树提交） | `git log -n 50 --format='%h %s' --merges HEAD` |
 | 上游头 | `48cdb62be`（`apps/kimi-code` 版本行仍是 `2.7.3`；2.8.0 的版本 PR 只在 `changeset-release/release/2026-11-25` 分支上、未合进 main） | `git rev-parse origin/main` 与 `git show origin/main:apps/kimi-code/package.json` |
 | 定制面 | 61 件 | `git diff --no-renames --name-status 35b631859..HEAD` |
