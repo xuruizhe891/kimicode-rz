@@ -715,7 +715,7 @@
 4. 实施提交：上游树提交 `35b631859`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `00b2694cd`（`feat: ECR 层重打(本轮上游碰 3 件)`，61 文件）。
 
 5. 验证证据出处（2026-11-25 当次）：
-   - `python3 kimicode-sync.py plan` 退出码 0（`/tmp/sync19-plan.log` 54 行）；`apply` 退出码 0（`/tmp/sync19-apply.log` 52 行）；`finish` 退出码 0（`/tmp/sync19-finish.log` 19 行）；`verify` 八项判据全过（`/tmp/sync19-verify.log` 104 行）：`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `48cdb62be` 的树、端点等于 merge-base、工作区零改动、定制面 **61 件**、本线提交 **43 笔**、四条内容级判据全部符合。
+   - `python3 kimicode-sync.py plan` 退出码 0（`/tmp/sync19-plan.log` 54 行）；`apply` 退出码 0（`/tmp/sync19-apply.log` 52 行）；`finish` 退出码 0（`/tmp/sync19-finish.log` 19 行）；`verify` 八项判据全过（`/tmp/sync19-verify.log` 104 行）：`merge-base --all` 1 行、HEAD 单父、上游树提交的树等于 `48cdb62be` 的树、端点等于 merge-base、工作区零改动、定制面 **61 件**、本线提交 **43 笔**（**当次 `verify` 运行时的值**；本轮后续又加了三笔文档提交，所以当次重跑 `verify` 会读到 46 笔）、四条内容级判据全部符合。
    - 同步前备份 `kimicode-repo-auto-20261125-020231.tar`（2.8G，`consistency=clean`、`verify_tar=ok`，`/tmp/backup-sync19.log` 12 行）。
    - `pnpm install --frozen-lockfile` 退出码 0（`/tmp/pnpm-install-sync19-b.log`，**34 个 workspace project**，`Already up to date`，2.2 秒）。
    - `agent-core-v2` 全包：374 文件 / 7946 用例，**1 失败**（`test/features/tower/store.test.ts` 的 locale 问题，手册 6.4 第 2 条已登记），7939 通过、6 跳过（`/tmp/test-acv2-sync19-2.log` 9868 行）。
