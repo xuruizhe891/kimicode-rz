@@ -1,1 +1,22 @@
-Set a hard budget for the current goal, only when the user clearly states one, such as "stop after 20 turns", "use no more than 500k tokens", or "finish within 30 minutes". Do not invent limits, and do not set one for vague wording such as "spend some time" or "try to be quick". Convert a compound time to one unit first: "2 hours and 3 minutes" → `value: 123, unit: "minutes"`.
+为当前目标设置一项硬性预算上限。
+
+只在用户明确给出运行限制时使用本工具。例如：
+
+- 用户说"跑满 20 轮就停"
+- 用户说"最多用 50 万 token"
+- 用户说"30 分钟内完成"
+
+不要凭空编造限额。用户说"花点时间做""尽量快一点"这类模糊说法时，不构成调用本工具的理由。
+
+用户给出复合时长时，先换算成单一受支持单位，再调用本工具。例如"2 小时零 3 分钟"可以设为 `value: 123, unit: "minutes"`。
+
+时间预算至少为 1 秒，并且必须能换算成有限的毫秒数，没有时长上限。轮次预算与 token 预算必须为正数，四舍五入到最近的整数，最小为 1。
+
+受支持的单位：
+
+- `turns`（轮次）
+- `tokens`（token 数）
+- `milliseconds`（毫秒）
+- `seconds`（秒）
+- `minutes`（分钟）
+- `hours`（小时）

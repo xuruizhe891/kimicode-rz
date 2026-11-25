@@ -1,9 +1,9 @@
-Read media content from a file.
+从文件里读取媒体内容。
 
-Any reported local attachment path belongs to the server; external converters must be able to access that filesystem.
+任何被报告出来的本地附件路径都属于服务器。外部转换器必须能访问那个文件系统。
 
-- Read multiple files in parallel when possible.
-- After generating or editing media via commands or scripts, read the result back before continuing.
-- Maximum size: ${MAX_MEDIA_MEGABYTES}MB.
+- 默认一次只读取一个文件，等结果返回后再进行下一个。用户明确说可以并行阅读时，按用户的指令并行。
+- 用命令或脚本生成、编辑媒体之后，继续之前先把结果读取回来核对。
+- 可读取的最大体积是 ${MAX_MEDIA_MEGABYTES} MB。
 
-**Capabilities**
+**能力说明**
