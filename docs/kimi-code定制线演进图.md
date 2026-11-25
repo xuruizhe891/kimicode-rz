@@ -580,16 +580,16 @@ git log -n 50 --format='%h %s' --merges archive/rz-custom-merge-20261111
 | 项目 | 状态 | 证据 |
 |---|---|---|
 | 分支 | `rz-custom` | `git branch --show-current` |
-| HEAD | `00b2694cd`（`feat: ECR 层重打(本轮上游碰 3 件)`） | `git rev-parse --short=9 HEAD` |
-| 工作区 | 干净（只余本线文档改动） | `git status --short --untracked-files=no` |
-| 本线自有提交 | 43 笔 | `git rev-list --count origin/main..HEAD` |
+| HEAD | `acd31a91e`（`docs: 第19轮同步的四份本线文档回填与手册瘦身`）；其前是 `00b2694cd`（ECR 层重打） | `git rev-parse --short=9 HEAD` |
+| 工作区 | 干净（`git status --short --untracked-files=no` 无输出） | `git status --short --untracked-files=no` |
+| 本线自有提交 | 44 笔 | `git rev-list --count origin/main..HEAD` |
 | 合并提交 | 4 笔（`0f7f85a54` 第 16 轮、`90e9c88e8` 第 17 轮、`6ced27400` 第 18 轮、`35b631859` 第 19 轮，都是上游树提交） | `git log -n 50 --format='%h %s' --merges HEAD` |
 | 上游头 | `48cdb62be`（`apps/kimi-code` 版本行仍是 `2.7.3`；2.8.0 的版本 PR 只在 `changeset-release/release/2026-11-25` 分支上、未合进 main） | `git rev-parse origin/main` 与 `git show origin/main:apps/kimi-code/package.json` |
 | 定制面 | 61 件 | `git diff --no-renames --name-status 35b631859..HEAD` |
 | 工作区项目 | 34 个（上游新增 `tests/e2e`） | `pnpm install --frozen-lockfile` 输出「Scope: all 34 workspace projects」 |
 | 版本号 | `2.7.4-custom`（用户裁决，理由见台账 ECR-2611-008 第 3 条） | `grep -n '"version"' apps/kimi-code/package.json` |
 | 安装包 | **本轮交付物**：`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`，**66160244 字节**（13:19:28），sha256 `32f05535cfacc8ed47eac35117b6fcac4eb24b87e6d905f7e000081bfc9c219b`，解包 `--version` 为 `2.7.4-custom`，时效复验 6612 个被跟踪文件 0 件晚于产物 | `sha256sum -c` 成功、解包实测、`/tmp/sync19-freshness.log` |
-| 现役程序 | `2.7.2-custom`（用户已替换第 18 轮产物；要换成 `2.7.4-custom` 需按手册 5.4 由用户亲手做） | `~/.kimi-code/bin/kimi --version` |
+| 现役程序 | `2.7.4-custom`（用户 2026-11-25 13:18 亲手替换；sha256 `e26758ae3978c6e3ca0d7fffcad36893293017f3f4aa0d77bbae35fb68f79391`，与构建产物逐字节相同） | `~/.kimi-code/bin/kimi --version` |
 | 自动更新防线 | `auto_install = false`（`~/.kimi-code/tui.toml`）与 `KIMI_CODE_NO_AUTO_UPDATE=1` 两条都在位 | 第 19 轮开工时实测 |
 | 外置盘备份 | 40 份 tar；本轮同步前用过 `kimicode-repo-auto-20261125-020231.tar`（2.8G）与 `kimicode-repo-auto-20261125-042500.tar`（2.9G），**两者都已超出 300 秒新鲜窗口**，替换现役程序前须重跑 | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/*.tar \| wc -l` 输出 40 |
 | 定制存活核查 | 68 条判据全过 | `python3 kimicode-ecr-check.py --quiet` |
