@@ -746,7 +746,7 @@ describe('deferred tool argument correction', () => {
       await agent.rpc.setPermission({ mode: 'yolo' });
       model.script(
         call('select_tools', { names: ['deferred_weather'] }, { id: 'select-weather', invalid: true }),
-        call('deferred_weather', {}, { id: 'rejected-deferred', rawArguments: '{"query":{"nested":true}}', invalid: true }),
+        call('deferred_weather', {}, { id: 'rejected-deferred', rawArguments: '{"query":42}', invalid: true }),
         call('deferred_weather', { query: 'sf' }, { id: 'valid-deferred', invalid: true }),
         say('done'),
       );

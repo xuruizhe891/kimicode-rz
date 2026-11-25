@@ -186,7 +186,7 @@ describe('PlanModeService dynamic injection cadence', () => {
     expect(text).toContain('Plan mode still active');
     expect(text).toContain('see full instructions earlier');
     expect(text).toContain('Stay read-only except the plan file');
-    expect(text).toContain('clarifying question in your reply');
+    expect(text).toContain('AskUserQuestion');
     expect(text).toContain('ExitPlanMode');
     expect(text).not.toContain('Bash follows the normal permission mode');
     expect(text).toContain(`Plan file: ${planFilePath}`);

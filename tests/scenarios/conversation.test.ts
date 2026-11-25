@@ -1,8 +1,8 @@
 import { once } from 'node:events';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { deferred, solidPng } from '@moonshot-ai/testkit/fixtures';
+import { bashPathOf, deferred, solidPng } from '@moonshot-ai/testkit/fixtures';
 import type { KapFrame, KapItem, KapSocket, KapTurn, KapTurnsPage } from '@moonshot-ai/testkit/kap';
 import { agent, bash, call, held, httpError, say, think, todoList, withUsage } from '@moonshot-ai/testkit/model';
 import { test as base, describe, expect } from 'vitest';
@@ -74,7 +74,8 @@ describe('conversation over KAP', () => {
     const turns = await kap.turns(session.id);
     expect(turns).toHaveLength(1);
     const [turn] = turns;
-    expect(turn).toMatchObject({ ordinal: 0, turn_number: 0, kind: 'agent', status: 'ended', outcome: 'completed' });
+    expect(turn).toMatchObject({ ordinal: 0, turn_number: 0, kind: 'agent', status: 'ended', outcome: 'completed', continuation: 'none' });
+    expect(turnOf(turnEnd)).toMatchObject({ continuation: 'none' });
     expect(turn?.turn_id).toMatch(/^t_[0-9a-f]{12}$/);
     expect(turn).not.toHaveProperty('end_reason');
     expect(turn?.['ended_at']).toEqual(expect.any(String));
@@ -200,6 +201,25 @@ describe('conversation over KAP', () => {
     ]);
   });
 
+  test('runs the lazily created main agent of a session started in a repository subdirectory in that directory', async ({ kap, model }) => {
+    const repository = join(kap.home.workspace, 'app');
+    const subdirectory = join(repository, 'src');
+    await mkdir(join(repository, '.git'), { recursive: true });
+    await writeFile(join(repository, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    await mkdir(subdirectory);
+    model.script(bash('pwd -P'), say('done'));
+    const atRoot = await kap.createSession({ cwd: repository });
+    const pinned = await kap.createSession({ cwd: subdirectory });
+
+    await kap.prompt(pinned.id, 'where am I');
+    await kap.waitIdle(pinned.id);
+
+    expect(pinned.workspace_id).toBe(atRoot.workspace_id);
+    const tool = model.request(1).view.messages.find((message) => message.role === 'tool');
+    expect(tool?.callId).toBe(model.callId(0, 0));
+    expect(tool?.text.replace(/^Wall time: \d+\.\d{3} seconds\n/, '')).toBe(`${bashPathOf(await realpath(subdirectory))}\n`);
+  });
+
   test('waits for approval in manual mode, shows it on the tool item and runs the tool once approved', async ({ kap, model }) => {
     model.script(bash('printf approved-run'), say('done'));
     const socket = await kap.connect();
@@ -266,7 +286,9 @@ describe('conversation over KAP', () => {
 
   test('queues a prompt sent while the model is still replying and runs it as its own turn', async ({ kap, model }) => {
     model.script(held('first-reply', say('first answer')), say('second answer'));
+    const socket = await kap.connect();
     const session = await kap.createSession();
+    await socket.subscribe(session.id);
 
     const first = await kap.prompt(session.id, 'one');
     await model.hold('first-reply').reached();
@@ -274,9 +296,16 @@ describe('conversation over KAP', () => {
     expect(queued.status).toBe('queued');
     model.hold('first-reply').release();
     await kap.waitIdle(session.id);
+    await socket.waitFor((frame) => isMainTurnEnd(frame, session.id) && turnOf(frame)?.['continuation'] === 'none');
 
     expect(model.request(1)).toMatchObject({ firstUserText: 'one', userTextsSinceReply: ['two'] });
     const turns = await kap.turns(session.id);
+    expect(turns.map((turn) => turn['continuation'])).toEqual(['turn', 'none']);
+    expect(
+      socket.conversation(session.id)
+        .filter((frame) => isMainTurnEnd(frame, session.id))
+        .map((frame) => turnOf(frame)?.['continuation']),
+    ).toEqual(['turn', 'none']);
     expect(turns.map((turn) => turn.items.filter((item) => item.type === 'assistant_message').map((item) => item['text']))).toEqual([
       ['first answer'],
       ['second answer'],
@@ -680,6 +709,12 @@ describe('conversation over KAP', () => {
     await socket.waitFor((frame) => frame.type === 'task' && frame['task_id'] === task['task_id'] && frame['outcome'] === 'completed');
     await kap.waitIdle(session.id);
     const turns = await kap.turns(session.id);
+    expect(turns.map((turn) => turn['continuation'])).toEqual(['background', 'none']);
+    expect(
+      socket.conversation(session.id)
+        .filter((frame) => isMainTurnEnd(frame, session.id))
+        .map((frame) => turnOf(frame)?.['continuation']),
+    ).toEqual(['background', 'none']);
     const notification = turns.find((turn) => turn.items[0]?.type === 'notification')?.items[0];
     expect(notification).toMatchObject({
       type: 'notification',

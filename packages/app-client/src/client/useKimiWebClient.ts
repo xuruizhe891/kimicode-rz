@@ -33,6 +33,7 @@ import { permissionModeFromConfig } from '@moonshot-ai/app-core/lib';
 import { clearTurnFileHistorySession } from './turnFileHistory';
 import { ackSwarmPending, foldDaemonSwarmMode } from '@moonshot-ai/app-core/lib';
 import { ackTowerPending, foldDaemonTowerMode } from '@moonshot-ai/app-core/lib';
+import { isDefaultToolEnabled, TOWER_MODE_TOOL_NAMES } from '@moonshot-ai/app-core/lib';
 import {
   effectiveThinkingLevel,
   matchEffortSwitchRule,
@@ -72,6 +73,7 @@ import {
   turnResult,
   undoableOpener,
   type CompactionItem,
+  type ConversationContinuation,
   type ConversationLoadError,
   type ConversationNotice,
   type ConversationTurn,
@@ -1236,6 +1238,7 @@ function refreshActiveHostWorkspace(hostId: string): void {
     (candidate) => candidate.id === activeWorkspaceId.value && candidate.hostId === hostId,
   );
   if (workspace === undefined) return;
+  if (activeWorkspaceTrust.value === undefined) observeWorkspace(workspace.id);
   if (hasFailedSkillsRefresh(workspace)) refreshSkillsForRoots(workspace);
   const sid = rawState.activeSessionId;
   if (sid !== undefined) {
@@ -1937,6 +1940,7 @@ function settleMainTurnEnd(entry: ConversationEntry, turn: ConversationTurn): vo
     ratingTurnId: turn.turn_id,
     predictionSourceId: turn.turn_id,
     predictionTurnId: turn.ordinal,
+    continuation: turn.continuation,
   });
 }
 
@@ -2023,6 +2027,24 @@ const webTitle = computed<string>(() => rawState.webTitle);
 const experimentalFlags = computed<Record<string, boolean>>(() => rawState.experimentalFlags);
 const backend = computed<'v1' | 'v2'>(() => rawState.backend);
 const dangerousBypassAuth = computed<boolean>(() => rawState.dangerousBypassAuth);
+
+function modeAvailability(
+  toolName: string,
+  field: 'planModeAvailable' | 'swarmModeAvailable' | 'towerModeAvailable' | 'goalModeAvailable',
+): boolean {
+  const sid = sessionsStore().activeSessionId;
+  const reported = sid === undefined ? undefined : agentStatesStore().stateOf(sid, MAIN_AGENT_ID)?.[field];
+  if (reported !== undefined) return reported;
+  if (field === 'towerModeAvailable') {
+    return TOWER_MODE_TOOL_NAMES.every((name) => isDefaultToolEnabled(configStore().config?.tools, name));
+  }
+  return isDefaultToolEnabled(configStore().config?.tools, toolName);
+}
+
+const planModeAvailable = computed(() => modeAvailability('ExitPlanMode', 'planModeAvailable'));
+const swarmModeAvailable = computed(() => modeAvailability('AgentSwarm', 'swarmModeAvailable'));
+const towerModeAvailable = computed(() => modeAvailability('TowerInit', 'towerModeAvailable'));
+const goalModeAvailable = computed(() => modeAvailability('UpdateGoal', 'goalModeAvailable'));
 
 function clearDangerousBypassAuth(): void {
   rawState.dangerousBypassAuth = false;
@@ -3265,7 +3287,14 @@ function isWindowHidden(): boolean {
 function onMainTurnEnd(
   sid: string,
   status: 'idle' | 'aborted',
-  opts: { firstTurn: boolean; promptId?: string; ratingTurnId?: string; predictionSourceId?: string; predictionTurnId?: number },
+  opts: {
+    firstTurn: boolean;
+    promptId?: string;
+    ratingTurnId?: string;
+    predictionSourceId?: string;
+    predictionTurnId?: number;
+    continuation?: ConversationContinuation;
+  },
 ): void {
   const goalActive = rawState.goalBySession[sid]?.status === 'active';
 
@@ -3295,7 +3324,7 @@ function onMainTurnEnd(
 
   const hasPendingApproval = (rawState.approvalsBySession[sid] ?? []).length > 0;
   const hasPendingQuestion = (rawState.questionsBySession[sid] ?? []).length > 0;
-  if (!goalActive && shouldNotifyCompletion(status, hasPendingApproval, hasPendingQuestion)) {
+  if (!goalActive && shouldNotifyCompletion(status, hasPendingApproval, hasPendingQuestion, opts.continuation)) {
     notificationsStore().maybeNotifyCompletion(sid, {
       isUserWatching: isUserWatching(sid),
       sessionTitle: rawState.sessions.find((s) => s.id === sid)?.title ?? '',
@@ -3454,6 +3483,10 @@ export function useKimiWebClient() {
     planArmed,
     swarmMode,
     towerMode,
+    planModeAvailable,
+    swarmModeAvailable,
+    towerModeAvailable,
+    goalModeAvailable,
     goalMode,
     queued,
     promptPrediction: computed(() => {
@@ -3501,6 +3534,7 @@ export function useKimiWebClient() {
 
     load: workspaceBoot.load,
     selectSession: sessionSelection.selectSession,
+    openSessionLink: sessionSelection.openSessionLink,
     clearActiveSession: workspacesStore().clearActiveSession,
     openSessionAdmin: (workspaceId?: string) => {
       if (workspaceId !== undefined) {
