@@ -84,7 +84,7 @@
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 四段系统提示词段落转中文：`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`SKILLS_SECTION_INACTIVE_PROSE`（新增，skill 工具禁用时用这段）、`PLUGIN_SECTIONS_PROSE` | ECR-2611-001、ECR-2611-005 |
 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 压缩省略标记的文案常量转中文 | ECR-2608-004 |
 
-**已从本类移除的一件**：`packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`。它在 2026-11-13 之前记在本类的原因是"与上游同形态"（Skill 工具禁用时不再拦掉变更提醒）。ECR-2611-005 落地后该文件与 `origin/main` 逐字相同，已不再是定制件，见第 6 节。
+**已从本类移除的一件**：`packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`。它在 2026-11-13 之前记在本类的原因是"与上游同形态"（Skill 工具禁用时不再拦掉变更提醒）。ECR-2611-005 实施后该文件与 `origin/main` 逐字相同，已不再是定制件，见第 6 节。
 
 同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。完整情况见 `docs/kimi-code定制线维护手册-v4.md` 7.5 节。
 
@@ -122,7 +122,7 @@
 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 压缩产物不再追加"恢复页脚"（告诉模型如何找回被压缩掉的文件） | 每次上下文压缩 | ECR-2609-001 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 把四个超时常量注入 bash 工具描述模板（默认超时、最大超时、后台默认、后台最大） | 每次构造工具描述 | ECR-2610-008 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 主 agent 的子代理清单收紧为 `['coder']` | 每次启动主 agent | ECR-2608-008 |
-| `packages/core/src/tool/args.ts` | `ajvOptions` 对象加 `coerceTypes: true`（一处覆盖 drafts 07/2019/2020 三个 Ajv 实例），让数字参数接受字符串。落点随上游搬家两次（`args-validator.ts` → `packages/core/src/tool/args-validator.ts` → 合并进 `args.ts`），三个 Ajv 实例改为共用一个选项对象 | 每次工具参数校验 | ECR-2610-002 |
+| `packages/core/src/tool/args.ts` | `ajvOptions` 对象加 `coerceTypes: true`（一处覆盖 drafts 07/2019/2020 三个 Ajv 实例），让数字参数接受字符串。落点随上游搬家两次：第 17 轮随 `aced52f21` 从 `packages/agent-core-v2/src/tool/args-validator.ts` 搬到 `packages/core/src/tool/args-validator.ts`（那时 `tool/` 下还有一层 `runtime/` 子目录），第 18 轮随 `a656ab627`（`flatten tool runtime directory into tool/`）把 `runtime/` 压平、`args-validator.ts` 并入新建的 `args.ts`，三处 Ajv 实例改为共用一个选项对象 | 每次工具参数校验 | ECR-2610-002 |
 
 **已从本类移除的两件**：
 
@@ -188,6 +188,8 @@
 | `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
 
 本清单 `.md` 是 2026-11-10 新增的。2026-11-25 第 19 轮同步后当次实测，定制面件数为 **61 件**（口径 `git diff --no-renames --name-status 35b631859..HEAD`，与 `python3 kimicode-sync.py verify` 第六项输出同值）。
+
+**两种分列口径都要能对上 61**。本清单第 2 至 9 节按类别分列（19+2+2+8+4+16+5+5 = 61）；手册 0.2 的表按位置分列（`packages/agent-core-v2` 47 + `packages/core` 4 + `apps/kimi-code` 1 + 仓库根 4 + `docs` 5 = 61）。**两种口径的合计必须都是 61，对不上就说明有一处数错了。** 类别口径的好处是判断"这条改动属于哪一类、该谁审"，位置口径的好处是同步时判断"哪些包要读 diff"——用途不同，不是一个口径写错了。
 
 **为什么从 59 增到 61**：第 19 轮上游新增两件用例，都按严格类型校验写（用 `42` 当非法值），被本线 `coerceTypes: true` 打破——`packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts`（`29953c86b` 新增 `deferred tool argument correction` 块）与 `packages/core/test/llm/settle.test.ts`（同一笔新增 5 个用例）。按本线形态改写后各成为一件测试适配，件数净增 2。**不涉及任何新增定制条目**，两件都是测试适配。
 

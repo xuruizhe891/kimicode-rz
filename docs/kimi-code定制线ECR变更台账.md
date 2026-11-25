@@ -691,7 +691,7 @@
 
 现状：done。失效点：无（本条是第 19 轮同步的处置记录）。
 
-1. 动机：上游 2026-11-21 之后推进 69 笔到 `48cdb62be`（`apps/kimi-code/package.json` 仍写 `2.7.3`，2.8.0 的版本 PR 只在 `changeset-release/release/2026-11-25` 分支上、未合进 main）。本线基底是 2.7.2（`83e4dde93`），待合入 69 笔、848 文件（+41408 增、−11558 删）。上游本轮新增 `tests/e2e` 工作区成员（Playwright 跨面 E2E，29 文件 3922 行），workspace project 由 33 个变成 **34 个**；另新增 `packages/agent-core-v2/src/agent/permissionPolicy`（5 文件 1527 行，只读 Bash 自动批准）。
+1. 动机：上游 2026-11-21 之后推进 69 笔到 `48cdb62be`（`apps/kimi-code/package.json` 仍写 `2.7.3`，2.8.0 的版本 PR 只在 `changeset-release/release/2026-11-25` 分支上、未合进 main）。本线基底是 2.7.2（`83e4dde93`），待合入 69 笔、848 文件（+41408 增、−11558 删）。上游本轮新增 `tests/e2e` 工作区成员（Playwright 跨面 E2E，版本库 29 文件 3922 行），`pnpm install` 打印的 project 数由 33 变成 **34**（该口径把仓库根也算一个，实际成员由 32 变成 33）；另新增 `packages/agent-core-v2/src/agent/permissionPolicy`（5 文件 1527 行，只读 Bash 自动批准）。
 
 2. 改动内容（按维护手册第 3 章程序执行）：
    1. 上游树提交 `35b631859`（树 `0c9e8e948` 等于 `48cdb62be` 的树）；ECR 层提交 `00b2694cd`（61 件定制）。
@@ -729,7 +729,9 @@
 7. 期后注记与遗留：
    1. **`ECR-2608-011` 的判据形态缺陷已在本轮得到印证并已修**：该条判据原写「`packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` 与上游相同」。本轮 `apply` 之前首跑不通过（上游改了该文件、工作区还是旧 blob `b405bdc52`），`apply` 之后转通过（blob 回到 `28e48982f`，与上游相同）。**结论：这条判据在 `apply` 之前必然假报、之后必然转真，与定制是否丢失无关。** 2026-11-25 已改为「特征串 `**可用命令：**` / 零处」——该串是 2026-08-30 至 2026-10-31 期间在位的中文断言（`git show 61ecdefe5:...bash.test.ts` 第 826 行实测），2.4.1 合并整体取上游版后归零，此后一直是零。新判据的语义是"这处中文断言仍未复活"，与 `apply` 之前或之后无关，改动前后都通过（当次 `python3 kimicode-ecr-check.py --quiet` 68 条全过、退出码 0）。
    2. **2.8.0 的发布内容与本轮合入的上游新版互不包含**：`origin/changeset-release/release/2026-11-25`（头 `3175031cf`）独有 4 笔（`3175031cf ci: release packages`、`2b1b095f3 feat: add default_swarm_mode config and remove the swarm mode enter reminder`、`2a5523a61`、`baaab0526`），`origin/main` 独有 8 笔。**注意这 8 笔不是本轮合入的 69 笔**：2026-11-25 实测 `git rev-list --count origin/changeset-release/release/2026-11-25..origin/main` 输出 8、`git rev-list --count origin/main..origin/changeset-release/release/2026-11-25` 输出 4，两边是同一个分叉点之后各自前进的部分。**2.8.0 的 minor 特性 `default_swarm_mode` 不在 main 上，本轮未合**；下一轮三个选项：等它合回 main 后随常规同步合入（推荐，与「上游树提交 + ECR 层提交」的历史形态一致）、单独 cherry-pick 那 4 笔、只 cherry-pick `default_swarm_mode` 那一笔。由用户决定。
-   3. **`packages/core` 的 `coerceTypes` 落点本轮未搬家**：`grep -rn "coerceTypes" packages/core/src packages/core/test` 输出 3 行，仍是 `packages/core/src/tool/args.ts:13`。上游把 `packages/core/src/tool/` 拆出 `runtime/` 子目录（该目录 `ls` 输出 6 项：`args.ts`、`output-store.ts`、`runtime/`、`tool-executor.ts`、`types.ts`、`validate.ts`），但 `args.ts` 未动。
+   3. **`packages/core` 的 `coerceTypes` 落点本轮未搬家**：`grep -rn "coerceTypes" packages/core/src packages/core/test` 输出 3 行，仍是 `packages/core/src/tool/args.ts:13`。`tool/` 目录本轮无结构变化，仍是 5 件扁平结构（`args.ts`、`output-store.ts`、`tool-executor.ts`、`types.ts`、`validate.ts`）。
+
+      【2026-11-25 期后注记（本条原判断有误）：原文写「上游把 `packages/core/src/tool/` 拆出 `runtime/` 子目录（该目录 `ls` 输出 6 项）」，这是把方向看反了，且归属轮次也错。实测：`git ls-tree -r --name-only HEAD -- packages/core/src/tool/runtime/` 与同命令对 `origin/main` 两个方向都**返回空**；`runtime/` 只存在于第 17 轮那次抽取（`aced52f21`，属 `f407c52e3..8d939f7dc` 区间），第 18 轮的 `a656ab627`（`refactor(core): flatten tool runtime directory into tool/ (#5044)`，2026-11-18）把它**压平**回 `tool/` 顶层（`git log --name-status` 显示 `R100 .../runtime/output-store.ts → .../output-store.ts`），同笔创建 `args.ts` 并删除 `args-validator.ts`。磁盘上那个 `packages/core/src/tool/runtime/` 是空目录（`ls` 看得见、`git ls-tree` 看不见），mtime `2026-11-21 20:57:39.429435767` 与 `tmp/kimi-sync/当前/移走的上游删除件/packages/core/src/tool/runtime` 完全相同——它是同步脚本 `apply` 把那 5 个 `runtime/*.ts` 移到「移走的上游删除件」后**没有删掉的腾空目录**，不是上游内容。正确表述：第 18 轮压平，第 19 轮目录结构未变。】
    4. **提示词面本轮只改 4 件 md**：`agent-fork.md` 与 `agent-swarm-fork.md` 随 `314a6bd96` 删除（本线从未改过，不复活）；`tower-mode-exit-reminder.md` 与 `tower-mode-full-reminder.md` 各 +1/−1（上游把「tower tool set remains available」改成「tower tools have been unloaded」并补动态加载说明）。**其余 77 件提示词文件一行未动。**
    5. **`%20` 环境差异的影响面比上一轮记录的大**：手册 6.4 第 5 条原记「2 处、73 个用例」，本轮实测是 **4 处、82 个用例（12 个测试文件）**：
       - `apps/vis/server/test/fixtures/build.ts:10`（72 个用例，10 个测试文件）；
@@ -802,7 +804,7 @@
 
 ## 五 本台账自身的维护纪律
 
-1. 正文七字段写最终正确节点:状态直接写最终值(见文件头的六种状态,不留"待提交"等中间态),实施提交写链上有效 hash;历史过程由 git 记录承载,不以追加记载堆砌演变叙述;确需记录的期后事实以日期标注追加,同时把正文节点更新为最新值,不保留已失效表述.
+1. 正文七字段写最终正确节点:状态直接写最终值(见文件头的状态取值表,不留"待提交"等中间态),实施提交写链上有效 hash;历史过程由 git 记录承载,不以追加记载堆砌演变叙述;确需记录的期后事实以日期标注追加,同时把正文节点更新为最新值,不保留已失效表述.
 2. 编号一经分配永不改写;作废条目注明承接去向.
 3. **每次上游合并后跑一次存活核查**:`python3 kimicode-ecr-check.py`。它按本节「定制存活判据」那张表逐条核对,退出码非 0 就说明有条目的状态与实际不符。
    判为作废时按形态改状态:上游删除承载文件 → `dropped`(见维护手册 4.4);部分件作废、剩余件仍生效 → `partial-dropped`,在状态行写明哪几件作废;本线主动交回上游 → `reverted`;被后续条目重做覆盖 → `superseded`,写明承接编号。
