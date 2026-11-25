@@ -39,14 +39,14 @@
 
 ## 当前状态分布
 
-2026-11-25 第 19 轮同步后用 `python3 kimicode-ecr-check.py` 全量核对的结果。这张表只给分布，逐条依据在正文各条的状态行与第六章判据表。
+2026-11-26 第 20 轮同步后用 `python3 kimicode-ecr-check.py` 全量核对的结果。这张表只给分布，逐条依据在正文各条的状态行与第六章判据表。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 26 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005、2611-006、2611-007、2611-008 |
+| `done` | 27 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009 |
 | `partial-dropped` | 3 | 2608-008、2608-009、2608-011 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 30 | — |
+| 合计 | 31 | — |
 
 其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需搬家」预判已在第 17 轮兑现；第 18 轮 `args-validator.ts` 又搬进 `args.ts`，见 ECR-2610-002 的现状行；第 19 轮 `args.ts` 未再搬家。
 
@@ -774,6 +774,51 @@
     7. **交付物与副产物**：交付物只认 `kimi-code-linux-x64.zip`（13:19:28）与它的 `.sha256`（13:19:29）。同目录的 `kimi-code-linux-x64.tar.gz`（12:30:47）与 `.zst`（11-21 23:20）都不是本次 `package:native` 写出的——前者时间戳落在第 2 轮全量回归窗口内，后者是更早一轮的遗留。三者的 sha256 各自自洽，**所以 sha256 校验不能用来分辨，只能靠时间戳**。
     8. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做；前置是重跑 `bash kimicode-backup-repo.sh` 拿到 300 秒内的新鲜归档。（原记"现有最新两份 `20261125-020231` 与 `20261125-042500` 都已远超该窗口"——**用户已说明 `20261125-042500.tar` 是本人删除的**，2026-11-25 实测盘上当天只有 `20261125-020231.tar` 与 `20261125-132322.tar` 两份。原文保留作历史，引用归档文件名前必须当次 `ls`。）
 
+### ECR-2611-009 第 20 轮上游同步(2.7.3 到 2.8.0, 51 笔, 上游 `90c3ca6b0`)
+
+现状：done。失效点：无（本条是第 20 轮同步的处置记录）。
+
+1. 动机：上游 2026-11-24 至 11-26 推进 51 笔到 `90c3ca6b0`，其中 `4d21e4d4d`（`chore: back-sync release/2026-11-25 to main (#5432)`）把 `apps/kimi-code/package.json` 的版本行从 `2.7.3` 改成 `2.8.0`。本线基底是第 19 轮的上游端点 `48cdb62be`（本线 HEAD 为 `7e3881b3d`），待合入 51 笔、1021 路径（`--no-renames` 口径，+62219 增、−32850 删）。上游本轮做了三处结构性变化，都会影响本线作业：`c6dec96ae`（`refactor: rename the Workspace concept to Project (#5206)`）把 `src/workspace/` 整目录改名为 `src/project/`；`8286e8f62`（`feat(agent-core-v2): add Git worktree service, session presence, and SDK APIs (#5292)`）新增 worktree 服务与一批用例；`e6b16c44d`（`feat: group implicit projects by git repository (#5204)`）改了 `packages/app-client/src/stores/workspaces.ts`。另 `fab15d5bd` 把上游 CI 的 PR 测试面改成「只跑 diff 波及的包」。
+
+2. 改动内容（按维护手册第 3 章程序执行）：
+   1. 上游树提交 `4a9a7b299`（树 `51c53e125ac0025aeed11b8cbdb0e5d19f448867` 等于 `90c3ca6b0` 的树）；ECR 层提交 `7852a3e35`（60 件定制，随后快照重录提交把 `plan.test.ts` 带回定制面，终态 61 件）。
+   2. 交集 7 件正文改动（M），无 A、无 D，处置如下：
+      - `apps/kimi-code/package.json`：版本行取 `2.8.0-custom`。理由见第 3 条。
+      - `bashTool.ts`（自动合成）：本线四个超时常量注入在位（第 110 至 111 行的 `DEFAULT_TIMEOUT_S` 与 `MAX_TIMEOUT_S` 等），上游新增的 `userConfigurable: true`（第 540 行）同时保留。
+      - `fullCompaction.test.ts`（自动合成）：本线中文断言 8 处（`grep -c 本次对话` = 8）在位；上游 `e242f104f` 新增的 `completeGoalCall` 与两处 `llmCalls` 断言并存。
+      - `journal.test.ts`（自动合成）：本线双常量形态（`'run '`/`'ecks'` 两段残片与 `messages[5]`）在位；上游 `bdae10305` 的 `continuation` 字段同时保留。
+      - `mcpCore/stubs.ts`（自动合成）：本线 `fileURLToPath` 8 处改造在位；上游 `4f4dde7b8` 新增的 `mcpServer` 返回值同时保留。
+      - `plan.test.ts`（快照类）：`take-upstream` 整件取上游版，`-u` 重录 2 处（4 个快照块），33 用例全过。**该件本线改动全是 token 计数（`inputOther` 766→760、`contextTokens` 789→783），没有形态断言，所以整件取上游版是正确的；重录后它又与上游不同，重新计入定制面。**
+      - `tool.test.ts`（快照类含本线形态断言）：**首次照 3.4 的快照类规则跑了 `take-upstream`，结果把本线在该文件的 77 处 `explore` 到 `coder` 替换一并丢掉**（`explore` 出现次数从 77 涨到 102，即上游原样）。改法：从合成结果按段解冲突（保留上游侧、保留其余全部内容），工具 `tmp/py/20261126/resolve-conflicts-take-upstream.py`，执行后行数 5267、`explore` 回到 77；再 `-u` 重录 5 个快照块，149 用例全过。
+   3. 交集外没有新增测试适配件：上游本轮新增的 worktree 与 MCP 用例里，与本线定制冲突的只有上文提到的自动合成件。
+
+3. 权衡记录：**版本行取 `2.8.0-custom` 的理由**：上游本轮把版本行改成 `2.8.0`，本线后缀必须跟着上游版本走。`2.7.4-custom` 在 semver 上低于已发布的 `2.8.0`（`semver` 实测 `2.8.0-custom` 小于 `2.8.0`、大于 `2.7.4-custom`），会被更新检查判成旧版；`2.8.0-custom` 高于 `2.7.4-custom`、低于下一个 canary（`2.9.0-canary.*`）。**代价**：`-custom` 后缀在 semver 上始终低于同号裸版，2.8.0 正式发布后，本线的 `2.8.0-custom` 低于 `2.8.0`，更新防线两层必须继续在位——这一点与第 19 轮的结论相同，但阈值从 `2.7.4` 上移到 `2.8.0`。
+
+4. 实施提交：上游树提交 `4a9a7b299`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `7852a3e35`（`feat: ECR 层重打(本轮上游碰 3 件)`，60 文件）；快照重录与文档改动另行成笔。
+
+5. 验证证据出处（2026-11-26 当次）：
+   - `python3 kimicode-sync.py plan` 退出码 0（`/tmp/sync20-plan.log` 36 行）；`apply` 退出码 0（`/tmp/sync20-apply.log` 50 行）；`finish` 退出码 0（`/tmp/sync20-finish.log` 19 行）；`verify` 八项判据全过（`/tmp/sync20-verify.log` 103 行）：`merge-base --all` 1 行 = `90c3ca6b0`、HEAD 单父、上游树提交的树等于 `90c3ca6b0` 的树、端点等于 merge-base、工作区零改动、定制面 **60 件**、本线提交 52 笔（**当次 `verify` 运行时的值**，核对时以 `git rev-list --count origin/main..HEAD` 为准）、四条内容级判据全部符合（压缩指令 1、摘要前缀 1、`readUserPermissionRules` 5 行构成"定义 1 + 调用 2 + import 2"、`.addRules(` 直调 0）。
+   - **权限规则装载路径的目录本轮变了**：`sessionLifecycleService.ts` 从 `src/workspace/sessionLifecycle/` 移到 `src/project/sessionLifecycle/`（上游 `c6dec96ae` 改名），命中行数仍是 5、构成不变。
+   - 同步前备份 `kimicode-repo-auto-20261126-020012.tar`（2.9G，`verify_tar=ok`，`/tmp/backup20b.log`）；`apply` 前再跑一次 `kimicode-repo-auto-20261126-020734.tar`（`/tmp/backup20b.log` 5 行，`verify_tar=ok`）。
+   - `pnpm install --frozen-lockfile` 退出码 0（`/tmp/sync20-install.log` 25 行，`Scope: all 34 workspace projects`、`Already up to date`、2.5 秒）。
+   - `pnpm build` 退出码 0（`/tmp/sync20-build.log` 2434 行，`apps/kimi-code build: Web assets OK: ... (783 entries ...)`，末行 `apps/desktop build: Done`）；`pnpm -C apps/kimi-code run smoke` 退出码 0，末行 `Bundle smoke passed: .../dist/main.mjs`（`/tmp/sync20-smoke.log` 5 行）。
+   - 定向测试：`plan.test.ts`、`tool.test.ts`、`journal.test.ts` 三件首次 3 条失败（快照不匹配），`-u` 重录 `Snapshots 5 updated` 后 190 用例全过（`/tmp/sync20-update-1.log`）；不更新模式复跑 190 用例全过（`/tmp/sync20-targeted-2.log`）。
+   - 压缩域定向：`test/agent/fullCompaction` 与 `test/agent/contextMemory` 7 文件 226 用例全过（`/tmp/sync20-compaction.log`）。
+   - 两条单包 typecheck 退出码都是 0（`/tmp/sync20-typecheck-acv2.log`、`/tmp/sync20-typecheck-core.log`）。
+   - `.d.ts` 残留：磁盘 16 件、被跟踪 16 件、差集 0（脚本 `tmp/py/20261126/diff-dts.py`）。
+   - `python3 kimicode-ecr-check.py --quiet` 退出码 0，**68 条判据全过**（`/tmp/ecr-check-3.log`），上游引用 `origin/main = 90c3ca6b0`。首次跑有 3 条不通过（`ECR-2611-002` 的 `plan.test.ts` 判据方向、`ECR-2611-005` 两件的路径随上游改名），修判据后全过；修法记在第六章末段。
+
+6. 状态：done。
+
+7. 期后注记与遗留：
+   1. **`plan.test.ts` 的两阶段状态**：ECR 层提交时它是上游版（`verify` 报 60 件），`-u` 重录把 token 计数快照改成实得值后又与上游不同（61 件）。**这不是丢了一件又找回来，是快照类文件在 ECR 层与重录提交之间的中间态**；判据是 `git rev-parse HEAD:<该件>` 与 `git rev-parse origin/main:<该件>` 比。
+   2. **`take-upstream` 会丢掉本线形态改动，这条已写进手册 3.4**：本轮踩到的实例是 `tool.test.ts`（77 处 `explore` 到 `coder`）。手册新增的判据是「跑 `take-upstream` 之前先 `git diff <上游端点> HEAD -- <该件>`，输出含本线形态时不用整件替换，改为只解冲突段」。
+   3. **`plan` 会因陈旧远端子引用中止，这条已写进手册 3.1 前置检查第 6 项**：本轮 38 个 `refs/remotes/origin/pr-assets/<N>` 残留使 `git fetch origin` 退出码非零，脚本 `check=True` 直接中止。处置是逐个 `git update-ref -d`（删前留重建命令），不用 `git remote prune origin`。
+   4. **`%20` 风险点从 4 处变成 5 处**：`grep -rn "import.meta.url" --include='*.ts' packages apps` 得 152 行，其中真正把 URL 转文件路径且用 `.pathname` 的 5 处（`apps/vis/server/test/fixtures/build.ts:10`、`packages/kap-server/test/sessions.test.ts:2018` 与 `:2125`、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts:3960` 与 `:4116`）。手册 6.4 第 5 条已更新。
+   5. **上游 CI 的 `ci.yml` 与 `e2e.yml` 变了**：`ci.yml` 从 7 个顶格 job 变成 6 个（`release-workflow-tests` 并入 `lint` 的具名步骤、`test-pi-tui` 与 `test-vscode-legacy` 合并成 `test-standalone-suites`），`build` job 新增「生成声明文件检查」与「构建产物上跑 reconnect 回归」两步，`test` job 改成 PR 只跑 diff 波及的包；`e2e.yml` 从「手动 + PR」扩成「手动 + push 到 main + PR 五种 types」并新增 `gate` job。手册 7.4 已按当次实测改写。
+   6. **备份归档份数从 22 增到 24**（本轮新增两份：`20261126-020012.tar` 与 `20261126-020734.tar`）。引用归档文件名前必须当次 `ls`。
+   7. **待用户裁决的事项不变**：`context-recovery-footer.md` 中文化、两份英文交付模板中文化、备份脚本是否入台账正表、2.8.0 独有的 4 笔怎么处理——四条都还没有裁决记录。**第 4 条在本轮发生了变化**：上游已把 2.8.0 合回 main（`4d21e4d4d` 的 back-sync），所以「等它合回 main」这个选项已经部分兑现——版本行与本轮合入的内容已在 main 上，剩下的只有 `default_swarm_mode` 那一笔内容是否要单独跟进。
+
 ---
 
 ## 三 待用户裁决条目
@@ -897,8 +942,8 @@
 | ECR-2611-005 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `SKILLS_SECTION_INACTIVE_PROSE` | 至少 1 处 |
 | ECR-2611-005 | `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts` | `-` | 与上游相同 |
 | ECR-2611-005 | `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts` | `-` | 与上游相同 |
-| ECR-2611-005 | `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/agentFile.test.ts` | `-` | 与上游相同 |
-| ECR-2611-005 | `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` | `-` | 与上游相同 |
+| ECR-2611-005 | `packages/agent-core-v2/test/project/projectAgentProfileLoader/agentFile.test.ts` | `-` | 与上游相同 |
+| ECR-2611-005 | `packages/agent-core-v2/test/project/projectAgentProfileLoader/systemFile.test.ts` | `-` | 与上游相同 |
 | ECR-2611-005 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | `使用用户主动发起的 skill 命令` | 至少 1 处 |
 | ECR-2611-008 | `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts` | `{"query":{"nested":true}}` | 至少 1 处 |
 | ECR-2611-008 | `packages/core/test/llm/settle.test.ts` | `{"city":{"nested":true}}` | 至少 1 处 |
@@ -906,3 +951,8 @@
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
 **判据随定制面一起维护**:新增定制时在台账立号,同时在本表加一行;定制作废时改该行的判据形态(改成"路径不存在"/"与上游相同"),不删行——删了就没法再核对"它真的不在了"。
+
+**2026-11-26 第 20 轮的两条路径改名与一条判据改判**（属维护动作，按本节的"不删行"纪律执行）：
+
+1. `ECR-2611-005` 的两条 `test/workspace/workspaceAgentProfileLoader/{agentFile,systemFile}.test.ts` 改写到 `test/project/projectAgentProfileLoader/`：上游 `c6dec96ae`（`refactor: rename the Workspace concept to Project (#5206)`）把整个目录改名，两件文件的内容未变（`agentFile.test.ts` blob `d9e9cf8c1`、`systemFile.test.ts` blob `41bfe57c6`，HEAD 与 `origin/main` 同值）。**定制交回上游的状态不变，只是落点改名。**
+2. `ECR-2611-002` 的 `test/features/plan/plan.test.ts` 判据从「与上游不同」回到「与上游不同」：ECR 层提交 `7852a3e35` 那一刻它是上游版（`take-upstream` 整件取上游全文），`-u` 重录把 token 计数快照改成实得值后又与上游不同。**这条判据因此在 ECR 层那一刻会短暂不通过，重录提交后恢复通过。** 判据本身不改，改动记录在此备查。

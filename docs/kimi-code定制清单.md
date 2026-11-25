@@ -144,7 +144,7 @@
 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | 压缩产物结构断言 |
 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 子代理清单断言、skill 清单在禁用时不注入 |
 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | skill 清单在禁用时不注入 |
-| `packages/agent-core-v2/test/features/plan/plan.test.ts` | token 计数与工具清单断言 |
+| `packages/agent-core-v2/test/features/plan/plan.test.ts` | token 计数快照（本线中文化让 prompt 长度与上游不同；`-u` 重录出的值与上游并存差异） |
 | `packages/agent-core-v2/test/harness/snapshots.ts` | 压缩指令归一化改用中文特征句（ECR-2611-004） |
 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | 夹具路径的 URL 解码 |
 | `packages/agent-core-v2/test/tool/tool.test.ts` | 工具清单与提示文本断言 |
@@ -158,8 +158,10 @@
 
 **已从本类移除的四件**：
 
-1. `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts`、`packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/agentFile.test.ts`、`packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` —— 2026-11-13 ECR-2611-005 交回上游，实测 blob 与 `origin/main` 逐字相同。
+1. `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts`、`packages/agent-core-v2/test/project/projectAgentProfileLoader/agentFile.test.ts`、`packages/agent-core-v2/test/project/projectAgentProfileLoader/systemFile.test.ts` —— 2026-11-13 ECR-2611-005 交回上游，实测 blob 与 `origin/main` 逐字相同。（后两件的路径在 2026-11-26 随上游 `c6dec96ae` 由 `test/workspace/workspaceAgentProfileLoader/` 改名为 `test/project/projectAgentProfileLoader/`）
 2. `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts` —— 上游 `b263e80ff` 整件删除该文件，本线的压缩省略标记中文断言随之不再存在，按维护手册 4.4 不复活。
+
+**第 20 轮该类件数不变（16 件）**：`plan.test.ts` 在 `finish` 落定那一刻是上游版（不计入），`-u` 重录后变回本线形态（重新计入）。**变化只发生在 ECR 层提交与重录提交之间，终态是 16 件。**
 
 `planModeInjection.test.ts` 同时出现在第 5 节与本节，这是同一件文件的两重身份：它既是提示文本改写的配套，也属于测试适配。核算件数时按测试适配计入一次。
 
@@ -187,15 +189,15 @@
 | `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |
 | `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
 
-本清单 `.md` 是 2026-11-10 新增的。2026-11-25 第 19 轮同步后当次实测，定制面件数为 **61 件**（口径 `git diff --no-renames --name-status 35b631859..HEAD`，与 `python3 kimicode-sync.py verify` 第六项输出同值）。
+本清单 `.md` 是 2026-11-10 新增的。2026-11-26 第 20 轮同步后当次实测，定制面件数为 **61 件**（口径 `git diff --no-renames --name-status 4a9a7b299..HEAD`；**ECR 层提交 `7852a3e35` 那一刻是 60 件，因为 `plan.test.ts` 当时是上游版；`-u` 重录把该文件的 token 计数快照改成实得值后它又变回本线内容，提交后回到 61 件**）。
 
 **两种分列口径都要能对上 61**。本清单第 2 至 9 节按类别分列（19+2+2+8+4+16+5+5 = 61）；手册 0.2 的表按位置分列（`packages/agent-core-v2` 47 + `packages/core` 4 + `apps/kimi-code` 1 + 仓库根 4 + `docs` 5 = 61）。**两种口径的合计必须都是 61，对不上就说明有一处数错了。** 类别口径的好处是判断"这条改动属于哪一类、该谁审"，位置口径的好处是同步时判断"哪些包要读 diff"——用途不同，不是一个口径写错了。
 
-**为什么从 59 增到 61**：第 19 轮上游新增两件用例，都按严格类型校验写（用 `42` 当非法值），被本线 `coerceTypes: true` 打破——`packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts`（`29953c86b` 新增 `deferred tool argument correction` 块）与 `packages/core/test/llm/settle.test.ts`（同一笔新增 5 个用例）。按本线形态改写后各成为一件测试适配，件数净增 2。**不涉及任何新增定制条目**，两件都是测试适配。
+**第 20 轮的件数变化只在中间态出现**：`finish` 落定那一刻 `plan.test.ts` 是上游版（60 件），`-u` 重录后它重新带有本线的 token 计数差异（61 件）。**这不是"丢了一件又找回来"，是快照类文件在 ECR 层与重录提交之间的两阶段状态。**判据是 `git rev-parse HEAD:<该件>` 与 `git rev-parse origin/main:<该件>` 比，不同即计入。
 
-**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）。**"4 件交回上游"是本线第一次把定制交回上游**，这四件归在 ECR-2611-005，**那一条的状态是 `done`**（不是 `reverted`）。台账 4.1 登记了 `reverted` 这个状态值，但 2026-11-25 实测 30 条里没有任何一条用它——状态分布是 `done` 26、`partial-dropped` 3、`superseded` 1。
+**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）→ 61（第 20 轮先把 `plan.test.ts` 取上游版、重录后又回到本线形态，净变化 0）。**"4 件交回上游"是本线第一次把定制交回上游**，这四件归在 ECR-2611-005，**那一条的状态是 `done`**（不是 `reverted`）。台账 4.1 登记了 `reverted` 这个状态值，但 2026-11-25 实测 30 条里没有任何一条用它——状态分布是 `done` 26、`partial-dropped` 3、`superseded` 1。
 
-各类件数（2026-11-25 第 19 轮后按 `git diff --no-renames --name-status 35b631859..HEAD` 的 61 件逐件核对，合计 61）：
+各类件数（2026-11-26 第 20 轮后按 `git diff --no-renames --name-status 4a9a7b299..HEAD` 的 61 件逐件核对，合计 61）：
 
 | 类 | 件数 |
 |---|---|
