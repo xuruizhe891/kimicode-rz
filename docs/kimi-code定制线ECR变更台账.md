@@ -727,8 +727,8 @@
 6. 状态：done。
 
 7. 期后注记与遗留：
-   1. **`ECR-2608-011` 的判据形态缺陷已在本轮得到印证**：该条判据写「`packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` 与上游相同」。本轮 `apply` 之前首跑不通过（上游改了该文件、工作区还是旧 blob `b405bdc52`），`apply` 之后转通过（blob 回到 `28e48982f`，与上游相同）。**结论：这条判据在 `apply` 之前必然假报、之后必然转真，与定制是否丢失无关。** 下一轮应把期望形态改成「跟随上游，blob 随上游前进」，或把该行判据移除并在正文状态里说明该件已交回上游。
-   2. **2.8.0 的发布内容与本轮合入的上游新版互不包含**：`origin/changeset-release/release/2026-11-25` 独有 4 笔（`3175031cf ci: release packages`、`2b1b095f3 feat: add default_swarm_mode config and remove the swarm mode enter reminder`、`2a5523a61`、`baaab0526`），`origin/main` 独有 8 笔（本轮合入的最后 8 笔）。**2.8.0 的 minor 特性 `default_swarm_mode` 不在 main 上，本轮未合**；下一轮要么等它合回 main，要么单独 cherry-pick，由用户决定。
+   1. **`ECR-2608-011` 的判据形态缺陷已在本轮得到印证并已修**：该条判据原写「`packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` 与上游相同」。本轮 `apply` 之前首跑不通过（上游改了该文件、工作区还是旧 blob `b405bdc52`），`apply` 之后转通过（blob 回到 `28e48982f`，与上游相同）。**结论：这条判据在 `apply` 之前必然假报、之后必然转真，与定制是否丢失无关。** 2026-11-25 已改为「特征串 `**可用命令：**` / 零处」——该串是 2026-08-30 至 2026-10-31 期间在位的中文断言（`git show 61ecdefe5:...bash.test.ts` 第 826 行实测），2.4.1 合并整体取上游版后归零，此后一直是零。新判据的语义是"这处中文断言仍未复活"，与 `apply` 之前或之后无关，改动前后都通过（当次 `python3 kimicode-ecr-check.py --quiet` 68 条全过、退出码 0）。
+   2. **2.8.0 的发布内容与本轮合入的上游新版互不包含**：`origin/changeset-release/release/2026-11-25`（头 `3175031cf`）独有 4 笔（`3175031cf ci: release packages`、`2b1b095f3 feat: add default_swarm_mode config and remove the swarm mode enter reminder`、`2a5523a61`、`baaab0526`），`origin/main` 独有 8 笔。**注意这 8 笔不是本轮合入的 69 笔**：2026-11-25 实测 `git rev-list --count origin/changeset-release/release/2026-11-25..origin/main` 输出 8、`git rev-list --count origin/main..origin/changeset-release/release/2026-11-25` 输出 4，两边是同一个分叉点之后各自前进的部分。**2.8.0 的 minor 特性 `default_swarm_mode` 不在 main 上，本轮未合**；下一轮三个选项：等它合回 main 后随常规同步合入（推荐，与「上游树提交 + ECR 层提交」的历史形态一致）、单独 cherry-pick 那 4 笔、只 cherry-pick `default_swarm_mode` 那一笔。由用户决定。
    3. **`packages/core` 的 `coerceTypes` 落点本轮未搬家**：`grep -rn "coerceTypes" packages/core/src packages/core/test` 输出 3 行，仍是 `packages/core/src/tool/args.ts:13`。上游把 `packages/core/src/tool/` 拆出 `runtime/` 子目录（该目录 `ls` 输出 6 项：`args.ts`、`output-store.ts`、`runtime/`、`tool-executor.ts`、`types.ts`、`validate.ts`），但 `args.ts` 未动。
    4. **提示词面本轮只改 4 件 md**：`agent-fork.md` 与 `agent-swarm-fork.md` 随 `314a6bd96` 删除（本线从未改过，不复活）；`tower-mode-exit-reminder.md` 与 `tower-mode-full-reminder.md` 各 +1/−1（上游把「tower tool set remains available」改成「tower tools have been unloaded」并补动态加载说明）。**其余 77 件提示词文件一行未动。**
    5. **`%20` 环境差异的影响面比上一轮记录的大**：手册 6.4 第 5 条原记「2 处、73 个用例」，本轮实测是 **4 处、82 个用例（12 个测试文件）**：
@@ -770,7 +770,7 @@
     5. **产物身份**：`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`，**66160244 字节**（13:19:28），sha256 **`32f05535cfacc8ed47eac35117b6fcac4eb24b87e6d905f7e000081bfc9c219b`**；`sha256sum -c` 输出「成功」；解包到 `/tmp/kimi-new` 后 `--version` 输出 **`2.7.4-custom`**；解包出的二进制 sha256 `e26758ae3978c6e3ca0d7fffcad36893293017f3f4aa0d77bbae35fb68f79391` 与构建产物 `dist-native/bin/linux-x64/kimi` 相同。
     6. **时效复验**（`/tmp/sync19-freshness.py`，输出 `/tmp/sync19-freshness.log`）：**6612 个被跟踪文件里 0 件晚于产物、0 件磁盘缺失**。
     7. **交付物与副产物**：交付物只认 `kimi-code-linux-x64.zip`（13:19:28）与它的 `.sha256`（13:19:29）。同目录的 `kimi-code-linux-x64.tar.gz`（12:30:47）与 `.zst`（11-21 23:20）都不是本次 `package:native` 写出的——前者时间戳落在第 2 轮全量回归窗口内，后者是更早一轮的遗留。三者的 sha256 各自自洽，**所以 sha256 校验不能用来分辨，只能靠时间戳**。
-    8. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做；前置是重跑 `bash kimicode-backup-repo.sh` 拿到 300 秒内的新鲜归档（现有最新两份 `20261125-020231` 与 `20261125-042500` 都已远超该窗口）。
+    8. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做；前置是重跑 `bash kimicode-backup-repo.sh` 拿到 300 秒内的新鲜归档。（原记"现有最新两份 `20261125-020231` 与 `20261125-042500` 都已远超该窗口"——**用户已说明 `20261125-042500.tar` 是本人删除的**，2026-11-25 实测盘上当天只有 `20261125-020231.tar` 与 `20261125-132322.tar` 两份。原文保留作历史，引用归档文件名前必须当次 `ls`。）
 
 ---
 
@@ -809,13 +809,16 @@
    **本条改自旧版"按维护手册第 4.5 节做存活核查"**:第 4.5 节是旧版手册(0 至 10 章)的节号,现行手册没有这一节,那个程序也就不存在了。现在程序由 `kimicode-ecr-check.py` 承担,判据表在本节第 6 条之后。
 4. 发现未登记的实施行为时按 ECR-2608-007 先例即刻补号登记,补登时必须写明发现渠道(本轮为定制面反向核对).
 5. 条目细节引用第三方文档时须附相对路径,不得只给笼统出处.
-6. 引用维护手册的节号前先确认该节存在。**2026-11-13 实测**:本台账里有 28 处形如「手册 4.5」「手册 4.6」「手册 5.2」「手册 9.1」「手册 10.2」「手册 10.4」「手册 2.2 第 3 至 5 条」「手册 0.2 第 1/3/4 条」「手册 6.1」的引用,全部指向 2026-11-12 整体重写之前的旧版手册;现行手册只有 0 至 8 章,4.x 只有 4.1 至 4.4,那些节号不存在。新写引用一律用现行节号;读到旧引用按特征词到现行手册里重新定位,不按数字硬找。
+6. 引用维护手册的节号前先确认该节存在。2026-11-25 复查实测:本台账里所有形如「手册 X.Y」与「手册第 N 章」的引用共 76 处,**63 处指向现行手册真实存在的节,另 13 处全部落在「旧写作……」附注或注解性举例里**——没有一处活引用指向不存在的节号。13 处「旧写作」附注的写法是"改成现行节号 + 括号里保留旧号",按设计保留,不是缺陷。**因此本条此前的「28 处」表述已过期**(那是 2026-11-13 当时的计数,此后已逐条改完)。新写引用一律用现行节号;读到旧引用按特征词到现行手册里重新定位,不按数字硬找。
+
+   **还有一类更隐蔽的情况,数字对得上但语义不对**:ECR-2608-006 的两条 2026-11-10 期后注记里写着「手册 4.5 第 3 条」与「手册 4.2 的权限监控点」——现行手册的 4.5 是「定制存活核查」、4.2 是「七字段」,与权限判据毫无关系。按台账维护纪律第 1 条,期后注记是历史原文,不改写;但读到时必须按**旧版手册**理解(旧版 4.5 讲权限判据、4.2 讲权限监控点),不要按数字去现行手册里找。**判据是:期后注记里的节号,即使数字与现行某节重合,一律按旧版理解。**
+7. **`/tmp` 路径只作辅助指针,不作唯一证据**。本文件里的 `/tmp` 路径共有 89 行,其中 86 行同时写了结论、数字或退出码(路径只是"原始输出在哪"的补充),3 行只有路径。**`/tmp` 在本机是 ext4 上的普通目录,由 `/usr/lib/tmpfiles.d/tmp.conf` 的 `D /tmp 1777 root root 30d` 每 30 天清理一次**——路径有保质期,与本台账的永久性不匹配。所以:证据的主体必须是可重跑的命令加通过标准;`/tmp` 路径可以留,但引用的结论不得依赖该路径是否仍在。新写条目时按此执行。
 
 ---
 
 ## 六 定制存活判据
 
-`python3 kimicode-ecr-check.py` 的唯一数据源。每条 ECR 至少一行,写清"这条定制现在还在不在、怎么判"。判据形态六种,写在表格第 4 列:
+`python3 kimicode-ecr-check.py` 的唯一数据源。每条 ECR 至少一行,写清"这条定制现在还在不在、怎么判"。判据形态**七种**,写在表格第 4 列(下面列的条数与脚本头注释的清单一致):
 
 - `至少 N 处`:特征串在 HEAD 里出现 >= N 次
 - `恰好 N 处`:特征串在 HEAD 里出现正好 N 次
@@ -860,7 +863,7 @@
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `-` | 中文至少 50 字 |
 | ECR-2608-011 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | `fileURLToPath` | 至少 1 处 |
-| ECR-2608-011 | `packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` | `-` | 与上游相同 |
+| ECR-2608-011 | `packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` | `**可用命令：**` | 零处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `一次只进行一个 Edit 调用` | 至少 1 处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `逐个读取` | 至少 1 处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `单行不要超过 1500 字符` | 至少 1 处 |

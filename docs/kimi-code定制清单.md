@@ -191,7 +191,7 @@
 
 **为什么从 59 增到 61**：第 19 轮上游新增两件用例，都按严格类型校验写（用 `42` 当非法值），被本线 `coerceTypes: true` 打破——`packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts`（`29953c86b` 新增 `deferred tool argument correction` 块）与 `packages/core/test/llm/settle.test.ts`（同一笔新增 5 个用例）。按本线形态改写后各成为一件测试适配，件数净增 2。**不涉及任何新增定制条目**，两件都是测试适配。
 
-**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）。**"4 件交回上游"是本线第一次把定制交回上游**，台账里对应的状态值是 `reverted`。
+**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）。**"4 件交回上游"是本线第一次把定制交回上游**，这四件归在 ECR-2611-005，**那一条的状态是 `done`**（不是 `reverted`）。台账 4.1 登记了 `reverted` 这个状态值，但 2026-11-25 实测 30 条里没有任何一条用它——状态分布是 `done` 26、`partial-dropped` 3、`superseded` 1。
 
 各类件数（2026-11-25 第 19 轮后按 `git diff --no-renames --name-status 35b631859..HEAD` 的 61 件逐件核对，合计 61）：
 
