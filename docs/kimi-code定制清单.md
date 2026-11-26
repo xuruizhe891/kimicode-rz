@@ -2,7 +2,7 @@
 
 > 这份文件回答一个问题：这个仓库和官方版本差在哪。按文件路径排列，一件一行。
 > 与《kimi-code定制线ECR变更台账.md》的分工：台账按变更编号组织（哪一次决定、为什么、谁批准），本清单按文件路径组织（哪个文件、改了什么性质的东西）。两份都要看时先看本清单定位文件，再去台账查那条变更的来龙去脉。
-> 数据口径：文件数、行数、字符数会随每次同步漂移，一律以当次命令实测为准，本文件不写死。
+> 数据口径：文件数、行数、字符数会随每次同步变化，一律以当次命令实测为准，本文件不写死。
 > 重新生成本清单的命令见文末「怎么重新核对」。
 
 ---
@@ -86,7 +86,7 @@
 
 **已从本类移除的一件**：`packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`。它在 2026-11-13 之前记在本类的原因是"与上游同形态"（Skill 工具禁用时不再拦掉变更提醒）。ECR-2611-005 实施后该文件与 `origin/main` 逐字相同，已不再是定制件，见第 6 节。
 
-同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待裁决项。完整情况见 `docs/kimi-code定制线维护手册-v4.md` 7.5 节。
+同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待决定项。**同目录里还有 `coding.md`（9 行）与 `project-information.md`（11 行）两份英文模板，同样是待决定对象**——这五份合起来的四档做法与代价见 `docs/kimi-code定制线维护手册-v4.md` 7.5 节（该节标题是「英文提示词模板是否中文化」，四档分别是 12、65、74、85 行）。
 
 ---
 
@@ -122,7 +122,7 @@
 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 压缩产物不再追加"恢复页脚"（告诉模型如何找回被压缩掉的文件） | 每次上下文压缩 | ECR-2609-001 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 把四个超时常量注入 bash 工具描述模板（默认超时、最大超时、后台默认、后台最大） | 每次构造工具描述 | ECR-2610-008 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 主 agent 的子代理清单收紧为 `['coder']` | 每次启动主 agent | ECR-2608-008 |
-| `packages/core/src/tool/args.ts` | `ajvOptions` 对象加 `coerceTypes: true`（一处覆盖 drafts 07/2019/2020 三个 Ajv 实例），让数字参数接受字符串。落点随上游搬家两次：第 17 轮随 `aced52f21` 从 `packages/agent-core-v2/src/tool/args-validator.ts` 搬到 `packages/core/src/tool/args-validator.ts`（那时 `tool/` 下还有一层 `runtime/` 子目录），第 18 轮随 `a656ab627`（`flatten tool runtime directory into tool/`）把 `runtime/` 压平、`args-validator.ts` 并入新建的 `args.ts`，三处 Ajv 实例改为共用一个选项对象 | 每次工具参数校验 | ECR-2610-002 |
+| `packages/core/src/tool/args.ts` | `ajvOptions` 对象加 `coerceTypes: true`（一处覆盖 drafts 07/2019/2020 三个 Ajv 实例），让数字参数接受字符串。位置随上游移动两次：第 17 轮随 `aced52f21` 从 `packages/agent-core-v2/src/tool/args-validator.ts` 移到 `packages/core/src/tool/args-validator.ts`（那时 `tool/` 下还有一层 `runtime/` 子目录），第 18 轮随 `a656ab627`（`flatten tool runtime directory into tool/`）把 `runtime/` 压平、`args-validator.ts` 并入新建的 `args.ts`，三处 Ajv 实例改为共用一个选项对象 | 每次工具参数校验 | ECR-2610-002 |
 
 **已从本类移除的两件**：
 
@@ -150,7 +150,7 @@
 | `packages/agent-core-v2/test/tool/tool.test.ts` | 工具清单与提示文本断言 |
 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 子代理清单断言 |
 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 提示文本改写配套断言（同时属提示文本改写的配套） |
-| `packages/agent-core-v2/test/agent/loop/journal.test.ts` | 恢复断言按本线双常量形态改期望值（4 条改 6 条、冻结下标 3 改 5） |
+| `packages/agent-core-v2/test/agent/loop/journal.test.ts` | 恢复断言按本线双常量形态改期望值（4 条改 6 条、固定下标 3 改 5） |
 | `packages/core/test/tool/args.test.ts` | 本线 `coerceTypes: true` 打破上游「不隐式转换数字字符串」断言；改为断言 `'3'` 被接受（ECR-2611-007 第 2 条第 4 项） |
 | `packages/core/test/tool/validate.test.ts` | 同上：`toolArgsError(tool, { value: '3' })` 由期望 `'must be integer'` 改为 `null` |
 | `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts` | 上游 `29953c86b` 新增 `deferred tool argument correction` 用例，首轮参数 `'{"query":42}'`；本线 `coerceTypes` 下数字 42 被强转为字符串、校验通过，correction 不触发。改为 `'{"query":{"nested":true}}'`（ECR-2611-008 第 2 条第 3 项） |
@@ -175,11 +175,11 @@
 | `apps/kimi-code/package.json` | `version` 字段加 `-custom` 后缀，用于鉴别产物是不是本线出的 | ECR-2608-005 |
 | `kimicode-backup-repo.sh` | 整仓备份脚本，破坏性操作前强制执行 | ECR-2608-007 同批 |
 | `kimicode-sync.py` | 上游同步程序本体（七个子命令，见维护手册第 3 章） | ECR-2611-004 |
-| `kimicode-ecr-check.py` | 定制存活核查程序（判据表在台账第六章） | 台账维护纪律第五章第 3 条 |
+| `kimicode-ecr-check.py` | 定制存在核查程序（判据表在台账第六章） | 台账维护纪律第五章第 3 条 |
 
 ---
 
-## 9 本线文档（5 件）
+## 9 本线文档（9 件）
 
 | 文件路径 | 是什么 |
 |---|---|
@@ -188,16 +188,20 @@
 | `docs/kimi-code定制清单.md` | 本清单（按文件路径组织的定制面地图） |
 | `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |
 | `docs/kimi-code-tower模式说明书.md` | Tower 多 agent 协作的说明 |
+| `docs/kimi-code上游演化路线.md` | 查阅资料：上游 188 天的阶段划分与重要提交（采集时点 2026-11-26） |
+| `docs/kimi-code上游功能域地图.md` | 查阅资料：28 个工作区成员的职责、历史与活跃度（采集时点 2026-11-26） |
+| `docs/kimi-code定制与上游耦合分析.md` | 查阅资料：64 件定制逐件的上游改动次数与风险等级（采集时点 2026-11-26） |
+| `docs/kimi-code上游演化百科索引.md` | 查阅资料入口册：问题到章节的对照、术语对照、重取命令、每轮维护三处 |
 
-本清单 `.md` 是 2026-11-10 新增的。2026-11-26 第 20 轮同步后当次实测，定制面件数为 **61 件**（口径 `git diff --no-renames --name-status 4a9a7b299..HEAD`；**ECR 层提交 `7852a3e35` 那一刻是 60 件，因为 `plan.test.ts` 当时是上游版；`-u` 重录把该文件的 token 计数快照改成实得值后它又变回本线内容，提交后回到 61 件**）。
+本清单 `.md` 是 2026-11-10 新增的。2026-11-26 第 20 轮同步后当次实测，定制面件数为 **61 件**（口径 `git diff --no-renames --name-status 4a9a7b299..HEAD`；**ECR 层提交 `7852a3e35` 那一刻是 60 件，因为 `plan.test.ts` 当时是上游版；`-u` 重录把该文件的 token 计数快照改成实得值后它又变回本线内容，提交后回到 61 件**）。同日晚新增三份查阅资料（上游演化路线、上游功能域地图、定制与上游耦合分析），**件数随之变成 64 件**（`docs/` 那档 5 → 8）；随后新增索引册（`kimi-code上游演化百科索引.md`），**件数变成 65 件**（`docs/` 那档 8 → 9）。
 
-**两种分列口径都要能对上 61**。本清单第 2 至 9 节按类别分列（19+2+2+8+4+16+5+5 = 61）；手册 0.2 的表按位置分列（`packages/agent-core-v2` 47 + `packages/core` 4 + `apps/kimi-code` 1 + 仓库根 4 + `docs` 5 = 61）。**两种口径的合计必须都是 61，对不上就说明有一处数错了。** 类别口径的好处是判断"这条改动属于哪一类、该谁审"，位置口径的好处是同步时判断"哪些包要读 diff"——用途不同，不是一个口径写错了。
+**两种分列口径都要能对上同一个数字**。本清单第 2 至 9 节按类别分列（19+2+2+8+4+16+5+9 = 65，其中本线文档一档已把三份查阅资料与索引册计入）；手册 0.2 的表按位置分列（`packages/agent-core-v2` 47 + `packages/core` 4 + `apps/kimi-code` 1 + 仓库根 4 + `docs` 9 = 65）。**两种口径的合计必须一致，对不上就说明有一处数错了。** 类别口径的好处是判断"这条改动属于哪一类、该谁审"，位置口径的好处是同步时判断"哪些包要读 diff"——用途不同，不是一个口径写错了。
 
 **第 20 轮的件数变化只在中间态出现**：`finish` 落定那一刻 `plan.test.ts` 是上游版（60 件），`-u` 重录后它重新带有本线的 token 计数差异（61 件）。**这不是"丢了一件又找回来"，是快照类文件在 ECR 层与重录提交之间的两阶段状态。**判据是 `git rev-parse HEAD:<该件>` 与 `git rev-parse origin/main:<该件>` 比，不同即计入。
 
-**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游搬到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）→ 61（第 20 轮先把 `plan.test.ts` 取上游版、重录后又回到本线形态，净变化 0）。**"4 件交回上游"是本线第一次把定制交回上游**，这四件归在 ECR-2611-005，**那一条的状态是 `done`**（不是 `reverted`）。台账 4.1 登记了 `reverted` 这个状态值，但 2026-11-25 实测 30 条里没有任何一条用它——状态分布是 `done` 26、`partial-dropped` 3、`superseded` 1。
+**更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游移到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）→ 61（第 20 轮先把 `plan.test.ts` 取上游版、重录后又回到本线形态，净变化 0）→ 64（同日晚新增三份查阅资料，净增 3）。**"4 件交回上游"是本线第一次把定制交回上游**，这四件归在 ECR-2611-005，**那一条的状态是 `done`**（不是 `reverted`）。台账 4.1 登记了 `reverted` 这个状态值，但 2026-11-26 实测 31 条里没有任何一条用它——状态分布是 `done` 27、`partial-dropped` 3、`superseded` 1。
 
-各类件数（2026-11-26 第 20 轮后按 `git diff --no-renames --name-status 4a9a7b299..HEAD` 的 61 件逐件核对，合计 61）：
+各类件数（2026-11-26 第 20 轮后按 `git diff --no-renames --name-status 4a9a7b299..HEAD` 的件数逐件核对；第 20 轮是 61 件，新增三份查阅资料后是 64 件，新增索引册后是 65 件）：
 
 | 类 | 件数 |
 |---|---|
@@ -208,8 +212,8 @@
 | 引擎行为限制 | 4（`fullCompactionService.ts`、`bashTool.ts`、`profiles.ts`、`packages/core/src/tool/args.ts`） |
 | 测试适配 | 16（`agent-core-v2` 内 13 件 + `packages/core` 3 件） |
 | 仓库基建 | 5（`.gitignore`、`apps/kimi-code/package.json`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`） |
-| 本线文档 | 5 |
-| 合计 | 61 |
+| 本线文档 | 9（本手册、台账、清单、演进图、Tower 说明，加三份查阅资料与它们的索引册） |
+| 合计 | 65 |
 
 上游 `b263e80ff` 删除了两件本线定制（`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`），台账按维护手册 4.4 追加期后注记、状态改 `dropped`，不复活。
 

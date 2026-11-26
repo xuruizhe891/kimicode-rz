@@ -35,7 +35,7 @@
 | `reverted` | 本线主动交回上游（与上游逐字相同），定制不再存在 |
 | `superseded` | 被后续条目重做覆盖，承接去向写在状态行括注里 |
 
-**后三种为什么新增**：此前作废只记在期后注记里，正文状态字段仍写 `done`，读正文的人会以为改动还在。把作废标在状态字段上才可读。2026-11-13 首次全量存活核查实测出 5 条处于这种状态。
+**后三种为什么新增**：此前作废只记在期后注记里，正文状态字段仍写 `done`，读正文的人会以为改动还在。把作废标在状态字段上才可读。2026-11-13 首次全量存在核查实测出 5 条处于这种状态。
 
 ## 当前状态分布
 
@@ -48,7 +48,7 @@
 | `superseded` | 1 | 2610-005 |
 | 合计 | 31 | — |
 
-其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需搬家」预判已在第 17 轮兑现；第 18 轮 `args-validator.ts` 又搬进 `args.ts`，见 ECR-2610-002 的现状行；第 19 轮 `args.ts` 未再搬家。
+其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需移动」预判已在第 17 轮兑现；第 18 轮 `args-validator.ts` 又并入 `args.ts`，见 ECR-2610-002 的现状行；第 19 轮 `args.ts` 的位置未再变。
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算，不要照抄这张表。
 
@@ -56,7 +56,7 @@
 
 | 件 | 失效原因 | 失效点 |
 |---|---|---|
-| `changeNotifierService.ts` 的判据、`changeNotifier.test.ts`、`agentFile.test.ts`、`systemFile.test.ts` | 用户裁决跟随上游，本线交回 | ECR-2611-005（2026-11-13，提交 `4cddb2b61`） |
+| `changeNotifierService.ts` 的判据、`changeNotifier.test.ts`、`agentFile.test.ts`、`systemFile.test.ts` | 用户选择跟随上游，本线交回 | ECR-2611-005（2026-11-13，提交 `4cddb2b61`） |
 | `src/human/eventStore/journal.ts` | 上游整目录删除 | `b263e80ff`（2026-11-11） |
 | `test/agent/contextMemory/splice-replay.test.ts` | 上游整件删除 | `b263e80ff`（2026-11-11） |
 | `explore-overlay.md` 的两处修订 | explore 子代理被禁用后该文件不再注入 | ECR-2610-006（2026-10-30） |
@@ -73,6 +73,20 @@
 【2026-10-30 标点统一注记】应用户指示，本文件全文标点由全半角混用统一为半角形态（映射：全角冒号、逗号、分号、括号、斜杠等转半角，顿号转逗号，破折号转 `--`，句号转 `.`；统计 1033 处，另有全角等号与加号 11 处；替换脚本 `tmp/20261030-台账全半角标点统一替换.py` 可复现）。动机：全半角混用使脚本锚点与 Edit 匹配反复失配（实测 U+FF1A 冒号、U+FF0F 斜杠肉眼无法分辨）。本日之前引用本台账原文的外部记录若标点形态与此不一致，以语义为准。
 
 【2026-11-13 节号引用校正注记】本文件原有 28 处按旧版手册（0 至 10 章）写成的节号引用，指向不存在的小节。已全部改为现行手册（0 至 8 章）的节号，并在原位注明旧引用。此后新写引用一律用现行节号；读到旧引用按特征词到现行手册里重新定位，不按数字硬找。
+【2026-11-26 判据表维护注记】ECR-2608-011 判据行 `packages/agent-core-v2/test/mcpCore/stubs.ts` 的期望形态由「至少 1 处」改为「零处」，同条「现状：」行与第 6 字段的失效面由两处改为三件。依据：上游 `1e1ceb608`（`test: serve every fake MCP server from the testkit (#5477)`）删掉 `test/mcpCore/fixtures/` 下八份 `.mjs`（`git show --name-status 1e1ceb608` 实测八个 `D` 行）并整件重写 `stubs.ts`；本线新版 `stubs.ts` 279 行、`fileURLToPath` 与 `node:url` 均零命中（两次 `grep -c` / `grep -n` 各自退出码 1）。本线那八处改造的载体（八个 `export const xxxFixture = new URL(...).pathname`）在上游版里不存在，改成 `mockStdioServer(...)` 一类返回 `StdioServerCommand` 的工厂函数，实现迁到 `packages/testkit/src/fixtures/mcp.ts`（该文件第 9 行自己用了 `fileURLToPath`，属上游实现，不构成本线定制仍在）。全仓已无本线旧常量的引用（`grep -rn 'fixtures/mock-stdio-server.mjs' packages apps` 零命中），整件取上游版不产生悬挂引用。**判据改「零处」的理由**：本线那处改造仍在时的语义是「八处 `fileURLToPath` 在场」，改后语义是「这处改造仍未复活」，与 ECR-2608-011 第 2.2 条 `bash.test.ts` 的「零处」做法同源；若日后本线在新形态上重做这处改造，另立新编号并改回「至少 1 处」，不在本条上反复。为什么改：上游把承载对象整件移除，不是本线丢失定制。
+
+【2026-11-26 出包记录迁出注记】本文件里有 5 处出包记录（ECR-2611-004 第 8、9、11 条、ECR-2611-006 第 8 条、ECR-2611-007 第 8 条、ECR-2611-008 第 10 条），记录的是当轮的产物字节数、sha256、`--version`、时效复验计数。按维护手册 5.6 的新规定，出包是「事件」、ECR 是「变更」，两类记录的寿命与查法不同：查「上次打的包是什么」应按时间查，查「为什么改」才按编号查台账。**这 5 处的原文按台账纪律保留不动**（它们是那几轮的真实记录），此后新出的包按 5.6 写到 `tmp/ai-sessions/<日期>-<序号>-出包记录.md`，台账条目里只留一行指针。**本次迁出不影响历史记录的可信度：那 5 处的数字当时是实测的，只是位置不适合长期按时间检索。**
+
+出包记录的迁移完成后，查产物身份的两个入口：
+1. `ls -t tmp/ai-sessions/*-出包记录.md` 取最新一份（结构见维护手册 5.6）；
+2. `ls -la --time-style=full-iso apps/kimi-code/dist-native/artifacts/`（目录只保留最后一次的包）。
+
+【2026-11-26 判据表维护注记（补记）】第 20 轮同步后首次跑 `python3 kimicode-ecr-check.py` 报 3 条不通过，处置如下，按手册 4.6.4 在此补记（该轮当时只写在第六章末段，未写本处，属本节立规前的存量缺口）：
+
+1. `ECR-2611-005` 的两行路径由 `packages/agent-core-v2/test/workspace/workspaceAgentProfileLoader/{agentFile,systemFile}.test.ts` 改为 `packages/agent-core-v2/test/project/projectAgentProfileLoader/{agentFile,systemFile}.test.ts`。依据：上游 `c6dec96ae`（`refactor: rename the Workspace concept to Project (#5206)`）整目录改名；`git rev-parse HEAD:<新路径>` 与 `git rev-parse origin/main:<新路径>` 实测同值（`d9e9cf8c1` 与 `41bfe57c6`），定制交回上游的状态不变。判据形态（`与上游相同`）不变。
+2. `ECR-2611-002` 的 `packages/agent-core-v2/test/features/plan/plan.test.ts` 判据形态维持 `与上游不同`，不改。记录在案的理由：该行在 ECR 层提交 `7852a3e35` 那一刻会短暂不通过（当时该件是上游版），`-u` 重录后恢复通过。**这是快照类文件的两阶段状态，不是判据写错。**
+
+维护动作的效果：修后 68 条判据全过、退出码 0（2026-11-26 实测）。
 
 ---
 
@@ -102,14 +116,14 @@
 
 现状：done，仍生效。失效点：无。权威判据是两个常量值与省略标记文案，见第六章。
 
-1. 动机:脱离场景的历史用户原话在后续会话中产生系统性危害(误导判断,诱导迎合式回应,占用预算);且只要存在"原始消息仍会被保留"的事实,执行摘要写作的模型就会误以为信息有兜底载体而不写全.两条危害均在本 CLI 会话中有第一手实证.
-2. 改动内容(四处联动,缺一即为不自洽的半截子方案):
+1. 动机:脱离场景的历史用户原话在后续会话中产生系统性危害(误导判断,诱导迎合式回应,占用预算);且只要存在"原始消息仍会被保留"的事实,执行摘要写作的模型就会误以为信息还有备用承载处而不写全.两条危害均在本 CLI 会话中有第一手实证.
+2. 改动内容(四处联动,缺一即为不自洽的不完整方案):
    1. `compactionHandoff.ts` 双常量(当次 grep 验证于 `:8-9`):总预算 `COMPACT_USER_MESSAGE_MAX_TOKENS` 为 `2`,最老段额度 `COMPACT_USER_MESSAGE_HEAD_TOKENS` 为 `1`(token 单位)--压缩产物固定为省略标记加摘要加两条一字符级截断残片的结构;
    2. `fullCompaction/compaction-instruction.md` 两处段落重写:与最小残片行为一致的表述--一切实质性信息必须自足写入摘要,其后不存在任何原始消息;
    3. `contextMemory/compaction-summary-prefix.md` 规则 3 重写为残片口径(原始消息仅留两处一字符级截断残片,摘要为唯一准据,见 ECR-2608-002);
    4. 省略标记文案中文化(见 ECR-2608-004).
 3. 关键性质:会话恢复是对 wire 事件流的完整重放并以当前常量重新计算保留选择,因此本改动对一切旧会话自动追溯生效;wire.jsonl 中原始事件全文物理留存于磁盘,任何被摘掉的原始内容均可人工复核--满足"正文可审核,可查看,透明可见"的目标属性.
-4. 实施提交:`04ffc9445`(2026-08-27 用户裁定双零方案放弃,最小残片方案定案后实施).
+4. 实施提交:`04ffc9445`(2026-08-27 用户选择放弃双零方案，最小残片方案定案后实施).
 5. 状态:done.
 
 ### ECR-2608-004 省略标记文案中文化并适配全新行为语义
@@ -128,7 +142,7 @@
 
 1. 动机:标识定制构建产物,防止与官方包混淆互换.
 2. 改动内容:`apps/kimi-code/package.json` 的 `version` 字段加 `-custom` 后缀;现行值 **`2.6.1-custom`**(2026-11-13 第 17 轮同步后当次实测).升格历史:`0.38.0-custom` → `0.39.0-custom`(0.39.0 merge 落定,重写后由 0.39.1 merge `78547e2c1` 承载)→ `0.39.1-custom` → `0.40.1-custom` → `0.41.0-custom` → `2.1.1-custom`(2.1.1 merge `7228a3a9c` 落定)→ `2.4.1-custom`(2.4.1 merge `1d8381a5b` 落定)→ `2.5.2-custom`(2.5.2 merge `f52d86bb5` 落定)→ `2.5.3-custom`(ECR-2611-003 换基底)→ `2.6.0-custom`(第 16 轮同步 `790f3e5c6` 落定)→ **`2.6.1-custom`**(第 17 轮同步 `f2f6c6cd1` 落定).
-3. 已知代价与边界(登记在案的风险):semver 排序下 `<版本>-custom` 小于裸版 `<版本>`;若本机两层更新防线失效,官方更高版本载荷仍可通过 native-swap 守卫造成覆盖.缓解事实:tui.toml 关闭与环境变量总闸双层防护在位(手册第 2 章).
+3. 已知代价与边界(登记在案的风险):semver 排序下 `<版本>-custom` 小于同号官方版本 `<版本>`;若本机两层更新阻断失效,官方更高版本载荷仍可通过 native-swap 守卫造成覆盖.缓解事实:tui.toml 关闭与环境变量总开关双层防护在位(手册第 2 章).
 4. 实施提交:`1e9f991f3`(初始实施),版本升格随各次 merge 落定.
 5. 验证证据出处:产物解压后 `--version` 输出带 `-custom` 后缀(各次出包实测);OpenRouter 请求头实测同值.
 6. 状态:done.**现役程序仍是 `2.5.3-custom`**(用户尚未替换;2026-11-13 第 17 轮出包的最新产物是 `2.6.1-custom`,65222022 字节,sha256 `11ae5d39...`,替换步骤见维护手册 5.4,只能用户亲手做).前三轮 2.6.0 产物已被取代,不再作为交付物.
@@ -147,9 +161,9 @@
 
 现状：partial-dropped。失效点：`explore-overlay.md` 的两处修订自 ECR-2610-006（2026-10-30）禁用 explore 子代理后失效——该文件不再被注入，ECR 层重打时取上游版。仍生效：两份 `config.toml` 的禁用清单（环境文件）。
 
-1. 动机:系统提示词与子代理覆盖中的部分表述与仓库现实冲突--鼓励并行多工具调用(违反单一调用纪律),指导使用已被全局禁用的 Glob/Grep/TodoList 工具(形成死引导);AskUserQuestion 因体验不佳被用户裁定禁用.
+1. 动机:系统提示词与子代理覆盖中的部分表述与仓库现实冲突--鼓励并行多工具调用(违反单一调用纪律),指导使用已被全局禁用的 Glob/Grep/TodoList 工具(形成死引导);AskUserQuestion 由用户选择禁用（理由：该工具的问询形态与本线的交互习惯不合）。
 2. 改动内容:
-   1. `session/agentLifecycle/profile/explore-overlay.md` 两处局部修订:Glob/Grep 死文案改造,删除并行鼓励(system.md 母本的五处同类修改已经用户裁决全部撤销--覆盖层在场时母本不进入真实请求,修改属无效维护且徒增合并冲突面);
+   1. `session/agentLifecycle/profile/explore-overlay.md` 两处局部修订:Glob/Grep 死文案改造,删除并行鼓励(system.md 母本的五处同类修改已经用户选择全部撤销--覆盖层在场时母本不进入真实请求,修改属无效维护且徒增合并冲突面);
    2. 生产与隔离两份 `config.toml` 的 `[tools] disabled` 数组为四项:`Grep`/`Glob`/`TodoList`/`AskUserQuestion`(环境文件无提交形态).
 3. 力度取舍(登记备查):`AskUserQuestion` 在上游源码共有二十八处文件级提及,本线仅做 schema 层禁用--配置禁用后模型不可见该工具,其余提及成为不可达死文案,不进行源码清除(清除侵入面大且每次上游合并扩大冲突面,收益为零).禁用后逐处不可达性未逐条实证,登记为低优先开放项.
 4. 实施提交:`c5f3e8052`(explore-overlay 修订部分);两份 config.toml 禁用清单属环境文件无提交形态.
@@ -162,16 +176,16 @@
 
 现状：partial-dropped。失效点：`test/agent/contextMemory/splice-replay.test.ts` 的同类断言适配随上游 `b263e80ff`（2026-11-11）整件删除该文件而失效。仍生效：`fullCompaction.test.ts` 的断言改写与快照基线、`contextTranscript.test.ts` 的适配。
 
-1. 动机:ECR-2608-003 大改使行为语义发生有意变更,`test/agent/fullCompaction/fullCompaction.test.ts` 内十余处显式断言与七份 inline snapshot 快照全部过时;旧裁决"九个预期失败不改断言文案,以行号清单为准"的适用前提(仅文案语言之争)已消失,验收闸门处于预期内不可用状态.
+1. 动机:ECR-2608-003 大改使行为语义发生有意变更,`test/agent/fullCompaction/fullCompaction.test.ts` 内十余处显式断言与七份 inline snapshot 快照全部过时;旧约定"九个预期失败不改断言文案，以行号清单为准"的适用前提(仅文案语言之争)已消失,验收判据处于预期内不可用状态.
 2. 改动内容(用户已批准,三文件两域适配):快照以更新模式重录为大改后基线(最小残片四件结构:头残片+标记+尾残片+摘要);显式断言逐条改写为新行为正确值(历史列表改为系统标记加摘要形态,特征词断言改为中文笔记特征句,超大待发输入的原文在场检查替换为摘要在场加标记在场双重检查);`contextTranscript` 与 `splice-replay` 两文件的同类断言一并处理.
 3. 实施提交:`86b5dd447`(定向测试适配最小残片保留基线).后续 0.41.0 合并期的适配与快照刷新见 ECR-2609-001 第 4 条(loop/tool 快照补重录属同类义务履行).
 4. 验证证据出处:压缩域两目录 190 用例全通过(2026-08-27 23:21 实测);后续每次模板/工具描述文本变化后按维护手册 3.7 第 3 点与第 5 点重跑核对(旧写作"手册 4.6 第 3/5 条",该节是旧版手册节号).
 5. 冲突面代价登记:触碰上游测试文件三个共约六十行,此后每次合并这三个测试文件都可能产生冲突--这是把"持续维护失败豁免清单"换成"一次性对齐行为"的交换.
-6. 当前有效结论(维持登记状态,处置等用户裁决):
-   - 恢复公式失步:`recoverFoldedLength` 三个分支全是「从事件字段推计数」的近似公式,与 live 侧 `buildContextCompactionShape` 实际输出条数结构性不同构;分支二并非死代码(legacy 部分压缩事件可达).完全对齐的唯一方向是 reducer 侧改用 buildContextCompactionShape 同源计数--触及上游文件,改动面大,未实施;维持现状无行为错误(计数偏差仅出现在旧式事件与缺字段边缘输入).相关测试覆盖缺口(事件缺 keptHead 的旧记录重放)随之保留.
-   - `fullCompaction.test.ts` normalizeInputText 函数(约 :3430)以英文特征串 first-person handoff note 归一化,模板中文化后恒不命中,退化为恒等映射,导致部分 inputs 内联快照嵌入完整中文模板文本(快照体积大,模板再润色时这些快照会再漂移)--清理候选,与 token 数字断言的进一步结构化改造同批裁决.【2026-10-15 期后注记:2.1.1 合并后当次核对,该函数仍在(fullCompaction.test.ts:3855-3857),英文归一化串在模板中零命中(grep -c 为 0),恒等映射状态不变,结论维持.】
-   - token 计数类断言脆弱面(随系统提示与工具描述文本长度漂移)已登记于维护手册 3.7 第 7 点与 6.3 的分类表(旧写作"手册 4.6 第 4 条");ECR-2608-011 已对七处绝对值断言弱化.
-   - 源码阅读缺口:fullCompactionService.ts 主流程曾登记无任何会话全文读过,建议在出包替换前检查批次内全文读完(本会话已分段读相关段落,全文覆盖仍待补).
+6. 当前有效结论（维持登记状态，处置等用户决定）：
+   - 恢复公式失步:`recoverFoldedLength` 三个分支全是「从事件字段推计数」的近似公式,与 live 侧 `buildContextCompactionShape` 实际输出条数结构性不同构;分支二并非死代码(legacy 部分压缩事件可达).完全对齐的唯一方向是 reducer 侧改用 buildContextCompactionShape 同源计数--触及上游文件,改动面大,未实施;维持现状无行为错误(计数偏差仅出现在旧式事件与缺字段边缘输入).相关测试覆盖缺失(事件缺 keptHead 的旧记录重放)随之保留.
+   - `fullCompaction.test.ts` normalizeInputText 函数(约 :3430)以英文特征串 first-person handoff note 归一化,模板中文化后恒不命中,退化为恒等映射,导致部分 inputs 内联快照嵌入完整中文模板文本(快照体积大,模板再润色时这些快照会再漂移)--清理候选,与 token 数字断言的进一步结构化改造同批判断。【2026-10-15 期后注记:2.1.1 合并后当次核对,该函数仍在(fullCompaction.test.ts:3855-3857),英文归一化串在模板中零命中(grep -c 为 0),恒等映射状态不变,结论维持.】
+   - token 计数类断言脆弱面(随系统提示与工具描述文本长度变化)已登记于维护手册 3.7 第 7 点与 6.3 的分类表(旧写作"手册 4.6 第 4 条");ECR-2608-011 已对七处绝对值断言弱化.
+   - 源码阅读缺失:fullCompactionService.ts 主流程曾登记无任何会话全文读过,建议在出包替换前检查批次内全文读完(本会话已分段读相关段落,全文覆盖仍待补).
 7. 状态:partial-dropped(2026-11-13 改判).**仍生效**:`fullCompaction.test.ts` 的显式断言改写与 inline snapshot 基线、`contextTranscript.test.ts` 的同类断言适配。**已作废**:`splice-replay.test.ts` 的同类断言适配 —— 上游 `b263e80ff` 整件删除该文件(见下方期后注记)。
    【2026-11-13 期后注记(上游删除承载文件): 上游 `b263e80ff`(`refactor(agent-core-v2): port agent loop runtime core (#4630)`, 2026-11-11) 删除了 `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts`(该笔同时整目录删除 `src/human/eventStore/`)。本条第 2 条里"`splice-replay` 两文件的同类断言一并处理"所指的那件随之不再存在,ECR 层重打不做复活。本条其余部分(尤其 `fullCompaction.test.ts` 的断言适配)仍然有效;仅 `splice-replay.test.ts` 这一件按维护手册 4.4 视为 dropped,原因: 上游删除承载文件(`b263e80ff`)。本条状态因此定为 `partial-dropped`(2026-11-13 改判,与状态行一致)。同一笔还删掉了另一件本线定制 `src/human/eventStore/journal.ts`(其 `chain.reverse()` 改 `chain.toReversed()` 未单独立号,清单里记为"随合并提交"),两件的删除登记同见 ECR-2611-004 第 3 条。】
 
@@ -179,7 +193,7 @@
 
 现状：done，仍生效。失效点：无。十九件工具描述的中文版仍在，逐件判据见第六章。
 
-1. 动机:AI 会话日常读取的工具行为说明全部为英文,与本线的中文工作语境割裂;描述性散文应转为中文,命令与代码示例按实质判断保留英文原文.
+1. 动机:AI 会话日常读取的工具行为说明全部为英文,与本线的中文工作语境不一致;描述性散文应转为中文,命令与代码示例按实质判断保留英文原文.
 2. 改动范围(二十二个 `.md` 文件):`os/read`/`os/bash`/`edit`/`os/write`/`fetch-url`/`web-search`/`read-media-file`/`agent/agent.md`/task 系四件(list/output/stop/wait)/skill(零字节空文件)/cron 系三件/goal 系四件/plan 系两件(enter/exit).第二批另议:Agent 背景模式变体两件及 `profile-shared.ts` 四段英文散文常量.
 3. 翻译纪律:描述性散文转中文;工具名,参数名,命令,schema 键名等以英文为准确的标识保留原文;语义只做等值转换不做顺手改进--发现原文缺陷时登记不擅改.
 4. 实施提交:`2d7c20de1`(全部二十二件合为一笔).
@@ -188,20 +202,20 @@
 
 ### ECR-2608-011 测试域失败清零批处理(路径解码,断言适配与 token 断言弱化)
 
-现状：partial-dropped。失效点两处：`test/os/backends/node-local/tools/bash.test.ts` 的中文断言在 2.4.1 合并 `1d8381a5b`（2026-10-31）被整体取上游版覆盖；`explore-overlay.md` 补 `grep` 随 ECR-2610-006 失效。仍生效：`stubs.ts` 的 `fileURLToPath` 路径解码、`fullCompaction.test.ts` 的 token 断言弱化、四处口语词清理。
+现状：partial-dropped。失效点三处：`test/os/backends/node-local/tools/bash.test.ts` 的中文断言在 2.4.1 合并 `1d8381a5b`（2026-10-31）被整体取上游版覆盖；`explore-overlay.md` 补 `grep` 随 ECR-2610-006 失效；`stubs.ts` 的 `fileURLToPath` 路径解码随上游 `1e1ceb608`（2026-11-26）整件改写而消失。仍生效：`fullCompaction.test.ts` 的 token 断言弱化、四处口语词清理。
 
-1. 动机:全量测试面首次暴露的失败全部处置--mcpCore/workspaceMcp/mcpManagement 共 46 处失败,根因是测试夹具路径经 `new URL(..., import.meta.url).pathname` 被 URL 编码(仓库绝对路径含空格时返回含 `%20` 的字符串,按字面打开必然 ENOENT;官方 CI 的 checkout 路径无空格,缺陷官方不可见);bash.test.ts 2 处失败为官方英文断言与 ECR-2608-010 中文化后的工具描述失配;fullCompaction.test.ts 的 token 绝对值断言随工具描述文本润色反复漂移,用户 2026-08-30 裁决采用结构弱化.
+1. 动机:全量测试面首次暴露的失败全部处置--mcpCore/workspaceMcp/mcpManagement 共 46 处失败,根因是测试夹具路径经 `new URL(..., import.meta.url).pathname` 被 URL 编码(仓库绝对路径含空格时返回含 `%20` 的字符串,按字面打开必然 ENOENT;官方 CI 的 checkout 路径无空格,缺陷官方不可见);bash.test.ts 2 处失败为官方英文断言与 ECR-2608-010 中文化后的工具描述失配;fullCompaction.test.ts 的 token 绝对值断言随工具描述文本润色反复变化,用户 2026-08-30 选择采用结构弱化。
 2. 改动内容:
    1. `test/mcpCore/stubs.ts` 八处夹具路径由 `new URL(...).pathname` 改为 `fileURLToPath(new URL(...))`(node:url 标准解码);
    2. `test/os/backends/node-local/tools/bash.test.ts` 断言特征串由英文改为中文(`Commands available`→`**可用命令:**` 等),用例名保持英文;
    3. `test/agent/loop/loop.test.ts`,`test/features/plan/plan.test.ts`,`test/tool/tool.test.ts` 三件内联快照随工具描述文本变化同步(含 toolsHash);
-   4. `test/agent/fullCompaction/fullCompaction.test.ts` 七处 token 绝对值断言(`tokens_before`/`tokens_after`/`token_count`)弱化为 `expect.any(Number)`--断言意图为字段在场与类型正确,绝对值与实现文本耦合,漂移不含机制信息;`input_tokens`/`output_tokens` 等 mock 注入固定值保持精确断言;
+   4. `test/agent/fullCompaction/fullCompaction.test.ts` 七处 token 绝对值断言(`tokens_before`/`tokens_after`/`token_count`)弱化为 `expect.any(Number)`--断言意图为字段在场与类型正确,绝对值与实现文本耦合,变化不含机制信息;`input_tokens`/`output_tokens` 等 mock 注入固定值保持精确断言;
    5. 工具描述四处边缘口语词清理(05 命名纪律):`agent.md`「死负担」→「反而成为负担」;`task-output.md`「坐等」→「等待」,「干等」→「直接等待」;`cron-create.md` 与 `bash.md`「拿不准」→「不确定」;
    6. `session/agentLifecycle/profile/explore-overlay.md` 第 15 行 Bash 只读列举补 `grep`(ECR-2608-008 登记的同文件两处清单不同步瑕疵处置).
-3. 关联现象登记(-u 模式 filter 行为,根因已查清并实测验证):vitest 4.1.4 的 update 选项定义带可选参数(`argument: "[type]"`),`-u` 短选项会吞掉紧随其后的第一个 token--正确形态为 `vitest run <filters...> -u`(`-u` 置后)或长选项 `--update=false`(等号传值不吞 token),已写入维护手册 3.7 第 5 点(旧写作"手册 4.6 第 5 条").
+3. 关联现象登记(-u 模式 filter 行为,根因已查清并实测验证):vitest 4.1.4 的 update 选项定义带可选参数(`argument: "[type]"`),`-u` 会把紧随其后的第一个 token 当作自己的可选值--正确形态为 `vitest run <filters...> -u`(`-u` 置后)或长选项 `--update=false`(等号传值不把它当作可选值),已写入维护手册 3.7 第 5 点(旧写作"手册 4.6 第 5 条").
 4. 实施提交:`61ecdefe5`(主体六件:stubs 路径解码,bash 中文断言,loop/plan/tool 快照,fullCompaction token 弱化),`1bb48d37f`(口语词清理四件与 explore-overlay 补 grep).
 5. 验证证据出处(2026-08-30 当次 vitest 输出):mcpCore 全域 141 用例零失败(原 34 失败);workspaceMcp+mcpManagement 103 用例零失败(原 12 失败);bash.test.ts 53 用例零失败(原 2 失败);压缩域定向测试 190 用例零失败;loop/plan/tool 187 用例零失败;全量 344 文件回归另记.
-6. 状态:partial-dropped(2026-11-13 改判).**仍生效**:`test/mcpCore/stubs.ts` 的 `fileURLToPath` 路径解码(2026-11-13 实测 `fileURLToPath` 命中 9 行);`fullCompaction.test.ts` 的 token 绝对值弱化;工具描述四处口语词清理。**已作废两件**:第 2.2 条 `bash.test.ts` 中文断言(被 2.4.1 合并 `1d8381a5b` 整体取上游版覆盖;2026-11-13 实测 `**可用命令:**` 零命中)、第 2.6 条 `explore-overlay.md` 补 `grep`(随 ECR-2610-006 禁用 explore 子代理成为死维护,同 ECR-2608-008)。
+6. 状态:partial-dropped(2026-11-13 改判)。**仍生效**:`fullCompaction.test.ts` 的 token 绝对值弱化;工具描述四处口语词清理。**已作废三件**:第 2.2 条 `bash.test.ts` 中文断言(被 2.4.1 合并 `1d8381a5b` 整体取上游版覆盖;2026-11-13 实测 `**可用命令:**` 零命中)、第 2.6 条 `explore-overlay.md` 补 `grep`(随 ECR-2610-006 禁用 explore 子代理成为死维护,同 ECR-2608-008)、第 2.1 条 `stubs.ts` 的 `fileURLToPath` 路径解码(上游 `1e1ceb608` 整件改写该文件并迁走八份夹具,载体消失;2026-11-26 实测该文件 `fileURLToPath` 与 `node:url` 均零命中)。
    第 3 条里的「手册 4.6 第 5 条」已于 2026-11-13 改为现行节号 3.7 第 5 点(快照重录)。
    【2026-10-30 期后注记: 第 2.6 条 explore-overlay.md 补 grep 修订随 ECR-2610-006 explore 禁用成为死维护, 合并取上游版(见 2608-008 注记); 第 2.3 条 loop/plan/tool 三件内联快照随 ECR-2610-008 工具描述瘦身将再次漂移(toolsHash 必变), 重录留合并期. 】
    【2026-11-10 期后注记(存活复核, 两条实测订正):
@@ -226,8 +240,8 @@
 
 现状：done，仍生效。失效点：无。行为层（落账）从未删除，只摘除告知面。
 
-1. 动机:上游 0.41.0(提交 `b199e3326`,PR #3423)新增恢复指针机制--压缩时记录 wire 日志行区间(`wireLines` 落账),把「## Context Recovery」英文页脚(journal 路径+各窗口行号+读取指南)注入 model-facing contextSummary,并在引导面教模型「事件日志留存磁盘,恢复指针自动附加,长输出无须逐字复述,需要精确内容去读日志」.该机制的目的(PR 原文:"the model has no way to recover exact details the note dropped")是接受摘要丢细节,再提供日志补救.这与定制线 ECR-2608-003 的第一手实证直接冲突--只要模型知道兜底载体存在,写摘要时就会少写;其"无须逐字复述长输出"的许可与本线模板「命令与输出仅在支撑推理链时写入,逐字照录」纪律方向相反.决定性论据(用户 2026-09-05 提出):摘要中的命令/输出是写摘要模型当场核验过的证据(它能发现 grep 未命中,读错文件等执行异常),日志只是未经判断的原始堆积--省略输出把核验责任推给下个会话,违反可核验性要求.
-2. 处置裁定(用户 2026-09-05 确认):目标不是删除功能,而是让所有模型可见面不再告知该功能存在("代码有只是死的");最小化改动,行为层与落账全部保留.
+1. 动机:上游 0.41.0(提交 `b199e3326`,PR #3423)新增恢复指针机制--压缩时记录 wire 日志行区间(`wireLines` 落账),把「## Context Recovery」英文页脚(journal 路径+各窗口行号+读取指南)注入 model-facing contextSummary,并在引导面教模型「事件日志留存磁盘,恢复指针自动附加,长输出无须逐字复述,需要精确内容去读日志」.该机制的目的(PR 原文:"the model has no way to recover exact details the note dropped")是接受摘要丢细节,再提供日志补救.这与定制线 ECR-2608-003 的第一手实证直接冲突--只要模型知道还有备用承载处存在,写摘要时就会少写;其"无须逐字复述长输出"的许可与本线模板「命令与输出仅在支撑推理链时写入,逐字照录」纪律方向相反.决定性论据(用户 2026-09-05 提出):摘要中的命令/输出是写摘要模型当场核验过的证据(它能发现 grep 未命中,读错文件等执行异常),日志只是未经判断的原始堆积--省略输出把核验责任推给下个会话,违反可核验性要求.
+2. 处置决定（用户 2026-09-05 确认）：目标不是删除功能，而是让所有模型可见面不再告知该功能存在；最小化改动，行为层与记录全部保留（原话："代码有只是死的"，原文如此）。
 3. 改动内容(告知面四个):
    - A. `compaction-instruction.md` 第 3 条(上游新增句:事件日志留存磁盘,恢复指针自动附加,长输出无须逐字复述)**整条移除**,原第 4/5 条顺延为 3/4(现行 33 行四条机制事实);
    - B. `fullCompactionService.ts` 页脚注入摘除三处:删除 `renderRecoveryFooter` 调用,`contextSummary` 改为纯 `summaryText`,删除 footer token 补计;`captureWireLines` 落账与 `wireLines` 字段**保留**;
@@ -235,7 +249,7 @@
    - D. `read.md:10` **保留**--工具能力描述(wire.jsonl 整行返回,grep 定位后 n_lines=1 逐条读),不建立"摘要省略→日志恢复"的连接,与保留的行为层自洽;
    - 保留为死代码(tsconfig 无 noUnusedLocals,编译不报):`renderRecoveryFooter` 方法,`contextRecovery.ts` 全文,`context-recovery-footer.md` 全文,`index.ts` export;
    - 保留为活的行为层(模型不可见):wireService 行号跟踪(`lineCount`/`lastContextClearLine`/`journalPath`),`read.ts` `EVENT_LOG_MAX_LINE_LENGTH`(150k 整行读),`readTool.ts` spill-exempt,`toolResultTruncationService.ts` `isWireJournalPath`,`compactionOps.ts` `fullCompactionWireRangesKey`,`contextMemory` 系 wireLines 字段;
-   - 不在范围:contextBudget 提醒(`features/contextBudget/` 五文件,`strategy.ts` `budget()`,reminderService 注入)为独立 feature,另行裁决.
+   - 不在范围:contextBudget 提醒(`features/contextBudget/` 五文件,`strategy.ts` `budget()`,reminderService 注入)为独立 feature，另行决定。
 4. 测试适配(实施结果):
    - `fullCompaction.test.ts` 恢复指针 describe 块:原 10 用例变 9--删除 footer token 计数用例;首用例反转为「records the journal line range but does not append a recovery pointer」(保留落账断言);多窗口用例改为「records continuous window line ranges after repeated compactions」(保留落账连续性断言,删页脚断言);context.clear 窗口起点用例保留落账断言,删 note 页脚断言;渲染断言去恢复指针引用;`:3335` 与 contextBudget 四用例保留;
    - 指令快照 7 处 `-u` 重录(模板第 3 条移除的机械刷新);
@@ -251,7 +265,7 @@
 
 现状：done，仍生效。失效点：无（本条属合并期处置，结论已并入现行模板）。
 
-1. 动机:上游 2.1.1(234 笔区间,#3537 等)对压缩域三文件带来新内容--`readTool.ts` 新版 event log 引导句,`compaction-instruction.md` 英文版的摘要比例性要求段--需要逐项裁决是并入还是维持摘除态,防止 ECR-2609-001 的摘除态被合并静默破坏.
+1. 动机:上游 2.1.1(234 笔区间,#3537 等)对压缩域三文件带来新内容--`readTool.ts` 新版 event log 引导句,`compaction-instruction.md` 英文版的摘要比例性要求段--需要逐项判断是并入还是维持摘除态,防止 ECR-2609-001 的摘除态被合并静默破坏.
 2. 改动内容(两项,均随 merge `7228a3a9c` 实施):
    1. `readTool.ts` 取上游整文,保留新版 event log 引导句(约 :495,单句纯工具读法说明:read one record at a time / n_lines=1 / max_chars 提取);该句与旧版措辞不同--已无 primer 承诺,无"摘要省略则日志恢复"连接,ECR-2609-001 摘除理由对其不成立,故不再摘除;`read.test.ts` 断言取上游正向版;
    2. `compaction-instruction.md` 整文取本线 33 行中文版(恢复指针告知句因上游英文版第 51 行内容不并入而自动保持摘除态),并补译上游"摘要长度与任务相称"比例性段入"输出形态"部分(现行第 31 行,grep -c "摘要长度与任务相称" 为 1).
@@ -262,11 +276,11 @@
 
 ### ECR-2610-002 工具参数校验数字类型归一(mimo line_offset 字符串化修复)
 
-现状：done，仍生效。失效点：无。该定制的地址随上游搬家两次：第 17 轮搬到 `packages/core/src/tool/args-validator.ts`；第 18 轮上游又把 `args-validator.ts` 合并进新文件 `packages/core/src/tool/args.ts`（三个 Ajv 实例改为共用一个 `ajvOptions` 对象），定制随之写到 `args.ts` 第 13 行，一处覆盖三个 draft。本条判据同步改到 `args.ts`，形态从「恰好 3 处」改为「至少 1 处」。
+现状：done，仍生效。失效点：无。该定制的路径移动过两次：第 17 轮移到 `packages/core/src/tool/args-validator.ts`；第 18 轮上游又把 `args-validator.ts` 合并进新文件 `packages/core/src/tool/args.ts`（三个 Ajv 实例改为共用一个 `ajvOptions` 对象），定制随之写到 `args.ts` 第 13 行，一处覆盖三个 draft。本条判据同步改到 `args.ts`，形态从「恰好 3 处」改为「至少 1 处」。
 
 1. 动机:mimo v2.6 模型在带 `line_offset` 参数的 Read 调用中,参数值以字符串形态输出(如 "212"),JSON Schema 层为 anyOf 联合类型(z.union(anyOf) 是全仓模型可见参数中唯一 union),Ajv 校验无类型归一时必然拒绝--实测 3 次全部失败(报错与 2026-08-30 档案逐字一致),mimo 会话分段读取不可用.缺陷在生成层(模型思考正确但输出带引号),provider/解析层已排除(2026-08-30 探索记录).
-2. 改动内容:`packages/agent-core-v2/src/tool/args-validator.ts` 三处惰性工厂(draft07/draft2019/draft2020,现行 :18/:22/:26)的 `new Ajv(...)` 构造参数各加 `coerceTypes: true`--Ajv 校验前把 "212" 归一为 212 再校验.上游 #3975 已把该文件改为惰性工厂形态,实施落点为新结构三处工厂内(2026-10-15 当次定位).**2026-11-13 第 17 轮同步: 上游 `aced52f21` 把实现整体搬到 `packages/core/src/tool/args-validator.ts`, `agent-core-v2` 那一份只剩一行转发(`export * from '@moonshot-ai/core/tool/args-validator';`); 三处 `coerceTypes: true` 随之搬到新地址(新地址第 22、26、30 行).**
-3. 代价登记:(1) coercion 原地改写 args,日志 tool.call 记录归一后值,模型原始字符串在日志层不再可见;(2) 影响面为所有工具的数字/布尔字段(字符串互转),非仅 line_offset;(3) 改动上游活跃文件,每次合并增加落点核对(与 ECR-2608-006 同类权衡);(4) 与"不替模型修复输入"的保守态度的关系:本例为模型无法自愈的生成层缺陷,替代路径(grep/git show 绕行)成本高于一处构造参数;(5) **落点随上游搬家: 2026-11-13 起定制落在 `packages/core/src/tool/args-validator.ts`, 每轮同步要在该新地址核对, 旧地址已只剩转发.**
+2. 改动内容:`packages/agent-core-v2/src/tool/args-validator.ts` 三处惰性工厂(draft07/draft2019/draft2020,现行 :18/:22/:26)的 `new Ajv(...)` 构造参数各加 `coerceTypes: true`--Ajv 校验前把 "212" 归一为 212 再校验.上游 #3975 已把该文件改为惰性工厂形态,实施位置为新结构的三处工厂内(2026-10-15 当次定位).**2026-11-13 第 17 轮同步: 上游 `aced52f21` 把实现整体移到 `packages/core/src/tool/args-validator.ts`, `agent-core-v2` 那一份只剩一行转发(`export * from '@moonshot-ai/core/tool/args-validator';`); 三处 `coerceTypes: true` 随之移到新地址(新地址第 22、26、30 行).**
+3. 代价登记:(1) coercion 原地改写 args,日志 tool.call 记录归一后值,模型原始字符串在日志层不再可见;(2) 影响面为所有工具的数字/布尔字段(字符串互转),非仅 line_offset;(3) 改动上游活跃文件,每次合并增加位置核对(与 ECR-2608-006 同类权衡);(4) 与"不替模型修复输入"的保守态度的关系:本例为模型无法自愈的生成层缺陷,替代路径(grep/git show 绕行)成本高于一处构造参数;(5) **位置随上游移动： 2026-11-13 起定制落在 `packages/core/src/tool/args-validator.ts`, 每轮同步要在该新地址核对, 旧地址已只剩转发.**
 4. 实施提交:`5f1cf040f`(fix: 工具参数校验 Ajv 实例加 coerceTypes 类型归一,2026-10-15 入库).
 5. 验证证据出处:2026-10-15 当次 vitest run test/tool test/agent/fullCompaction test/agent/contextMemory--15 文件 394 用例全过零失败.
 6. 状态:done
@@ -277,7 +291,7 @@
 
 1. 动机:`bash.md` 效率准则无条件鼓励"用管道与重定向在命令之间传递输入与输出",而本环境 hook 对截断(head/tail 定量截取,git log 条数参数),排除式筛选(grep -v),两个以上筛选工具连用形态按证据纪律拦截--模型按鼓励写出必被拦的命令,浪费拦截往返;且 read.md 已有同类标注(ECR-2608-012),bash.md 是同域两文件中唯一缺标注的(跨文件不同步).
 2. 改动内容:
-   1. `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` 第 30 行管道条目追加:含截断(`head`/`tail` 定量截取,`git log` 条数参数),排除式筛选(`grep -v`)或两个以上筛选工具连用的命令形态会被 hook 按证据纪律拦截--先 `wc -l` 统计总量再全量输出,被拦时按提示改为全量写法,不绕过(措辞对齐 read.md 第 21 行既有风格);
+   1. `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` 第 30 行管道条目追加:含截断(`head`/`tail` 定量截取,`git log` 条数参数),排除式筛选(`grep -v`)或两个以上筛选工具连用的命令形态会被 hook 按证据纪律拦截--先 `wc -l` 统计总量再全量输出,被拦时按提示改为全量写法,不规避(措辞对齐 read.md 第 21 行既有风格);
    2. 快照重录:工具描述文本变化触发,`loop.test.ts`(2 行),`plan.test.ts`(6 行),`tool.test.ts`(5 行)三件内联快照以 `vitest run <filters...> -u`(`-u` 置 filter 后)重录,toolsHash 随之更新.
 3. 实施提交:`590c63b6b`(test: bash.md 管道条目补 hook 拦截说明与快照重录,2026-10-15 入库).
 4. 验证证据出处:重录后非更新模式复跑三目录 15 文件 358 用例全过;diff 核对--plan.test.ts 14 行变更逐行核对全部为旧英文描述换新中文描述与 hash 成对替换,loop/tool 两文件以十六进制串提取法核对(旧新 hash 成对,systemPromptHash 未变).
@@ -287,21 +301,21 @@
 
 现状：done，仍生效。失效点：无（环境文件，无提交形态）。
 
-1. 动机:用户裁定 goal/swarm 域工具本线不用--AgentSwarm,CreateGoal,GetGoal,SetGoalBudget,UpdateGoal 五件的 schema 描述占上下文且调用无意义;config 禁用后模型侧不可见(渲染链=config 禁用与 profile 白名单全局交集).
+1. 动机:用户选择本线不使用 goal/swarm 域工具 --AgentSwarm,CreateGoal,GetGoal,SetGoalBudget,UpdateGoal 五件的 schema 描述占上下文且调用无意义;config 禁用后模型侧不可见(渲染链=config 禁用与 profile 白名单全局交集).
 2. 改动内容:生产 `/home/rz/.kimi-code/config.toml` 与隔离夹具 `tmp/测试环境/home/config.toml` 两份 `[tools] disabled` 数组由四项增补为九项(原 Grep/Glob/TodoList/AskUserQuestion + 新五件);工具注册名当次取自源码注册点(goalFeature.ts:28-40,swarmFeature.ts:24),与 profile 白名单(profiles.ts AGENT_TOOLS/CODER_TOOLS)核对全部在交集内,禁用必然生效.
-3. 边界登记:(1) Cron 系三件,Task 系四件,Agent 工具经用户裁决不禁用;(2) write-goal builtin skill 无单 skill 禁用机制(visibleBuiltinSkills 仅受 builtin_product_skills 总开关与 experimentalFlag 控制,该 skill 两者皆未设),保留渲染--模型按其指引调用已禁工具会失败并自行纠正,登记为已知残留;(3) 生效时机:现役程序 0.41.0-custom 的 config 热更新行为未实测,以会话内 /reload 或重启为准;(4) 本条属环境文件无提交形态,不产生 git 改动.
+3. 边界登记:(1) Cron 系三件、Task 系四件、Agent 工具由用户选择不禁用；(2) write-goal builtin skill 无单 skill 禁用机制(visibleBuiltinSkills 仅受 builtin_product_skills 总开关与 experimentalFlag 控制,该 skill 两者皆未设),保留渲染--模型按其指引调用已禁工具会失败并自行纠正,登记为已知残留;(3) 生效时机:现役程序 0.41.0-custom 的 config 热更新行为未实测,以会话内 /reload 或重启为准;(4) 本条属环境文件无提交形态,不产生 git 改动.
 4. 实施提交:无(环境文件).
-5. 验证证据出处:两份 config.toml 的 disabled 行 grep 落盘一致(2026-10-15);本会话渲染清单 23 工具当次清点,Grep/Glob/TodoList/AskUserQuestion 四件已不在渲染面(原四项禁用生效的直接证据).
+5. 验证证据出处:两份 config.toml 的 disabled 行 grep 存档一致(2026-10-15);本会话渲染清单 23 工具当次清点,Grep/Glob/TodoList/AskUserQuestion 四件已不在渲染面(原四项禁用生效的直接证据).
 6. 状态:done
 
 ### ECR-2610-005 渲染面 AskUserQuestion 死引用清理
 
 现状：superseded。承接：ECR-2611-002（实施提交 `37a52ec95`）。失效点：本条 13 件清理在2.4.1 合并 `1d8381a5b` 被 9 件覆盖，重做已完成，本条只作来龙去脉保留。
 
-1. 动机:AskUserQuestion 已由 config `[tools]` disabled 禁用(模型不可见),但其工具名仍出现在渲染面文本中--EnterPlanMode/ExitPlanMode/WaitFor/TaskOutput 工具描述,plan 系与权限模式 reminder,tower reminder 逐字可见于会话渲染面,模型读到会试图调用不可见工具,形成死引导.用户 2026-10-15 裁决清理;禁用动机即该工具不好用,替代语义为需要用户澄清时在回复文本中直接提问.
+1. 动机:AskUserQuestion 已由 config `[tools]` disabled 禁用(模型不可见),但其工具名仍出现在渲染面文本中--EnterPlanMode/ExitPlanMode/WaitFor/TaskOutput 工具描述,plan 系与权限模式 reminder,tower reminder 逐字可见于会话渲染面,模型读到会试图调用不可见工具,形成死引导.用户 2026-10-15 选择清理；禁用动机即该工具不好用,替代语义为需要用户澄清时在回复文本中直接提问.
 2. 改动内容:13 个 md 共 24 处替换(工具描述四件 enter-plan-mode/exit-plan-mode/task-wait/task-output,plan 系 reminder 六件,permission-mode-auto-enter-reminder,tower-mode-full-reminder,human/tool/wait-for.md),替换原则=语义等值去工具名.不处理两类(登记边界):skill 正文五件(write-goal 用户豁免,其余同理非常规渲染面);代码层六件(工具本体 ask-user-question,权限策略 auto-mode-ask-user-question-deny 等,profiles.ts 白名单--保留供将来解禁).
 3. 实施提交:`c052310c6`(fix: 渲染面 AskUserQuestion 死引用清理,13 md + 3 测试快照共 16 文件).
-4. 验证证据出处(2026-10-15 当次):改后 13 文件 grep AskUserQuestion 残留全部为 0;loop/plan/tool 三目录内联快照重录 6 处(`-u` 置 filter 后),非更新复跑 15 文件 358 用例零失败;plan.test.ts 110 行 diff 与 loop.test.ts diff 人工核对--仅 toolsHash 成对变化与 token 计数漂移(描述文本缩短),systemPromptHash 未变,无计划外内容.
+4. 验证证据出处(2026-10-15 当次):改后 13 文件 grep AskUserQuestion 残留全部为 0;loop/plan/tool 三目录内联快照重录 6 处(`-u` 置 filter 后),非更新复跑 15 文件 358 用例零失败;plan.test.ts 110 行 diff 与 loop.test.ts diff 人工核对--仅 toolsHash 成对变化与 token 计数变化（描述文本缩短）,systemPromptHash 未变,无计划外内容.
 5. 状态:superseded(2026-11-13 改判).**重做动作已由 ECR-2611-002 完成,实施提交 `37a52ec95`;本条原实施 hash 保留 `c052310c6`。**逐件终态(2026-11-13 用 `kimicode-ecr-check.py` 复核)**:7 件重做的文件 `AskUserQuestion` 零命中,清理在位;`exit-plan-mode.md` 与 `wait-for.md` 两件被上游整体重写后已不含该工具名;`enter-plan-mode.md` 被上游删除;`task-output.md` 与 `task-wait.md` 在位(本线中文版);`tower-mode-full-reminder.md` 在位(合并结果)。**本条不再是"待重做"状态**:重做已完成,本条只作为这次清理的来龙去脉保留。
    注:2026-10-30 期后注记里的「手册 10.2」是旧版手册节号,现行手册对应 3.4(处置冲突件);该行内容按原文保留,读到时按 3.4 理解。
    【2026-10-30 期后注记: 上游本次区间将 enter-plan-mode 工具整体删除(三文件 119 行, #4247 leave Plan mode to the user), 本条实施点 enter-plan-mode.md 随之消失; 合并后该文件不存在, 其定制无需保留; exit-plan-mode.md, task-wait.md, task-output.md 仍在且被上游瘦身改动, 合并时按预期内冲突处置(处置程序见维护手册 3.4).】
@@ -313,9 +327,9 @@
 
 现状：done，仍生效。失效点：无。判据是 `profiles.ts` 的子代理清单。
 
-1. 动机:explore 子代理(prompt 层强制只读的快速探索代理)本线不用(仓库纪律:派子代理类型一律用 coder),其 overlay 文本的环境适配(Glob/Grep 禁用改造,见 2608-008/011)形成持续维护负担;用户 2026-10-30 裁决直接禁用该子代理类型,工程上最简单.
+1. 动机:explore 子代理(prompt 层强制只读的快速探索代理)本线不用(仓库纪律:派子代理类型一律用 coder),其 overlay 文本的环境适配(Glob/Grep 禁用改造,见 2608-008/011)形成持续维护负担;用户 2026-10-30 选择直接禁用该子代理类型，工程上最简单。
 2. 改动内容:`packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` 主 agent 注册的 `subagents` 数组由 ['coder', 'explore', 'plan'] 改为 ['coder', 'plan'].机制依据(2026-10-30 当次读源码确认):agentTool.ts 构建工具描述时按 allowlist 过滤类型清单,派发校验同源,一处改动同时使 explore 在 Agent 工具描述中不可见且不可派发.
-3. 代价与边界登记:改动上游活跃文件,每次合并增加一行落点核对(ECR-2610-002 同类权衡);explore-overlay.md 不再被注入,其定制不再需要维护,合并时该文件直接取上游版即可;plan 子代理类型仍保留(其提示词修订另行裁决,不在本条范围).
+3. 代价与边界登记:改动上游活跃文件,每次合并增加一行位置核对(ECR-2610-002 同类权衡);explore-overlay.md 不再被注入,其定制不再需要维护,合并时该文件直接取上游版即可;plan 子代理类型仍保留（其提示词修订另行决定，不在本条范围）。
 4. 实施提交:f7bb984cb(2026-10-30, fix: 子代理与 Plan 模式禁用及行为反转跟进, 与 2610-007 合笔).
 5. 验证证据出处:改动后 Agent 工具描述的 Available agent types 不含 explore(2026-10-30 渲染面实测:tool.test.ts 三个用例失败的 Received 全文显示 Available agent types 仅 coder 一行;失败用例是期望 explore 行的旧断言(tool.test.ts:698/709/882),属测试面待更新,非回归).静态链当次复核:profiles.ts:94 subagents: ['coder'],profile-shared.ts:34 caller 声明优先,agentTool.ts:161-165 按 allowlist 过滤渲染.
 6. 状态:done(渲染面验证已补,2026-10-30).
@@ -324,7 +338,7 @@
 
 现状：done，仍生效。失效点：无。判据同上。
 
-1. 动机:用户 2026-10-30 裁决"plan 直接全会话禁用".本线不用 plan 子代理(其提示词未修订)也不用 Plan 模式(工作方式不依赖计划模式),禁用消除模型侧的调用入口与死引导;用户并要求核对 config 禁用现状(当次实测:改动前九项不含 plan 系).
+1. 动机:用户 2026-10-30 选择全会话禁用 plan（原话："plan 直接全会话禁用"，原文如此）。本线不用 plan 子代理(其提示词未修订)也不用 Plan 模式(工作方式不依赖计划模式),禁用消除模型侧的调用入口与死引导;用户并要求核对 config 禁用现状(当次实测:改动前九项不含 plan 系).
 2. 改动内容:(1) profiles.ts 主 agent 的 `subagents` 数组由 ['coder', 'plan'] 改为 ['coder'](与 ECR-2610-006 同机制:描述层过滤加派发校验同源);(2) 生产 config.toml 的 [tools] disabled 由九项增补为十一项(加 EnterPlanMode 与 ExitPlanMode;环境文件无提交形态,脚本 kc-config-disable-plan-tools.py 原子改行,不触碰凭证内容).
 3. 边界登记:plan 模式 reminder 七件与 plan 相关工具描述无需改动(入口已禁,不再注入);上游已删 enter-plan-mode 工具(#4247),合并后该差异自动消解;若将来需要 Plan 模式,解禁顺序为 config 两项加 profiles.ts 一行.
 4. 实施提交:profiles.ts 与 plan 域行为反转两件随 f7bb984cb(2026-10-30, 与 2610-006 合笔);config.toml 为环境文件无提交.
@@ -336,45 +350,45 @@
 
 现状：done，仍生效。失效点：无。十件工具描述已并入工具描述中文化类，`bashTool.ts` 的变量注入仍在。
 
-1. 动机:上游 PR #4521(merged, Edit 前置 Read 删除), #4546(OPEN, 工具描述瘦身), #4538(merged, 动态工具加载)确立方法论 -- 工具描述只写模型推不出又影响用法的事实, 细节移交参数 schema, 运行时报错与 reminder, 动机是长会话 prompt 开销; 上游对工具描述做了系统性缩减与重述. 用户 2026-10-30 裁决: 上游缩减或重述不改行为模式的批准执行, 行为模式改变与不确定的逐件问用户.
+1. 动机:上游 PR #4521(merged, Edit 前置 Read 删除), #4546(OPEN, 工具描述瘦身), #4538(merged, 动态工具加载)确立方法论 -- 工具描述只写模型推不出又影响用法的事实, 细节移交参数 schema, 运行时报错与 reminder, 动机是长会话 prompt 开销; 上游对工具描述做了系统性缩减与重述. 用户 2026-10-30 决定：上游缩减或重述且不改行为模式的，批准执行；行为模式改变或不确定的，逐件询问用户。
 2. 改动内容(十文件, 2026-10-30 工作区, git diff 当次核对):
    1. `compaction-instruction.md` 第 2 条尾追加检查过期句(检查通过后覆盖的代码又变化, 该检查结果同样标为未验证);
-   2. `read.md` 24 行瘦至 13 行: 删 Glob/Grep 禁用引导段, 删 event log 读法句(见 2609-001 期后注记), 删 UTF-16/CRLF/负数 line_offset 等细则; 逐个读取句改为"默认逐个, 用户明确说可以并行阅读时遵循";
-   3. `read-media.md` 17 行瘦至 9 行;
-   4. `bash.md` 44 行瘦至 19 行: 删效率准则等段, 保留 hook 管道纪律短句与超时/后台段(5 个原始变量形态, 见风险登记 1); 并行句同 read.md 形态;
-   5. `edit.md` 13 行瘦至 10 行: 前置 Read 两句保留(用户裁决), 删 CRLF/回车转义两句(见风险登记 2);
+   2. `read.md` 由 24 行精简为 13 行: 删 Glob/Grep 禁用引导段, 删 event log 读法句(见 2609-001 期后注记), 删 UTF-16/CRLF/负数 line_offset 等细则; 逐个读取句改为"默认逐个, 用户明确说可以并行阅读时遵循";
+   3. `read-media.md` 由 17 行精简为 9 行;
+   4. `bash.md` 由 44 行精简为 19 行: 删效率准则等段, 保留 hook 管道纪律短句与超时/后台段(5 个原始变量形态, 见风险登记 1); 并行句同 read.md 形态;
+   5. `edit.md` 由 13 行精简为 10 行: 前置 Read 两句保留（用户选择）， 删 CRLF/回车转义两句(见风险登记 2);
    6. `write.md` 三条合并, 父目录句加回, 删"追加不加换行"句(见风险登记 2);
-   7. `task-list.md` 瘦至 5 行, `task-output.md` 瘦至 6 行(terminal_reason 说明保留), `task-wait.md` 瘦至 11 行(删 timeout 上限 90 说明, 见风险登记 3);
+   7. `task-list.md` 精简为 5 行、`task-output.md` 精简为 6 行(terminal_reason 说明保留), `task-wait.md` 精简为 11 行(删 timeout 上限 90 说明, 见风险登记 3);
    8. `wait-for.md` 取上游 5 行英文版;
-   9. `compaction-summary-prefix.md` 维持本线不改(用户裁决选维持本线版).
+   9. `compaction-summary-prefix.md` 维持本线不改（用户选择维持本线版）。
 3. 风险登记(知识丢失与合并冲突面):
    1. bash.md 超时与后台段现为本线短句加 5 个原始变量(`${DEFAULT_TIMEOUT_S}` 等), 未跟上游 `${TIMEOUT_GUIDANCE}`/`${BACKGROUND_GUIDANCE}` 打包变量; 合并时须核对渲染代码变量表, 若上游删旧变量支持则本线段落失值;
-   2. edit.md 删 CRLF/回车转义两句, write.md 删"追加不加换行"句 -- CRLF 文件编辑与 append 行为知识丢失, 靠运行时报错兜底;
-   3. task-wait.md 删 timeout 上限 90 说明, 靠参数 schema 描述兜底(schema 是否足量未核, 开放项);
+   2. edit.md 删 CRLF/回车转义两句, write.md 删"追加不加换行"句 -- CRLF 文件编辑与 append 行为知识丢失, 由运行时报错暴露;
+   3. task-wait.md 删 timeout 上限 90 说明, 由参数 schema 的描述承担(schema 是否足量未核, 开放项);
    4. 上游 read.md 有 prefer parallel, bash.md 有 parallel Bash calls 表述, 本线已改反向(单一调用纪律), 合并时是固定冲突点;
-   5. tool.test.ts:698/709/882 三个断言测试期望 explore 在渲染列表, 与 2610-006/007 裁决后行为不符, 断言待更新(应改为只 coder), 处置时机待用户裁决.
+   5. tool.test.ts:698/709/882 三个断言测试期望 explore 在渲染列表, 与 2610-006/007 决定后的行为不符, 断言待更新(应改为只 coder), 处置时机待用户决定。
 4. 过程缺陷登记:批量脚本 kc-apply-tool-md-fixes.py 首次执行时整行覆盖误删 compaction-instruction.md 第 2 条前半段(21 行内容), 已用 kc-fix-compaction-instruction-line.py 从 git HEAD 恢复并读回核对; 教训=脚本整行替换必须校验行前缀(已入脚本模板).
 5. 实施提交:ecd9c578b(2026-10-30, fix: 工具描述瘦身对齐上游, 含 fullCompaction.test.ts 快照 7 处重录).
-6. 验证证据出处:十文件 git diff --stat 当次核对(compaction-instruction 2 行, edit 21 行, bash 53 行, read 29 行, write 6 行, read-media 18 行, task-list 12 行, task-output 14 行, task-wait 22 行, wait-for 15 行); 渲染面实测见 2610-006 期后注记; 内联快照 toolsHash 必漂移, loop/plan/tool 三件重录留合并期; 压缩域定向测试待跑.
+6. 验证证据出处:十文件 git diff --stat 当次核对(compaction-instruction 2 行, edit 21 行, bash 53 行, read 29 行, write 6 行, read-media 18 行, task-list 12 行, task-output 14 行, task-wait 22 行, wait-for 15 行); 渲染面实测见 2610-006 期后注记; 内联快照 toolsHash 必变化, loop/plan/tool 三件重录留合并期; 压缩域定向测试待跑.
 7. 状态:done(实施完成; 快照重录与断言测试更新已随合并期完成, 见期后注记).
    【2026-10-31 期后注记(合并期风险登记落实): 风险 1 成立并已修复--合并后 bashTool.ts description 变量表仅注入 SHELL_NAME/TIMEOUT_GUIDANCE/BACKGROUND_GUIDANCE, 本线 bash.md 引用的 4 个数值变量(DEFAULT_TIMEOUT_S/MAX_TIMEOUT_S/DEFAULT_BACKGROUND_TIMEOUT_S/MAX_BACKGROUND_TIMEOUT_S)无供给(快照实证描述渲染出字面占位), 已在 bashTool.ts renderPrompt 变量表补 4 变量(String() 包装), bash.test.ts 56/56 通过; 风险 2(CRLF 与 append 行为知识丢失)维持运行时报错承接, 无新增处置; 风险 3 核对收口不成立--task-wait.ts:6 WAIT_FOR_MAX_TIMEOUT_S = 90, schema .max(90) 且 describe 含 (1-90) 上限, 工具描述删 90 说明无损; 风险 4 合并选边消解--工具描述八件取本线, 并行表述固定冲突点随选边消除; 风险 5 已处置--tool.test.ts 三断言更新为只验 coder 渲染(执行契约与 AgentSwarm 八用例块 explore 改 coder, agentSwarmCall 块外 helper 同步), 156/156 通过. 合并期整体见 ECR-2610-009. 】
 
-### ECR-2610-009 合并 origin/main(2.4.1 区间 104 笔)冲突裁决与合并期适配
+### ECR-2610-009 合并 origin/main(2.4.1 区间 104 笔)冲突处置与合并期适配
 
 现状：done。失效点：无（本条是 2.4.1 合并期的处置记录，不承载当前树上的定制）。
 
-1. 动机: 上游 2.4.1 发版后 main 积累 104 笔(合并基点 f28c51c01 至 a2afdbc7d), 命中压缩域、工具描述、提示词、测试四个定制密集区(CONTEXT-20261030-01 第 3.10 节命中面分析); 需逐文件裁决 35 件冲突并完成合并期既定事项(快照 toolsHash 重录、bash.md 变量核对、task-wait schema 兜底核对、explore-overlay 取上游、tool.test.ts 断言更新).
-2. 冲突裁决(对应用户批准的四组方案):
+1. 动机: 上游 2.4.1 发版后 main 积累 104 笔(合并基点 f28c51c01 至 a2afdbc7d), 命中压缩域、工具描述、提示词、测试四个定制密集区(CONTEXT-20261030-01 第 3.10 节命中面分析); 需逐文件处置 35 件冲突并完成合并期既定事项(快照 toolsHash 重录、bash.md 变量核对、task-wait schema 核对、explore-overlay 取上游、tool.test.ts 断言更新).
+2. 冲突处置（对应用户批准的四组方案）：
    1. 取上游: plan 域六件 reminder、exit-plan-mode.md、permission-mode-auto-enter-reminder.md(方案分组疏漏项按 plan 域同理处理, 已向用户说明可回退)、explore-overlay.md(2608-008/011 既定)、测试六件(fullCompaction、contextTranscript、loop、plan、tool、config, 取上游为基底保留新用例);
-   2. 取本线: compaction-summary-prefix.md(用户裁决维持本线规则 2)、compaction-instruction.md(上游区间唯一改动是已吸收的检查过期句, git diff f28c51c01..origin/main 核实)、已裁决工具描述八件(edit/bash/read/write/read-media/task 三件)、cron 三件与 goal 四件(上游改动逐件核对为纯缩减或语义迁移, update-goal 状态判定细则本线内联自足)、agent.md(用户裁决方案二--上游新增"未经用户/AGENTS.md/skill 授权不得启动子代理"段不吸收, 理由=skill 层已有同方向纪律, 工具描述层不加行为约束);
+   2. 取本线: compaction-summary-prefix.md（用户选择维持本线规则 2）、compaction-instruction.md(上游区间唯一改动是已吸收的检查过期句, git diff f28c51c01..origin/main 核实)、已处置的工具描述八件(edit/bash/read/write/read-media/task 三件)、cron 三件与 goal 四件(上游改动逐件核对为纯缩减或语义迁移, update-goal 状态判定细则本线内联自足)、agent.md（用户选择方案二 ——上游新增"未经用户/AGENTS.md/skill 授权不得启动子代理"段不吸收, 理由=skill 层已有同方向纪律, 工具描述层不加行为约束);
    3. 删除: enter-plan-mode.md 跟随上游删除(#4247 leave Plan mode to the user);
    4. 手工合成: apps/kimi-code/package.json 版本行 2.4.1-custom(2608-005 约定, 当次 git diff --cached 核实).
 3. 合并期实施(未暂存改动随本次 merge commit 入库):
    1. bashTool.ts description 变量表补 4 数值变量(落实 2610-008 风险 1, 细节见该条期后注记);
-   2. 测试适配: fullCompaction.test.ts 恢复指针组与 13 个定制用例块按 2609-001 形态回置(顶层 function 测试基建区保留上游版); contextTranscript.test.ts 两处断言改回本线压缩链适配值(foldedLength 3、compaction('SUM', 4, 2, 1)、length 7、索引 3/4); tool.test.ts 三断言改本线渲染(coder 全工具清单与 explore 不在场), 执行契约与 AgentSwarm 八用例块 explore 改 coder, agentSwarmCall 块外 helper 同步; binding.test.ts 与 profiles.test.ts 断言改 ['coder'] 语义(2610-006/007 裁决后行为);
-   3. 快照重录: loop/plan/config/tool 两次重录(第二次系 bashTool 变量修复后描述文本漂移);
+   2. 测试适配: fullCompaction.test.ts 恢复指针组与 13 个定制用例块按 2609-001 形态回置(顶层 function 测试基建区保留上游版); contextTranscript.test.ts 两处断言改回本线压缩链适配值(foldedLength 3、compaction('SUM', 4, 2, 1)、length 7、索引 3/4); tool.test.ts 三断言改本线渲染(coder 全工具清单与 explore 不在场), 执行契约与 AgentSwarm 八用例块 explore 改 coder, agentSwarmCall 块外 helper 同步; binding.test.ts 与 profiles.test.ts 断言改 ['coder'] 语义(2610-006/007 决定后的行为);
+   3. 快照重录: loop/plan/config/tool 两次重录(第二次系 bashTool 变量修复后描述文本变化);
    4. 维护手册 v4 两处: 4.6 新增测试并发约束(多文件及以上测试一律 --maxWorkers=2, 最多 3, 不与其他大内存任务并行), 10.4 分类表新增 systemd-oomd 击杀行.
-4. 事故与教训登记: 全量回归默认并发首跑触发 systemd-oomd 整组击杀(2026-10-31 00:53:48, journalctl 记录 memory pressure 67.53% > 50.00% 持续 20 秒以上, 被杀进程组 8.7G), 定性为执行侧未限制并发, 非软件缺陷, 处置为维护手册 0.6 第二点的并发约束(旧写作"手册 4.6 并发约束"); describe 组整体替换连带卷入组间顶层 function 测试基建区(textResult/deferred 等), theirs 自有用例依赖的 helper 语义(requestId)被换为 ours 语义(traceId)致 4 个无关用例恒红加 1 个挂死, 修复为 function 区回退上游版, 教训=块替换边界必须落在 function 区之外, 测试基建 helper 永远跟上游; 快照先录后改渲染代码致二次漂移, 教训=渲染代码与工具描述全部定稿后再统一重录快照.
+4. 事故与教训登记: 全量回归默认并发首跑触发 systemd-oomd 整组击杀(2026-10-31 00:53:48, journalctl 记录 memory pressure 67.53% > 50.00% 持续 20 秒以上, 被杀进程组 8.7G), 定性为执行侧未限制并发, 非软件缺陷, 处置为维护手册 0.6 第二点的并发约束(旧写作"手册 4.6 并发约束"); describe 组整体替换连带卷入组间顶层 function 测试基建区(textResult/deferred 等), theirs 自有用例依赖的 helper 语义(requestId)被换为 ours 语义(traceId)致 4 个无关用例恒红加 1 个挂起不返回, 修复为 function 区回退上游版, 教训=块替换边界必须落在 function 区之外, 测试基建 helper 永远跟上游; 快照先录后改渲染代码致二次变化, 教训=渲染代码与工具描述全部定稿后再统一重录快照.
 5. 实施提交: 1d8381a5b(2026-10-31, Merge origin/main (2.4.1) into rz-custom, 双 parent eb6e610e2 与 a2afdbc7d, 合并区间 f28c51c01..a2afdbc7d).
 6. 验证证据出处: 全量回归 `pnpm exec vitest run --maxWorkers=2` 394 文件 393 过 1 失败, 7786 用例 7782 通过 3 跳过(日志 /tmp/merge-test-full-package-limited2.log, 2026-10-31 01:13 实测); 唯一失败为 tower/store.test.ts:3960 locale 环境差异(断言期望英文 git 错误信息 /already exists/, 本机 git 输出中文), 按维护手册 6.4 已登记的环境差异放行(旧写作"手册 10.4 恒红放行口径"); 定向 fullCompaction 134/134、tool 156/156、bash 56/56(日志 /tmp/merge-test-fullcompaction-rerun3.log、/tmp/merge-test-tool-rerun3.log、/tmp/merge-test-bash.log).
 7. 状态: done(全量验收通过, 合并核验通过).
@@ -391,7 +405,7 @@
 
 现状：done，仍生效。失效点：无。十九件工具描述已重写，三段散文常量已转中文，判据见第六章。
 
-1. 动机:上一轮登记的 19 件工具描述中文版是首次翻译的产物,表述里存在长难句与一句话跨两个概念的情况;三段系统提示词散文(`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`PLUGIN_SECTIONS_PROSE`)则仍是英文,与本线中文工作语境割裂。用户 2026-11-10 裁决"中文表述改造"口径:每句清晰直白、专业平实、不在乎长度,不用长难句,一句话前后不跨概念;上游放松的地方本线不放松。
+1. 动机:上一轮登记的 19 件工具描述中文版是首次翻译的产物,表述里存在长难句与一句话跨两个概念的情况;三段系统提示词散文(`ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`PLUGIN_SECTIONS_PROSE`)则仍是英文,与本线中文工作语境不一致。用户 2026-11-10 确定中文表述口径：每句清晰直白、专业平实、不限长度、不用长难句、一句话不跨两个概念；上游放松的地方本线不放松（原话以"中文表述改造"四字概括这项要求，原文如此）。
 
 2. 改动内容(逐件):
    1. `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` 第 132 至 142 行三段常量转为中文。实测 token(按 `estimateTokens` 公式):三段英文合计 356,中文合计 433,增 77(22%)。
@@ -399,7 +413,7 @@
    3. `bash.md` 补回 `sed`/`awk` 那一行的中文版(上游 2.5.2 删掉了这一行,本线按"上游放松的我们不放松"保留)。`edit.md`、`read.md`、`write.md`、`read-media.md` 的本线环境纪律句(单一调用纪律、hook 拦截说明、1500 字符约束、并行阅读需用户批准)全部保留。
 
 3. 边界登记:
-   1. 两份 `delivering-work.md` 与 `delivering-work-read-only.md` 不在本条范围。它们是 `system.md` 里 `${delivering_work_section}` 的正文,与整份 `system.md`(53 行全英文)同层。只把这两份转中文会在同一段系统提示词里造出英文标题加中文正文的混排。整体中文化属于另一个量级(另有 `system.md` 2200 字符与 `coding.md` 759 字符),另行裁决。
+   1. 两份 `delivering-work.md` 与 `delivering-work-read-only.md` 不在本条范围。它们是 `system.md` 里 `${delivering_work_section}` 的正文,与整份 `system.md`(53 行全英文)同层。只把这两份转中文会在同一段系统提示词里造出英文标题加中文正文的混排。整体中文化属于另一个量级(另有 `system.md` 2200 字符与 `coding.md` 759 字符),另行决定。
    2. `compaction-instruction.md` 与 `compaction-summary-prefix.md` 不在本条范围,已是本线定稿中文文本。
 
 4. 实施提交:随 merge commit `f52d86bb5`(2.5.2 合并提交,2026-11-10 用户发话后执行;因为合并冲突的解决和本条改动落在同一批文件上、无法拆成两个提交,按维护手册 4.3 第 2 条随 merge commit 记录,不另立独立提交;旧写作"手册 2.2 第 4 条").
@@ -429,21 +443,21 @@
 
 ### ECR-2611-003 定制面压成单一历史 ECR 层并把基底换到 2.5.3
 
-现状：done，主体仍生效。失效点：第 2.4 条里拒绝上游 `11d9fda8e` 这处决定已被用户 2026-11-13 的裁决推翻，四件由 ECR-2611-005 交回上游。仍生效：新历史形态、48 件原样搬运、三件手工适配。
+现状：done，主体仍生效。失效点：第 2.4 条里拒绝上游 `11d9fda8e` 这处决定已被用户 2026-11-13 的选择推翻，四件由 ECR-2611-005 交回上游。仍生效：新历史形态、48 件原样复制、三件手工适配。
 
-1. 动机:此前每一轮上游同步都产生一笔合并提交,合并提交里同时装着"官方这一轮的全部改动"和"我们的定制在新版本上重算出来的差异"。后果是:打开任何一件定制文件看历史,最后一条永远是 `Merge origin/main ...`,看不出我们改了什么。2026-11-11 实测,旧分支 53 件定制里 38 件的最后改动落在合并提交上。用户 2026-11-11 裁决换历史形态:废弃旧 `main`,重开纯净 `main` 与本条定制线;每轮同步时合并取纯上游树,再把定制以"历史 ECR 合集一笔 + 新 ECR 各一笔"重打进去。用户原话:"因为你有一个ECR历史清单,那我们就知道塞进去了什么"——即接受"这一笔提交里看不出逐件来历",因为台账承担该信息。
+1. 动机:此前每一轮上游同步都产生一笔合并提交,合并提交里同时装着"官方这一轮的全部改动"和"我们的定制在新版本上重算出来的差异"。后果是:打开任何一件定制文件看历史,最后一条永远是 `Merge origin/main ...`,看不出我们改了什么。2026-11-11 实测,旧分支 53 件定制里 38 件的最后改动落在合并提交上。用户 2026-11-11 选择更换历史形态：废弃旧 `main`，重开纯净 `main` 与本条定制线；每轮同步时合并取纯上游树，再把定制以「历史 ECR 合集一笔 + 新 ECR 各一笔」重打进去。这一形态的代价是单笔提交里看不出逐件来历，补偿手段是台账承担该查询（原话："因为你有一个ECR历史清单,那我们就知道塞进去了什么"，原文如此）。
 
 2. 改动内容(新旧基底之间逐件处置):
    1. 旧分支两笔改名归档:`main` → `archive/main-20261031`,`rz-custom` → `archive/rz-custom-merge-20261111`。旧历史完整保留,不删。
-   2. 新建 `main` = `origin/main`（`7490d07d3`,版本 2.5.3）；新建 `rz-custom` 从同一提交长出。
+   2. 新建 `main` = `origin/main`（`7490d07d3`,版本 2.5.3）；新建 `rz-custom` 从同一提交产生。
    3. 从旧 HEAD 原样搬 48 件(上游本轮 20 笔没碰过的定制文件);逐件 blob 比对,不一致 0 件。
-   4. 从合并基点 `1eb3c537e` 取 5 件,完整拒绝上游 `11d9fda8e`（skill 目录可见性）的行为。这 5 件是 `changeNotifierService.ts` 与 4 个测试文件(`changeNotifier.test.ts`、`profile-shared.test.ts`、`agentFile.test.ts`、`systemFile.test.ts`)。理由是用户此前裁决"拒绝该处、保留本线旧行为",而只拒一半(系统提示不注入清单但变更提醒照发)会造出行为不一致。
+   4. 从合并基点 `1eb3c537e` 取 5 件,完整拒绝上游 `11d9fda8e`（skill 目录可见性）的行为。这 5 件是 `changeNotifierService.ts` 与 4 个测试文件(`changeNotifier.test.ts`、`profile-shared.test.ts`、`agentFile.test.ts`、`systemFile.test.ts`)。理由是用户此前选择"拒绝该处、保留本线旧行为",而只拒一半(系统提示不注入清单但变更提醒照发)会造出行为不一致。
    5. 三件手工适配:`package.json` 版本取 `2.5.3-custom`;`profile-shared.ts` 以上游版为底换三段中文散文、删上游新增的 `SKILLS_SECTION_INACTIVE_PROSE`、`skills` 取值改回 `skillActive ? (...) : ''`;`binding.test.ts` 以上游版为底把四处改回本线形态(两处子代理清单断言、一处用例名、一处 `not.toContain` 断言)。
-   6. `packages/kap-server/src/routes/messages.ts` 不需要搬运:本线的改名与上游逐字相同,上游只多做了一处删 `err.stack` 的改动,直接取上游版。
+   6. `packages/kap-server/src/routes/messages.ts` 不需要复制:本线的改名与上游逐字相同,上游只多做了一处删 `err.stack` 的改动,直接取上游版。
    7. 两份本线文档:手册取工作区重写版(680 行),清单为新增(235 行)。
    8. worktree 布局:主目录检出 `rz-custom`,新目录 `kimi-code-main` 检出 `main`。
 
-3. 权衡记录:不做这一步的代价是"每轮都要在一堆上游合并提交里找我们的改动"。做这一步的代价是旧分支的 44 笔自有提交不再出现在新分支历史里,追溯要走 `archive/rz-custom-merge-20261111`。选择做的理由:用户明确要求"别搞现在简单未来复杂的东西",而保持 merge 现状正是"现在简单将来复杂"的形态。
+3. 权衡记录:不做这一步的代价是"每轮都要在一堆上游合并提交里找我们的改动"。做这一步的代价是旧分支的 44 笔自有提交不再出现在新分支历史里,追溯要走 `archive/rz-custom-merge-20261111`。选择做的理由：用户明确要求避免「现在简单、将来复杂」的形态，而保持 merge 现状正属这一类（原话："别搞现在简单未来复杂的东西"，原文如此）。
 
 4. 实施提交: `f8a7cc771`(feat: 定制面压成单一历史 ECR 层并把基底换到 2.5.3(ECR-2611-003), 58 文件 +3774/-664)。
 
@@ -456,9 +470,9 @@
    - 定向测试:压缩域 9 文件 237 用例全过(日志 `/tmp/20261111-定向测试-压缩域.log`);其余 8 目录 36 文件 884 用例,3 失败全在 `mcpCore/oauth/service.test.ts`(日志 `/tmp/20261111-定向测试-其余面.log`)。
    - 全量回归:390 文件 8089 用例,5 失败全部属已登记的两类本机环境差异(`tower/store.test.ts` locale 差异 1 条 + `oauth/service.test.ts` 超时 4 条),本线定制相关测试零失败(日志 `/tmp/20261111-全量回归-重组后.log`,8836 行;失败行号 8759、8779、8792、8805、8818)。
    - oauth 超时与定制无关的三组对照:本线同跑 3 个失败、本线单跑 3 个、纯上游 `main` 单跑 2 个;该测试文件 blob 在本线 HEAD 与 `origin/main` 完全相同(`1b9284984`)。手册 6.4 第 3 条已登记。
-   - 提交后实测(`f8a7cc771` 落地时):`git rev-list --count origin/main..HEAD` 为 1;`git diff --name-only origin/main..HEAD` 为 58 行;`git status --short` 零输出;HEAD 树 `2b13b820b` 与 `origin/main` 树 `834c4938f` 不同。随后另有两笔文档提交(`1cb363133` 台账回填、`b47bff63d` 演进图补记),当前 HEAD 为 `b47bff63d`,本线提交共 3 笔、合并提交 0 笔、定制面 58 件。
+   - 提交后实测(`f8a7cc771` 提交时):`git rev-list --count origin/main..HEAD` 为 1;`git diff --name-only origin/main..HEAD` 为 58 行;`git status --short` 零输出;HEAD 树 `2b13b820b` 与 `origin/main` 树 `834c4938f` 不同。随后另有两笔文档提交(`1cb363133` 台账回填、`b47bff63d` 演进图补记),当前 HEAD 为 `b47bff63d`,本线提交共 3 笔、合并提交 0 笔、定制面 58 件。
 
-6. 状态: done。**2026-11-13 期后注记(第 4 条那处拒绝已被用户裁决推翻)**: 本条把 5 件按"拒绝上游 `11d9fda8e`"搬回本线(见第 2.4 条),其中 `changeNotifierService.ts`、`changeNotifier.test.ts`、`agentFile.test.ts`、`systemFile.test.ts` 四件在 2026-11-13 由 ECR-2611-005 交回上游(实测 blob 与 `origin/main` 逐字相同);`profile-shared.test.ts` 因本线中文 `SKILLS_SECTION_INACTIVE_PROSE` 保留而仍属定制。**本条的"拒绝"决定不再有效**,历史记录保留(它记的是当时那一轮为什么这么搬)。本条不标 `reverted` —— 被推翻的只是第 2.4 条这一处,其余(新历史形态、48 件原样搬运、三件手工适配)仍在生效。
+6. 状态: done。**2026-11-13 期后注记(第 4 条那处拒绝已被用户选择推翻)**: 本条把 5 件按"拒绝上游 `11d9fda8e`"搬回本线(见第 2.4 条),其中 `changeNotifierService.ts`、`changeNotifier.test.ts`、`agentFile.test.ts`、`systemFile.test.ts` 四件在 2026-11-13 由 ECR-2611-005 交回上游(实测 blob 与 `origin/main` 逐字相同);`profile-shared.test.ts` 因本线中文 `SKILLS_SECTION_INACTIVE_PROSE` 保留而仍属定制。**本条的"拒绝"决定不再有效**,历史记录保留(它记的是当时那一轮为什么这么搬)。本条不标 `reverted` —— 被推翻的只是第 2.4 条这一处,其余(新历史形态、48 件原样搬运、三件手工适配)仍在生效。
 
 7. 期后注记:
    - 2026-11-11 03:22 全量回归完成, 结果见第 5 条最后三项。当时未出包, 也未在实机替换现役程序。
@@ -466,17 +480,17 @@
 
 ### ECR-2611-004 第 16 轮上游同步(2.5.3 到 2.6.0, 21 笔)
 
-现状：done。失效点：无（本条是第 16 轮同步的处置记录）。其中 `args-validator.ts` 一件在下一轮同步需随上游 `aced52f21` 搬家，见本条期后注记。
+现状：done。失效点：无（本条是第 16 轮同步的处置记录）。其中 `args-validator.ts` 一件在下一轮同步需随上游 `aced52f21` 移到新位置，见本条期后注记。
 
-1. 动机:上游 2026-11-12 发版到 2.6.0(`f407c52e3`),本线基底仍是 2.5.3(`7490d07d3`),待合入 21 笔、778 文件。用户 2026-11-12 授权"可以提交,可以测试",并要求"上游如果代码和逻辑还有表述出现变动,默认按照手册处理,有阻碍性冲突必须停下问用户,没有阻碍性的记录到 context 并完整报告用户"。
+1. 动机:上游 2026-11-12 发版到 2.6.0(`f407c52e3`),本线基底仍是 2.5.3(`7490d07d3`),待合入 21 笔、778 文件。用户 2026-11-12 授权提交与测试，并要求：上游的代码与逻辑表述如有变动，默认按手册处理；有阻碍性冲突必须停下询问用户；没有阻碍性的记录到 CONTEXT 并完整报告用户（原话："可以提交,可以测试"，原文如此）。
 
 2. 改动内容(本轮按维护手册第 3 章程序执行,逐件处置见 `tmp/kimi-sync/当前/处置决定.md`):
    1. 上游树提交 `0f7f85a54`(树 `e9e38b201` 等于 `f407c52e3` 的树);ECR 层提交 `790f3e5c6`(58 件定制)。
-   2. 交集 13 件正文改动、7 件有冲突,逐件处置(以下都是**第 16 轮当时的处置,历史值**):版本行取 `2.6.0-custom`;`fullCompactionService.ts` 删掉上游新版重新调用的 `renderRecoveryFooter` 两行与对应 token 补计;`task-wait.md` 按用户 2026-11-12 已裁决的写法改那一句;`binding.test.ts` 两处子代理断言改回 `['coder']` 与 `['coder', 'code-reviewer']`;`fullCompaction.test.ts` 三处冲突取本线侧;`plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态。
+   2. 交集 13 件正文改动、7 件有冲突,逐件处置(以下都是**第 16 轮当时的处置,历史值**):版本行取 `2.6.0-custom`;`fullCompactionService.ts` 删掉上游新版重新调用的 `renderRecoveryFooter` 两行与对应 token 补计;`task-wait.md` 按用户 2026-11-12 已决定的写法改那一句;`binding.test.ts` 两处子代理断言改回 `['coder']` 与 `['coder', 'code-reviewer']`;`fullCompaction.test.ts` 三处冲突取本线侧;`plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态。
    3. 交集 2 件上游整件删除(`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`,上游 `b263e80ff` 删),按 4.4 不复活,清单与台账状态同步。
    4. 新增一件常规测试被本线常量打破:`test/agent/contextMemory/context.test.ts` 的 `keeps injections appended after the compacted prefix and drops those inside it` 期望 5 条实得 6 条(本线 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`、`HEAD_TOKENS=1` 触发省略标记),按本线形态改为 6 条并补两处结构断言(省略标记 origin、尾残片内容)。
 
-3. 权衡记录:本轮没有第三种形态(文本与实现同笔改动)需要停下问用户。`task-wait.md` 那一处属已裁决的实例,按既定写法执行。全量处置按手册默认路径完成,无阻塞。
+3. 权衡记录:本轮没有第三种形态(文本与实现同笔改动)需要停下问用户。`task-wait.md` 那一处属已决定处置的实例,按既定写法执行。全量处置按手册默认路径完成,无阻塞。
    代价:两件定制随上游删除而消失(`journal.ts` 的 `toReversed` 与 `splice-replay.test.ts` 的中文断言),按 4.4 不复活。收益:基底进到 2.6.0。
 
 4. 实施提交:上游树提交 `0f7f85a54`(`Merge origin/main into rz-custom(取上游树)`);ECR 层提交 `790f3e5c6`(`feat: ECR 层重打(本轮上游碰 7 件)`,58 文件)。执行脚本 `kimicode-sync.py`,前一笔 `b05d0d744` 入库。
@@ -487,7 +501,7 @@
    - `pnpm build` 退出码 0(日志 `/tmp/build-20261112.log` 696 行);`pnpm -C apps/kimi-code run smoke` 输出 `Bundle smoke passed`。
    - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0。
    - 定向测试:压缩域 7 文件 218 用例全过(`/tmp/test-compaction-2.log`);其余交集与关联 6 文件 367 用例全过(`/tmp/test-rest-2.log` 与 `/tmp/test-tool-4.log`)。
-   - 全量回归 376 文件 7842 用例,15 失败。逐条归类:1 件是构建残留 `.d.ts` 导致的 `configManifest.test.ts` 必红(清掉 332 件残留后单跑通过,`/tmp/test-manifest-2.log`);1 件是手册 6.4 第 2 条已登记的本机语言环境差异(`tower/store.test.ts` 中文错误信息);13 件全在 `mcpCore/oauth/service.test.ts` 且全部是 `Test timed out in 15000ms`(手册 6.4 第 3 条已登记的本机环境差异,与本线定制无关)。本线定制相关测试零失败。日志 `/tmp/test-full-1.log`(9358 行)。
+   - 全量回归 376 文件 7842 用例,15 失败。逐条归类:1 件是构建残留 `.d.ts` 导致的 `configManifest.test.ts` 必红(清掉 332 件残留后单独运行通过,`/tmp/test-manifest-2.log`);1 件是手册 6.4 第 2 条已登记的本机语言环境差异(`tower/store.test.ts` 中文错误信息);13 件全在 `mcpCore/oauth/service.test.ts` 且全部是 `Test timed out in 15000ms`(手册 6.4 第 3 条已登记的本机环境差异,与本线定制无关)。本线定制相关测试零失败。日志 `/tmp/test-full-1.log`(9358 行)。
    - 构建残留处置:332 件 `.d.ts` 复制到 `tmp/构建残留-dts-20261113-第16轮/` 并逐件 sha256 校验一致,随后 `gio trash` 移入回收站。
 
 6. 状态:done。
@@ -502,7 +516,7 @@
    2. `pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea` 退出码 0,末行 `==> Native build complete`(日志 `/tmp/native-build-20261113.log`)。
    3. `pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke` 退出码 0,末行 `Native smoke passed: apps/kimi-code/dist-native/bin/linux-x64/kimi`。
    4. `pnpm --filter "@moonshot-ai/kimi-code" run package:native` 退出码 0。
-   5. 第一轮产物 64804742 字节,sha256 `b5785c69...`。**此包已被第二轮取代,不再作为交付物**——它在 skill 清单跟随改动(ECR-2611-005)落地之前打的,不含那处改动。
+   5. 第一轮产物 64804742 字节,sha256 `b5785c69...`。**此包已被第二轮取代,不再作为交付物**——它在 skill 清单跟随改动(ECR-2611-005)提交之前打的,不含那处改动。
 
 9. 出包第二轮(2026-11-13 01:12 前后,含 ECR-2611-005 的改动,当前交付物):
    1. 三步命令与第一轮相同,退出码全部 0(日志 `/tmp/native-build-20261113-2.log` 65 行末行 `==> Native build complete`、`/tmp/native-smoke-20261113-2.log` 末行 `Native smoke passed`、`/tmp/native-package-20261113-2.log`)。
@@ -526,7 +540,7 @@
 
 现状：done。失效点：无（本条本身描述的就是一次交回上游的动作）。
 
-1. 动机:上游 `11d9fda8e`(`fix: keep skill catalog visible when Skill tool is disabled`, PR #4799,2026-11-10)改了两件事:skill 工具被禁用时仍把 skill 清单注入系统提示,为此新增一段提示词(工具在时用 `SKILLS_SECTION_PROSE`,工具不在时用 `SKILLS_SECTION_INACTIVE_PROSE`);同时删掉 `changeNotifierService.ts` 里"Skill 工具禁用时不发 skill 变更提醒"那行判据。本线此前按 ECR-2611-003 保留旧行为(工具禁用时整段不注入)。用户 2026-11-13 指示:"现看代码是否有变动 如果有就跟上游改动(并中文化)"。该笔属"文本与承载该文本行为的实现同笔改动"(维护手册 1.3 第三种形态),用户已明确指示跟随。
+1. 动机:上游 `11d9fda8e`(`fix: keep skill catalog visible when Skill tool is disabled`, PR #4799,2026-11-10)改了两件事:skill 工具被禁用时仍把 skill 清单注入系统提示,为此新增一段提示词(工具在时用 `SKILLS_SECTION_PROSE`,工具不在时用 `SKILLS_SECTION_INACTIVE_PROSE`);同时删掉 `changeNotifierService.ts` 里"Skill 工具禁用时不发 skill 变更提醒"那行判据。本线此前按 ECR-2611-003 保留旧行为(工具禁用时整段不注入)。用户 2026-11-13 的指示是:先看上游代码是否有变动,有变动就跟上游改动并中文化(原话:"现看代码是否有变动 如果有就跟上游改动(并中文化)",原文如此)。该笔属"文本与承载该文本行为的实现同笔改动"(维护手册 1.3 第三种形态),用户已明确指示跟随。
 
 2. 改动内容(逐件):
    1. `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`:新增 `SKILLS_SECTION_INACTIVE_PROSE` 中文版。翻译上的两处实质调整:上游原文 `read their SKILL.md files for instructions` 译为"读取它的 `SKILL.md` 文件获取做法";上游原文 `use a user-initiated skill command` 译为"使用用户主动发起的 skill 命令"。与 active 版的差别只在"用 `Skill` 工具调用"与"读 `SKILL.md` 或等用户发起"这一处,其余三段文字与 active 版完全相同(与上游两段的关系一致)。
@@ -534,7 +548,7 @@
    3. `packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`:删掉 `if (!this.toolActiveForBoundProfile(profileData, 'Skill')) return;` 一行,与上游同形态。该方法仍被 Agent/AgentSwarm 的两处判据使用,未删除。
    4. 五个测试文件翻向:`test/app/agentProfileCatalog/profile-shared.test.ts` 两个用例(禁用时保留清单段、profile 禁用时仍含 `# Skills`)、`test/workspace/workspaceAgentProfileLoader/agentFile.test.ts` 两个用例(`${skills}` 在 allowlist 与 disallowedTools 场景下保留)、`test/workspace/workspaceAgentProfileLoader/systemFile.test.ts` 一个用例、`test/agent/profile/binding.test.ts` 一个用例、`test/agent/changeNotifier/changeNotifier.test.ts` 两个用例。断言文字按本线中文版调整(用中文特征句而不是上游的英文特征句做判据)。
 
-3. 权衡记录:不跟随的代价是上下游行为分叉——上游模型在工具禁用时能看到 skill 清单,本线看不到,后续每一轮同步都要为这两件重新处置。跟随的代价是行为改变:模型在 skill 工具被禁用时会看到清单,可能尝试调用不可用的工具(本线中文版已把"用 `Skill` 工具调用"改成"读取 `SKILL.md` 或使用用户主动发起的命令",这一层已规避)。用户已裁决跟随。
+3. 权衡记录:不跟随的代价是上下游行为分叉——上游模型在工具禁用时能看到 skill 清单,本线看不到,后续每一轮同步都要为这两件重新处置。跟随的代价是行为改变:模型在 skill 工具被禁用时会看到清单,可能尝试调用不可用的工具(本线中文版已把"用 `Skill` 工具调用"改成"读取 `SKILL.md` 或使用用户主动发起的命令",这一层已消除)。用户已选择跟随。
 
 4. 实施提交:`4cddb2b61`(`feat: skill 清单在 Skill 工具禁用时仍注入并对齐上游行为`,7 文件 +39/-32);文档登记 `f2b5cfb10`。
 
@@ -552,17 +566,17 @@
 
 现状：done。失效点：无（本条是第 17 轮同步的处置记录）。
 
-1. 动机：上游 2026-11-13 发版到 2.6.1（`8d939f7dc`），本线基底是 2.6.0（`f407c52e3`），待合入 16 笔、827 文件（35971 增、32693 删）。其中 `aced52f21`（`refactor(core): extract loop, llm, and tool into a DI-free package (#4820)`）新建 `packages/core`，把 `args-validator` 等模块的实现整体搬走。
+1. 动机：上游 2026-11-13 发版到 2.6.1（`8d939f7dc`），本线基底是 2.6.0（`f407c52e3`），待合入 16 笔、827 文件（35971 增、32693 删）。其中 `aced52f21`（`refactor(core): extract loop, llm, and tool into a DI-free package (#4820)`）新建 `packages/core`，把 `args-validator` 等模块的实现整体移走。
 
 2. 改动内容（按维护手册第 3 章程序执行，逐件处置见 `tmp/kimi-sync/当前/处置决定.md`）：
    1. 上游树提交 `90e9c88e8`（树 `6c17d161d` 等于 `8d939f7dc` 的树）；ECR 层提交 `f2f6c6cd1`（57 件定制）。
    2. 交集 10 件正文改动、4 件有冲突：
       - 版本行取 `2.6.1-custom`。
       - `packages/agent-core-v2/src/tool/args-validator.ts` 整件取上游版（一行转发）。
-      - ECR-2610-002 的 `coerceTypes: true` 搬到新地址 `packages/core/src/tool/args-validator.ts` 补回三处（这正是 ECR-2611-004 第 12 条预判的那件）。**这件是本轮定制面从 56 件增到 57 件的唯一来源**。
+      - ECR-2610-002 的 `coerceTypes: true` 移到新地址 `packages/core/src/tool/args-validator.ts` 补回三处（这正是 ECR-2611-004 第 12 条预判的那件）。**这件是本轮定制面从 56 件增到 57 件的唯一来源**。
       - `plan.test.ts` 与 `tool.test.ts` 取上游版后回填本线形态，再 `-u` 重录快照（分别 2 处与 3 处）。
    3. 无交集 A、无交集 D；上游没碰过的定制件 46 件写回索引。
-   4. 交集外新增一件适配：`test/agent/loop/journal.test.ts` 的恢复断言按本线双常量形态改期望值（4 条改 6 条，冻结下标由 3 改 5）。
+   4. 交集外新增一件适配：`test/agent/loop/journal.test.ts` 的恢复断言按本线双常量形态改期望值（4 条改 6 条，固定下标由 3 改 5）。
 
 3. 权衡记录：本轮没有第三种形态（文本与实现同笔改动）需要停下问用户。代价是 `args-validator.ts` 的定制从此落在 `packages/core`，后续每轮合并要在新地址核对；收益是基底进到 2.6.1。
 
@@ -602,7 +616,7 @@
 
 9. 与出包重叠的全量回归复跑（补第 5 条与第 7 条最后一个待验证项；**本轮违反了并发纪律，如实登记**）：
    1. 口径与第 5 条相同：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，仓库根，日志 `/tmp/test-full-sync17-final.log`（17481 行）。
-   0. **时序如实登记**：本次回归 18:19:25 启动、18:34:46 结束（Duration 921s）；`build:native:sea` 日志 18:20:49、`test:native:smoke` 18:21:25、`package:native` 18:21:40。**打包三步全程落在回归窗口内，违反了手册 0.6 第二点"全仓构建、全仓 lint、全量测试三者不并行"**。本次未触发 oomd（机器撑住），但违规是事实。处置：手册 5.1 已补"全量回归必须先跑完再开始 5.2 四步"的时序要求；下一轮出包按该顺序执行。
+   0. **时序如实登记**：本次回归 18:19:25 启动、18:34:46 结束（Duration 921s）；`build:native:sea` 日志 18:20:49、`test:native:smoke` 18:21:25、`package:native` 18:21:40。**打包三步全程落在回归窗口内，违反了手册 0.6 第二点"全仓构建、全仓 lint、全量测试三者不并行"**。本次未触发 oomd（机器未受影响），但违规是事实。处置：手册 5.1 已补"全量回归必须先跑完再开始 5.2 四步"的时序要求；下一轮出包按该顺序执行。
    2. 结果：864 文件 17570 用例，18 文件失败、**95 用例失败**（汇总行 `Tests 95 failed | 17455 passed | 20 skipped`）、841 文件通过、5 文件跳过、1 个未处理拒绝，922 秒。三个计数口径不一致，如实登记：日志里 ` FAIL  |` 开头的行共 96 条；按 `(project, path, 用例标题)` 去重后 94 条（`mcpCore/oauth/service.test.ts` 的 `serializes an interactive flow behind a refresh whose token read is in flight` 与 `vis-server/lib/session-store.test.ts` 的 `marks a session broken_main_wire when metadata is malformed` 各出现 2 次）；汇总行 95 条。三者差 1 至 2 条的原因**当次未查明**，登记为待验证。这不影响结论——三种口径下的失败行都出自同一批 18 个文件，而 18 个文件的 blob 全部与 `origin/main` 相同。
    3. **与第 5 条那次（103 用例失败）的差额逐件核对**（脚本 `/tmp/compare-two-runs.py`）：
       - `journal.test.ts` 那 1 例消失（当次已改好）。
@@ -645,12 +659,12 @@
    - 两条 typecheck：`agent-core-v2` 退出码 0（`/tmp/typecheck-acv2-sync18.log` 4 行）；`packages/core` 退出码 0（`/tmp/typecheck-core-sync18.log` 4 行）。**后者是本轮新增的检查项，见本条第 7 条第 2 项。**
    - `agent-core-v2` 全包测试：370 文件 / 7714 用例，1 失败（`test/features/tower/store.test.ts` 的 locale 问题，手册 6.4 第 2 条已登记的本机环境差异，断言 `/already exists/` 对本机中文 git 输出），7707 通过、6 跳过（`/tmp/test-acv2-sync18.log` 8804 行）。
    - 定向测试：压缩域 7 文件 220 用例全过（`/tmp/test-compaction-sync18.log`）；`tool.test.ts` 166 全过（`/tmp/test-tool-sync18-4.log` 与 `-5.log`）；`plan.test.ts` 32 全过（`/tmp/test-plan-sync18-2.log`）；`fullCompaction.test.ts` 116 全过（`/tmp/test-fc-sync18-1.log`）；`binding.test.ts` 66 全过（`/tmp/test-binding-sync18.log`）；`packages/core` 的 `test/tool` 91 全过（`/tmp/test-core-args-sync18-2.log`）。
-   - `python3 kimicode-ecr-check.py --quiet` 退出码 0，66 条判据全过（`/tmp/sync18-ecrcheck2.log` 5 行）。**首次跑（`/tmp/sync18-ecrcheck.log` 140 行）不通过 1 条**：ECR-2610-002 的判据仍指向 `packages/core/src/tool/args-validator.ts`（该路径已不存在），已按定制搬家改到 `packages/core/src/tool/args.ts`，特征串判据从「恰好 3 处」改为「至少 1 处」（上游把三处 Ajv 实例合并成一个 `ajvOptions` 对象）。
+   - `python3 kimicode-ecr-check.py --quiet` 退出码 0，66 条判据全过（`/tmp/sync18-ecrcheck2.log` 5 行）。**首次跑（`/tmp/sync18-ecrcheck.log` 140 行）不通过 1 条**：ECR-2610-002 的判据仍指向 `packages/core/src/tool/args-validator.ts`（该路径已不存在），已按定制移动改到 `packages/core/src/tool/args.ts`，特征串判据从「恰好 3 处」改为「至少 1 处」（上游把三处 Ajv 实例合并成一个 `ajvOptions` 对象）。
 
 6. 状态：done。
 
 7. 期后注记与遗留：
-   1. **`packages/core` 的类型检查缺口已关闭**：上一轮登记的缺口是"单包 typecheck 只跑 `agent-core-v2`，`packages/core` 的定制类型问题发现不了"。本轮起流程改为两条命令都跑（手册 3.7 第 4 点与 5.1 已同步），本轮实测两条均退出码 0。
+   1. **`packages/core` 的类型检查缺失已补上**：上一轮登记的缺失是"单包 typecheck 只跑 `agent-core-v2`，`packages/core` 的定制类型问题发现不了"。本轮起流程改为两条命令都跑（手册 3.7 第 4 点与 5.1 已同步），本轮实测两条均退出码 0。
    2. **手册的包数、workflow 数、project 数已按本轮实测重算并写入正文**：18 → 33 个 workspace project；10 → 16 个 workflow；project 18 → 29 个；`verify` 的定制面 57 → 59 件；台账 28 → 29 条。
    3. **测试适配从 12 件增到 14 件**：新增 `packages/core/test/tool/args.test.ts` 与 `packages/core/test/tool/validate.test.ts`。
    4. **构建与全量回归（本轮已跑）**：
@@ -660,7 +674,7 @@
       - 全量回归：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，**1574 文件 / 28351 用例**、17 文件失败、85 个 FAIL 行（去重 84 用例）、1551 文件通过、6 跳过，28236 通过、30 跳过，**1141 秒**（`/tmp/test-full-sync18.log` 30254 行）。17 个失败文件的 blob **全部与 `origin/main` 相同**；归类口径见手册 7.2 的根因表（本轮的 84 条里 6 条由本线定制触发、78 条本机环境或上游行为变更，**没有一条指向本线代码缺陷**）。逐条归类脚本 `/tmp/20261121-classify-full-regression2.py` 与 `/tmp/20261121-verify-fail-counts.py`，输出 `/tmp/full-classify2-sync18.log` 22 行、`/tmp/fail-counts-sync18.log` 100 行。本条的数字按手册 7.2 的现行版面纪律保留在此（台账是档案，逐轮数字属于档案）。
       - 两个被根配置排除的包：`packages/minidb` 44 文件通过 1 跳过、**553 用例通过 1 跳过**、退出码 0、耗时 95.58 秒（`/tmp/test-minidb-sync18.log` 129 行）；`packages/pi-tui` **1152 用例、1150 通过、0 失败、2 跳过**、退出码 0、耗时 5.92 秒（`/tmp/test-pi-tui-sync18.log` 1539 行）。
       - 文档站构建 `pnpm -C docs run build` 退出码 0，`build complete in 13.30s`（`/tmp/docs-build-sync18.log` 183 行）。
-   5. **本轮未出安装包**（当时的记录，已于 2026-11-21 23:23 补做，见第 8 条）。用户当时的指令是"同步上游"与"文档修整后提交"，没有要求出新包；手册 5.2 的四步构建当时未执行。
+   5. **本轮未出安装包**（当时的记录，已于 2026-11-21 23:23 补做，见第 8 条）。用户当时的指令是「同步上游」与「文档修整后提交」，没有要求出新包（原话："同步上游"与"文档修整后提交"，原文如此）；手册 5.2 的四步构建当时未执行。
    6. **一个本轮观察到的失败面变化供下一轮参考**：`mcpCore/oauth/*` 的超时类用例本轮 0 失败（第 17 轮两次分别是 21 条与 11+1 条）。这类用例的失败条数随机器负载浮动，**不可当作"修好了"**。
 
 8. 出包记录（2026-11-21 23:23，第 18 轮）：
@@ -696,7 +710,7 @@
 2. 改动内容（按维护手册第 3 章程序执行）：
    1. 上游树提交 `35b631859`（树 `0c9e8e948` 等于 `48cdb62be` 的树）；ECR 层提交 `00b2694cd`（61 件定制）。
    2. 交集 9 件正文改动（M），无 A、无 D，处置如下：
-      - 版本行取 `2.7.4-custom`（用户裁决，见第 3 条）。
+      - 版本行取 `2.7.4-custom`（用户选定，见第 3 条）。
       - `fullCompactionService.ts` 自动合成，核对本线摘除 `renderRecoveryFooter` 的三处在位（`git diff origin/main --` 该件 28 行）。
       - `bashTool.ts` 自动合成，四个超时常量注入在位（diff 15 行）。
       - `tower-mode-full-reminder.md` 自动合成，本线第 7 行 `by asking in your reply` 与上游第 3 行新增的「Tower tools load dynamically…」并存（diff 13 行）。
@@ -706,11 +720,11 @@
       - `plan.test.ts`（快照类）：`take-upstream` 整件取上游版，`-u` 重录 2 处，32 用例全过。
       - `tool.test.ts`（快照类含本线形态断言）：`take-upstream` 后脚本回填本线形态 **22 处**（`difflib` 等长归一，脚本 `tmp/py/20261125/reflow-tool-test.py`，方向 `coder → explore`）+ 手工 4 处（两条工具清单断言、一处 `not.toContain('- explore:')`、5 处 `plan.profileName` 由 `explore` 改 `coder`）+ `-u` 重录 3 处，150 用例全过。
    3. 交集外新增两件测试适配（本线 `coerceTypes: true` 打破上游新增用例）：
-      - `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts`：上游 `29953c86b` 新增 `deferred tool argument correction` describe 块，首轮参数 `'{"query":42}'`。本线 `coerceTypes` 让数字→字符串隐式转换通过，校验不触发 correction，`view.system` 与 `weather.calls` 断言失败。改该参数为 `'{"query":{"nested":true}}'`（object 无法转 string，两种配置下都非法），其余不动。`/tmp/sync19-toolselect-2.log` 单跑通过，`/tmp/sync19-toolselect-3.log` 整目录 3 文件 123 用例全过。
+      - `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts`：上游 `29953c86b` 新增 `deferred tool argument correction` describe 块，首轮参数 `'{"query":42}'`。本线 `coerceTypes` 让数字→字符串隐式转换通过，校验不触发 correction，`view.system` 与 `weather.calls` 断言失败。改该参数为 `'{"query":{"nested":true}}'`（object 无法转 string，两种配置下都非法），其余不动。`/tmp/sync19-toolselect-2.log` 单独运行通过，`/tmp/sync19-toolselect-3.log` 整目录 3 文件 123 用例全过。
       - `packages/core/test/llm/settle.test.ts`：上游同一笔 `29953c86b` 新增 5 个用例，其中「validates schemas disclosed through system messages…」首轮参数 `'{"city":42}'`，`expect(attempts).toBe(2)` 实得 1。改该参数为 `'{"city":{"nested":true}}'`，其余不动。`/tmp/sync19-settle-1.log` 单文件 10 用例全过，`/tmp/test-core-sync19-2.log` core 全包 36 文件 398 用例全过。
    4. 上游没碰过的定制件 50 件写回索引（逐件核对工作区与 HEAD 相同，脚本 `/tmp/sync19-check-untouched.py`，输出 `checked 50 / bad 0`）。
 
-3. 权衡记录：本轮无第三种形态。**版本号取 `2.7.4-custom` 的理由**：上游 main 是 `2.7.3`，`2.7.3-custom` 在 semver 上低于已发布的 `2.7.3`（`semver` 实测 `>` 为 `false`）；`2.7.4-custom` 高于它（`true`）且低于下一个 canary `2.8.0-canary.20261124020358-e0a50e8`。用户明确裁决 `2.7.4-custom`，`2.7.3.2-custom` 因不是合法 semver（只允许三段 + prerelease）被排除。**代价**：`-custom` 后缀在 semver 上始终低于同号裸版，2.8.0 一旦发布即高于 `2.7.4-custom`，更新防线两层必须继续在位。
+3. 权衡记录：本轮无第三种形态。**版本号取 `2.7.4-custom` 的理由**：上游 main 是 `2.7.3`，`2.7.3-custom` 在 semver 上低于已发布的 `2.7.3`（`semver` 实测 `>` 为 `false`）；`2.7.4-custom` 高于它（`true`）且低于下一个 canary `2.8.0-canary.20261124020358-e0a50e8`。用户选定 `2.7.4-custom`，`2.7.3.2-custom` 因不是合法 semver（只允许三段 + prerelease）被排除。**代价**：`-custom` 后缀在 semver 上始终低于同号官方版本，2.8.0 一旦发布即高于 `2.7.4-custom`，更新阻断两层必须继续在位。
 
 4. 实施提交：上游树提交 `35b631859`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `00b2694cd`（`feat: ECR 层重打(本轮上游碰 3 件)`，61 文件）。
 
@@ -792,7 +806,7 @@
       - `tool.test.ts`（快照类含本线形态断言）：**首次照 3.4 的快照类规则跑了 `take-upstream`，结果把本线在该文件的 77 处 `explore` 到 `coder` 替换一并丢掉**（`explore` 出现次数从 77 涨到 102，即上游原样）。改法：从合成结果按段解冲突（保留上游侧、保留其余全部内容），工具 `tmp/py/20261126/resolve-conflicts-take-upstream.py`，执行后行数 5267、`explore` 回到 77；再 `-u` 重录 5 个快照块，149 用例全过。
    3. 交集外没有新增测试适配件：上游本轮新增的 worktree 与 MCP 用例里，与本线定制冲突的只有上文提到的自动合成件。
 
-3. 权衡记录：**版本行取 `2.8.0-custom` 的理由**：上游本轮把版本行改成 `2.8.0`，本线后缀必须跟着上游版本走。`2.7.4-custom` 在 semver 上低于已发布的 `2.8.0`（`semver` 实测 `2.8.0-custom` 小于 `2.8.0`、大于 `2.7.4-custom`），会被更新检查判成旧版；`2.8.0-custom` 高于 `2.7.4-custom`、低于下一个 canary（`2.9.0-canary.*`）。**代价**：`-custom` 后缀在 semver 上始终低于同号裸版，2.8.0 正式发布后，本线的 `2.8.0-custom` 低于 `2.8.0`，更新防线两层必须继续在位——这一点与第 19 轮的结论相同，但阈值从 `2.7.4` 上移到 `2.8.0`。
+3. 权衡记录：**版本行取 `2.8.0-custom` 的理由**：上游本轮把版本行改成 `2.8.0`，本线后缀必须跟着上游版本走。`2.7.4-custom` 在 semver 上低于已发布的 `2.8.0`（`semver` 实测 `2.8.0-custom` 小于 `2.8.0`、大于 `2.7.4-custom`），会被更新检查判成旧版；`2.8.0-custom` 高于 `2.7.4-custom`、低于下一个 canary（`2.9.0-canary.*`）。**代价**：`-custom` 后缀在 semver 上始终低于同号官方版本，2.8.0 正式发布后，本线的 `2.8.0-custom` 低于 `2.8.0`，更新阻断两层必须继续在位——这一点与第 19 轮的结论相同，但阈值从 `2.7.4` 上移到 `2.8.0`。
 
 4. 实施提交：上游树提交 `4a9a7b299`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `7852a3e35`（`feat: ECR 层重打(本轮上游碰 3 件)`，60 文件）；快照重录与文档改动另行成笔。
 
@@ -817,11 +831,11 @@
    4. **`%20` 风险点从 4 处变成 5 处**：`grep -rn "import.meta.url" --include='*.ts' packages apps` 得 152 行，其中真正把 URL 转文件路径且用 `.pathname` 的 5 处（`apps/vis/server/test/fixtures/build.ts:10`、`packages/kap-server/test/sessions.test.ts:2018` 与 `:2125`、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts:3960` 与 `:4116`）。手册 6.4 第 5 条已更新。
    5. **上游 CI 的 `ci.yml` 与 `e2e.yml` 变了**：`ci.yml` 从 7 个顶格 job 变成 6 个（`release-workflow-tests` 并入 `lint` 的具名步骤、`test-pi-tui` 与 `test-vscode-legacy` 合并成 `test-standalone-suites`），`build` job 新增「生成声明文件检查」与「构建产物上跑 reconnect 回归」两步，`test` job 改成 PR 只跑 diff 波及的包；`e2e.yml` 从「手动 + PR」扩成「手动 + push 到 main + PR 五种 types」并新增 `gate` job。手册 7.4 已按当次实测改写。
    6. **备份归档份数从 22 增到 24**（本轮新增两份：`20261126-020012.tar` 与 `20261126-020734.tar`）。引用归档文件名前必须当次 `ls`。
-   7. **待用户裁决的事项不变**：`context-recovery-footer.md` 中文化、两份英文交付模板中文化、备份脚本是否入台账正表、2.8.0 独有的 4 笔怎么处理——四条都还没有裁决记录。**第 4 条在本轮发生了变化**：上游已把 2.8.0 合回 main（`4d21e4d4d` 的 back-sync），所以「等它合回 main」这个选项已经部分兑现——版本行与本轮合入的内容已在 main 上，剩下的只有 `default_swarm_mode` 那一笔内容是否要单独跟进。
+   7. **待用户决定的事项**：`context-recovery-footer.md` 中文化、英文提示词模板中文化（现为五份、四档做法）、备份脚本是否入台账正表——三条仍无决定记录。**第 4 条（`default_swarm_mode` 怎么处理）本轮查清后已不再是待决定项**：`origin/release/2026-11-25` 独有的 17 笔里，`2b1b095f3`（`feat: add default_swarm_mode config and remove the swarm mode enter reminder`，2026-11-24）与 `2a5523a61`、`baaab0526` 都已随 `4d21e4d4d` 的 back-sync 进入 main 的历史，但 **`default_swarm_mode` 那一笔的净效果是零**——`75a378d16`（2026-11-25，`revert: remove default_swarm_mode config and restore swarm enter reminder`）把它撤销了，提交正文写明「Reverts 2b1b095f3bbf (#5352). Keeps the shared config schema field extraction in node-sdk and kap-server without the swarm keys.」。实测：`git merge-base --is-ancestor 2b1b095f3 origin/main` 与对 `75a378d16` 均为非零（两笔都不在 main 祖先链上），两笔也不在 main 上共存。**结论：不需要跟进 `default_swarm_mode`，也不必单独 cherry-pick 那 4 笔——它们的净效果已经体现在 main 上（版本行 2.8.0 与本轮的 51 笔），唯一没有的是被上游自己撤回的那项实验特性。**
 
 ---
 
-## 三 待用户裁决条目
+## 三 待用户决定条目
 
 ### ECR-2608-006 v2 引擎权限规则注入修复
 
@@ -829,9 +843,9 @@
 
 > 2026-11-10 状态说明：本条的缺陷前提在 2.5.2 已被上游消除（规则已注入运行时）；本节随后的 2026-11-10 期后注记登记了第二次形态变化——上游提交 53d1caf70 又把注入路径整体改写。判据与结论见该期后注记。
 
-1. 动机:v2 引擎下 config.toml 的 `[permission]` deny 规则解析后从未注入运行时,规则拦截全部失效,机器防线仅剩外部 hook 单层;官方文档宣称的行为与实际不符.
-2. 改动内容:素材与规程齐备(缺陷报告与修复补丁存于 `tmp/缺陷报告与补丁/`),落点涉及权限注入域,上游每次重构需重新核对落点.
-3. 权衡记录:实施的代价是每次上游合并增加一次落点核对的人力;不实施的代价是安全敞口长期存在.本线维持建议实施.
+1. 动机:v2 引擎下 config.toml 的 `[permission]` deny 规则解析后从未注入运行时,规则拦截全部失效,机制层面仅剩外部 hook 单层;官方文档宣称的行为与实际不符.
+2. 改动内容:素材与规程齐备(缺陷报告与修复补丁存于 `tmp/缺陷报告与补丁/`),位置涉及权限注入域，上游每次重构需重新核对位置。
+3. 权衡记录:实施的代价是每次上游合并增加一次位置核对的人力;不实施的代价是安全敞口长期存在.本线维持建议实施.
 4. 实施提交:未由本线实施(上游已实现,见两条期后注记).
 5. 状态:done(2026-11-10 定状态,用户授权检查代码后决定。当次检查结果:`agentLifecycleService.ts` 的 `bindBootstrap` 在 agent 创建流程的 bootstrap 步骤被调用(第 375 行);第 434 至 436 行从 config.toml 的 `[permission].rules` 读规则并调用 `addRules` 注入运行时;`grep -rn "\.addRules("` 在 packages/agent-core-v2/src 下唯一命中第 436 行。结论:登记的缺陷(规则读进来但不注入运行时)在当前上游版不存在,本线不需要再实施修复补丁。实施来源是上游 2.5.2,不写本线 hash。原状态 proposed(2026-08-27 维持待决)。)【2026-10-15 期后注记:2026-10-14 同步前核实(CONTEXT-20261014-01 第 3.5 节为唯一完整证据链)--上游 2.1.1 仍未修复(五条独立路径:生产代码 addRules 零调用,bindBootstrap 无规则注入,宿主层零传递,修复提交只在本地 pr-2970 分支,官方 PR #2970 状态 CLOSED 未合并);上游另辟 dangerous-command-ask 内置防护(#3290,tree-sitter 解析,默认开启),但清单不含 gio(gio trash --empty 暴露面依旧);旧修复补丁已过时(上游 permissionRulesOps 重构为 defineState permissionRulesKey 状态模型,旧 patch 不能 git apply,若转 active 须按新形态重写).】
    【2026-11-10 期后注记(缺陷前提已由上游消除,本条应转 done): 上游 2.5.2 已实现规则注入. 当次判据(`grep -rn "\.addRules(" --include="*.ts" packages/agent-core-v2/src`)唯一命中 `src/session/agentLifecycle/agentLifecycleService.ts:436`, 落在私有方法 `bindBootstrap` 内: 第 434 行取 `this.config.get<PermissionConfig | undefined>(PERMISSION_SECTION)?.rules`, 第 435 行判空返回, 第 436 行 `handle.accessor.get(IAgentPermissionRulesService).addRules(rules)`. 配套发布说明 `.changeset/load-permission-rules.md` 正文写 `Apply [[permission.rules]] from config.toml when a session starts, including deny, ask, and allow rules in print mode`. 结论: 本线原先登记的缺陷(解析后从未注入运行时)在当前上游版里不存在, 本线不需要再实施修复补丁. 状态待用户裁决改为 done(附"上游已修复"作为实施来源, 不写本线 hash), 或改为 dropped(附原因: 上游 2.5.2 实现). 手册 4.5 第 3 条的核验判据已随之反转为"必须命中至少一处", 见手册该节. 】
@@ -842,7 +856,7 @@
 
 ## 四 暂缓登记事项与说明
 
-1. 仓库根备份脚本 `kimicode-backup-repo.sh`(实施提交 `bea36cf9f`,2026-08-28 04:37 历史整理后身份,与 .gitignore 凭证防线合为一笔;可执行位修复随 `ade1d058b`):是否入册取决于登记口径--严格口径(仅登记对官方代码的修改)则不入册,归工程基建资产清单管理;宽口径参照固件仓 0601 对本地工具建条的先例则应入册.当前本线正式定义取严格口径(手册第二章开头),故暂不入正表,留档于此等待用户裁定口径归属.
+1. 仓库根备份脚本 `kimicode-backup-repo.sh`(实施提交 `bea36cf9f`,2026-08-28 04:37 历史整理后身份,与 .gitignore 凭证目录排除合为一笔;可执行位修复随 `ade1d058b`):是否入册取决于登记口径--严格口径(仅登记对官方代码的修改)则不入册,归工程基建资产清单管理;宽口径参照固件仓 0601 对本地工具建条的先例则应入册.当前本线正式定义取严格口径(手册第二章开头),故暂不入正表,留档于此等待用户确定口径归属。
 2. 上游合并带入的全部提交(含 `.changeset/*.md` 十四个发布说明文件,两份压缩域测试文件的历次官方修改等)不属于本线定制,不入本台账;鉴别方法=提交作者为官方贡献者或标注 PR 号(2026-08-27 抽样核验通过).
 
 ---
@@ -851,19 +865,28 @@
 
 1. 正文七字段写最终正确节点:状态直接写最终值(见文件头的状态取值表,不留"待提交"等中间态),实施提交写链上有效 hash;历史过程由 git 记录承载,不以追加记载堆砌演变叙述;确需记录的期后事实以日期标注追加,同时把正文节点更新为最新值,不保留已失效表述.
 2. 编号一经分配永不改写;作废条目注明承接去向.
-3. **每次上游合并后跑一次存活核查**:`python3 kimicode-ecr-check.py`。它按本节「定制存活判据」那张表逐条核对,退出码非 0 就说明有条目的状态与实际不符。
+3. **每次上游合并后跑一次存在核查**:`python3 kimicode-ecr-check.py`。它按本节「定制存在判据」那张表逐条核对,退出码非 0 就说明有条目的状态与实际不符。
    判为作废时按形态改状态:上游删除承载文件 → `dropped`(见维护手册 4.4);部分件作废、剩余件仍生效 → `partial-dropped`,在状态行写明哪几件作废;本线主动交回上游 → `reverted`;被后续条目重做覆盖 → `superseded`,写明承接编号。
-   **本条改自旧版"按维护手册第 4.5 节做存活核查"**:第 4.5 节是旧版手册(0 至 10 章)的节号,现行手册没有这一节,那个程序也就不存在了。现在程序由 `kimicode-ecr-check.py` 承担,判据表在本节第 6 条之后。
+   **本条改自旧版"按维护手册第 4.5 节做存在核查"**:第 4.5 节是旧版手册(0 至 10 章)的节号,现行手册没有这一节,那个程序也就不存在了。现在程序由 `kimicode-ecr-check.py` 承担,判据表在本节第 6 条之后。
 4. 发现未登记的实施行为时按 ECR-2608-007 先例即刻补号登记,补登时必须写明发现渠道(本轮为定制面反向核对).
 5. 条目细节引用第三方文档时须附相对路径,不得只给笼统出处.
 6. 引用维护手册的节号前先确认该节存在。2026-11-25 复查实测:本台账里所有形如「手册 X.Y」与「手册第 N 章」的引用共 76 处,**63 处指向现行手册真实存在的节,另 13 处全部落在「旧写作……」附注或注解性举例里**——没有一处活引用指向不存在的节号。13 处「旧写作」附注的写法是"改成现行节号 + 括号里保留旧号",按设计保留,不是缺陷。**因此本条此前的「28 处」表述已过期**(那是 2026-11-13 当时的计数,此后已逐条改完)。新写引用一律用现行节号;读到旧引用按特征词到现行手册里重新定位,不按数字硬找。
 
-   **还有一类更隐蔽的情况,数字对得上但语义不对**:ECR-2608-006 的两条 2026-11-10 期后注记里写着「手册 4.5 第 3 条」与「手册 4.2 的权限监控点」——现行手册的 4.5 是「定制存活核查」、4.2 是「七字段」,与权限判据毫无关系。按台账维护纪律第 1 条,期后注记是历史原文,不改写;但读到时必须按**旧版手册**理解(旧版 4.5 讲权限判据、4.2 讲权限监控点),不要按数字去现行手册里找。**判据是:期后注记里的节号,即使数字与现行某节重合,一律按旧版理解。**
+   **维护动作的位置**:判据表的每一处改动(改路径、改判据形态、加行、删行),除在第六章末段说明外,还要在文件头「本文件的历史注记」追加一段(格式见维护手册 4.6.4)。依据是 2026-11-26 第 20 轮的存量缺失——那一轮的两次改路径与一次改判据方向只写在第六章末段,文件头没有记录,查"这一行为什么改过"要翻正文。该缺失已在文件头补记。
+
+   **还有一类更隐蔽的情况,数字对得上但语义不对**:ECR-2608-006 的两条 2026-11-10 期后注记里写着「手册 4.5 第 3 条」与「手册 4.2 的权限监控点」——现行手册的 4.5 是「定制存在核查」、4.2 是「七字段」,与权限判据毫无关系。按台账维护纪律第 1 条,期后注记是历史原文,不改写;但读到时必须按**旧版手册**理解(旧版 4.5 讲权限判据、4.2 讲权限监控点),不要按数字去现行手册里找。**判据是:期后注记里的节号,即使数字与现行某节重合,一律按旧版理解。**
 7. **`/tmp` 路径只作辅助指针,不作唯一证据**。本文件里的 `/tmp` 路径共有 89 行,其中 86 行同时写了结论、数字或退出码(路径只是"原始输出在哪"的补充),3 行只有路径。**`/tmp` 在本机是 ext4 上的普通目录,由 `/usr/lib/tmpfiles.d/tmp.conf` 的 `D /tmp 1777 root root 30d` 每 30 天清理一次**——路径有保质期,与本台账的永久性不匹配。所以:证据的主体必须是可重跑的命令加通过标准;`/tmp` 路径可以留,但引用的结论不得依赖该路径是否仍在。新写条目时按此执行。
+
+8. **「用户裁决」一词只用于真正的技术裁定，其余写「用户选择」或「用户决定」**。判据：该决定有没有可复现依据（实测、命令输出、semver 比较、契约、行号）。
+   - 有依据、且否定会引出可验证后果的，写「用户批准」或「用户确定」，并把依据写在同一句或紧邻句；
+   - 没有依据、属使用习惯或个人偏好的，写「用户选择」，不写裁决；
+   - 尚未发生的，写「待用户决定」，不写待裁决；
+   - 执行者自己做的逐件处置，写「逐件处置」或「冲突处置」，不写裁决。
+   依据：用户本人 2026-11-26 指出，本线很多「裁决」实际只是使用习惯上的选择，用「裁决」会把它抬成技术结论；同时用户也指出用户本人不是专业开发，早期之外的记录多已记不清，因此任何抬高的措辞都必须有当次依据支撑，否则按选择记录。
 
 ---
 
-## 六 定制存活判据
+## 六 定制存在判据
 
 `python3 kimicode-ecr-check.py` 的唯一数据源。每条 ECR 至少一行,写清"这条定制现在还在不在、怎么判"。判据形态**七种**,写在表格第 4 列(下面列的条数与脚本头注释的清单一致):
 
@@ -909,7 +932,7 @@
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `-` | 中文至少 50 字 |
-| ECR-2608-011 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | `fileURLToPath` | 至少 1 处 |
+| ECR-2608-011 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | `fileURLToPath` | 零处 |
 | ECR-2608-011 | `packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` | `**可用命令：**` | 零处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `一次只进行一个 Edit 调用` | 至少 1 处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `逐个读取` | 至少 1 处 |
@@ -954,5 +977,5 @@
 
 **2026-11-26 第 20 轮的两条路径改名与一条判据改判**（属维护动作，按本节的"不删行"纪律执行）：
 
-1. `ECR-2611-005` 的两条 `test/workspace/workspaceAgentProfileLoader/{agentFile,systemFile}.test.ts` 改写到 `test/project/projectAgentProfileLoader/`：上游 `c6dec96ae`（`refactor: rename the Workspace concept to Project (#5206)`）把整个目录改名，两件文件的内容未变（`agentFile.test.ts` blob `d9e9cf8c1`、`systemFile.test.ts` blob `41bfe57c6`，HEAD 与 `origin/main` 同值）。**定制交回上游的状态不变，只是落点改名。**
+1. `ECR-2611-005` 的两条 `test/workspace/workspaceAgentProfileLoader/{agentFile,systemFile}.test.ts` 改写到 `test/project/projectAgentProfileLoader/`：上游 `c6dec96ae`（`refactor: rename the Workspace concept to Project (#5206)`）把整个目录改名，两件文件的内容未变（`agentFile.test.ts` blob `d9e9cf8c1`、`systemFile.test.ts` blob `41bfe57c6`，HEAD 与 `origin/main` 同值）。**定制交回上游的状态不变，只是位置改名。**
 2. `ECR-2611-002` 的 `test/features/plan/plan.test.ts` 判据从「与上游不同」回到「与上游不同」：ECR 层提交 `7852a3e35` 那一刻它是上游版（`take-upstream` 整件取上游全文），`-u` 重录把 token 计数快照改成实得值后又与上游不同。**这条判据因此在 ECR 层那一刻会短暂不通过，重录提交后恢复通过。** 判据本身不改，改动记录在此备查。
