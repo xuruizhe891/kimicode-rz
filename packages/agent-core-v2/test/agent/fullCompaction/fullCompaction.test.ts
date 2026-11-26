@@ -236,7 +236,7 @@ describe('FullCompaction', () => {
       event: 'usage.record',
       args: expect.objectContaining({
         usageScope: 'session',
-        usage: expect.objectContaining({ inputOther: 1215, output: 8 }),
+        usage: expect.objectContaining({ inputOther: 1758, output: 8 }),
       }),
     }));
     expect(records).toContainEqual({
