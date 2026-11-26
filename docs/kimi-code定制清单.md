@@ -133,7 +133,7 @@
 
 ---
 
-## 7 测试适配（16 件）
+## 7 测试适配（15 件）
 
 这些是为配合前五类改动的测试期望值调整。测试本身不是定制目标，是让测试继续反映实际行为。
 
@@ -146,7 +146,6 @@
 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | skill 清单在禁用时不注入 |
 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | token 计数快照（本线中文化让 prompt 长度与上游不同；`-u` 重录出的值与上游并存差异） |
 | `packages/agent-core-v2/test/harness/snapshots.ts` | 压缩指令归一化改用中文特征句（ECR-2611-004） |
-| `packages/agent-core-v2/test/mcpCore/stubs.ts` | 夹具路径的 URL 解码 |
 | `packages/agent-core-v2/test/tool/tool.test.ts` | 工具清单与提示文本断言 |
 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 子代理清单断言 |
 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 提示文本改写配套断言（同时属提示文本改写的配套） |
@@ -156,12 +155,15 @@
 | `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts` | 上游 `29953c86b` 新增 `deferred tool argument correction` 用例，首轮参数 `'{"query":42}'`；本线 `coerceTypes` 下数字 42 被强转为字符串、校验通过，correction 不触发。改为 `'{"query":{"nested":true}}'`（ECR-2611-008 第 2 条第 3 项） |
 | `packages/core/test/llm/settle.test.ts` | 上游同一笔 `29953c86b` 新增 5 个用例，「validates schemas disclosed through system messages…」首轮参数 `'{"city":42}'`，`expect(attempts).toBe(2)` 实得 1。改为 `'{"city":{"nested":true}}'`（ECR-2611-008 第 2 条第 3 项） |
 
-**已从本类移除的四件**：
+**已从本类移除的五件**：
 
 1. `packages/agent-core-v2/test/agent/changeNotifier/changeNotifier.test.ts`、`packages/agent-core-v2/test/project/projectAgentProfileLoader/agentFile.test.ts`、`packages/agent-core-v2/test/project/projectAgentProfileLoader/systemFile.test.ts` —— 2026-11-13 ECR-2611-005 交回上游，实测 blob 与 `origin/main` 逐字相同。（后两件的路径在 2026-11-26 随上游 `c6dec96ae` 由 `test/workspace/workspaceAgentProfileLoader/` 改名为 `test/project/projectAgentProfileLoader/`）
 2. `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts` —— 上游 `b263e80ff` 整件删除该文件，本线的压缩省略标记中文断言随之不再存在，按维护手册 4.4 不复活。
+3. `packages/agent-core-v2/test/mcpCore/stubs.ts` —— 上游 `1e1ceb608`（第 21 轮 49 笔之一，`test: serve every fake MCP server from the testkit (#5477)`）把八份夹具 `.mjs` 迁进 `packages/testkit/src/fixtures/` 并整件重写该文件，本线那八处 `fileURLToPath(new URL(...))` 改造的承载对象消失，2026-11-26 第 21 轮取上游版后与 `origin/main` 逐字相同（台账 ECR-2608-011 的判据已改成「零处」）。
 
-**第 20 轮该类件数不变（16 件）**：`plan.test.ts` 在 `finish` 落定那一刻是上游版（不计入），`-u` 重录后变回本线形态（重新计入）。**变化只发生在 ECR 层提交与重录提交之间，终态是 16 件。**
+**第 21 轮该类件数由 16 降为 15**：`stubs.ts` 退出本类（见上第 3 项）。**第 22 轮该类仍是 15 件**：`tests/scenarios/auto-compaction.test.ts` 在第 21 轮因补一行 `expectCacheBreak` 声明进入、在第 22 轮因上游 `2def6b449` 保缓存前缀而撤回声明退出，一进一出本类不变。
+
+**第 20 轮该类件数不变（当时是 16 件）**：`plan.test.ts` 在 `finish` 落定那一刻是上游版（不计入），`-u` 重录后变回本线形态（重新计入）。**变化只发生在 ECR 层提交与重录提交之间，终态是当时的 16 件。**
 
 `planModeInjection.test.ts` 同时出现在第 5 节与本节，这是同一件文件的两重身份：它既是提示文本改写的配套，也属于测试适配。核算件数时按测试适配计入一次。
 
@@ -195,13 +197,13 @@
 
 本清单 `.md` 是 2026-11-10 新增的。2026-11-26 第 20 轮同步后当次实测，定制面件数为 **61 件**（口径 `git diff --no-renames --name-status 4a9a7b299..HEAD`；**ECR 层提交 `7852a3e35` 那一刻是 60 件，因为 `plan.test.ts` 当时是上游版；`-u` 重录把该文件的 token 计数快照改成实得值后它又变回本线内容，提交后回到 61 件**）。同日晚新增三份查阅资料（上游演化路线、上游功能域地图、定制与上游耦合分析），**件数随之变成 64 件**（`docs/` 那档 5 → 8）；随后新增索引册（`kimi-code上游演化百科索引.md`），**件数变成 65 件**（`docs/` 那档 8 → 9）。
 
-**两种分列口径都要能对上同一个数字**。本清单第 2 至 9 节按类别分列（19+2+2+8+4+16+5+9 = 65，其中本线文档一档已把三份查阅资料与索引册计入）；手册 0.2 的表按位置分列（`packages/agent-core-v2` 47 + `packages/core` 4 + `apps/kimi-code` 1 + 仓库根 4 + `docs` 9 = 65）。**两种口径的合计必须一致，对不上就说明有一处数错了。** 类别口径的好处是判断"这条改动属于哪一类、该谁审"，位置口径的好处是同步时判断"哪些包要读 diff"——用途不同，不是一个口径写错了。
+**两种分列口径都要能对上同一个数字**。本清单第 2 至 9 节按类别分列（19+2+2+8+4+15+5+9 = 64，其中本线文档一档已把三份查阅资料与索引册计入）；手册 0.2 的表按位置分列（`packages/agent-core-v2` 46 + `packages/core` 4 + `apps/kimi-code` 1 + 仓库根 4 + `docs` 9 = 64）。**两种口径的合计必须一致，对不上就说明有一处数错了。** 类别口径的好处是判断"这条改动属于哪一类、该谁审"，位置口径的好处是同步时判断"哪些包要读 diff"——用途不同，不是一个口径写错了。
 
 **第 20 轮的件数变化只在中间态出现**：`finish` 落定那一刻 `plan.test.ts` 是上游版（60 件），`-u` 重录后它重新带有本线的 token 计数差异（61 件）。**这不是"丢了一件又找回来"，是快照类文件在 ECR 层与重录提交之间的两阶段状态。**判据是 `git rev-parse HEAD:<该件>` 与 `git rev-parse origin/main:<该件>` 比，不同即计入。
 
 **更早的件数演变**：58（第 16 轮 ECR 层 `790f3e5c6`）→ 56（ECR-2611-005 把 4 件交回上游、`kimicode-ecr-check.py` 新增 1 件，净减 2）→ 57（第 17 轮定制随上游移到 `packages/core`、`journal.test.ts` 新增适配，净增 1）→ 59（第 18 轮两件测试适配，净增 2）→ 61（第 19 轮两件测试适配，净增 2）→ 61（第 20 轮先把 `plan.test.ts` 取上游版、重录后又回到本线形态，净变化 0）→ 64（同日晚新增三份查阅资料，净增 3）。**"4 件交回上游"是本线第一次把定制交回上游**，这四件归在 ECR-2611-005，**那一条的状态是 `done`**（不是 `reverted`）。台账 4.1 登记了 `reverted` 这个状态值，但 2026-11-26 实测 31 条里没有任何一条用它——状态分布是 `done` 27、`partial-dropped` 3、`superseded` 1。
 
-各类件数（2026-11-26 第 20 轮后按 `git diff --no-renames --name-status 4a9a7b299..HEAD` 的件数逐件核对；第 20 轮是 61 件，新增三份查阅资料后是 64 件，新增索引册后是 65 件）：
+各类件数（2026-11-26 按 `git diff --no-renames --name-status <本轮上游树提交>..HEAD` 的件数逐件核对；第 20 轮是 61 件，新增三份查阅资料后是 64 件，新增索引册后是 65 件，第 21 轮 `stubs.ts` 随上游整件改写退出后是 64 件）：
 
 | 类 | 件数 |
 |---|---|
@@ -210,10 +212,10 @@
 | 源码中文常量 | 2 |
 | 提示文本改写 | 8 |
 | 引擎行为限制 | 4（`fullCompactionService.ts`、`bashTool.ts`、`profiles.ts`、`packages/core/src/tool/args.ts`） |
-| 测试适配 | 16（`agent-core-v2` 内 13 件 + `packages/core` 3 件） |
+| 测试适配 | 15（`agent-core-v2` 内 12 件 + `packages/core` 3 件） |
 | 仓库基建 | 5（`.gitignore`、`apps/kimi-code/package.json`、`kimicode-backup-repo.sh`、`kimicode-sync.py`、`kimicode-ecr-check.py`） |
 | 本线文档 | 9（本手册、台账、清单、演进图、Tower 说明，加三份查阅资料与它们的索引册） |
-| 合计 | 65 |
+| 合计 | 64 |
 
 上游 `b263e80ff` 删除了两件本线定制（`human/eventStore/journal.ts`、`test/agent/contextMemory/splice-replay.test.ts`），台账按维护手册 4.4 追加期后注记、状态改 `dropped`，不复活。
 

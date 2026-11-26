@@ -633,7 +633,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 | 本线自有提交 | **不写死**，以 `git rev-list --count origin/main..HEAD` 当次输出为准（每次文档提交加 1） | `git rev-list --count origin/main..HEAD` |
 | 合并提交 | 5 笔（`0f7f85a54` 第 16 轮、`90e9c88e8` 第 17 轮、`6ced27400` 第 18 轮、`35b631859` 第 19 轮、`4a9a7b299` 第 20 轮，都是上游树提交） | `git log -n 50 --format='%h %p %s' --merges HEAD` |
 | 上游头 | `90c3ca6b0`（`apps/kimi-code` 版本行已是 `2.8.0`；2.8.0 已通过 `4d21e4d4d` 的 back-sync 合进 main） | `git rev-parse origin/main` 与 `git show origin/main:apps/kimi-code/package.json` |
-| 定制面 | 61 件（ECR 层提交 `7852a3e35` 那一刻是 60 件，快照重录后回到 61；**2026-11-26 晚新增三份查阅资料后为 64 件，新增索引册后为 65 件**） | `git diff --no-renames --name-status 4a9a7b299..HEAD` |
+| 定制面 | 64 件（2026-11-26 第 22 轮同步后实测；第 21 轮是 65 件，`stubs.ts` 随上游 `1e1ceb608` 整件改写退出） | `git diff --no-renames --name-status 0facc3cc0..HEAD` |
 | 工作区项目 | **33 个成员**（`pnpm install` 的「Scope: all 34 workspace projects」把仓库根也算一个，34 = 33 成员 + 根）；第 19 轮新增 `tests/e2e` 后从 32 变成 33，第 20 轮未变 | 逐 glob 展开 `package.json` 计数；或 `pnpm -r run build` 打印的「Scope: 33 of 34」 |
 | 版本号 | `2.8.0-custom`（跟随上游版本行；理由见台账 ECR-2611-009 第 3 条） | `grep -n '"version"' apps/kimi-code/package.json` |
 | 安装包 | **上一轮交付物仍是当前产物**：`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`，**66160244 字节**（2026-11-25 13:19:28），sha256 `32f05535cfacc8ed47eac35117b6fcac4eb24b87e6d905f7e000081bfc9c219b`，解包 `--version` 为 `2.7.4-custom`。**第 20 轮没有出包**：本轮只做同步与文档，产物仍是 `2.7.4-custom` 那一份，与当前版本行 `2.8.0-custom` 不一致——要出包时按手册 5.5 重跑 | `sha256sum -c`、解包实测 |
@@ -721,7 +721,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 |---|---|---|
 | 现行形态的 merge 笔数 | `git log -n 50 --format='%h %p %s' --merges HEAD` | 5 行（`4a9a7b299`、`35b631859`、`6ced27400`、`90e9c88e8`、`0f7f85a54`） |
 | 归档分支的 merge 笔数 | `git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111` | 7 行（第 20 轮未复跑） |
-| 定制面件数与分布 | `git diff --no-renames --name-status 4a9a7b299..HEAD` | 第 20 轮是 61 件：agent-core-v2 47、docs 5、仓库根 4、apps/kimi-code 1、packages/core 4（ECR 层提交 `7852a3e35` 那一刻是 60 件，重录后回到 61）；**2026-11-26 晚新增三份查阅资料后为 64 件、新增索引册后为 65 件，docs 那档 5 → 9** |
+| 定制面件数与分布 | `git diff --no-renames --name-status <本轮上游树提交>..HEAD` | 第 20 轮是 61 件：agent-core-v2 47、docs 5、仓库根 4、apps/kimi-code 1、packages/core 4（ECR 层提交 `7852a3e35` 那一刻是 60 件，重录后回到 61）；2026-11-26 晚新增三份查阅资料与索引册后为 65 件（docs 那档 5 → 9）；**第 22 轮 `0facc3cc0..HEAD` 实测 64 件：agent-core-v2 46、docs 9、仓库根 4、apps/kimi-code 1、packages/core 4**（`stubs.ts` 随上游 `1e1ceb608` 整件改写退出） |
 | 台账条目数 | `grep -c '^### ECR-' docs/kimi-code定制线ECR变更台账.md` | 31（第 20 轮新增 ECR-2611-009） |
 | 版本号 | `grep -n '"version"' apps/kimi-code/package.json` | 第 3 行 `2.8.0-custom`（2026-11-26 实测） |
 | 上游版本号 | `git show origin/main:apps/kimi-code/package.json` 后 `grep -n '"version"'` | 第 3 行 `2.8.0`（2026-11-26 实测，上游已 back-sync） |
