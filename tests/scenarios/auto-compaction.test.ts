@@ -20,7 +20,6 @@ test('applies an automatic compaction that starts below the block ratio before t
   await writeFile(join(kap.home.workspace, 'a.log'), logLines(850));
   await writeFile(join(kap.home.workspace, 'b.log'), logLines(500));
   model.lane('compaction').script(say('Summary: both logs were read.'));
-  model.expectCacheBreak('the line compacts the user messages with its own token budget, so the compaction request rewrites them', { at: 'history' });
   model.script(read('a.log'), say('Read the first log.'), read('b.log'), say('Read the second log.'));
   const session = await kap.createSession();
 
