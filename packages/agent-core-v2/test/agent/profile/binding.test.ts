@@ -155,7 +155,7 @@ describe('AgentProfileService.bind', () => {
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
   });
 
   it('recomputes the bound subagent allowlist when the catalog gains a profile after bind', async () => {
@@ -186,7 +186,7 @@ describe('AgentProfileService.bind', () => {
 
     await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
     await svc.applyBindingSnapshot({ ...svc.bindingSnapshot(), thinkingLevel: 'off' });
-    expect(svc.data().subagents).toEqual(['coder']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -207,7 +207,7 @@ describe('AgentProfileService.bind', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await ctx.get(IWireService).flush();
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 

@@ -107,10 +107,6 @@ export class BashTool implements IBashTool {
     const allowBackground = this.allowBackground();
     return renderPrompt(bashDescriptionTemplate, {
       SHELL_NAME: this.environment.inspect().host?.shellName ?? 'sh',
-      DEFAULT_TIMEOUT_S: String(DEFAULT_TIMEOUT_S),
-      MAX_TIMEOUT_S: String(MAX_TIMEOUT_S),
-      DEFAULT_BACKGROUND_TIMEOUT_S: String(DEFAULT_BACKGROUND_TIMEOUT_S),
-      MAX_BACKGROUND_TIMEOUT_S: String(MAX_BACKGROUND_TIMEOUT_S),
       TIMEOUT_GUIDANCE: !allowBackground
         ? TIMEOUT_KILLS
         : this.autoBackgroundOnTimeout()
