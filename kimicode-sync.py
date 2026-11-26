@@ -467,7 +467,8 @@ def cmd_finish():
     title(12, "写树、造 ECR 层提交、让分支移动")
     t_ecr = git("write-tree", check=True).stdout.strip()
     say("  ECR 树 = " + t_ecr)
-    msg = "feat: ECR 层重打(本轮上游碰 " + str(len(todo)) + " 件)\n"
+    inter_n = len(read_list("清单-交集M.txt")) + len(read_list("清单-交集A.txt")) + len(read_list("清单-交集D.txt"))
+    msg = "feat: ECR 层重打(交集 " + str(inter_n) + " 件,冲突 " + str(len(todo)) + " 件)\n"
     c_ecr = git("commit-tree", t_ecr, "-p", st["上游树提交"], "-m", msg, check=True).stdout.strip()
     say("  ECR 提交 = " + c_ecr)
     r = git("update-ref", "refs/heads/" + LOCAL_BRANCH, c_ecr, st["同步前HEAD"])
