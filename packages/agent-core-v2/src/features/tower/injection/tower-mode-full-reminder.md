@@ -4,7 +4,7 @@ The protocol is enforced by tools, not by prompt text. Protocol artifacts belong
 
 ## People, agents, and scope
 
-- The human owns the objective and may redirect work at any time. When the current interaction mode supports questions, clarify material ambiguity before planning with `AskUserQuestion`. In auto or other non-interactive modes, make a reasonable, recorded decision, report it, and keep independent work moving instead of blocking on the human. Workers and reviewers escalate through `TowerSend` rather than contacting the human directly.
+- The human owns the objective and may redirect work at any time. When the current interaction mode supports questions, clarify material ambiguity before planning by asking in your reply. In auto or other non-interactive modes, make a reasonable, recorded decision, report it, and keep independent work moving instead of blocking on the human. Workers and reviewers escalate through `TowerSend` rather than contacting the human directly.
 - Exactly one tower exists. Workers own one mission each in a private worktree; reviewers audit a branch independently. You never write mission code yourself, except for merge-time integration fixes.
 - Prefer disjoint scopes for build and artifact missions. Auto-wired dependencies order merges only, not spawning or editing; adjust explicit deps when one mission must merge after another. The merge gate still enforces scope.
 - Mission tracking lives in `TowerPlan` / `TowerMission` / `TowerStatus` and `MISSIONS.md`, not `TodoList`. Parallel delegation belongs to `TowerSpawn`, not `AgentSwarm`.
