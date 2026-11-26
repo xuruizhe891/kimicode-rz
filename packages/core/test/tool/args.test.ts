@@ -70,12 +70,11 @@ describe('tool args validation', () => {
     expect(validate({ const: 'x' }, 'y')).toContain('constant');
   });
 
-  // 基线：Issue #2118 / PR #2500 的 coerceTypes 尚未合入，这里只固定当前严格类型校验。
-  // https://github.com/MoonshotAI/kimi-code/issues/2118
-  // https://github.com/MoonshotAI/kimi-code/pull/2500
-  it('does not implicitly coerce numeric strings in the current validator', () => {
+  // 本线定制：Ajv 选项加了 coerceTypes: true（ECR-2610-002），所以数字字符串会被隐式转换。
+  // 上游同名用例断言的是严格类型校验（"must be integer"），与开关冲突，故按本线形态改写。
+  it('coerces numeric strings with the custom coerceTypes option', () => {
     expect(validate({ type: 'integer' }, 3)).toBeNull();
-    expect(validate({ type: 'integer' }, '3')).toContain('must be integer');
+    expect(validate({ type: 'integer' }, '3')).toBeNull();
   });
 
   it('selects validators for 2019 and 2020 schema features', () => {
