@@ -38,6 +38,7 @@ const DESCRIBED_LINES = 80;
 const NEW_SESSION = 'New Session';
 const COMPACT_COMMAND = '/compact';
 const COMPACTED = /^Context compacted/;
+const COMPACTION_FAILED = 'Context compaction failed';
 const APPROVAL_TITLES: Readonly<Record<string, ApprovalToolName>> = { 'Run command?': 'Bash', 'Apply changes?': 'Edit', 'Write file?': 'Write' };
 const COMMAND_PROMPT = '$ ';
 const FEEDBACK_BOX = 'Explain why you are rejecting…';
@@ -275,7 +276,7 @@ export class RendererSurface implements DriverActionsOn<'desktop' | 'web'> {
       throw new Error(`expectReply() did not find ${JSON.stringify(text)} in an assistant reply. The turn ended and it shows:\n${await this.describe()}`);
     }
     const flat = (value: string): string => value.replaceAll(/\s+/g, ' ').trim();
-    const times = (await this.replies().allInnerTexts()).reduce((sum, reply) => sum + flat(reply).split(flat(text)).length - 1, 0);
+    const times = (await this.replies().allTextContents()).reduce((sum, reply) => sum + flat(reply).split(flat(text)).length - 1, 0);
     if (times > 1) {
       throw new Error(`expectReply() found ${JSON.stringify(text)} ${times} times in the replies of this turn; it must appear exactly once.\n${await this.describe()}`);
     }
@@ -356,13 +357,17 @@ export class RendererSurface implements DriverActionsOn<'desktop' | 'web'> {
     }
     const compacted = this.conversation().getByText(COMPACTED);
     const before = await compacted.count();
+    const failed = this.conversation().getByText(COMPACTION_FAILED);
+    const failedBefore = await failed.count();
     await this.press('compact()', 'the message input', this.composer());
     await this.page.keyboard.type(COMPACT_COMMAND);
     await this.page.keyboard.press('Enter');
     await this.page.keyboard.press('Enter');
-    await this.wait('the conversation to show Context compacted (Desktop and Web show nothing when a compaction fails, so a failed one ends in this timeout)', async () =>
-      (await compacted.count()) > before && (await this.idle()) ? true : undefined,
-    );
+    const outcome = await this.wait(`the conversation to show Context compacted, or a ${COMPACTION_FAILED} divider`, async () => {
+      if ((await failed.count()) > failedBefore) return 'failed' as const;
+      return (await compacted.count()) > before && (await this.idle()) ? ('compacted' as const) : undefined;
+    });
+    if (outcome === 'failed') throw new Error(`compact() saw the compaction fail.\n${await this.describe()}`);
   }
 
   async newSession(): Promise<void> {
@@ -551,8 +556,8 @@ export class RendererSurface implements DriverActionsOn<'desktop' | 'web'> {
         throw new Error(`expectTranscript() can read only the ${rendered} of ${size} messages the conversation has rendered; keep the scenario's conversation short enough to fit.`);
       }
     }
-    const users = await rows.filter({ hasNot: this.page.locator(LIST) }).allInnerTexts();
-    const replies = await this.conversation().locator(`${ROW} ${BLOCK}${REPLY}`).allInnerTexts();
+    const users = await rows.filter({ hasNot: this.page.locator(LIST) }).allTextContents();
+    const replies = await this.conversation().locator(`${ROW} ${BLOCK}${REPLY}`).allTextContents();
     const flat = (value: string): string => value.replaceAll(/\s+/g, ' ').trim();
     return [...users, ...replies].reduce((sum, shown) => sum + flat(shown).split(flat(text)).length - 1, 0);
   }
