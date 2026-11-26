@@ -644,6 +644,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 | 台账 | 34 条（第 21 轮新增 `ECR-2611-010` 与 `ECR-2611-011`、第 23 轮新增 `ECR-2611-012`） | `grep -c '^### ECR-'` |
 | 全量回归 | 第 23 轮（同步后、处置后）：1632 文件 / 30281 用例，**16 文件失败、93 个唯一用例失败**，耗时 1276.13 秒。失败全部归入已登记根因，没有一条指向本线代码缺陷。逐条归类见 ECR-2611-012 第 5 条 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`，日志 `/tmp/kimi-full-105b.log` |
 | 压缩域定向测试 | 7 文件 220 用例（处置后单跑 `fullCompaction` 那件 113 全过） | `/tmp/kimi-targeted-105.log`、`/tmp/kimi-fc-fix-105.log` |
+| 出包前的两个补充包 | **本轮已跑（虽未出包）**：`packages/minidb` 退出码 0、`Test Files 44 passed \| 1 skipped (45)`、`Tests 553 passed \| 1 skipped (554)`（`/tmp/kimi-minidb-105.log` 122 行）；`packages/pi-tui` 退出码 0、`tests 1250`、`suites 184`、`pass 1248`、`fail 0`、`skipped 2`、`duration_ms 7540.57`（`/tmp/kimi-pi-tui-105.log` 1663 行） | `pnpm -C packages/minidb exec vitest run --maxWorkers=2`、`pnpm -C packages/pi-tui exec node --test test/*.test.ts` |
 
 **这一节的所有数字都是 2026-11-27 第 23 轮同步后的实测值，每一轮同步后重算一次。** 旧的 31 条、`2.8.0-custom`、`1610 文件 / 29803 用例`、`24 份 tar` 这一批值只作历史对照，需要查可以用 `git log` 找回。
 
