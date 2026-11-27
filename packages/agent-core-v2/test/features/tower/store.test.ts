@@ -957,31 +957,29 @@ describe('plan', () => {
     expect((await store.load()).missions).toHaveLength(0);
   });
 
-  it('rejects titles containing non-ASCII characters and names the first offender', async () => {
-    await expect(
-      store.plan([{ title: '航运市场B010100迁移', scope: ['src/x/**'] }]),
-    ).rejects.toThrow(/contains non-ASCII characters \(first: "航"\)/);
-    expect((await store.load()).missions).toHaveLength(0);
+  it('accepts a Chinese title mixed with an ASCII business code and keeps the title verbatim', async () => {
+    const missions = await store.plan([{ title: '航运市场B010100迁移', scope: ['src/x/**'] }]);
+
+    expect(missions[0]?.title).toBe('航运市场B010100迁移');
+    expect(missions[0]?.branch).toBe('feat/b010100');
   });
 
-  it('rejects a batch when any title contains non-ASCII characters, even mixed with ASCII ones', async () => {
-    await expect(
-      store.plan([
-        { title: 'Build engine', scope: ['src/engine/**'] },
-        { title: '金融市场B010400迁移', scope: ['src/finance/**'] },
-      ]),
-    ).rejects.toThrow(/contains non-ASCII characters/);
-    expect((await store.load()).missions).toHaveLength(0);
+  it('accepts a batch mixing Chinese and ASCII titles as long as their slugs differ', async () => {
+    const missions = await store.plan([
+      { title: 'Build engine', scope: ['src/engine/**'] },
+      { title: '金融市场B010400迁移', scope: ['src/finance/**'] },
+    ]);
+
+    expect(missions.map((m) => m.branch)).toEqual(['feat/build-engine', 'feat/b010400']);
   });
 
-  it('rejects Russian and Korean titles — they slug to the same generic word as CJK', async () => {
-    await expect(
-      store.plan([{ title: 'Исправить ошибку входа', scope: ['src/x/**'] }]),
-    ).rejects.toThrow(/contains non-ASCII characters \(first: "И"\)/);
-    await expect(
-      store.plan([{ title: '한글 제목', scope: ['src/x/**'] }]),
-    ).rejects.toThrow(/contains non-ASCII characters \(first: "한"\)/);
-    expect((await store.load()).missions).toHaveLength(0);
+  it('rejects a title with no ASCII word once the generic item slug is taken, naming the collision', async () => {
+    await store.plan([{ title: '中文标题测试', scope: ['src/x/**'] }]);
+
+    await expect(store.plan([{ title: '한글 제목', scope: ['src/y/**'] }])).rejects.toThrow(
+      /branch "feat\/item" is already used by M1.*add a unique ASCII identifier/,
+    );
+    expect((await store.load()).missions).toHaveLength(1);
   });
 
   it('accepts titles with printable ASCII punctuation — dashes, underscores, spaces, plus signs', async () => {

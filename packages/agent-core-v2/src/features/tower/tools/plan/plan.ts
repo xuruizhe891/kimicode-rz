@@ -12,7 +12,7 @@ export const TowerPlanToolInputSchema = z
             title: z
               .string()
               .describe(
-                'Short mission title; becomes the branch/worktree slug. Printable ASCII English only — any non-ASCII character is rejected. Include a unique identifier word (a business code, a module name, a ticket id).',
+                'Short mission title; becomes the branch/worktree slug. Any language is accepted, Chinese included — but the slug keeps only ASCII letters and digits, so a title without an ASCII word (pure Chinese, Cyrillic, Hangul, or accented-only text) collapses to the generic word "item" and collides with every other such title. Include a unique ASCII identifier word (a business code like B010100, a module name, a ticket id).',
               ),
             scope: z
               .array(z.string())

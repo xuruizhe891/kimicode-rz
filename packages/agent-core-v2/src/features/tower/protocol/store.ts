@@ -64,7 +64,6 @@ import {
   isReservedTowerAgentName,
   dateDash,
   findingFileName,
-  hasNonAsciiCharacters,
   inboxFileName,
   missionFileName,
   reviewFileName,
@@ -1156,14 +1155,6 @@ export class TowerStore {
     if (input.length === 0) {
       throw new TowerProtocolError('TowerPlan needs at least one mission');
     }
-    for (const item of input) {
-      if (hasNonAsciiCharacters(item.title)) {
-        const offending = /[^\u0020-\u007E]/.exec(item.title)![0];
-        throw new TowerProtocolError(
-          `mission title "${item.title}" contains non-ASCII characters (first: "${offending}") — titles must be printable ASCII English: the title becomes the branch/worktree slug, and non-ASCII text slugs to a generic word like "item" that collides across missions; rewrite the title in English with a unique identifier word (e.g. a business code like B010100) and plan again`,
-        );
-      }
-    }
     return this.withStateLock(async () => {
       const state = await this.load();
       const startIndex = state.missions.length;
@@ -1206,7 +1197,7 @@ export class TowerStore {
         const existing = takenBranches.get(mission.branch);
         if (existing !== undefined) {
           throw new TowerProtocolError(
-            `mission ${mission.id} branch "${mission.branch}" is already used by ${existing.id} (${existing.status}) "${existing.title}" — change the title so its slug differs; branch-to-mission resolution must stay unambiguous`,
+            `mission ${mission.id} branch "${mission.branch}" is already used by ${existing.id} (${existing.status}) "${existing.title}" — change the title so its slug differs; branch-to-mission resolution must stay unambiguous. Slugs keep only ASCII letters and digits, so a title written entirely in Chinese (or any other non-Latin script) slugs to the generic word "item": add a unique ASCII identifier to the title — a business code like B010100, a module name, or an English technical term — and plan again`,
           );
         }
         if (await branchExists(this.repoRoot, mission.branch)) {

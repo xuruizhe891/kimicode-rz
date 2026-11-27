@@ -524,16 +524,35 @@ describe('TowerPlanTool', () => {
     expect((await new TowerStore(repo).load()).missions).toHaveLength(1);
   });
 
-  it('rejects a non-ASCII mission title and tells the tower to re-plan in English', async () => {
+  it('accepts a Chinese mission title and keeps it verbatim while the slug comes from the ASCII part', async () => {
     await initViaTool();
 
     const result = await run(ix.get(ITowerPlanTool), {
-      missions: [{ title: 'Исправить ошибку входа', scope: ['src/x/**'] }],
+      missions: [{ title: 'B010100 越界写修复', scope: ['src/x/**'] }],
+    });
+
+    expect(result.isError).toBeFalsy();
+    const state = await new TowerStore(repo).load();
+    expect(state.missions).toHaveLength(1);
+    expect(state.missions[0]?.title).toBe('B010100 越界写修复');
+    expect(state.missions[0]?.branch).toBe('feat/b010100');
+  });
+
+  it('rejects a second title with no ASCII word, explaining the generic item slug and asking for an ASCII identifier', async () => {
+    await initViaTool();
+    await run(ix.get(ITowerPlanTool), {
+      missions: [{ title: '中文标题测试', scope: ['src/x/**'] }],
+    });
+
+    const result = await run(ix.get(ITowerPlanTool), {
+      missions: [{ title: '另一个中文标题', scope: ['src/y/**'] }],
     });
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('contains non-ASCII characters');
-    expect((await new TowerStore(repo).load()).missions).toHaveLength(0);
+    expect(result.output).toContain('feat/item');
+    expect(result.output).toContain('already used by M1');
+    expect(result.output).toContain('add a unique ASCII identifier to the title');
+    expect((await new TowerStore(repo).load()).missions).toHaveLength(1);
   });
 });
 
