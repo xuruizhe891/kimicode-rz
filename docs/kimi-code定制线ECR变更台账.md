@@ -113,6 +113,8 @@
 
 ---
 
+【2026-11-28 判据表维护注记(tower 定制批次立号)】判据表新增 35 行(`ECR-2611-017` 至 `022` 与 `025`,编号区间连续、`023` 与 `024` 未实施故无行),条数由 69 增至 104。加行依据:七笔源码提交已入 HEAD(`80cef98ce` 删写守卫、`3a29957bb` 解除 ASCII 限制、`c86fdf407` 第一层中文化与四层优先序、`bc67033e3` 七份文案中文化、`b43ba79e3` `CODER_ROLE` 中文化、`c553f8178` 注入频率 6/10、`08e5aa10e` 遗留清理),判据核对 HEAD 方可通过。特征串选取按手册 2.10:清理类用「零处」(`may only write inside their own worktree`、`tower-worker write guard`、`hasNonAsciiCharacters`、`overflowOnlyCompactionStrategy`),本线独有新句用「至少 1 处」并对 `origin/main` 逐条实测计数为 0(`not a permission obstacle`、`add a unique ASCII identifier`、`Any language is accepted`、`本段协议不替代用户的长期规则文件`、`TOWER_MODE_DEDUP_MIN_TURNS = 6`、`TOWER_MODE_FULL_REFRESH_TURNS = 10`);整份中文化用「中文至少 N 字」25 行,取值为当次实测汉字数向下取整(脚本 `/tmp/20261128-count-cjk.py`,口径 U+4E00..U+9FFF)。加行后 `python3 kimicode-ecr-check.py --quiet` 全过、退出码 0。条目侧同步回填七笔实施提交 hash、状态行与验证段的「待回填」「待提交后加」标记改为已回填。
+
 ## 一 条目明细（按状态分组）
 
 ### ECR-2608-001 压缩指令模板中文化
@@ -1061,6 +1063,152 @@
 
 ---
 
+### ECR-2611-017 删除 tower worker 写入面守卫并改写任务书描述
+
+现状:done.失效点:无(写守卫整段已删除,树上不再存在该拦截).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:tower 的 worker 写守卫把 `Write`/`Edit` 的可写面钉死在 `.tower/worktrees/<slot>` 之内,worker 无法直接修改 798x 仓代码、无法直接写 0802 主 checkout 的 `tmp/ai-sessions/`,既有工作流被迫改经主会话中转。该守卫不读任何配置(函数体内无 `config.get`、无 `flags.enabled`),不存在关闭开关;`AgentTowerService` 在每个 agent scope 创建时即实例化,`[experimental] tower` 旗标管不到 listener 注册,关旗标也不解除拦截。用户 2026-11-28 在三个候选(环境变量路径清单、环境变量总开关、整段删除)中选定整段删除:确需越界写、不希望引入配置层、AI 不会主动执行恶意写操作故隔离消失的风险可接受。
+2. 改动内容:
+   1. `packages/agent-core-v2/src/features/tower/towerService.ts`:删除写守卫整段与其注册(删除前 `:357-392`,含 `registerLegacyStarting` 块)共 40 行,文件 959→921 行;连带删除因此不再被引用的 4 项导入(`isWithinDirectory`、`ToolFileAccess`、`WORKTREES_DIR`、`TOWER_WORKER_PROFILE`)。
+   2. `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` `:551`(删除前):任务书原句 `A permission guard hard-denies any Write/Edit outside it` 在守卫删除后与事实相反,改为如实描述(`Your changes belong in your own worktree; if a mission genuinely requires writing outside it, that is a scope question for the tower, not a permission obstacle — reads are unrestricted either way, ...`)。
+   3. `packages/agent-core-v2/test/features/tower/towerService.test.ts`:删除 `describe('tower-worker write guard')` 整块 149 行(7 条用例加 `git`/`beforeEach`/`afterEach` 辅助,删除前 `:2653-2801`),文件 4518→4369 行;删后清理因此未用的 `writeHookContext` 函数与 `ToolAccesses` 导入。
+   4. `bashGuard.ts` 不动(管 `rm`/`git clean`/`git reset`,保护 `.tower/comms` 协议状态,与改代码无关,用户未要求解除)。
+3. 权衡记录:代价三条,均已向用户说明并被接受——其一,不可配置、不可回退,恢复隔离只能从上游取回(`git show origin/main:packages/agent-core-v2/src/features/tower/towerService.ts`);其二,上游对该文件有 24 笔提交(`git log --format=%h origin/main -- <path> | wc -l` 实测),每轮同步都会把守卫带回来,需反复拒绝;其三,删除后 `Write`/`Edit` 路径没有任何一层拦截,现有 hook 只覆盖 Bash(用户说明"除用 python 绕过外都会被拦截"),`bash-analyzer.mjs` 只对 Bash 生效——不能因"hook 严格"就默认全覆盖,此点必须随条目存档。替代方案为何不用:环境变量路径清单与环境变量总开关都要维护配置层,用户明确不接受("toml 不需要"、不希望为此引入配置复杂度)。
+4. 实施提交:`80cef98ced49f13ab4eca0bde9a7dae99e34b87b` feat: 放开 tower worker 写入面限制(ECR-2611-017)。
+5. 验证证据出处(2026-11-28 当次):`LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/features/tower` → `Test Files 9 passed (9)`、`Tests 590 passed (590)`(日志 `/tmp/test-tower-c1b.log` 仅作辅助);同命令加 `test/agent/fullCompaction` 与 `test/agent/profile` → 18 文件 903 条全过(`/tmp/test-c1-related.log`);`pnpm lint` 退出 0(`/tmp/lint-c1.log`);`pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出 0、零输出。特征串核对:`grep -rn "may only write inside" packages/agent-core-v2/src packages/agent-core-v2/test` 零命中;上游 `git show origin/main:...` 同串命中 1 次作对照。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
+### ECR-2611-018 解除 mission 标题的 ASCII 限制(不新增 slug 字段)
+
+现状:done.失效点:无(ASCII 校验已删除,中文标题可创建).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:`protocol/store.ts` 的 `plan()` 原以 `hasNonAsciiCharacters` 拒绝任何含非 ASCII 字符的 mission 标题,中文标题直接报错并被要求用英文重写,与用户"允许中文出现在标题里"的诉求冲突。用户 2026-11-28 把"只解除限制"与"顺手加可选 `slug` 字段"两案交我判断,判据只有一条——核心诉求是允许中文出现、不要求标题纯中文;我选只解除限制,理由:复算(`/tmp/slug-check.py` 复现 `paths.ts:33-41` 的 `slugify`)表明标题带英文业务编号或英文技术词时现状 slug 即可区分(`B010100 越界写修复`→`b010100`、`修复 PhyIcs 越界写`→`phyics`、`分析 wifi_osal 模块`→`wifi-osal`,均不撞),而用户既有编号纪律本就要求标题带唯一业务编号;加字段则要改 `TowerPlanToolInputSchema`(`tools/plan/plan.ts:6-45`,`.strict()`)与 `TowerPlanInput`(`protocol/store.ts:121-128`)两处工具参数契约,按仓库 AGENTS.md「契约文件是绊线」属契约变更,改动面与同步成本更大,收益(纯中文标题)不是用户诉求。
+2. 改动内容:
+   1. `packages/agent-core-v2/src/features/tower/protocol/store.ts`:删除 `plan()` 开头的 ASCII 校验循环(原 5 行)与 `hasNonAsciiCharacters` 导入,文件 3453→3444 行;撞名报错(`branch is already used by`)扩写可操作提示,告知"标题完全没有 ASCII 词时会压成通用词 `item`,请在标题里加唯一 ASCII 标识(业务编号、模块名或英文技术词)"。
+   2. `packages/agent-core-v2/src/features/tower/protocol/paths.ts`:删除 `hasNonAsciiCharacters` 导出(原 `:43-45`,解除后无引用,留着是死代码)。
+   3. `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` 第 7 行:原句 `Titles must be printable ASCII English ... any non-ASCII character is rejected outright.` 整句替换为"标题可用任何语言(含中文),但分支 slug 只保留 ASCII 字母与数字,完全没有 ASCII 词的标题会压成通用词 `item` 并与同类标题撞名,请在标题内放入唯一 ASCII 标识"。
+   4. `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` `title` 字段 describe:同口径改写;**schema 字段结构未动**(`TowerPlanToolInputSchema` 仍无 `slug`,`TowerPlanInput` 同)——这是本条"不改契约"的直接判据。
+   5. 测试适配(随本条登记,不单独立号):`test/features/tower/tools/towerTools.test.ts` 原 `:527` 俄文标题被拒用例删除,换 2 条新用例(中文加英文业务编号被接受且 title 原样、第二条纯中文因 `feat/item` 撞名被拒且报错含 `add a unique ASCII identifier to the title`);`store.test.ts` 原 `:960`、`:967`、`:977`(俄文与韩文两断言一条用例)三条改语义为接受中文混排、批次内 slug 互异、撞名时报错点名;原 `:987` ASCII 标点放行用例原样保留。
+3. 权衡记录:约束从"标题字符集"转移到"标题写法"——纯中文标题第二条起会因 slug 撞成 `feat/item` 失败,由扩写后的撞名报错给出补救动作;这是不改契约的代价,用户判据(允许中文出现)已满足。三个替代案不用:加可选 `slug` 字段(契约变更,见动机)、中文码位映射 `u<hex4>`(分支名不可读)、短哈希 `m<n>-<hash>`(分支名与标题脱钩)。
+4. 实施提交:`3a29957bbdcae4136c43d1e56a2f0255d3d9390b` feat: mission 标题允许中文(ECR-2611-018)。
+5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过(带 `LC_ALL=C LANG=C`,理由见本条期后口径);特征串核对三项在 `src` 与 `test` 范围零命中(退出 1 即零命中):`hasNonAsciiCharacters`、`contains non-ASCII`、`printable ASCII English`;`pnpm lint` 退出 0;类型检查退出 0。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
+### ECR-2611-019 tower 注入提醒与工具描述中文化(17 份 markdown)并落地四层优先序
+
+现状:done.失效点:无(17 份已译中文,四层优先序句在位).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:用户 2026-11-28 确定中文化做"第一层 + 第二层",第一层是模型每次会话必读的 17 份 markdown(13 份工具描述、3 条注入提醒、1 份 worker 角色说明);目标是英文提示会让模型用英文思考、用户无法理解推理过程,且英文增加用户理解难度,用户要能快速理解系统发出了什么提示。同批落地两件用户裁决:其一,提示词四层优先序(用户当次明确指令 > tower 任务书与消息 > 系统提示词 > 通用默认),解决用户真正担心的"tower 注入文本体量大把长期规则挤掉",写法是加指向性说明(本段协议不替代用户长期规则文件、系统提示词的纪律条款不可被任务书覆盖);其二,约束 12 的逐条判断——行为约束句不照译上游定位,五个判断点(主会话能否直接写产品代码、`control tower` 译法、worker scope 破例句、`CODER_ROLE` 是否纳入、`unless the human says otherwise` 是否再明确)由用户逐条裁决后写入。
+2. 改动内容(17 份,全部位于 `packages/agent-core-v2/src/features/tower/`):
+   1. 注入提醒 3 份:`injection/tower-mode-full-reminder.md`(同时落地四层优先序、主会话直接改代码句 `任务的实现代码默认由 worker 写;用户明确要求你直接改代码时,由你改`、`tower 主会话` 译法、worker 恢复破例句保留 `除非用户另行说明`)、`injection/tower-mode-sparse-reminder.md`(同口径的主会话写码句)、`injection/tower-mode-exit-reminder.md`。
+   2. worker 角色 1 份:`tower-worker-overlay.md`(scope 破例句 `以它为工作范围;用户另有明确要求时按用户要求做,并在汇报里说明越出的部分`)。
+   3. 工具描述 13 份:`tools/{complete,finding,inbox,init,merge,mission,plan,rebase,review,send,spawn,status,teardown}/*.md`;其中 `finding.md` 按判断点三改写机制说明(直接修越界文件会被合并门拒绝,不依赖"范围隔离"抽象说法)。
+   4. 既有本线定制保持在位:`full-reminder.md` 的 `AskUserQuestion` → `by asking in your reply`(上游同步前已存在)。
+   5. 测试适配(随本条登记):`test/features/tower/towerService.test.ts` 7 条注入提醒断言的英文特征串改为中文特征串,第 1 条用例 19 条断言逐条换译、保留全部语义覆盖点与 2 条否定断言(防上游把 `This supersedes any other instructions` 加回来)。
+3. 权衡记录:中文化是不可逆定制,上游冲突面大(`tower-mode-full-reminder.md` 16 笔、`tower-worker-overlay.md` 3 笔、13 份工具描述各若干笔),以后每轮同步都要把新增段落重译,该成本随条目长期存在。提示词文本就是行为:改注入提醒改变 tower 模式主会话行为,改工具描述改变所有收到该描述的 agent 行为,提交说明须写明受众。与 020 不合并(文件面不重叠、可独立验证与回退,合并会让验证失败时无法定位是哪一批);D(四层优先序)不单独立号(与 C1 是同一批文件的同一次重写,拆开则任一件不成立)。
+4. 实施提交:`c86fdf407ebd97ca2a8b13f1c2d5f0d880140d13` feat: tower 提示词第一层中文化与四层优先序(ECR-2611-019)。
+5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过;关联三目录 903 条全过;`pnpm lint` 退出 0;类型检查退出 0。中文字数实测(脚本 `/tmp/20261128-count-cjk.py`,口径 U+4E00..U+9FFF):`tower-mode-full-reminder.md` 1580、`tower-mode-sparse-reminder.md` 86、`tower-mode-exit-reminder.md` 82、`tower-worker-overlay.md` 286、13 份工具描述 83 至 634 不等(明细见草稿纸 10.11 表)。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
+### ECR-2611-020 permission 注入、skill 与 agent 变体、notify、sessionInit 七份文案中文化
+
+现状:done.失效点:无(7 份已译中文).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:用户 2026-11-28 对"其余未中文化的工具描述与注入"逐份裁决(草稿纸 12.6 与 12.10):permission 2 份可中文化;`skill.md` 可中文化;`sessionInit/profile/init.md` 在解释后批准;`agent-background-disabled.md` 与 `agent-background-enabled.md` 与已中文化的 `agent.md` 配套;`notify-user.md` 会话中会用到。禁用清单内 11 个工具与 plan/goal/swarm 注入、内置 skill、`context-recovery-footer.md`(死链)按裁决不纳入,不在本条范围。
+2. 改动内容(7 份):
+   1. `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md`。
+   2. `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md`。
+   3. `packages/agent-core-v2/src/features/skill/tools/skill.md`。
+   4. `packages/agent-core-v2/src/agent/tools/agent/agent-background-disabled.md`。
+   5. `packages/agent-core-v2/src/agent/tools/agent/agent-background-enabled.md`。
+   6. `packages/agent-core-v2/src/features/notify/tools/notify-user/notify-user.md`。
+   7. `packages/agent-core-v2/src/features/sessionInit/profile/init.md`(`/init` 断线命令提示词,只在用户主动敲 `/init` 时进上下文)。
+3. 权衡记录:与 019 不合并(文件面不重叠、可独立回退);`sessionInit/profile/init.md` 的既有风险随条目存档——`/init` 会按其第 9 行指示重写项目根 `AGENTS.md`,在本仓跑 `/init` 属破坏性操作,不建议执行,中文化不改变该行为。禁用清单依据:`~/.kimi-code/config.toml` 第 403-404 行 `[tools] disabled` 11 项,被禁工具的描述不进上下文,翻译无使用面。
+4. 实施提交:`bc67033e30dcc2cb662315328784c15a94ec81b9` feat: 七份工具描述与注入提醒中文化(ECR-2611-020)。
+5. 验证证据出处(2026-11-28 当次):tower 定点测试与关联三目录全过、`pnpm lint` 退出 0、类型检查退出 0(本批文件的断言面在 permission 与 profile 测试内,随上述套件覆盖)。中文字数实测:permission 两份 91/52、`skill.md` 179、agent 两份 49/95、`notify-user.md` 458、`init.md` 322。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
+### ECR-2611-021 CODER_ROLE 常量中文化
+
+现状:done.失效点:无(常量已译中文).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:用户 2026-11-28 对判断点四(是否把 `CODER_ROLE` 纳入中文化)选甲:纳入,并知悉影响面——该常量不只 tower worker 使用,与普通 `coder` 子代理共用(`TASK_AGENT_ROLE_PREFIX` 在 `profile-shared.ts`),改它影响所有派出的子代理。
+2. 改动内容:`packages/agent-core-v2/src/features/tower/workerProfile.ts` `:44-50` 的 `CODER_ROLE` 常量整段译为中文(交接完整性要求:改了什么、为什么、文件路径、验证方式、未尽事项、被停止时上级只收到已写出的内容)。
+3. 权衡记录:影响面大于单条 tower 文案(全部 coder 子代理的 system prompt 组成段),用户已知悉并批准;不纳入的替代(保持与上游一致)会留下中英混排的同段文本,与"本地化改造处理干净"的要求相悖。
+4. 实施提交:`b43ba79e33a720b62ea08adb77e410b80b283cd4` feat: CODER_ROLE 常量中文化(ECR-2611-021)。
+5. 验证证据出处(2026-11-28 当次):tower 定点测试与关联三目录全过、`pnpm lint` 退出 0、类型检查退出 0。中文字数实测 `workerProfile.ts` 114 汉字。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
+### ECR-2611-022 tower 注入提醒频率由每 2/5 轮放宽到每 6/10 轮
+
+现状:done.失效点:无(两个常量已改).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:用户 2026-11-28 指出"频繁给会话注入提示"本身是要处理的对象,不只改文案——原节奏 `TOWER_MODE_DEDUP_MIN_TURNS = 2`(每 2 轮重发稀疏提醒)、`TOWER_MODE_FULL_REFRESH_TURNS = 5`(每 5 轮重发全量提醒)使 30 行全量提醒在长会话里反复占用上下文,加剧用户担心的"协议文本挤掉长期规则"。用户定值:稀疏改 6 轮、全量改 10 轮。
+2. 改动内容:
+   1. `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` `:11-12`:`TOWER_MODE_DEDUP_MIN_TURNS = 2` → `6`,`TOWER_MODE_FULL_REFRESH_TURNS = 5` → `10`。
+   2. 测试适配(随本条登记):`test/features/tower/towerService.test.ts` 两条断言的轮数同步改为 6 与 10(与 019 的中文特征串改动叠加于同一用例,缺一即红)。
+3. 权衡记录:只改 tower 的两个常量;plan 的同名常量不改(用户不用 plan 模式,改动只增加与上游差异),goal(每新轮注入)、swarm(进入时一次)、permission(切换时一次)的节奏不改——已实测五个 `ContextInjectionProvider` 注册点(草稿纸 9.1),只有 tower 属"周期性重发"且用户点名。代价:全量提醒在 10 轮窗口内不刷新,期间若协议状态变化,模型靠工具返回与稀疏提醒获知。
+4. 实施提交:`c553f8178490a7a3717acc6e487fdaf6610aec49` feat: tower 注入提醒频率放宽到 6/10 轮(ECR-2611-022)。
+5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过(含改后轮数断言);`pnpm lint` 退出 0;类型检查退出 0。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
+### ECR-2611-023 tower 工具返回文案中文化(第二层,119 处)
+
+现状:active.失效点:无(尚未实施,排期中).
+
+1. 动机:用户 2026-11-28 对"中文化做到哪一层"选二(第一层 + 第二层)。第二层是工具返回的报错与拒绝文案,模型在出错时读到;不出错时模型看不到,但出错时的英文报错会迫使模型切换英文思考,与中文化目标相悖。规模当次清点:119 处(`protocol/store.ts` 86 处 `TowerProtocolError(` + `towerService.ts` 4 处 + `tools/*` 内 `isError: true` 29 处:spawn 16、merge 3、init/plan/rebase 各 2、mission/status/teardown/support 各 1),另有 `store.ts` 内 `GitError` 与普通 `Error` 未计入,实际只会更多。
+2. 改动内容(规划):逐句翻译上述 119 处,不削弱约束(每条禁令、判据、拒绝后的替代做法都要在位);`spawnTool.ts` 16 处最多、优先核对;同步排查这些文件内被测试断言的英文特征串(同 019 的处置方式,断言随翻译改中文)。第三层(状态面板枚举、收件箱 frontmatter 键名、活动日志事件名)不做——键名与枚举值是机器可读标识,翻译破坏解析,已评估不做的结论随本条存档。
+3. 权衡记录:近百条报错逐句翻译且不得削弱约束,是本任务最大单项工作量;上游冲突面 `store.ts` 18 笔、`towerService.ts` 24 笔、`spawnTool.ts` 26 笔,每轮同步重译新增句。与 019 合并的替代被否(17 份 md 与 119 处 ts 是两个可独立回退的层,合并后验证失败无法定位层);拆成多号的替代被否(119 处是"工具返回文案中文化"一个逻辑更改,拆开后每片不构成可独立验证的交付,按手册 2.10 不拆)。开发者级诊断(如 `worktree HEAD and the mission branch differ`)中文化的价值是让模型准确理解拒绝原因;用户通常看不到这些句,用户看的面板与收件箱属第三层。
+4. 实施提交:未实施。
+5. 验证证据出处:待实施后补(定向测试、lint、类型检查三项,加特征串核对)。判据行待实施并提交后加(拟按文件分组「中文至少 N 字」,取值届时实测)。
+6. 状态:active.
+
+---
+
+### ECR-2611-024 TOWER.md 运行时读盘通道(基线硬编码保留,文件存在时追加)
+
+现状:active.失效点:无(尚未实施,排期中).
+
+1. 动机:用户要与 `~/.kimi-code/SYSTEM.md` 同一套机制——运行时检测固定路径下有无该文件,有则并入 tower 提示词、没有则用内置文案、改文件不用重新出包;tower 现有 17 处 `?raw` 导入把文案编译进二进制,改提示要重建,缺一条读盘通道。用户 2026-11-28 选路径 `~/.kimi-code/TOWER.md`,并明确 tower 协议基线必须硬编码保留(否则会话无从下手)。
+2. 改动内容(规划):
+   1. 主会话:`features/tower/injection/towerModeInjection.ts` 的 provider 回调(本身可返回 Promise,`features/reminder/reminderService.ts:102-110` 的 `Awaited<...>`)里 `await` 读盘并把内容追加到 full-reminder 之后。
+   2. worker:不走 `renderSystemPromptResult`(同步契约),在 `tools/spawn/spawnTool.ts` 任务书拼装处(拼装段自 `:539` 起,该文件已 `import { readFile } from 'node:fs/promises'`)追加,位置在 worktree 说明之后、完成流程之前。
+   3. 文件不存在、读取失败、内容为空三种情形退回纯内置基线并打 warn,不静默(仓库 AGENTS.md 把静默失败列为最严重问题;现成 `promptPrefix.ts:12-17` 的默认 catch 是静默的,本实现不得沿用)。
+   4. 路径解析按 `resolveKimiHome` 逻辑(`KIMI_CODE_HOME` 优先,回落 `~/.kimi-code`),与 SYSTEM.md 一致。
+3. 权衡记录:与 SYSTEM.md 有一处本质差别必须写清——SYSTEM.md 在本机是整体替换(实测其 9 个模板变量不含 `${base_prompt}`,内置五份英文模板不进上下文),TOWER.md 只能追加叠层不能替换,因为 tower 基线(协议流程、工具用法)被替换后模型不知道协议怎么走、会话无法运行;内容冲突时以 TOWER.md 为准(用户显式写的),但基线里"协议如何运作"的机制说明是事实描述,不能被覆盖。分层(编译期基线与运行时覆盖段)必须写进手册,否则以后排查"某句话为什么在或不在"无从下手。判据:读盘函数特征串对上游为 0;文件不存在时提示词与上游逐字相同(可用测试固定)。
+4. 实施提交:未实施。
+5. 验证证据出处:待实施后补(读盘三情形测试、文件不存在时与基线逐字相同的测试、lint、类型检查)。判据行待实施并提交后加。
+6. 状态:active.
+
+---
+
+### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
+
+现状:done.失效点:无(未用声明已删,棘轮基线已降).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
+
+1. 动机:`pnpm lint` 要求 0 退出是本批全部定制条目的共同验证前提,而 `test/agent/fullCompaction/fullCompaction.test.ts` 存在 4 处未用声明触发 `eslint/no-unused-vars`(棘轮基线该文件冻结在 3 条)。这 4 处是上游遗留的未用代码,与本批定制无关;不清理则 lint 无法作为验证手段。按用户约束「删除的遗留物单独提交,标题带 ECR 编号」单独立号,不并入任何定制条目。
+2. 改动内容:
+   1. `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts`:删除 4 处未用声明(`StreamedMessagePart`、`sessionServices`、`ISessionTokenCountingService`、`overflowOnlyCompactionStrategy` 函数)。
+   2. `scripts/checks/baselines/oxlint-ratchet.json`:该文件条目由 3 降 0,删除对应行(棘轮只降不升,`node scripts/checks/ratchet.mjs --update` 语义)。
+3. 权衡记录:不删的代价是 lint 恒非 0,失去全部条目的验证手段;删的代价是失去 4 处未用声明原本可能的未来用途(实为上游遗留死代码,零调用点)。不并入定制条目的理由:主题不同(工程基建维护 vs 定制变更),合并会让后续按条目回溯提交历史时找不到清理动作的独立位置。
+4. 实施提交:`08e5aa10e3c329b128c9e2a5f7554f35aa74997f` fix: 清理 fullCompaction 测试未用声明(ECR-2611-025)。
+5. 验证证据出处(2026-11-28 当次):`pnpm lint` 退出 0,`check-comments: OK (5586 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3011 findings`(日志 `/tmp/lint-c1.log` 仅作辅助);类型检查退出 0。判据行已随本台账笔加行(第六章).
+6. 状态:done.
+
+---
+
 ## 三 待用户决定条目
 
 ### ECR-2608-006 v2 引擎权限规则注入修复
@@ -1197,6 +1345,41 @@
 | ECR-2611-008 | `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts` | `{"query":{"nested":true}}` | 至少 1 处 |
 | ECR-2611-008 | `packages/core/test/llm/settle.test.ts` | `{"city":{"nested":true}}` | 至少 1 处 |
 | ECR-2611-013 | `kimicode-sync.py` | `feat: ECR 层重打(交集` | 至少 1 处 |
+| ECR-2611-017 | `packages/agent-core-v2/src/features/tower/towerService.ts` | `may only write inside their own worktree` | 零处 |
+| ECR-2611-017 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `not a permission obstacle` | 至少 1 处 |
+| ECR-2611-017 | `packages/agent-core-v2/test/features/tower/towerService.test.ts` | `tower-worker write guard` | 零处 |
+| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `hasNonAsciiCharacters` | 零处 |
+| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `add a unique ASCII identifier` | 至少 1 处 |
+| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | `Any language is accepted` | 至少 1 处 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `-` | 中文至少 1500 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-sparse-reminder.md` | `-` | 中文至少 80 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-exit-reminder.md` | `-` | 中文至少 80 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tower-worker-overlay.md` | `-` | 中文至少 280 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/complete/complete.md` | `-` | 中文至少 450 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/finding/finding.md` | `-` | 中文至少 80 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/inbox/inbox.md` | `-` | 中文至少 150 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/init/init.md` | `-` | 中文至少 400 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/merge/merge.md` | `-` | 中文至少 550 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/mission/mission.md` | `-` | 中文至少 450 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` | `-` | 中文至少 500 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | `-` | 中文至少 300 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/review/review.md` | `-` | 中文至少 500 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/send/send.md` | `-` | 中文至少 250 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.md` | `-` | 中文至少 600 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/status/status.md` | `-` | 中文至少 180 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/teardown/teardown.md` | `-` | 中文至少 200 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `本段协议不替代用户的长期规则文件` | 至少 1 处 |
+| ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `-` | 中文至少 90 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | `-` | 中文至少 50 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/features/skill/tools/skill.md` | `-` | 中文至少 170 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/agent/tools/agent/agent-background-disabled.md` | `-` | 中文至少 45 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/agent/tools/agent/agent-background-enabled.md` | `-` | 中文至少 90 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/features/notify/tools/notify-user/notify-user.md` | `-` | 中文至少 450 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/features/sessionInit/profile/init.md` | `-` | 中文至少 300 字 |
+| ECR-2611-021 | `packages/agent-core-v2/src/features/tower/workerProfile.ts` | `-` | 中文至少 110 字 |
+| ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_DEDUP_MIN_TURNS = 6` | 至少 1 处 |
+| ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 10` | 至少 1 处 |
+| ECR-2611-025 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
