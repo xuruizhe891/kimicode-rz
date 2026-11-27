@@ -1,10 +1,10 @@
-Rebase a mission branch onto the current base branch, inside the mission's own worktree.
+把任务分支 rebase 到当前 base 分支上，在任务自己的工作树里执行。
 
-The tower uses this when `TowerMerge` refuses with `stale-base` (the base moved after the branch spawned) or after a merge reports branches that now conflict with the base. The rebase runs in the mission worktree on the base branch's latest commit:
+tower 在 `TowerMerge` 报 `stale-base`（分支派生后 base 又前进了）时使用本工具，或在合并报告某些分支现在与 base 冲突之后使用。rebase 在任务工作树里、以 base 分支的最新提交为基点运行：
 
-- Refuses while the mission's worker is mid-turn or the worktree has uncommitted changes — rebasing under a running worker could race its edits.
-- Clean rebase of a build mission → the branch tip moves; the old review keeps its exact-tip binding, but merge approval still requires a clean review with merge recommendation "merge" (never `hold` or `fix-then-merge`).
-- Clean rebase of an artifact mission → the old acceptance stays tied to the pre-rebase commit; the worker must run TowerComplete again at the rebased tip, and fresh acceptance is required before merging.
-- Conflict → only a rebase left in progress with actual unmerged paths is classified as a conflict: it is aborted with recovery postconditions checked, the files are reported, and the mission is marked blocked for the worker. Other errors are not mislabeled as conflicts; failed abort or recovery is reported as recovery-required.
+- 任务的 worker 正在回合中、或工作树有未提交改动时拒绝 —— 在运行中的 worker 下面 rebase 会与它的编辑抢占。
+- build 任务的无冲突 rebase → 分支顶点移动；旧评审保持它确切顶点的绑定，但合并批准仍要求 clean 且合并建议为 "merge" 的评审（绝不是 `hold` 或 `fix-then-merge`）。
+- artifact 任务的无冲突 rebase → 旧的验收仍然绑定在 rebase 之前的提交上；worker 必须在 rebase 后的顶点重新跑 `TowerComplete`，合并前需要重新验收。
+- 冲突 → 只有处于进行中、且确实有未合并路径的 rebase 才算冲突：它会被中止，中止前校验恢复后置条件，报出那些文件，并把任务标为 blocked 交回 worker。其他错误不会被误标成冲突；中止失败或恢复失败会报告为需要人工恢复。
 
-Only the tower runs this tool; a worker rebases only when the tower asks it to.
+只有 tower 能运行这个工具；worker 只在 tower 要求它 rebase 时才做。

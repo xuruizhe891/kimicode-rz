@@ -1,9 +1,9 @@
-Initialize a tower multi-agent workspace in the current repository.
+在当前仓库初始化一个 tower 多 agent 工作区。
 
-Creates the .tower/ directory (comms state, inbox, findings, reviews, missions, activity log, worktree slots) that the full tower tool set operates on.
+创建 `.tower/` 目录（comms 状态、收件箱、发现、评审、任务、活动日志、工作树槽位），完整的 tower 工具集都在它上面工作。
 
-Tower mode must already be active before you call this — while the mode is off this tool refuses, so ask the user to turn it on first. Only the user can enable it (`/tower on`); the agent can never enter tower mode by itself.
+调用之前 tower 模式必须已经生效 —— 模式关闭时这个工具会拒绝，所以先请用户开启。只有用户能启用它（`/tower on`）；agent 无法自行进入 tower 模式。
 
-Idempotent — an existing workspace is reported, never reset. Re-entering from a new CLI session adopts the workspace: roster entries the previous session spawned are retired (their agent ids cannot be resumed across sessions), while missions, worktrees, and the activity log carry over.
+幂等 —— 已存在的工作区会被报告出来，绝不重置。从新的 CLI 会话重新进入时会接管该工作区：上一个会话派生的 roster 条目会被停用（它们的 agent id 无法跨会话恢复），而任务、工作树与活动日志会沿用。
 
-Takes an optional `base`: the local branch that every mission forks from and merges back into (default: the branch currently checked out in the main worktree; a fresh init on a detached HEAD requires an explicit `base`). Missions, reviews, and the merge gate all evaluate against the recorded base. A re-init with no explicit base keeps the recorded one; a re-init with an explicit different base re-anchors the workspace to it — allowed anytime, even with open missions. Each open mission is then reported as up-to-date (its branch already contains the new base), stale (it does not and needs TowerRebase before merging), or no-branch (no branch exists yet); only stale branches must rebase onto the new base before merging. Only local branches are accepted (a remote-tracking ref such as "origin/main" cannot receive merges) — create a local branch first. When the base differs from the main checkout (or the checkout is detached), work proceeds normally but merges stay blocked until the checkout is switched to the base.
+可选参数 `base`：每个任务从中派生、并最终合并回的本地分支（默认：主工作树当前检出的分支；在 detached HEAD 上首次初始化必须显式给 `base`）。任务、评审与合并门都以记录的 base 为准。不带显式 base 的重新初始化沿用已记录的那个；带显式不同 base 的重新初始化会把工作区重挂到它上面 —— 任何时候都允许，即使有未关闭的任务。之后每个未关闭任务会被报告为 up-to-date（它的分支已包含新 base）、stale（尚未包含，合并前需要 `TowerRebase`）或无分支（还没有分支）；只有 stale 分支必须在合并前 rebase 到新 base 上。只接受本地分支（像 `origin/main` 这样的远端跟踪引用无法接收合并）—— 请先建一个本地分支。base 与主检出不同（或检出处于 detached 状态）时，工作能正常推进，但合并会被阻塞，直到检出切换到该 base。
