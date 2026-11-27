@@ -1007,7 +1007,7 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
    pnpm exec vitest run --maxWorkers=2
    ```
 
-   在仓库根目录跑根 `vitest.config.ts`，**不要在 `packages/agent-core-v2` 里跑**：`pnpm -C packages/agent-core-v2 exec vitest run` 只覆盖 `agent-core-v2` 一个 project，漏掉 `apps/kimi-code`、`packages/kap-server`、`packages/node-sdk`、`apps/vis`、`apps/desktop`、`tests/scenarios` 等其余 project（**具体漏多少以当次汇总行为准，不引用固定件数**：2026-11-26 全量是 1610 个测试文件，`agent-core-v2` 一个 project 只是其中一部分）。
+   在仓库根目录跑根 `vitest.config.ts`，**不要在 `packages/agent-core-v2` 里跑**：`pnpm -C packages/agent-core-v2 exec vitest run` 只覆盖 `agent-core-v2` 一个 project，漏掉 `apps/kimi-code`、`packages/kap-server`、`packages/node-sdk`、`apps/vis`、`apps/desktop`、`tests/scenarios` 等其余 project（**具体漏多少以当次汇总行为准，不引用固定件数**：全量文件数读当次回归日志的 `Test Files` 汇总行，`agent-core-v2` 一个 project 只是其中一部分）。
 
    通过标准：失败文件与失败用例都归入 7.2 已登记的根因。**不要用"零失败"当判据**——本机环境差异与上游自身的行为变更会让固定几件永远红，判据是"每一件失败都能说出根因，且没有一件指向本线代码"。**根因表的条数会增长**（新根因查清后要补进表），引用时以 7.2 的当次表格行数为准，不引用旧条数。
 
@@ -1643,7 +1643,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 
 ### 7.1 全量回归的覆盖面：根配置覆盖 29 个 project，不等于上游 CI 全套
 
-跑 `pnpm exec vitest run --maxWorkers=2` 用的是根 `vitest.config.ts`。根配置的 `projects` 是：`packages/*`（排除 `packages/minidb`）、`apps/kimi-code`、`apps/vis/server`、`apps/vis/web`、`apps/desktop`、`tests/scenarios`，加上 `apps/vscode` 的 `extension` 与 `webview` 两个 project。**2026-11-26 实测 29 个 project**（从回归日志的 `|project|` 前缀去重得，清单与 7.3 表逐个吻合）、**1610 个测试文件、29803 个用例**。**这不等于上游 CI 的全套**：
+跑 `pnpm exec vitest run --maxWorkers=2` 用的是根 `vitest.config.ts`。根配置的 `projects` 是：`packages/*`（排除 `packages/minidb`）、`apps/kimi-code`、`apps/vis/server`、`apps/vis/web`、`apps/desktop`、`tests/scenarios`，加上 `apps/vscode` 的 `extension` 与 `webview` 两个 project。**2026-11-26 实测 29 个 project**（从回归日志的 `|project|` 前缀去重得，清单与 7.3 表逐个吻合）；**测试文件数与用例数不写死**，按上一轮全量回归日志的汇总行为准（读 `Test Files` 与 `Tests` 两行）。**这不等于上游 CI 的全套**：
 
 **注意 project 名与包名不是同一个概念**（7.3 有完整对照表）。下面第一列写的是上游 CI 的步骤名，不是 project 名。
 
@@ -1657,7 +1657,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 | `pnpm run build` + `pnpm -C apps/kimi-code run smoke` | 覆盖 | 3.7 第 2 点 |
 | **`e2e-smoke.yml` 的 L0 门**（`node --test scripts/protected-smoke.test.mjs` + `pnpm test:smoke`） | **不覆盖** | 它跑的是 `tests/protected.yaml` 里登记的 L0 用例在四层（core、KAP、TUI、Electron）的 smoke；**Electron 那层在本机遇 SUID 沙箱问题**（7.2 根因表已登记该类） |
 | **Desktop E2E（Playwright）** | **不覆盖** | 在 vitest 之外，需图形环境；本线不跑 |
-| minidb（45 文件 554 用例） | **不覆盖** | 根配置显式排除，要单独 `pnpm -C packages/minidb exec vitest run` |
+| minidb（件数以当次 `pnpm -C packages/minidb exec vitest run` 的汇总行为准，不引用固定件数） | **不覆盖** | 根配置显式排除，要单独 `pnpm -C packages/minidb exec vitest run` |
 | `scripts/release-trigger.test.mjs`、`scripts/canary-release.test.mjs`（`node --test`） | **不覆盖** | 上游 CI 的独立 job |
 | Windows 测试 | 不适用 | 上游该 job `if: false` 已停用 |
 
@@ -1674,7 +1674,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 
 **`packages/core` 的 typecheck 缺失已补上**：以前单包 typecheck 只跑 `agent-core-v2`，`packages/core` 那件定制的类型问题发现不了。现在 3.7 第 4 点与 5.1 的验证清单都是两条都跑。**判据是"定制落在哪些包就检查哪些包"**，不扩到全部工作区项目（上游 CI 的逐包 `tsc` 覆盖面更大，但要跑三十几个 tsconfig，本机代价高，且零定制区域的漏检无实际影响）。
 
-**上游把桌面端并入主仓后的影响**：`vitest.config.ts` 的 `projects` 从 18 个变成 29 个（7.3 有完整对照表）。**2026-11-26 实测**：1610 个测试文件、29803 个用例、耗时 1565.89 秒（上一轮 1592 文件、28947 用例、1105.42 秒；上游本轮新增了 worktree 与 MCP 相关用例）。若本地回归时间成为瓶颈，可只跑本线定制相关的 project（`agent-core-v2`、`@moonshot-ai/core`、`cli`、`kap-server`），其余留给出包前那一轮全量跑。**当前不这么做**：本线判据依赖全量回归才能发现"上游普通测试被本线常量打破"这一类，砍范围会漏。
+**上游把桌面端并入主仓后的影响**：`vitest.config.ts` 的 `projects` 从 18 个变成 29 个（7.3 有完整对照表）。**件数与耗时不写死**，按上一轮全量回归日志的汇总行为准（读 `Test Files` / `Tests` / `Duration` 三行）；测试面逐轮扩大的主要来源是上游新增的 worktree 与 MCP 相关用例。若本地回归时间成为瓶颈，可只跑本线定制相关的 project（`agent-core-v2`、`@moonshot-ai/core`、`cli`、`kap-server`），其余留给出包前那一轮全量跑。**当前不这么做**：本线判据依赖全量回归才能发现"上游普通测试被本线常量打破"这一类，砍范围会漏。
 
 **上游 CI 在 PR 上已经改成只跑 diff 波及的包**（2026-11-25 的 `fab15d5bd ci: run only the vitest packages a pull request reaches (#5430)`，`ci.yml` 的 `test` job 用 `scripts/select-vitest-targets.mjs`）。这与本节末尾"砍范围会漏"的结论不矛盾：上游按 diff 的依赖闭包选包，闭包由脚本算，不靠人估；本线若真要缩范围，同样得先把这个闭包算出来，不能按包名挑。
 
@@ -1719,7 +1719,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 
 | 层 | 位置 | 跑法 | 特点 |
 |---|---|---|---|
-| 单元与集成 | 根配置各 project 目录下的 `test/`（2026-11-26 实测 **1610 个测试文件、29803 用例**） | 根 `vitest run`，按包分 project | 主体。本线定制的测试适配都在这一层 |
+| 单元与集成 | 根配置各 project 目录下的 `test/`（件数以当次汇总行为准，不引用固定件数） | 根 `vitest run`，按包分 project | 主体。本线定制的测试适配都在这一层 |
 | 独立 runner | `packages/pi-tui/test`（`node:test`） | `pnpm --filter @moonshot-ai/pi-tui test` | vitest 跑不了，根配置指向它是空 |
 | 独立 runner | `packages/minidb/test` | `pnpm -C packages/minidb exec vitest run` | 根配置显式排除（`'!packages/minidb'`） |
 | 脚本自测 | `scripts/*.test.mjs`（2 文件，`node:test`） | `node --test scripts/...` | 上游 CI 独立 job |
@@ -1758,7 +1758,7 @@ webview                      -> apps/vscode（project 之二）
 scenarios                    -> tests/scenarios
 ```
 
-**project 从 18 个变 29 个的来历**：上游把桌面端并入主仓（`5db75e0c2`，`chore: merge the code-app desktop migration into main (#5079)`，2026-11-19）后，`vitest.config.ts` 的 `projects` 新增了 `apps/desktop` 与 `tests/scenarios`，`packages/*` glob 又自动纳入 7 个 `app-*` 与 `vite-preset`、`testkit`。**本线零定制，但测试面因此扩大：从上一轮的 1592 文件 / 28947 用例 / 1105.42 秒，到本轮实测 1610 文件 / 29803 用例 / 1565.89 秒**（后者的增量主要来自上游本轮新增的 worktree 与 MCP 用例，不是桌面端那一次）。
+**project 从 18 个变 29 个的来历**：上游把桌面端并入主仓（`5db75e0c2`，`chore: merge the code-app desktop migration into main (#5079)`，2026-11-19）后，`vitest.config.ts` 的 `projects` 新增了 `apps/desktop` 与 `tests/scenarios`，`packages/*` glob 又自动纳入 7 个 `app-*` 与 `vite-preset`、`testkit`。**本线零定制，但测试面因此扩大：文件数、用例数、耗时按各轮全量回归日志的汇总行为准，不写死**（对比方法是并排读两轮日志的 `Test Files` / `Tests` / `Duration` 三行；测试面扩大的主要来源是上游新增的 worktree 与 MCP 用例，不是桌面端那一次）。
 
 **注意 project 名不是包名**：`cli` 对应 `apps/kimi-code`，`kimi-sdk` 对应 `packages/node-sdk`，`kimi-code-app` 对应 `apps/desktop`。看测试日志时 `|cli|` 前缀指的是 `apps/kimi-code` 目录，不是 `packages/cli`（后者不存在）。
 
