@@ -71,7 +71,6 @@ import { InMemoryStorageService } from '#/persistence/backends/memory/inMemorySt
 import { IAppendLogStore } from '#/persistence/interface/appendLogStore';
 import { IFileSystemStorageService } from '#/persistence/interface/storage';
 import { ISessionContext } from '#/session/sessionContext/sessionContext';
-import { ToolAccesses } from '#/tool/toolContract';
 import { AGENT_WIRE_RECORD_KEY, type WireRecord } from '#/wire/record';
 
 import { stubToolExecutorEvents, type ToolExecutorEventStubs } from '../../agent/toolExecutor/stubs';
@@ -150,22 +149,6 @@ function hookContext(toolCalls: ToolCall[]): ResolvedToolExecutionHookContext {
     toolCalls,
     args: {},
     execution: { approvalRule: toolCalls[0]!.name, execute: async () => ({ output: '' }) },
-  };
-}
-
-function writeHookContext(toolName: string, paths: readonly string[]): ResolvedToolExecutionHookContext {
-  const call = toolCall(toolName, `call_${toolName.toLowerCase()}`);
-  return {
-    turnId: 0,
-    signal,
-    toolCall: call,
-    toolCalls: [call],
-    args: {},
-    execution: {
-      approvalRule: toolName,
-      accesses: paths.flatMap((path) => ToolAccesses.writeFile(path)),
-      execute: async () => ({ output: '' }),
-    },
   };
 }
 
@@ -2650,155 +2633,6 @@ describe('AgentTowerService', () => {
     expect(registeredTowerToolNames(ix2)).toEqual([]);
   });
 
-  describe('tower-worker write guard', () => {
-    const WORKER_AGENT_ID = 'agent-worker-1';
-    let repo: string;
-    let worktree: string;
-
-    async function git(cwd: string, ...args: string[]): Promise<void> {
-      await execFileAsync('git', args, { cwd });
-    }
-
-    beforeEach(async () => {
-      repo = await mkdtemp(join(tmpdir(), 'tower-guard-test-'));
-      await git(repo, 'init', '-b', 'main');
-      await git(repo, 'config', 'user.email', 'tower-test@example.com');
-      await git(repo, 'config', 'user.name', 'Tower Test');
-      await writeFile(join(repo, 'README.md'), '# fixture\n');
-      await git(repo, 'add', 'README.md');
-      await git(repo, 'commit', '-m', 'initial');
-      const store = new TowerStore(repo);
-      await store.init();
-      await store.registerAgent({
-        name: 'agent-build',
-        agentId: WORKER_AGENT_ID,
-        kind: 'worker',
-        missionId: 'M1',
-        worktree: 'wt-1',
-        branch: 'feat/build',
-        spawnedAt: new Date().toISOString(),
-      });
-      worktree = join(repo, '.tower/worktrees/wt-1');
-
-      ix.stub(IAgentLoopService, {
-        ...ix.get(IAgentLoopService),
-        data: () => ({ profileName: 'tower-worker' }),
-      } as unknown as IAgentLoopService);
-      ix.stub(
-        IAgentScopeContext,
-        makeAgentScopeContext({ agentId: WORKER_AGENT_ID, agentScope: testWireScope('wire', 'tower-test'), generation: 0 }),
-      );
-      ix.stub(ISessionContext, { cwd: repo } as unknown as ISessionContext);
-    });
-
-    afterEach(async () => {
-      await rm(repo, { recursive: true, force: true });
-    });
-
-    it('allows a worker Write inside its own worktree', async () => {
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(writeHookContext('Write', [`${worktree}/src/gemm.cpp`]));
-
-      expect(decision).toBeUndefined();
-      expect(permissionGateRan).toBe(true);
-      expect(formatDenyMessage).not.toHaveBeenCalled();
-    });
-
-    it('denies a worker Write outside its worktree', async () => {
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(
-        writeHookContext('Edit', [`${repo}/src/gemm.cpp`, `${repo}/.tower/worktrees/wt-2/x.ts`]),
-      );
-
-      expect(decision?.veto?.isError).toBe(true);
-      const output = decision?.veto?.output;
-      expect(output).toContain(`tower workers may only write inside their own worktree (${worktree})`);
-      expect(output).toContain(`${repo}/src/gemm.cpp`);
-      expect(output).toContain(`${repo}/.tower/worktrees/wt-2/x.ts`);
-      expect(output).toContain('TowerFinding');
-      expect(output).toContain('TowerSend');
-      expect(permissionGateRan).toBe(false);
-      expect(formatDenyMessage).toHaveBeenCalledTimes(1);
-    });
-
-    it('abstains on non-Write/Edit tools for a worker', async () => {
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(hookContext([toolCall('Bash', 'call_bash')]));
-
-      expect(decision).toBeUndefined();
-      expect(permissionGateRan).toBe(true);
-      expect(formatDenyMessage).not.toHaveBeenCalled();
-    });
-
-    it('guards worker writes even while the tower flag is off — isolation is identity-scoped', async () => {
-      towerFlagOn = false;
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(writeHookContext('Write', [`${repo}/src/gemm.cpp`]));
-
-      expect(decision?.veto?.isError).toBe(true);
-      expect(decision?.veto?.output).toContain(
-        'tower workers may only write inside their own worktree',
-      );
-      expect(permissionGateRan).toBe(false);
-      expect(formatDenyMessage).toHaveBeenCalledTimes(1);
-    });
-
-    it('abstains when the agent is not a tower worker', async () => {
-      ix.stub(IAgentLoopService, {
-        ...ix.get(IAgentLoopService),
-        data: () => ({ profileName: 'coder' }),
-      } as unknown as IAgentLoopService);
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(writeHookContext('Write', [`${repo}/src/gemm.cpp`]));
-
-      expect(decision).toBeUndefined();
-      expect(permissionGateRan).toBe(true);
-      expect(formatDenyMessage).not.toHaveBeenCalled();
-    });
-
-    it('abstains when the worker has no roster entry', async () => {
-      ix.stub(
-        IAgentScopeContext,
-        makeAgentScopeContext({ agentId: 'agent-unregistered', agentScope: testWireScope('wire', 'tower-test'), generation: 0 }),
-      );
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(writeHookContext('Write', [`${repo}/src/gemm.cpp`]));
-
-      expect(decision).toBeUndefined();
-      expect(permissionGateRan).toBe(true);
-      expect(formatDenyMessage).not.toHaveBeenCalled();
-    });
-
-    it('follows the latest roster entry when the agent id collides with a stale session registration', async () => {
-      const file = join(repo, '.tower/comms/state.json');
-      const state = JSON.parse(await readFile(file, 'utf8')) as {
-        roster: { agents: Record<string, unknown>[] };
-      };
-      state.roster.agents.unshift({
-        name: 'worker-stale',
-        agentId: WORKER_AGENT_ID,
-        kind: 'worker',
-        missionId: 'M29',
-        worktree: 'wt-29',
-        branch: 'feat/stale',
-        spawnedAt: '2026-09-13T08:00:00.000Z',
-      });
-      await writeFile(file, `${JSON.stringify(state, null, 2)}\n`);
-      ix.get(IAgentTowerService);
-
-      const decision = await fire(writeHookContext('Write', [`${worktree}/src/gemm.cpp`]));
-
-      expect(decision).toBeUndefined();
-      expect(formatDenyMessage).not.toHaveBeenCalled();
-    });
-  });
-
   describe('TowerSendTool inbox wake signal', () => {
     let repo: string;
     let bus: EventBusService;
@@ -4280,24 +4114,24 @@ describe('TowerModeInjection', () => {
     await injectDynamic(ctx);
     const text = lastTowerReminder(context);
 
-    expect(text).toContain('Tower mode is active');
+    expect(text).toContain('tower 模式已生效');
     expect(text).toContain('TowerSpawn');
     expect(text).toContain('TowerMerge');
-    expect(text).toContain('message references and a compact gate digest');
-    expect(text).toContain('with `TowerInbox` only when it is needed');
-    expect(text).toContain('structured reason and recovery details');
-    expect(text).toContain('per reviewer');
-    expect(text).toContain('independent reviewer');
-    expect(text).toContain('Surveys close with `TowerMerge`');
-    expect(text).toContain('tower-recorded acceptance');
+    expect(text).toContain('唤醒消息本身已带消息引用与合并门的精简摘要');
+    expect(text).toContain('只有在做决定需要时才用 `TowerInbox` 打开正文');
+    expect(text).toContain('按它给出的结构化原因与恢复指引处理');
+    expect(text).toContain('五轮上限按每个 reviewer 计');
+    expect(text).toContain('独立 reviewer');
+    expect(text).toContain('survey 任务在其摘要之后用 `TowerMerge` 关闭');
+    expect(text).toContain('tower 记录式验收');
     expect(text).toContain('acceptance-request');
-    expect(text).toContain('When the user has asked for the merge or approved the presented artifacts');
-    expect(text).toContain('ask for it in interactive mode');
-    expect(text).toContain('in a noninteractive run leave the mission completed and waiting instead of merging');
-    expect(text).toContain('never substitute an independent review');
-    expect(text).toContain('merged or abandoned');
-    expect(text).toContain('background execution is unavailable');
-    expect(text).toContain('break-glass');
+    expect(text).toContain('用户已要求合并或已批准所展示的产物时');
+    expect(text).toContain('交互模式下直接征询');
+    expect(text).toContain('非交互运行下让任务保持 completed 并等待，不要合并');
+    expect(text).toContain('永远不要用它替代独立评审');
+    expect(text).toContain('已合并或已放弃');
+    expect(text).toContain('后台执行不可用');
+    expect(text).toContain('只用于例外情况');
     expect(text).toContain('.tower/comms/');
     expect(text).not.toContain('This supersedes any other instructions');
     expect(text).not.toContain('never create or edit files under `.tower/` by hand');
@@ -4309,7 +4143,7 @@ describe('TowerModeInjection', () => {
     await injectDynamic(ctx);
 
     expect(towerReminderMessages(context)).toHaveLength(2);
-    expect(lastTowerReminder(context)).toContain('Tower mode is no longer active');
+    expect(lastTowerReminder(context)).toContain('tower 模式已不再生效');
   });
 
   it('emits the exit reminder once when the tower flag is turned off with an active reminder in context', async () => {
@@ -4320,7 +4154,7 @@ describe('TowerModeInjection', () => {
     await injectDynamic(ctx);
 
     expect(towerReminderMessages(context)).toHaveLength(2);
-    expect(lastTowerReminder(context)).toContain('Tower mode is no longer active');
+    expect(lastTowerReminder(context)).toContain('tower 模式已不再生效');
 
     appendAssistantTurn(ctx, context, 'assistant one');
     await injectDynamic(ctx);
@@ -4348,26 +4182,27 @@ describe('TowerModeInjection', () => {
 
   it('injects the sparse reminder after the short assistant-turn threshold', async () => {
     await injectDynamic(ctx);
-    appendAssistantTurn(ctx, context, 'assistant one');
-    appendAssistantTurn(ctx, context, 'assistant two');
-    await injectDynamic(ctx);
-
-    const text = lastTowerReminder(context);
-    expect(text).toContain('Tower mode still active');
-    expect(text).toContain('TodoList is code-denied');
-    expect(text).not.toContain('see full instructions earlier');
-  });
-
-  it('refreshes the full reminder after the long assistant-turn threshold', async () => {
-    await injectDynamic(ctx);
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       appendAssistantTurn(ctx, context, `assistant ${String(i)}`);
     }
     await injectDynamic(ctx);
 
     const text = lastTowerReminder(context);
-    expect(text).toContain('Tower mode is active');
-    expect(text).not.toContain('Tower mode still active');
+    expect(text).toContain('tower 模式仍然生效');
+    expect(text).toContain('由代码层拒绝');
+    expect(text).not.toContain('见前文的完整说明');
+  });
+
+  it('refreshes the full reminder after the long assistant-turn threshold', async () => {
+    await injectDynamic(ctx);
+    for (let i = 0; i < 10; i += 1) {
+      appendAssistantTurn(ctx, context, `assistant ${String(i)}`);
+    }
+    await injectDynamic(ctx);
+
+    const text = lastTowerReminder(context);
+    expect(text).toContain('tower 模式已生效');
+    expect(text).not.toContain('tower 模式仍然生效');
   });
 
   it('does not refresh the full reminder for an internal injection user-role message', async () => {
@@ -4386,8 +4221,8 @@ describe('TowerModeInjection', () => {
     await injectDynamic(ctx);
 
     const text = lastTowerReminder(context);
-    expect(text).toContain('Tower mode is active');
-    expect(text).not.toContain('Tower mode still active');
+    expect(text).toContain('tower 模式已生效');
+    expect(text).not.toContain('tower 模式仍然生效');
   });
 
   it('does not duplicate the full reminder when the first objective follows activation directly', async () => {
@@ -4416,7 +4251,7 @@ describe('TowerModeInjection', () => {
     await injectDynamic(ctx);
 
     expect(towerReminderMessages(context)).toHaveLength(3);
-    expect(lastTowerReminder(context)).toContain('Tower mode is active');
+    expect(lastTowerReminder(context)).toContain('tower 模式已生效');
   });
 
 });

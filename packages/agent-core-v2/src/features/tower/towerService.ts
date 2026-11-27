@@ -33,8 +33,6 @@ import { ITelemetryService } from '#/app/telemetry/telemetry';
 import { IBashParserService } from '#/app/bashParser/bashParser';
 import { IEventDispatcher } from '#/state/eventDispatcher';
 import { ISessionActivityView } from '#/session/sessionActivity/sessionActivity';
-import { isWithinDirectory } from '#/tool/path-access';
-import type { ToolFileAccess } from '#/tool/toolContract';
 import { ISessionContext } from '#/session/sessionContext/sessionContext';
 import { ISessionWorkspaceContext } from '#/session/workspaceContext/workspaceContext';
 import { ISessionMetadata } from '#/session/sessionMetadata/sessionMetadata';
@@ -46,7 +44,6 @@ import {
   STATE_FILE,
   TOWER_NAME,
   TowerStore,
-  WORKTREES_DIR,
   assertLocalBaseBranch,
   branchExists,
   checkoutNewLocalBranch,
@@ -67,7 +64,6 @@ import {
   IAgentTowerService,
   TOWER_FLAG_ID,
   TOWER_TOOL_NAMES,
-  TOWER_WORKER_PROFILE,
   type TowerEnterResult,
   type TowerExitReason,
 } from './tower';
@@ -349,42 +345,6 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
               `Resuming tower agent "${resolved.entry.name}" in the foreground would freeze the tower until it finishes — pass run_in_background=true instead; its completion (and any inbox traffic) will wake you.`,
-            ),
-          ),
-        );
-      }),
-    );
-    this._register(
-      registerLegacyStarting(toolExecutor, async (event) => {
-        if (this.loop.data().profileName !== TOWER_WORKER_PROFILE) return;
-        const toolName = event.toolCall.name;
-        if (toolName !== 'Write' && toolName !== 'Edit') return;
-
-        const store = newTowerStore(this.sessionCtx);
-        const entry = await store
-          .load()
-          .then(
-            (state) => store.resolveAgent(state, this.agentCtx.agentId),
-            () => undefined,
-          );
-        const slot = entry?.worktree;
-        if (slot === undefined) return;
-        const worktree = store.abs(join(WORKTREES_DIR, slot));
-
-        const escapes = (event.execution.accesses ?? [])
-          .filter(
-            (access): access is ToolFileAccess =>
-              access.kind === 'file' &&
-              (access.operation === 'write' || access.operation === 'readwrite'),
-          )
-          .filter((access) => !isWithinDirectory(access.path, worktree));
-        if (escapes.length === 0) return;
-        event.veto(
-          denyToolExecution(
-            this.toolApproval.formatDenyMessage(
-              `tower workers may only write inside their own worktree (${worktree}) — denied: ` +
-                `${escapes.map((access) => access.path).join(', ')}. ` +
-                'Out-of-scope changes are not yours to make: file them with TowerFinding or ask the tower via TowerSend.',
             ),
           ),
         );
