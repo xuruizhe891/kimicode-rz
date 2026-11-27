@@ -39,16 +39,16 @@
 
 ## 当前状态分布
 
-2026-11-27 两项仓库基建修复后用 `python3 kimicode-ecr-check.py` 全量核对的结果(第 23 轮同步后曾为 34 条,见 git 历史)。**本轮新增两条:`ECR-2611-013`(同步脚本 ECR 层标题措辞)与 `ECR-2611-014`(注记核查脚本比对算法),状态都是 `done`,所以 `done` 由 30 增到 32、合计由 34 增到 36。** 同日第 24 轮同步立号并完成 `ECR-2611-015`, 第 25 轮同步补登 `ECR-2611-016`, `done` 增到 34、合计增到 38。这张表只给分布,逐条依据在正文各条的状态行与第六章判据表。
+2026-11-27 两项仓库基建修复后用 `python3 kimicode-ecr-check.py` 全量核对的结果(第 23 轮同步后曾为 34 条,见 git 历史)。**本轮新增两条:`ECR-2611-013`(同步脚本 ECR 层标题措辞)与 `ECR-2611-014`(注记核查脚本比对算法),状态都是 `done`,所以 `done` 由 30 增到 32、合计由 34 增到 36。** 同日第 24 轮同步立号并完成 `ECR-2611-015`, 第 25 轮同步补登 `ECR-2611-016`, `done` 增到 34、合计增到 38。**2026-11-28 四条状态改判**(`ECR-2608-010`,`ECR-2609-001`,`ECR-2610-007`,`ECR-2611-003` 由 `done` 改 `partial-dropped`,依据见文件头「2026-11-28 状态改判注记」),`done` 由 34 减到 30,`partial-dropped` 由 3 增到 7,合计仍 38.这张表只给分布,逐条依据在正文各条的状态行与第六章判据表。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 34 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-010、2608-012、2609-001、2610-001、2610-002、2610-003、2610-004、2610-006、2610-007、2610-008、2610-009、2611-001、2611-002、2611-003、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016 |
-| `partial-dropped` | 3 | 2608-008、2608-009、2608-011 |
+| `done` | 30 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016 |
+| `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 1 | 2610-005 |
 | 合计 | 38 | — |
 
-其中 3 条虽然状态是 `done`，但正文里含已失效的部分，已在各自的「现状」行写明：2608-008（explore-overlay 修订失效）、2608-009（splice-replay 断言失效）、2611-003（第 2.4 条拒绝决定被推翻）。看这三条时要连「现状」行一起看，不能只看状态字段。2611-004 那条的「下一轮需移动」预判已在第 17 轮兑现；第 18 轮 `args-validator.ts` 又并入 `args.ts`，见 ECR-2610-002 的现状行；第 19 轮 `args.ts` 的位置未再变。
+`partial-dropped` 的 7 条各自作废了哪几件,已在各自的「现状」行写明:2608-008(explore-overlay 修订失效),2608-009(splice-replay 断言失效),2608-010(enter-plan-mode 与 exit-plan-mode 两件译文作废,skill.md 不在这笔的改动面),2608-011(bash 中文断言,explore-overlay 补 grep,stubs 路径解码三件作废;口语词清理只剩两处),2609-001(C 点与 D 点两处作废),2610-007(exit-plan-mode 与 permission-mode-auto-enter-reminder 两件改写作废),2611-003(第 2.4 条五件里四件已与上游逐字相同).看这七条时要连「现状」行一起看,不能只看状态字段.2611-004 那条的「下一轮需移动」预判已在第 17 轮兑现;第 18 轮 `args-validator.ts` 又并入 `args.ts`,见 ECR-2610-002 的现状行;第 19 轮 `args.ts` 的位置未再变.
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算，不要照抄这张表。
 
@@ -93,6 +93,23 @@
 【2026-11-27 条目名修订注记】应用户 2026-11-27 的命名要求（专业平实的中文命名，不用比喻与拟人拟物化表述），两条条目的标题主题改写：`ECR-2608-007` 由「.gitignore 凭证目录排除防线(补登)」改为「.gitignore 排除 tmp/测试环境 目录(含真实凭证的夹具目录不入库)」；`ECR-2608-009` 由「定向测试套件适配大改后行为(含闸门豁免清单退役评估)」改为「压缩域测试适配到中文化后的行为(原失败豁免清单不再维护)」。只改标题主题，编号、现状行、七字段与期后注记原文均不动；其余条目名一律不动（用户只授权这两条）。旧名在 git 历史与本注记里可查。
 
 【2026-11-27 节号引用校正注记（手册重写为作业程序后）】维护手册于 2026-11-27 由旧版（0 至 8 章）重写为新版（一至八章加附录 A、B、C），附录 B 给出新旧章号对照。本文件里指向旧节号的**条目正文活引用已按新号回改**（`git diff` 实测：含「手册」引用并被改写的行共 70 行，其中条目正文 69 行、本段注记 1 行），改动清单可由 `git diff` 复核。**期后注记与历史注记的原文一律不改**（它们是当时的记录）；注记区内仍出现旧节号（如 2026-11-26 出包记录迁出注记里的「5.6」、2026-11-10 权限期后注记里的「4.5 第 3 条」与「4.2 的权限监控点」），读到时一律按旧版手册理解，不要按数字到新版里硬找。旧号与新号的主要对应：0.6 执行者准则 → 2.1 执行约定；1.3 三种形态 → 4.1；2.2 实施纪律 → 2.10；3.4 处置冲突件 → 2.5；3.6 核对 → 2.7；3.7 构建与测试 → 2.8；4.3 实施纪律 → 2.10；4.6.1 立号 → 2.10；5.6 出包记录 → 5.5；6.3 构建或测试异常 → 3.2；6.4 环境差异 → 3.4；7.1 覆盖面 → 6.1；7.2 根因表 → 6.2；7.4 workflow 清单 → 6.4；第 3 章上游同步程序 → 第二章。
+
+【2026-11-28 状态改判注记】本节按台账自身纪律(状态取值表 `done` 的定义是"已实施且验证证据在案,当前树上仍然生效";第五节维护纪律第 3 条的形态对照;第 1 条"正文七字段写最终正确节点")对四条做全量存在核查后改判,四条均由 `done` 改为 `partial-dropped`:
+
+1. `ECR-2608-010`(标题写二十二件):判据表里该编号只有 19 行,差集三件 —— `enter-plan-mode.md`(上游 `0325b755d` 2026-10-22 删除该文件,`git cat-file -e HEAD:<该路径>` 退出码 128),`exit-plan-mode.md`(2.4.1 合并 `1d8381a5b` 整件取上游版,HEAD 中文字数 0,blob `39fd397ab` 与 `origin/main` 同值),`skill.md`(`2d7c20de1` 的 21 件改动清单里没有它,该文件在 `2d7c20de1^` 与 `2d7c20de1` 同为 blob `a1a66c8ac`,既非本笔改动对象也非零字节文件).**判据表零改动**:这三件在判据表里从来没有行(逐行核对 69 条,`enter-plan-mode`,`exit-plan-mode`,`features/skill/tools/skill.md` 三个特征各零命中),十九条判据全部指向仍生效的十九件,所以改判不需要动判据表,条数保持 69.
+
+2. `ECR-2609-001`:A 点与 B 点仍在位(`compaction-instruction.md` 的 `Context Recovery`,`恢复指针`,`事件日志留存` 三串零命中;`fullCompactionService.ts` 的 `contextSummary: summaryText` 在位),保留死代码三件与行为层行号跟踪仍在位;**C 点作废**——`readTool.ts` event log 引导消息的删除已被 `ECR-2610-001` 反转(该轮取上游整文并保留新版引导句,HEAD 该文件仍有该句且 blob 与 `origin/main` 同值 `35445edfe`);**D 点作废**——`read.md` 事件日志读法句随 `ECR-2610-008` 删除(HEAD 该件 `wire.jsonl` 与 `事件日志` 零命中,`a2652c5da` 版本各 1 次).
+
+3. `ECR-2610-007`:**`exit-plan-mode.md` 三句改写作废**(2.4.1 合并 `1d8381a5b` 整件取上游版;`f7bb984cb` 版本该件 blob `65a2a0f1b`,中文 539 字,HEAD blob `39fd397ab`,中文 0 字且与 `origin/main` 同值);**`permission-mode-auto-enter-reminder.md` 第 4 行改写作废**(上游 `a2afdbc7d` 已写入同义句;2026-11-28 实测该件 HEAD 与 `origin/main` 的差异只剩一行 `Do NOT call AskUserQuestion` → `Do NOT ask the user questions`,即 `ECR-2611-002` 的改写).`profiles.ts` 的 `subagents: ['coder']` 仍在位.
+
+4. `ECR-2611-003`:第 2.4 条五件里四件已与上游逐字相同(`changeNotifierService.ts` `b832e5bdb`,`changeNotifier.test.ts` `a33460b9b`,`agentFile.test.ts` `d9e9cf8c1`,`systemFile.test.ts` `41bfe57c6`,四条 `git rev-parse <rev>:<路径>` 两方同值);剩下一件 `profile-shared.test.ts` 与上游不同(HEAD `e9c9d775e` / 上游 `7b65e0585`)且按 `ECR-2611-005` 保留 `SKILLS_SECTION_INACTIVE_PROSE` 中文版.新历史形态,48 件原样复制,三件手工适配仍生效,故不标 `reverted`.
+
+**另订正两条非状态问题**:
+
+- `ECR-2608-011` 第 2.5 条原写"工具描述四处口语词清理",2026-11-28 实测只剩两处 —— `task-output.md` 的「直接等待」与 `bash.md` 的「不确定」在 `ECR-2610-008` 的整段重写(`ecd9c578b`)里被删(`git show 1bb48d37f:<该件>` 两串各 1 次,`git show ecd9c578b:<该件>` 与本轮 HEAD 均 0 次);`agent.md` 与 `cron-create.md` 两处仍在(各 1 次).
+- `ECR-2608-011` 第 2.3 条的三件内联快照里,`loop.test.ts` 已不在(2026-11-28 实测 HEAD 与 `origin/main` 同为 blob `4476c2edc`,HEAD 侧无本线差异;`plan.test.ts` 与 `tool.test.ts` 仍与上游不同,blob 分别为 HEAD `2bc3066f7` / 上游 `3966cea27` 与 HEAD `b31439307` / 上游 `439ae9407`).该条状态不变,只订正件数口径.
+
+**分布影响**:`done` 34 → 30,`partial-dropped` 3 → 7,合计仍 38.改判后当次跑 `python3 kimicode-ecr-check.py --quiet` 得"判据条数 69"与"全部通过",退出码 0,即四条改判与判据表无冲突.(核对口径:判据表 69 行按 `^| ECR-` 前缀逐行解析,`ECR-2608-010` 19 行,`ECR-2609-001` 4 行,`ECR-2610-007` 1 行,`ECR-2611-003` 0 行.)
 
 ---
 
@@ -197,18 +214,18 @@
 
 ### ECR-2608-010 工具描述文档中文化(第一批,活跃域二十二件)
 
-现状：done，仍生效。失效点：无。十九件工具描述的中文版仍在，逐件判据见第六章。
+现状：partial-dropped.失效点三处:`enter-plan-mode.md` 的整份译文随上游 `0325b755d`(2026-10-22,#4247 leave Plan mode to the user)删除该文件而消失;`exit-plan-mode.md` 的译文在 2.4.1 合并 `1d8381a5b`(2026-10-31)被整件取上游版覆盖(2026-11-28 实测 HEAD 该件中文字数 0,blob `39fd397ab` 与 `origin/main` 同值);`skill.md` 不在本笔的改动面(`2d7c20de1` 的 21 件改动清单里没有它,该文件 blob 在 `2d7c20de1^` 与 `2d7c20de1` 同为 `a1a66c8ac`).仍生效:其余十九件的整份中文化,逐件判据见第六章.
 
 1. 动机:AI 会话日常读取的工具行为说明全部为英文,与本线的中文工作语境不一致;描述性散文应转为中文,命令与代码示例按实质判断保留英文原文.
 2. 改动范围(二十二个 `.md` 文件):`os/read`/`os/bash`/`edit`/`os/write`/`fetch-url`/`web-search`/`read-media-file`/`agent/agent.md`/task 系四件(list/output/stop/wait)/skill(零字节空文件)/cron 系三件/goal 系四件/plan 系两件(enter/exit).第二批另议:Agent 背景模式变体两件及 `profile-shared.ts` 四段英文散文常量.
 3. 翻译纪律:描述性散文转中文;工具名,参数名,命令,schema 键名等以英文为准确的标识保留原文;语义只做等值转换不做顺手改进--发现原文缺陷时登记不擅改.
 4. 实施提交:`2d7c20de1`(全部二十二件合为一笔).
 5. 原版备份(冲突对照与弃仓保险):全部二十二件已按相对路径结构复制至 `tmp/ai-sessions/工具描述英文原版备份/`.
-6. 状态:done.
+6. 状态:partial-dropped(2026-11-28 改判).**仍生效**:其余十九件工具描述的中文版(判据见第六章,该编号在判据表里 19 行).**已作废三件**:`enter-plan-mode.md` 的整份译文(上游 `0325b755d` 删除该文件,2026-11-28 实测 `git cat-file -e HEAD:<该路径>` 退出码 128);`exit-plan-mode.md` 的译文(2.4.1 合并 `1d8381a5b` 整件取上游版,2026-11-28 实测中文字数 0,blob `39fd397ab` 与上游同值);`skill.md`(第 2 条把它列为「零字节空文件」,但 `2d7c20de1` 的改动清单 21 件里没有它,该文件在 `2d7c20de1^` 与 `2d7c20de1` 同为 blob `a1a66c8ac`,既不是本笔改动对象,也不是零字节文件;2026-11-28 实测 HEAD 与上游同为 blob `336a62857`).
 
 ### ECR-2608-011 测试域失败清零批处理(路径解码,断言适配与 token 断言弱化)
 
-现状：partial-dropped。失效点三处：`test/os/backends/node-local/tools/bash.test.ts` 的中文断言在 2.4.1 合并 `1d8381a5b`（2026-10-31）被整体取上游版覆盖；`explore-overlay.md` 补 `grep` 随 ECR-2610-006 失效；`stubs.ts` 的 `fileURLToPath` 路径解码随上游 `1e1ceb608`（2026-11-26）整件改写而消失。仍生效：`fullCompaction.test.ts` 的 token 断言弱化、四处口语词清理。
+现状：partial-dropped.失效点四处:`test/os/backends/node-local/tools/bash.test.ts` 的中文断言在 2.4.1 合并 `1d8381a5b`(2026-10-31)被整体取上游版覆盖;`explore-overlay.md` 补 `grep` 随 ECR-2610-006 失效;`stubs.ts` 的 `fileURLToPath` 路径解码随上游 `1e1ceb608`(2026-11-26)整件改写而消失;第 2.3 条的 `loop.test.ts` 内联快照同步已不在(2026-11-28 实测 HEAD 与 `origin/main` 同为 blob `4476c2edc`,该件 HEAD 侧无本线差异;同条第 2.3 条的 `plan.test.ts` 与 `tool.test.ts` 仍与上游不同——HEAD `2bc3066f7` / 上游 `3966cea27`,HEAD `b31439307` / 上游 `439ae9407`).仍生效:`fullCompaction.test.ts` 的 token 断言弱化,两处口语词清理(`agent.md` 的「死负担」→「反而成为负担」,`cron-create.md` 的「拿不准」→「不确定」);另两处口语词清理已不在——`task-output.md` 的「直接等待」与 `bash.md` 的「不确定」在 ECR-2610-008 工具描述瘦身(`ecd9c578b`,2026-10-30)随整段重写被删,2026-11-28 实测两串在 HEAD 均零命中.
 
 1. 动机:全量测试面首次暴露的失败全部处置--mcpCore/workspaceMcp/mcpManagement 共 46 处失败,根因是测试夹具路径经 `new URL(..., import.meta.url).pathname` 被 URL 编码(仓库绝对路径含空格时返回含 `%20` 的字符串,按字面打开必然 ENOENT;官方 CI 的 checkout 路径无空格,缺陷官方不可见);bash.test.ts 2 处失败为官方英文断言与 ECR-2608-010 中文化后的工具描述失配;fullCompaction.test.ts 的 token 绝对值断言随工具描述文本润色反复变化,用户 2026-08-30 选择采用结构弱化。
 2. 改动内容:
@@ -221,7 +238,7 @@
 3. 关联现象登记(-u 模式 filter 行为,根因已查清并实测验证):vitest 4.1.4 的 update 选项定义带可选参数(`argument: "[type]"`),`-u` 会把紧随其后的第一个 token 当作自己的可选值--正确形态为 `vitest run <filters...> -u`(`-u` 置后)或长选项 `--update=false`(等号传值不把它当作可选值),已写入维护手册 2.8 第 5 步(旧写作"手册 4.6 第 5 条").
 4. 实施提交:`61ecdefe5`(主体六件:stubs 路径解码,bash 中文断言,loop/plan/tool 快照,fullCompaction token 弱化),`1bb48d37f`(口语词清理四件与 explore-overlay 补 grep).
 5. 验证证据出处(2026-08-30 当次 vitest 输出):mcpCore 全域 141 用例零失败(原 34 失败);workspaceMcp+mcpManagement 103 用例零失败(原 12 失败);bash.test.ts 53 用例零失败(原 2 失败);压缩域定向测试 190 用例零失败;loop/plan/tool 187 用例零失败;全量 344 文件回归另记.
-6. 状态:partial-dropped(2026-11-13 改判)。**仍生效**:`fullCompaction.test.ts` 的 token 绝对值弱化;工具描述四处口语词清理。**已作废三件**:第 2.2 条 `bash.test.ts` 中文断言(被 2.4.1 合并 `1d8381a5b` 整体取上游版覆盖;2026-11-13 实测 `**可用命令:**` 零命中)、第 2.6 条 `explore-overlay.md` 补 `grep`(随 ECR-2610-006 禁用 explore 子代理成为死维护,同 ECR-2608-008)、第 2.1 条 `stubs.ts` 的 `fileURLToPath` 路径解码(上游 `1e1ceb608` 整件改写该文件并迁走八份夹具,载体消失;2026-11-26 实测该文件 `fileURLToPath` 与 `node:url` 均零命中)。
+6. 状态:partial-dropped(2026-11-13 改判;第 2.5 条口语词件数与第 2.3 条 loop.test.ts 2026-11-28 订正).**仍生效**:`fullCompaction.test.ts` 的 token 绝对值弱化;`plan.test.ts` 与 `tool.test.ts` 两件内联快照(2026-11-28 实测 HEAD 与 `origin/main` 不同,blob 分别为 HEAD `2bc3066f7` / 上游 `3966cea27` 与 HEAD `b31439307` / 上游 `439ae9407`);工具描述两处口语词清理(`agent.md` 的「死负担」→「反而成为负担」,`cron-create.md` 的「拿不准」→「不确定」,2026-11-28 实测两串在 HEAD 各命中 1 次).**已作废四件**:第 2.2 条 `bash.test.ts` 中文断言(被 2.4.1 合并 `1d8381a5b` 整体取上游版覆盖;2026-11-13 实测 `**可用命令:**` 零命中),第 2.6 条 `explore-overlay.md` 补 `grep`(随 ECR-2610-006 禁用 explore 子代理成为死维护,同 ECR-2608-008),第 2.1 条 `stubs.ts` 的 `fileURLToPath` 路径解码(上游 `1e1ceb608` 整件改写该文件并迁走八份夹具,载体消失;2026-11-26 实测该文件 `fileURLToPath` 与 `node:url` 均零命中),第 2.3 条 `loop.test.ts` 内联快照同步(2026-11-28 实测 HEAD 与 `origin/main` 同为 blob `4476c2edc`,该件无本线差异).**第 2.5 条口语词清理原写「四处」,2026-11-28 实测只剩两处**:`task-output.md` 的「直接等待」与 `bash.md` 的「不确定」在 ECR-2610-008 工具描述瘦身(`ecd9c578b`,2026-10-30)的整段重写里被删(`git show 1bb48d37f:<该件>` 两串各 1 次,`git show ecd9c578b:<该件>` 与本轮 HEAD 均 0 次).
    第 3 条里的「手册 4.6 第 5 条」已于 2026-11-13 改为 3.7 第 5 点(快照重录;2026-11-27 手册重写后对应 2.8 第 5 步)。
    【2026-10-30 期后注记: 第 2.6 条 explore-overlay.md 补 grep 修订随 ECR-2610-006 explore 禁用成为死维护, 合并取上游版(见 2608-008 注记); 第 2.3 条 loop/plan/tool 三件内联快照随 ECR-2610-008 工具描述瘦身将再次漂移(toolsHash 必变), 重录留合并期. 】
    【2026-11-10 期后注记(存活复核, 两条实测订正):
@@ -244,7 +261,7 @@
 
 ### ECR-2609-001 恢复指针机制告知面摘除(行为层保留为死能力)
 
-现状：done，仍生效。失效点：无。行为层（落账）从未删除，只摘除告知面。
+现状：partial-dropped.失效点两处:C 点的 `readTool.ts` event log 引导消息删除已被 ECR-2610-001 反转(该轮取上游整文,保留新版引导句,2026-11-28 实测 HEAD 该文件仍然一句 `Kimi Code agent event log: read one record at a time (n_lines=1); ...`,且 blob 与 `origin/main` 同值 `35445edfe`);D 点的 `read.md` 事件日志读法句随 ECR-2610-008(2026-10-30)删除(2026-11-28 实测 HEAD 该文件 `wire.jsonl` 与 `事件日志` 均零命中,而 `a2652c5da` 版本各命中 1 次).仍生效:A 点模板第 3 条移除(2026-11-28 实测 `Context Recovery`,`恢复指针`,`事件日志留存` 三串在 `compaction-instruction.md` 均零命中),B 点页脚注入摘除(`fullCompactionService.ts` 的 `renderRecoveryFooter` 调用已删,`contextSummary: summaryText` 在位),保留为死代码的三件,以及行为层的落账与行号跟踪.
 
 1. 动机:上游 0.41.0(提交 `b199e3326`,PR #3423)新增恢复指针机制--压缩时记录 wire 日志行区间(`wireLines` 落账),把「## Context Recovery」英文页脚(journal 路径+各窗口行号+读取指南)注入 model-facing contextSummary,并在引导面教模型「事件日志留存磁盘,恢复指针自动附加,长输出无须逐字复述,需要精确内容去读日志」.该机制的目的(PR 原文:"the model has no way to recover exact details the note dropped")是接受摘要丢细节,再提供日志补救.这与定制线 ECR-2608-003 的第一手实证直接冲突--只要模型知道还有备用承载处存在,写摘要时就会少写;其"无须逐字复述长输出"的许可与本线模板「命令与输出仅在支撑推理链时写入,逐字照录」纪律方向相反.决定性论据(用户 2026-09-05 提出):摘要中的命令/输出是写摘要模型当场核验过的证据(它能发现 grep 未命中,读错文件等执行异常),日志只是未经判断的原始堆积--省略输出把核验责任推给下个会话,违反可核验性要求.
 2. 处置决定（用户 2026-09-05 确认）：目标不是删除功能，而是让所有模型可见面不再告知该功能存在；最小化改动，行为层与记录全部保留（原话："代码有只是死的"，原文如此）。
@@ -263,7 +280,7 @@
    - 全量回归暴露的连带适配:`loop.test.ts` 与 `tool.test.ts` 各一处内联快照重录(0.41 合并取上游版后重录义务补漏,`-u` 4 处);`contextBudget.test.ts` 断言弱化(`'capped at ~20k tokens'` → `'capped at ~'`--本线常量渲染 `~0k`,绝对值与实现常量耦合无机制信息,ECR-011 第 2.4 条先例).
 5. 实施提交:`a2652c5da`(代码与测试 8 文件 +33/-83);文档登记见本台账所在提交.
 6. 验证证据出处:定向测试 204/204(快照重录 7 处后非更新复跑),read.test.ts 53/53,全量回归复跑 348 文件 6265 passed / 7 skipped 零失败,构建冒烟 `Bundle smoke passed`,出包全流程通过(sha256 校验成功,产物 `--version` 0.41.0-custom).
-7. 状态:done
+7. 状态:partial-dropped(2026-11-28 改判).**仍生效**:A 点(`compaction-instruction.md` 第 3 条移除,2026-11-28 实测 `Context Recovery`,`恢复指针`,`事件日志留存` 三串零命中),B 点(`fullCompactionService.ts` 页脚注入摘除,`contextSummary: summaryText` 在位),保留为死代码的三件(`fullCompactionService.ts` 的 `renderRecoveryFooter` 方法,`contextRecovery.ts`,`context-recovery-footer.md`),行为层的落账与行号跟踪.**已作废两处**:C 点——`readTool.ts` event log 引导消息的删除已被 ECR-2610-001 反转,该轮取上游整文并保留新版引导句,2026-11-28 实测 HEAD 仍有 `Kimi Code agent event log: read one record at a time (n_lines=1); follow Next Read ...` 一句且 blob 与 `origin/main` 同值 `35445edfe`;D 点——`read.md` 事件日志读法句随 ECR-2610-008 删除,2026-11-28 实测 HEAD 该件 `wire.jsonl` 与 `事件日志` 零命中,而 `a2652c5da` 版本各 1 次.
    【2026-10-30 期后注记(工具描述瘦身暴露): D 点所载 read.md 事件日志读法句(wire.jsonl 整行返回, grep 定位后 n_lines=1 逐条读)在 2026-10-30 工具描述瘦身(ECR-2610-008)中随上游删除; 上游 PR #4521/#4546 方法论为工具描述只写模型推不出又影响用法的事实, 该句被上游判定可省, 本线裁决跟随删除. D 点"保留"状态不再成立, 以本注记为准. 读法知识丢失面由运行时报错与 Bash grep 惯例兜底; 若后续使用中发现 wire 日志读取误用, 再裁决是否恢复读法引导. 】
    【2026-10-31 期后注记(合并上游处置): 本次合并(基点 f28c51c01, origin/main a2afdbc7d)对 fullCompaction.test.ts 取上游为基底, 本条第 4 条的测试适配形态被上游版覆盖; 已按本条登记形态重新应用(恢复指针 describe 组回置落账断言形态, 13 个定制用例块回置, 顶层 function 测试基建区保留上游版), fullCompaction 134/134 复验通过(日志 /tmp/merge-test-fullcompaction-rerun3.log). 属执行既有登记, 非新裁决; 实施细节与教训见 ECR-2610-009. 】
 
@@ -342,14 +359,14 @@
 
 ### ECR-2610-007 plan 域全会话禁用(子代理类型与 Plan 模式工具)
 
-现状：done，仍生效。失效点：无。判据同上。
+现状：partial-dropped.失效点两处:`exit-plan-mode.md` 的三句改写(第 6/19/20 行旧 auto 自动退出语义改为所有模式人审)在 2.4.1 合并 `1d8381a5b`(2026-10-31)被整件取上游版覆盖(2026-11-28 实测 `f7bb984cb` 版本该件 blob `65a2a0f1b`,中文 539 字,HEAD 版本 blob `39fd397ab`,中文 0 字,且 HEAD 与 `origin/main` 同值);`permission-mode-auto-enter-reminder.md` 第 4 行的改写被上游 `a2afdbc7d` 的同义句取代(`f7bb984cb` 版本里的 `Plan mode is the exception: ExitPlanMode still waits for the user to review the plan.` 已在 `1d8381a5b^2` 上游侧出现,2026-11-28 实测该件 HEAD 与 `origin/main` 的差异只剩一行 `Do NOT call AskUserQuestion` → `Do NOT ask the user questions`,即 ECR-2611-002 的改写,不再是本条那处语义改写).仍生效:`profiles.ts` 主 agent 的 `subagents: ['coder']`,以及生产 config.toml 的十一项禁用清单(环境文件).
 
 1. 动机:用户 2026-10-30 选择全会话禁用 plan（原话："plan 直接全会话禁用"，原文如此）。本线不用 plan 子代理(其提示词未修订)也不用 Plan 模式(工作方式不依赖计划模式),禁用消除模型侧的调用入口与死引导;用户并要求核对 config 禁用现状(当次实测:改动前九项不含 plan 系).
 2. 改动内容:(1) profiles.ts 主 agent 的 `subagents` 数组由 ['coder', 'plan'] 改为 ['coder'](与 ECR-2610-006 同机制:描述层过滤加派发校验同源);(2) 生产 config.toml 的 [tools] disabled 由九项增补为十一项(加 EnterPlanMode 与 ExitPlanMode;环境文件无提交形态,脚本 kc-config-disable-plan-tools.py 原子改行,不触碰凭证内容).
 3. 边界登记:plan 模式 reminder 七件与 plan 相关工具描述无需改动(入口已禁,不再注入);上游已删 enter-plan-mode 工具(#4247),合并后该差异自动消解;若将来需要 Plan 模式,解禁顺序为 config 两项加 profiles.ts 一行.
 4. 实施提交:profiles.ts 与 plan 域行为反转两件随 f7bb984cb(2026-10-30, 与 2610-006 合笔);config.toml 为环境文件无提交.
 5. 验证证据出处:config disabled 行当次 grep 确认十一项(548 行);profiles.ts 第 94 行当次读回 subagents: ['coder'].
-6. 状态:done.
+6. 状态:partial-dropped(2026-11-28 改判).**仍生效**:`profiles.ts` 主 agent 的 `subagents: ['coder']`(2026-11-28 实测该串命中 1 次,`['coder', 'plan']` 零命中),以及生产 config.toml 的十一项禁用清单(环境文件).**已作废两件**:`exit-plan-mode.md` 的三句改写(2.4.1 合并 `1d8381a5b` 整件取上游版,2026-11-28 实测 `f7bb984cb` 版本 blob `65a2a0f1b`,中文 539 字,HEAD blob `39fd397ab`,中文 0 字,与 `origin/main` 同值);`permission-mode-auto-enter-reminder.md` 第 4 行改写(上游 `a2afdbc7d` 已写入同义句,2026-11-28 实测该件 HEAD 与上游差异只剩 ECR-2611-002 那一行改写).
    【2026-10-30 期后注记(行为反转跟进): 上游 f28c51c01..a2afdbc7d 将 auto 权限模式下 ExitPlanMode 的行为从自动批准反转为一律人审(permission-mode-auto-enter-reminder.md 新句 "Plan mode is the exception: ExitPlanMode still waits for the user to review the plan"; exit-plan-mode.md 整体重写含 "The user reviews it before plan mode ends, in every permission mode", 2026-10-30 当次 git diff f28c51c01..a2afdbc7d 核对). 用户裁决行为反转必须跟: 本线 exit-plan-mode.md 三句改写(第 6/19/20 行旧 auto 自动退出语义改为所有模式人审)加 permission-mode-auto-enter-reminder.md 第 4 行改写, 2026-10-30 实施并读回(提交 f7bb984cb). 澄清: 第 3 条"plan 相关工具描述无需改动"仅指无需为死维护做内容适配, 行为反转跟进属用户独立指示; permission-mode-auto-enter-reminder.md 属 auto 权限模式注入面(与 Plan 工具禁用无关), 其改动为真实生效面, exit-plan-mode.md 改动消除合并时旧语义复活面. plan reminder 七件当次 grep 清点无 auto 自动批准语义, 无需改动. 上游重写引入的五节计划结构(Context/Approach/Key changes/Verification/Assumptions)与 Questions 自行解决指引属语义增量, 是否吸收待用户裁决. 】
 
 ### ECR-2610-008 工具描述瘦身对齐上游(十件工作区改动)
@@ -449,7 +466,7 @@
 
 ### ECR-2611-003 定制面压成单一历史 ECR 层并把基底换到 2.5.3
 
-现状：done，主体仍生效。失效点：第 2.4 条里拒绝上游 `11d9fda8e` 这处决定已被用户 2026-11-13 的选择推翻，四件由 ECR-2611-005 交回上游。仍生效：新历史形态、48 件原样复制、三件手工适配。
+现状：partial-dropped.失效点:第 2.4 条里拒绝上游 `11d9fda8e` 这处决定已被用户 2026-11-13 的选择推翻,五件里有四件已与上游逐字相同——`changeNotifierService.ts`(HEAD 与 `origin/main` 同为 blob `b832e5bdb`),`changeNotifier.test.ts`(同为 `a33460b9b`),`agentFile.test.ts`(同为 `d9e9cf8c1`),`systemFile.test.ts`(同为 `41bfe57c6`),2026-11-28 实测.仍生效:新历史形态,48 件原样复制,三件手工适配(`package.json` 版本行现为 `2.8.1-custom`,`profile-shared.ts` 与 `origin/main` 不同,`binding.test.ts` 与 `origin/main` 不同——2026-11-28 实测 blob 分别为 HEAD `bffafc4b9` / 上游 `ae80ee449`,HEAD `06a5af0e3` / 上游 `347e72d8`).
 
 1. 动机:此前每一轮上游同步都产生一笔合并提交,合并提交里同时装着"官方这一轮的全部改动"和"我们的定制在新版本上重算出来的差异"。后果是:打开任何一件定制文件看历史,最后一条永远是 `Merge origin/main ...`,看不出我们改了什么。2026-11-11 实测,旧分支 53 件定制里 38 件的最后改动落在合并提交上。用户 2026-11-11 选择更换历史形态：废弃旧 `main`，重开纯净 `main` 与本条定制线；每轮同步时合并取纯上游树，再把定制以「历史 ECR 合集一笔 + 新 ECR 各一笔」重打进去。这一形态的代价是单笔提交里看不出逐件来历，补偿手段是台账承担该查询（原话："因为你有一个ECR历史清单,那我们就知道塞进去了什么"，原文如此）。
 
@@ -478,7 +495,7 @@
    - oauth 超时与定制无关的三组对照:本线同跑 3 个失败、本线单跑 3 个、纯上游 `main` 单跑 2 个;该测试文件 blob 在本线 HEAD 与 `origin/main` 完全相同(`1b9284984`)。手册 3.4 第 3 条已登记。
    - 提交后实测(`f8a7cc771` 提交时):`git rev-list --count origin/main..HEAD` 为 1;`git diff --name-only origin/main..HEAD` 为 58 行;`git status --short` 零输出;HEAD 树 `2b13b820b` 与 `origin/main` 树 `834c4938f` 不同。随后另有两笔文档提交(`1cb363133` 台账回填、`b47bff63d` 演进图补记),当前 HEAD 为 `b47bff63d`,本线提交共 3 笔、合并提交 0 笔、定制面 58 件。
 
-6. 状态: done。**2026-11-13 期后注记(第 4 条那处拒绝已被用户选择推翻)**: 本条把 5 件按"拒绝上游 `11d9fda8e`"搬回本线(见第 2.4 条),其中 `changeNotifierService.ts`、`changeNotifier.test.ts`、`agentFile.test.ts`、`systemFile.test.ts` 四件在 2026-11-13 由 ECR-2611-005 交回上游(实测 blob 与 `origin/main` 逐字相同);`profile-shared.test.ts` 因本线中文 `SKILLS_SECTION_INACTIVE_PROSE` 保留而仍属定制。**本条的"拒绝"决定不再有效**,历史记录保留(它记的是当时那一轮为什么这么搬)。本条不标 `reverted` —— 被推翻的只是第 2.4 条这一处,其余(新历史形态、48 件原样搬运、三件手工适配)仍在生效。
+6. 状态: partial-dropped(2026-11-28 改判,依据见下).**2026-11-13 期后注记(第 4 条那处拒绝已被用户选择推翻)**: 本条把 5 件按"拒绝上游 `11d9fda8e`"搬回本线(见第 2.4 条),其中 `changeNotifierService.ts`,`changeNotifier.test.ts`,`agentFile.test.ts`,`systemFile.test.ts` 四件在 2026-11-13 由 ECR-2611-005 交回上游(实测 blob 与 `origin/main` 逐字相同);`profile-shared.test.ts` 因本线中文 `SKILLS_SECTION_INACTIVE_PROSE` 保留而仍属定制.**本条的"拒绝"决定不再有效**,历史记录保留(它记的是当时那一轮为什么这么搬).**2026-11-28 改判为 partial-dropped**:第 2.4 条的 5 件里 4 件已与上游逐字相同(`changeNotifierService.ts` HEAD 与 `origin/main` 同为 blob `b832e5bdb`,`changeNotifier.test.ts` 同为 `a33460b9b`,`agentFile.test.ts` 同为 `d9e9cf8c1`,`systemFile.test.ts` 同为 `41bfe57c6`,2026-11-28 实测四条 `git rev-parse <rev>:<路径>` 两方同值);这 5 件里剩下的一件 `profile-shared.test.ts` 与 `origin/main` 不同(HEAD `e9c9d775e` / 上游 `7b65e0585`),且按 ECR-2611-005 第 2.1 条保留 `SKILLS_SECTION_INACTIVE_PROSE` 中文版,仍属本条搬入的定制.**不是整条 `reverted`**:新历史形态,48 件原样复制,三件手工适配仍在生效(第 2.5 条三件 2026-11-28 实测都与 `origin/main` 不同:`package.json` 版本行 `2.8.1-custom`,`profile-shared.ts` HEAD `bffafc4b9` vs 上游 `ae80ee449`,`binding.test.ts` HEAD `06a5af0e3` vs 上游 `347e72d8`).
 
 7. 期后注记:
    - 2026-11-11 03:22 全量回归完成, 结果见第 5 条最后三项。当时未出包, 也未在实机替换现役程序。
