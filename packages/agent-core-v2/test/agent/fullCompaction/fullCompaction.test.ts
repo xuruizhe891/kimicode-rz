@@ -5,7 +5,6 @@ import { join } from 'pathe';
 
 import {
   type Message,
-  type StreamedMessagePart,
   type ToolCall,
 } from '@moonshot-ai/core/llm/message';
 import { resolveEndpoint } from '@moonshot-ai/core/llm/endpoint';
@@ -38,7 +37,6 @@ import {
   createMockProvider,
   permissionModeServices,
   providerHttpError,
-  sessionServices,
   testAgent as createTestAgent,
   testkitAgentFixtures,
   type TestkitAgentFixtures,
@@ -47,7 +45,6 @@ import {
 import { batch, call, held, say, withUsage } from '@moonshot-ai/testkit/model';
 import { IFileSystemStorageService } from '#/persistence/interface/storage';
 import { InMemoryStorageService } from '#/persistence/backends/memory/inMemoryStorageService';
-import { ISessionTokenCountingService } from '#/session/tokenCounting/sessionTokenCounting';
 import { renderCompactionInstruction } from '#/agent/fullCompaction/compactionInstruction';
 import { IAgentToolSelectAnnouncementsService } from '#/agent/toolSelect/toolSelectAnnouncements';
 import { IAgentToolSelectService } from '#/agent/toolSelect/toolSelect';
@@ -3867,20 +3864,6 @@ function testCompactionStrategy(maxSize: number = 1_000): DefaultCompactionStrat
     maxCompactionPerTurn: 3,
     maxOverflowCompactionAttempts: 3,
     maxRecentMessages: 10,
-    maxRecentUserMessages: Infinity,
-    maxRecentSizeRatio: 0.2,
-    minOverflowReductionRatio: 0.05,
-  });
-}
-
-function overflowOnlyCompactionStrategy(maxSize: number = 14): DefaultCompactionStrategy {
-  return new DefaultCompactionStrategy(() => maxSize, {
-    triggerRatio: Infinity,
-    blockRatio: Infinity,
-    reservedContextSize: 0,
-    maxCompactionPerTurn: 3,
-    maxOverflowCompactionAttempts: 3,
-    maxRecentMessages: 3,
     maxRecentUserMessages: Infinity,
     maxRecentSizeRatio: 0.2,
     minOverflowReductionRatio: 0.05,
