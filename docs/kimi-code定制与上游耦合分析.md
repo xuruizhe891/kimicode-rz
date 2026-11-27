@@ -1,12 +1,14 @@
 # 本线 61 件定制与上游演化的耦合分析（截至 2026-11-26）
 
-本文回答三个问题：61 件定制各自挂在哪个域、上游在这一件历史上动过多少次、下一轮同步最可能在哪里出事。
+增量维护记录: 基础采集 2026-11-26(61 件口径, 快照); 2026-11-27 第 25 轮做了增量维护(本文统计未变, 只更新时点声明), 第 21 至 24 轮未做增量。
 
-配套文档：`docs/kimi-code上游演化路线.md`（阶段划分与重要提交）与 `docs/kimi-code上游功能域地图.md`（28 个成员逐包地图）。三份共用同一套口径。三份的入口册是 `docs/kimi-code上游演化百科索引.md`。
+本文回答三个问题
+
+配套文档：`docs/kimi-code上游演化路线.md`（阶段划分与重要提交）与 `docs/kimi-code上游功能域地图.md`（28 个成员逐包地图）。三份共用同一套口径。三份的索引册是 `docs/kimi-code上游演化百科索引.md`。
 
 ## 口径声明
 
-**定制面 61 件的定义**：`git diff --no-renames --name-status 4a9a7b299..HEAD`，输出 61 行。**本文与其他两份查阅资料（上游演化路线、上游功能域地图）加入 `docs/` 之后，定制面变成 64 件；本文所有统计仍按 61 件口径，即这三份资料加入之前的定制面。**引用的件数、分母与风险分布都以这 61 件为准；要算加入后的总数，另加 4（三份资料与它们的索引册）。`4a9a7b299` 是第 20 轮同步的上游树提交（2026-11-26 02:08，`Merge origin/main into rz-custom(取上游树)`），`git show -s --format='%H%n%ad%n%s' --date=iso 4a9a7b299` 输出 `4a9a7b299f57e4927c917f28e02a5d9320b74ed7` / `2026-11-26 02:08:12 +0800` / 该标题。状态分布：`M` 53 件、`A` 8 件（脚本 `/tmp/20261126-定制件上游核算.py` 输出 `状态分布: Counter({'M': 53, 'A': 8})`）。
+**定制面 61 件的定义**:`git diff --no-renames --name-status 4a9a7b299..HEAD`,输出 61 行。**本文与其他两份查阅资料(上游演化路线、上游功能域地图)加入 `docs/` 之后,定制面当日变成 64 件(2026-11-26 时点值)**;**本文所有统计仍按 61 件口径,即这三份资料加入之前的定制面。**引用的件数、分母与风险分布都以这 61 件为准;「另加 4(三份资料与它们的索引册)」的算法只在 2026-11-26 当日成立,此后件数随每轮同步变化(2026-11-27 第 25 轮实测 65 件, 含备份件),现值以 `kimicode-sync.py verify` 第六项为准,不回写本文件。`4a9a7b299` 是第 20 轮同步的上游树提交(2026-11-26 02:08,`Merge origin/main into rz-custom(取上游树)`),`git show -s --format='%H%n%ad%n%s' --date=iso 4a9a7b299` 输出 `4a9a7b299f57e4927c917f28e02a5d9320b74ed7` / `2026-11-26 02:08:12 +0800` / 该标题。状态分布:`M` 53 件、`A` 8 件(脚本 `/tmp/20261126-定制件上游核算.py` 输出 `状态分布: Counter({'M': 53, 'A': 8})`)。
 
 **「上游改动次数」的定义**：`git log --no-renames --format=%H origin/main -- <路径>` 的行数，口径为 `--no-renames`（改名被算作旧路径的一次删除与新路径的一次新增，所以改名会在两条路径上各计一次）。这是「按路径计的上游历史改动次数」，不是「涉及该文件语义的上游提交数」——改名会让两个路径各出现一次，语义上可能只发生了一次搬迁。
 
@@ -132,7 +134,7 @@
 
 **第 1 条：`apps/kimi-code/package.json`**。上游改动 139 次、无改名、最近一次 2026-11-25（`4d21e4d4d`，`chore: back-sync release/2026-11-25 to main (#5432)`，把版本行从 `2.7.3` 改成 `2.8.0`）。**为什么它还会变**：139 次里 105 次的增删各为 1 行（典型形态就是版本行或某个字段的单行改动），按标题前段分类是 `ci` 81 次、`chore` 22 次（脚本 `/tmp/20261126-版本行改动类型.py`）。本线的唯一定制是版本行的 `-custom` 后缀，处置固定为「取 `<上游版本>-custom`」，但**每次都要重新判断版本号取哪一档**——台账记过三次判断过程：`2.6.1-custom`（第 17 轮）、`2.7.4-custom`（第 19 轮，用户选定）、`2.8.0-custom`（第 20 轮）。semver 排序下 `-custom` 永远低于同号官方版本，所以每轮都要判断「上游这个版本号是否已经发布、本线的后缀该挂哪一档」。
 
-**第 2 条：`packages/agent-core-v2/test/tool/tool.test.ts`**。上游改动 130 次（全 61 件里最高）、改名 1 次（`01dd63207`，2026-07-13，从 `test/agent/tool/tool.test.ts` 移到 `test/tool/tool.test.ts`）、最近一次 2026-11-25（`e242f104f`，`test: move every fake model onto testkit with strict checks (#5422)`）。**为什么它还会变**：它是快照类与形态断言混合的文件，本线在里面有 77 处 `explore` 替换（子代理清单改动，ECR-2610-006/007 的连带）。**本次在 HEAD 实测 `grep -c 'explore' packages/agent-core-v2/test/tool/tool.test.ts` 输出 `77`。** 第 20 轮发生过一次真实事故：按手册 3.4 的快照类规则跑 `take-upstream` 整件取上游版，**把 77 处替换一并丢掉**（`explore` 出现次数从 77 涨到 102），后来改为「只解冲突段」才恢复（台账 ECR-2611-009 第 7 条第 2 项）。下一轮如果上游再改这个文件，同样的问题会再出现。
+**第 2 条：`packages/agent-core-v2/test/tool/tool.test.ts`**。上游改动 130 次（全 61 件里最高）、改名 1 次（`01dd63207`，2026-07-13，从 `test/agent/tool/tool.test.ts` 移到 `test/tool/tool.test.ts`）、最近一次 2026-11-25（`e242f104f`，`test: move every fake model onto testkit with strict checks (#5422)`）。**为什么它还会变**：它是快照类与形态断言混合的文件，本线在里面有 77 处 `explore` 替换（子代理清单改动，ECR-2610-006/007 的连带）。**本次在 HEAD 实测 `grep -c 'explore' packages/agent-core-v2/test/tool/tool.test.ts` 输出 `77`。** 第 20 轮发生过一次真实事故：按手册 2.5 的快照类规则跑 `take-upstream` 整件取上游版，**把 77 处替换一并丢掉**（`explore` 出现次数从 77 涨到 102），后来改为「只解冲突段」才恢复（台账 ECR-2611-009 第 7 条第 2 项）。下一轮如果上游再改这个文件，同样的问题会再出现。
 
 **第 3 条：`packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts`**。上游改动 87 次、无改名、最近一次 2026-11-25（`e242f104f` 同一笔）。**为什么它还会变**：这一件是「快照 + 中文断言 + token 数字断言」三种形态的混合体。本线在里面有 8 处中文断言（台账第 20 轮实测 `grep -c 本次对话` 为 8）与 token 绝对值的弱化改造（ECR-2608-011 第 2.4 条）。上游每次改压缩行为（`4ac656c50`、`f12d59e08`、`b199e3326` 都碰过它，脚本 `/tmp/20261126-压缩测试触碰核对.py` 逐笔核实）都会让快照与数字变化。压测历史：第 16 轮（上游 613 行改动，人工处置）、第 18 轮（冲突段取「上游前 5 行 + 本线归一化行」，人工处置）、第 19 轮（自动合成）、第 20 轮（自动合成）。**四轮里两轮需要人工介入。**
 
@@ -188,11 +190,11 @@
 
 3. **`314a6bd96`（2026-11-23，`feat: remove experimental subagent context forking (#5254)`）**：删除 `agent-fork.md` 与 `agent-swarm-fork.md`（另删 `session/subagent/flag.ts`）。**本线从未改过这两件**，所以不构成「打破定制」，属「删件但不影响定制」。**本线处置**：ECR-2611-008 期后注记第 4 条记「`agent-fork.md` 与 `agent-swarm-fork.md` 随 `314a6bd96` 删除（本线从未改过，不复活）；其余 77 件提示词文件一行未动」。**期后注记日期**：2026-11-25。
 
-4. **`1dd557864`（2026-11-06，`feat(kap-server): stream agent conversations as turns and items (#4663)`）**：整包删除 `packages/transcript`（本线 0 件定制在这个包上，但 3 件测试定制件被这一笔改动）。**本线处置**：台账无独立条目（本线没有在该包上的定制）；但这一笔是「`AGENTS.md` 树里没有的条目」的源头（手册 0.4 节记的那条，2026-11-11 的 `b263e80ff` 改 `AGENTS.md` 时又把这条加回来）。**本次新发现**：手册 0.4 节说「2026-11-26 实测树里没有的条目已消失」，本次复核一致。
+4. **`1dd557864`（2026-11-06，`feat(kap-server): stream agent conversations as turns and items (#4663)`）**：整包删除 `packages/transcript`（本线 0 件定制在这个包上，但 3 件测试定制件被这一笔改动）。**本线处置**：台账无独立条目（本线没有在该包上的定制）；但这一笔是「`AGENTS.md` 树里没有的条目」的源头（手册 2.1「上游文档不是事实依据」段记的那条，2026-11-11 的 `b263e80ff` 改 `AGENTS.md` 时又把这条加回来）。**本次新发现**：手册 2.1「上游文档不是事实依据」段说「2026-11-26 实测树里没有的条目已消失」，本次复核一致。
 
 ### 3.4 改断言方向型（上游把断言改成本线拒绝的行为，2 条）
 
-1. **`11d9fda8e`（2026-11-10，`fix: keep skill catalog visible when Skill tool is disabled (#4799)`）**：在 `packages/agent-core-v2/test/agent/profile/binding.test.ts` 里把 `it('omits the skill listing when global tools disable Skill')` 改成 `it('keeps the skill listing when global tools disable Skill')`，并把 `expect(profile.getSystemPrompt()).not.toContain(skillMarker)` 改成 `.toContain(skillMarker)`（本次读到的差异：`git show --no-renames --format='' 11d9fda8e -- packages/agent-core-v2/test/agent/profile/binding.test.ts` 输出 22 行，第 9 至 19 行是这两处）。**这是一个「文本与承载该文本行为的实现同笔改动」的实例**（维护手册 1.3 第三种形态）：同一笔还改了 `changeNotifierService.ts`（删掉「Skill 工具禁用时不发 skill 变更提醒」那行判据）与 `profile-shared.ts`（新增 `SKILLS_SECTION_INACTIVE_PROSE`）。**本线最初的反应是拒绝**：ECR-2611-003 第 2.4 条把 5 件按「完整拒绝上游 `11d9fda8e` 的行为」搬回本线。**后来用户 2026-11-13 选择跟随**：ECR-2611-005 实施「跟上游改动并中文化」，`changeNotifierService.ts` 与 4 个测试文件交回上游（实测 blob 与 `origin/main` 逐字相同），`profile-shared.ts` 保留中文版 `SKILLS_SECTION_INACTIVE_PROSE` 所以仍是定制件。**期后注记日期**：ECR-2611-003 的 2026-11-13（第 6 条「第 4 条那处拒绝已被用户选择推翻」）与 ECR-2611-005 的 2026-11-13（第 7 条「这是本线第一次把一件定制完全交回上游」）。
+1. **`11d9fda8e`（2026-11-10，`fix: keep skill catalog visible when Skill tool is disabled (#4799)`）**：在 `packages/agent-core-v2/test/agent/profile/binding.test.ts` 里把 `it('omits the skill listing when global tools disable Skill')` 改成 `it('keeps the skill listing when global tools disable Skill')`，并把 `expect(profile.getSystemPrompt()).not.toContain(skillMarker)` 改成 `.toContain(skillMarker)`（本次读到的差异：`git show --no-renames --format='' 11d9fda8e -- packages/agent-core-v2/test/agent/profile/binding.test.ts` 输出 22 行，第 9 至 19 行是这两处）。**这是一个「文本与承载该文本行为的实现同笔改动」的实例**（维护手册 4.1 第三种形态）：同一笔还改了 `changeNotifierService.ts`（删掉「Skill 工具禁用时不发 skill 变更提醒」那行判据）与 `profile-shared.ts`（新增 `SKILLS_SECTION_INACTIVE_PROSE`）。**本线最初的反应是拒绝**：ECR-2611-003 第 2.4 条把 5 件按「完整拒绝上游 `11d9fda8e` 的行为」搬回本线。**后来用户 2026-11-13 选择跟随**：ECR-2611-005 实施「跟上游改动并中文化」，`changeNotifierService.ts` 与 4 个测试文件交回上游（实测 blob 与 `origin/main` 逐字相同），`profile-shared.ts` 保留中文版 `SKILLS_SECTION_INACTIVE_PROSE` 所以仍是定制件。**期后注记日期**：ECR-2611-003 的 2026-11-13（第 6 条「第 4 条那处拒绝已被用户选择推翻」）与 ECR-2611-005 的 2026-11-13（第 7 条「这是本线第一次把一件定制完全交回上游」）。
 
 2. **`fc3b521b8`（2026-11-02，`chore(agent-core-v2): remove mandatory Edit and Bash sed restrictions (#4609)`）**：上游放松了 `edit.md`、`bash.md`、`write.md` 里的强制限制（删掉「Edit 前必须 Read」与「Bash 禁用 sed」这类句子）。**本线的处置是「上游放松的我们不放松」**：ECR-2610-008 第 2 条第 4 项记「`bash.md` 由 44 行精简为 19 行：删效率准则等段，保留 hook 管道纪律短句与超时/后台段」；ECR-2611-001 第 2 条第 3 项记「`bash.md` 补回 `sed`/`awk` 那一行的中文版（上游 2.5.2 删掉了这一行，本线按『上游放松的我们不放松』保留）」。**期后注记日期**：ECR-2610-008 的 2026-10-31 期后注记（风险 1 成立并已修复），ECR-2611-001 记录于 2026-11-10。
 

@@ -2,7 +2,9 @@
 
 本文是给用户本人查阅的参考资料，回答三个问题：这条上游线在 188 天里形成了什么形态、每一个阶段的能力增量是什么、哪些提交改变了本线定制的位置。
 
-配套文档：`docs/kimi-code上游功能域地图.md`（28 个成员逐包地图）与 `docs/kimi-code定制与上游耦合分析.md`（61 件定制逐件风险表）。三份的入口册是 `docs/kimi-code上游演化百科索引.md`（问题到章节的对照、术语对照、重取命令、每轮维护三处）。
+配套文档：`docs/kimi-code上游功能域地图.md`（28 个成员逐包地图）与 `docs/kimi-code定制与上游耦合分析.md`（61 件定制逐件风险表）。三份的索引册是 `docs/kimi-code上游演化百科索引.md`（问题到章节的对照、术语对照、重取命令、每轮维护三处）。
+
+增量维护记录: 基础采集 2026-11-26(61 件口径, 快照); 2026-11-27 第 25 轮补做了第 21 至 25 轮的增量维护(4.2 事件表补四行、5.3 端点括注), 第 21 至 24 轮未做增量、由本次一并补入。
 
 ## 本文的取数口径与复现方式
 
@@ -217,7 +219,7 @@
 
 ### 4.2 事件表
 
-表中「影响本线定制件数」一列的口径：对 61 件定制路径逐个跑 `git diff --no-renames --name-status <提交>^..<提交> -- <路径>`，输出非空即计 1。改名事件按源路径与目标路径两侧都匹配（改名既不落在定制路径上、也不把定制路径移走时，结果为 0）。
+表中「影响本线定制件数」一列的口径:对 61 件定制路径逐个跑 `git diff --no-renames --name-status <提交>^..<提交> -- <路径>`,输出非空即计 1。改名事件按源路径与目标路径两侧都匹配(改名既不落在定制路径上、也不把定制路径移走时,结果为 0)。**2026-11-27 增量补入的段 8 末四行按 65 件口径计数**(61 件口径的固化清单见《耦合分析》表 1.1 至 1.4, 新事件不重算旧口径)。
 
 | 段 | 提交 | 日期 | 旧路径/旧形态 | 新路径/新形态 | 本线定制件数 | 改动件数 |
 |---|---|---|---|---|---|---|
@@ -258,7 +260,11 @@
 | 8 | `8d426de88` | 2026-11-18 | 无 `packages/testkit` | 新增 | 0 | 75 |
 | 8 | `c6dec96ae` | 2026-11-25 | Workspace 概念：`src/app/workspace/`、`src/app/workspaceAliases/`、`src/app/workspaceSessions/`、`src/features/skill/workspace/`、`src/workspace/`（含其下 8 个子目录）、`src/session/workspaceInfo/` | Project 概念：`src/app/project/`、`src/app/projectAliases/`、`src/app/projectSessions/`、`src/features/skill/project/`、`src/project/`、`src/session/projectInfo/`（99 条改名：73 条 src、26 条 test） | 0 | 320（`--no-renames`）/ 221（改名口径） |
 | 8 | `8286e8f62` | 2026-11-25 | 无 worktree 域 | 新增 `src/app/worktree/`（8 文件）、`src/app/sessionPresence/`（2 文件）、`src/persistence/backends/node-fs/processLiveness.ts` | 0 | 41 |
-| 8 | `fab15d5bd` | 2026-11-25 | PR 上跑全部 5 个 vitest 分片 | 按 diff 波及的工作区依赖图选包，分片数按选中用例数算（`scripts/select-vitest-targets.mjs` 184 行） | 0 | 4 |
+| 8 | `fab15d5bd` | 2026-11-25 | PR 上跑全部 5 个 vitest 分片 | 按 diff 波及的工作区依赖图选包,分片数按选中用例数算(`scripts/select-vitest-targets.mjs` 184 行) | 0 | 4 |
+| 8 | `1e1ceb608` | 2026-11-25 | `test/mcpCore/fixtures/` 八份 `.mjs` 与旧 `stubs.ts` 形态 | 假 MCP 服务端实现迁 `packages/testkit/src/fixtures/mcp.ts`,`stubs.ts` 整件重写(279 行, `fileURLToPath` 零命中) | 1 | 42 |
+| 8 | `c9ab89472` | 2026-11-26 | `packages/agent-core-v2/src/llm-adapter/`(28 件) | 整目录迁走: 8 删、20 改名分流到 `src/provider-catalog/`、`src/session/tokenCounting/`、`src/wire/`、`src/agent/loop/` | 5 | 258 |
+| 8 | `488dbc119` | 2026-11-26 | `e2e-smoke.yml`、`scripts/protected-smoke.*`、`scripts/vitest-l0-gate.mjs`、`tests/protected.yaml`、`tests/quarantine.yaml` 等七件 | 删除(L0、smoke 与 quarantine 门停用后下线) | 1 | 40 |
+| 8 | `1c9310de1` | 2026-11-27 | icon registry 在 `packages/app-client/src` | 下移到 `packages/app-ui/src`(app-client 面向 app-ui 重组的代表笔, 同期 `apps/desktop/e2e` 迁 `tests/e2e/`) | 0 | 277 |
 
 ### 4.3 三类事件的详细说明
 
@@ -346,7 +352,7 @@
 
 ### 5.3 对本线同步的含义
 
-本线的同步基点是「上游 main 的某个提交」，不是 tag。手册与台账 1.2 节记的 15 轮同步，其上游端点（`6595955b3`、`4b044926e`、`75550c568`、`676e4d822`、`961927739`、`ed215c61c`、`f9ca33376`、`f28c51c01`、`a2afdbc7d`、`7490d07d3`、`f407c52e3`、`8d939f7dc`、`83e4dde93`、`48cdb62be`、`90c3ca6b0`）加上最初建立 `rz-custom` 的起点提交 `243f34832`，共 16 个提交，在主线上的序号经本次实测依次为 1298、1301、1305、1322、1337、1408、1420、1654、1758、1849、1870、1886、1966、2035、2086 与 1286（脚本 `/tmp/20261126-基点补充.py` 逐条输出）。注意 `1d8381a5b`（2026-10-31 的 2.4.1 合并）不在 `origin/main` 主链上——本次在 2088 行索引中搜不到这个前缀（脚本 `/tmp/20261126-关键提交序号.py` 输出 `1d8381a5b 未找到`）。原因是那一笔发生在旧历史形态下（本线 2026-11-11 换历史前的 merge 形态），`1d8381a5b` 是本线自己的合并提交，从来不是上游提交。手册与台账里引用它时一直是「本线合并提交」，与本节所说的「上游不在主链的提交」不是同一个概念，两者不要混淆。
+本线的同步基点是「上游 main 的某个提交」,不是 tag。台账各轮条目记的同步(截至 2026-11-26 采集时为 15 轮,此后逐轮增加, 轮次清单以台账为准, 维护手册不记轮次表; 此后各轮端点见台账当轮条目: `7f7171709`、`132b91e41`、`d5263af02`、`e1ff93808`、`cc10b4bb7`),其上游端点(`6595955b3`、`4b044926e`、`75550c568`、`676e4d822`、`961927739`、`ed215c61c`、`f9ca33376`、`f28c51c01`、`a2afdbc7d`、`7490d07d3`、`f407c52e3`、`8d939f7dc`、`83e4dde93`、`48cdb62be`、`90c3ca6b0`)加上最初建立 `rz-custom` 的起点提交 `243f34832`,共 16 个提交,在主线上的序号经本次实测依次为 1298、1301、1305、1322、1337、1408、1420、1654、1758、1849、1870、1886、1966、2035、2086 与 1286(脚本 `/tmp/20261126-基点补充.py` 逐条输出)。注意 `1d8381a5b`(2026-10-31 的 2.4.1 合并)不在 `origin/main` 主链上——本次在 2088 行索引中搜不到这个前缀(脚本 `/tmp/20261126-关键提交序号.py` 输出 `1d8381a5b 未找到`)。原因是那一笔发生在旧历史形态下(本线 2026-11-11 换历史前的 merge 形态),`1d8381a5b` 是本线自己的合并提交,从来不是上游提交。手册与台账里引用它时一直是「本线合并提交」,与本节所说的「上游不在主链的提交」不是同一个概念,两者不要混淆。
 
 **tag 与同步基点的关系**：tag 只覆盖到主链的 `2.1.1`（2026-09-24），`2.2.0` 之后所有正式版不在主链。因此从 2026-10 起判断「上游走到哪一版」，只能用 `git show origin/main:apps/kimi-code/package.json` 的版本行，或看 `chore: sync release ... back to main` 类提交的标题。2026-11-26 实测 `origin/main` 的版本行是 `2.8.0`（`4d21e4d4d`（2026-11-25，`chore: back-sync release/2026-11-25 to main (#5432)`）把版本行从 `2.7.3` 改成 `2.8.0`）。
 

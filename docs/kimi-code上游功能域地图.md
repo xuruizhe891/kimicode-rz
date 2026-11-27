@@ -2,7 +2,7 @@
 
 本文回答四个问题：当前工作区有哪些成员、每个域一句话职责、每个域是什么时候出现的、各域被重构与移动的历史、各域现在的活跃度。
 
-配套文档：`docs/kimi-code上游演化路线.md`（阶段划分与重要提交清单）与 `docs/kimi-code定制与上游耦合分析.md`（61 件定制逐件风险表）。三份共用同一套分段（八段）与同一套取数口径，定义见《上游演化路线》第 2 节与本文第 3.1 节。三份的入口册是 `docs/kimi-code上游演化百科索引.md`。
+配套文档：`docs/kimi-code上游演化路线.md`（阶段划分与重要提交清单）与 `docs/kimi-code定制与上游耦合分析.md`（61 件定制逐件风险表）。三份共用同一套分段（八段）与同一套取数口径，定义见《上游演化路线》第 2 节与本文第 3.1 节。三份的索引册是 `docs/kimi-code上游演化百科索引.md`。
 
 ## 1 当前工作区成员表
 
@@ -21,7 +21,7 @@ git ls-tree -d --name-only HEAD:apps       # 输出 4 行
 
 **工作区成员总数不是 28**：`pnpm-workspace.yaml` 定义的成员模式是 `packages/*`、`apps/*`、`apps/vis/server`、`apps/vis/web`、`tests/scenarios`、`tests/e2e`、`docs`（`git show HEAD:pnpm-workspace.yaml` 共 35 行，成员模式 7 条）。`apps/vis` 下另有 2 个嵌套成员，`tests/` 下 2 个、`docs` 1 个。本线台账记「上游 `pnpm install` 打印 34 个 workspace project」的口径包含仓库根，与本节的 28 个顶层成员不是同一个数。本节只描述 `packages/*` 与 `apps/*`。
 
-**磁盘目录数不等于包数**。上游删包后本地会留下只有 `dist/` 与 `node_modules/` 的空壳目录（本线手册 0.3 节记录了 7 个：`packages/acp-adapter`、`packages/agent-core`、`packages/protocol`、`packages/kaos`、`packages/kosong`、`packages/transcript`、`apps/kimi-inspect`）。判断包是否存在，只用 `git ls-tree`。
+**磁盘目录数不等于包数**。上游删包后本地会留下只有 `dist/` 与 `node_modules/` 的空壳目录（本线《定制线演进图》2.5 记录了 7 个：`packages/acp-adapter`、`packages/agent-core`、`packages/protocol`、`packages/kaos`、`packages/kosong`、`packages/transcript`、`apps/kimi-inspect`）。判断包是否存在，只用 `git ls-tree`。
 
 ### 1.2 逐成员表（28 行）
 
@@ -66,7 +66,7 @@ git ls-tree -d --name-only HEAD:apps       # 输出 4 行
 
 上游 `AGENTS.md` 的项目地图里，本节的 28 个成员**全部有条目**（脚本 `/tmp/20261126-AGENTS地图核对.py` 逐条核对，输出 28 行全部为「有」）。条文分两条命令核对：`grep -c '`packages/' AGENTS.md` 输出 `29`（多出的一处是 `packages/agent-core-v2/docs/en/llm.md` 这个具体文件路径，不是成员条目）、`grep -c '`apps/' AGENTS.md` 输出 `7`（多出的三处是 `apps/desktop/src/renderer`、`apps/kimi-code/AGENTS.md`、`apps/vis/server` 与 `apps/vis/web` 这些具体路径，不是成员条目，其中 `apps/vis/server` 与 `apps/vis/web` 本身是嵌套工作区成员，写在 `apps/vis` 那一行里）。
 
-本线手册 0.4 节记的「树里没有的条目」问题在采集时点上已消失：`packages/transcript` 已于 2026-11-06 整包删除（`1dd557864`），`AGENTS.md` 里对应条目也已被上游自己删掉（手册记的 2026-11-26 实测：`grep -n "transcript" AGENTS.md docs/AGENTS.md` 退出码 1、零命中）。本次复核该条结论：当次 `git ls-tree -r --name-only HEAD -- packages/transcript` 输出为空，`AGENTS.md` 无 transcript 条目，与手册一致。
+本线手册 2.1「上游文档不是事实依据」段记的「树里没有的条目」问题在采集时点上已消失：`packages/transcript` 已于 2026-11-06 整包删除（`1dd557864`），`AGENTS.md` 里对应条目也已被上游自己删掉（手册记的 2026-11-26 实测：`grep -n "transcript" AGENTS.md docs/AGENTS.md` 退出码 1、零命中）。本次复核该条结论：当次 `git ls-tree -r --name-only HEAD -- packages/transcript` 输出为空，`AGENTS.md` 无 transcript 条目，与手册一致。
 
 ## 2 各域重构史
 
@@ -253,9 +253,9 @@ git ls-tree -d --name-only HEAD:apps       # 输出 4 行
 
 ### 4.1 判定与口径
 
-建立与消失都以 `package.json` 的状态为准（`A` = 新增、`D` = 删除），数据源与第 1.2 节相同。**以 `package.json` 为准而不是以目录为准的理由**：上游删包时会同时删掉 `package.json`，但磁盘上的空壳目录（只剩 `dist/` 与 `node_modules/`）会保留下来，`ls` 看得出、`git ls-tree` 看不出（本线手册 0.3 节）。
+建立与消失都以 `package.json` 的状态为准（`A` = 新增、`D` = 删除），数据源与第 1.2 节相同。**以 `package.json` 为准而不是以目录为准的理由**：上游删包时会同时删掉 `package.json`，但磁盘上的空壳目录（只剩 `dist/` 与 `node_modules/`）会保留下来，`ls` 看得出、`git ls-tree` 看不出（本线《定制线演进图》2.5）。
 
-淘汰一条与事实不符的说法：起草时的初稿线索说「上游包删除历史 7 个」，并列出 `packages/acp-adapter`、`packages/agent-core`、`packages/protocol`、`packages/kaos`、`packages/kosong`、`packages/transcript`、`apps/kimi-inspect`。**本次实测是 13 个**，线索漏了 6 个：`packages/daemon`（2026-06-17 新建当天删除）、`packages/kimi-migration-legacy`（2026-07-06）、`packages/server`（2026-07-13）、`packages/server-e2e`（2026-07-16）、`apps/kimi-desktop`（2026-07-17）、`apps/kimi-web`（2026-08-05）。线索里那 7 个是「本地磁盘上留下空壳目录的那 7 个」（手册 0.3 节的表与线索一致），不是「上游删过的全部包」——两者的口径不同，前者是「本机残留」，后者是「历史上游事件」。本文按后者列出 13 个。
+淘汰一条与事实不符的说法：起草时的初稿线索说「上游包删除历史 7 个」，并列出 `packages/acp-adapter`、`packages/agent-core`、`packages/protocol`、`packages/kaos`、`packages/kosong`、`packages/transcript`、`apps/kimi-inspect`。**本次实测是 13 个**，线索漏了 6 个：`packages/daemon`（2026-06-17 新建当天删除）、`packages/kimi-migration-legacy`（2026-07-06）、`packages/server`（2026-07-13）、`packages/server-e2e`（2026-07-16）、`apps/kimi-desktop`（2026-07-17）、`apps/kimi-web`（2026-08-05）。线索里那 7 个是「本地磁盘上留下空壳目录的那 7 个」（《定制线演进图》2.5 的表与线索一致），不是「上游删过的全部包」——两者的口径不同，前者是「本机残留」，后者是「历史上游事件」。本文按后者列出 13 个。
 
 ### 4.2 建立过的域（把 32 个成员建立事件按行压缩为 24 行）
 
@@ -318,4 +318,4 @@ git ls-tree -d --name-only HEAD:apps       # 输出 4 行
 2. **存在 90 到 110 天的那批是「被 v2 取代的 v1 组件」**：`acp-adapter`（90 天）、`protocol`（90 天）、`agent-core`（108 天）、`transcript`（109 天）、`kimi-inspect`（104 天）——它们的功能或被移入 agent-core-v2、或被 pre-existing 的包吸收。
 3. **`kosong` 存在 164 天，是全线存在时间最长的已删包**：它 2026-05-22 从根提交起就在，一直作为模型 wire 层的独立包存在，2026-07-21 的 `6dd4fd336` 把 wire 层按 kosong 架构重建进 agent-core-v2，但仍保留 kosong 包，直到 2026-11-02 才删。`kaos` 同理（143 天），它是环境抽象层，功能后来被 `agent-core-v2` 的 `src/os` 与 `src/persistence` 吸收。
 
-**与 `AGENTS.md` 树里没有的条目的关系**：`packages/transcript` 是手册 0.4 节记的那条树里没有的条目（删除后 `AGENTS.md` 没删，2026-11-11 的 `b263e80ff` 又被加回来）。本次实测该条已消失（`grep -n "transcript" AGENTS.md docs/AGENTS.md` 零命中）。但「先建后删」的形态仍在继续，下一次如果又出现新包被删，`AGENTS.md` 的同一条目也可能再次成为树里没有的条目。
+**与 `AGENTS.md` 树里没有的条目的关系**：`packages/transcript` 是手册 2.1「上游文档不是事实依据」段记的那条树里没有的条目（删除后 `AGENTS.md` 没删，2026-11-11 的 `b263e80ff` 又被加回来）。本次实测该条已消失（`grep -n "transcript" AGENTS.md docs/AGENTS.md` 零命中）。但「先建后删」的形态仍在继续，下一次如果又出现新包被删，`AGENTS.md` 的同一条目也可能再次成为树里没有的条目。

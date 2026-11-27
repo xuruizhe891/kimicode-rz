@@ -50,11 +50,11 @@
 - **第 1 批**手册与台账：维护手册全文（2026-11-13 第 17 轮后 1336 行，分七段读完）、台账全文（740 行，分四段读完）、清单全文（296 行，分三段读完）。
 - **第 1 批**上游 CI/CD：`.github/workflows/` 下十个文件，合计 1173 行，逐个读完。
 - **第 1 批**源码与配置核对点：`compaction-instruction.md`、`compaction-summary-prefix.md`、`compactionHandoff.ts`、`fullCompactionService.ts` 的 `renderRecoveryFooter` 定义、当时的 `packages/core/src/tool/args-validator.ts` 三处 `coerceTypes`、当时的 `profiles.ts` 第 91 行、五件工具描述行数、`apps/kimi-code/package.json` 第 3 行、`.gitignore` 的 tmp 规则行。
-- **第 2 批**四份本线文档**全文重读**（手册 1388 行、台账 903 行、演进图 700 行、清单 304 行，各分 2 至 3 段）。**这一批是本文 2026-11-25 修订的依据**。
+- **第 2 批**四份本线文档**全文重读**（手册 1388 行、台账 903 行、演进图 700 行、清单 304 行，各分 2 至 3 段；四份的行数是 2026-11-25 时点值，2026-11-27 手册重写后已变）。**这一批是本文 2026-11-25 修订的依据**。
 - **第 2 批**源码与配置核对点（2026-11-25 逐个复跑）：`compaction-instruction.md`（33 行）、`compaction-summary-prefix.md`（6 行）、`compactionHandoff.ts` 的七个 `COMPACT_USER_MESSAGE` 行（10、11、91、92、220、242、243）、`fullCompactionService.ts` 的 `renderRecoveryFooter`（942 行，无调用方）与 `renderContextRecoveryPointer`（`contextRecovery.ts:13`、`fullCompactionService.ts:50` 与 `:947`）、`packages/core/src/tool/args.ts` 的 `coerceTypes`（13 行）、`profiles.ts` 的 `subagents`（100 行）、五件工具描述行数（39/20/15/16/9）、`apps/kimi-code/package.json` 第 3 行（`2.7.4-custom`）、`origin/main` 的版本行（`2.7.3`）、`.gitignore` 的 7 处 tmp 行、`apps/kimi-code/package.json` 的出包脚本定义（第 58、60、63 行）、`scripts/native/package.mjs`（52 行）、`scripts/native/build.mjs`（55 行）、`scripts/native/05-verify.mjs`（44 行）。
 - **第 2 批**git 事实（下面这些是 2026-11-25 当时的值，现值见第 3 批与 5.0 表）：现行形态 4 笔 merge（`git log -n 50 --format='%h %p %s' --merges HEAD`）、归档分支 7 笔 merge（同一个命令换分支）、61 件定制面与分布、30 条台账、79 件 `?raw` 提示词文件、22 份备份 tar、17 个 workflow 合计 2600 行、13 轮同步的规模数字**逐轮重跑两种口径比对**（脚本 `tmp/py/20261125/evo-shortstat-compare.py`）。
 - **第 1 批**全量回归：第 17 轮根配置 864 文件 17570 用例两次（首次 18 文件 103 用例失败、出包前复跑 18 文件 95 用例失败）与第 16 轮 861 文件 17516 用例（18 文件 133 用例）、三处单独复跑（preflight、minidb、pi-tui）。
-- **第 3 批**四份本线文档的**改动部分通读**（不是全文重读：本轮只改手册 138 行、台账 60 行、清单 14 行、演进图 128 行，逐处读过并核对上下文）。
+- **第 3 批**四份本线文档的**改动部分通读**（不是全文重读：本轮只改手册 138 行、台账 60 行、清单 14 行、演进图 128 行，逐处读过并核对上下文；行数同为 2026-11-25 时点值）。
 - **第 3 批**当次实测：`git ls-tree` 的两面残留目录（packages 24 / apps 4）、`git log -n 50 --merges` 的 5 笔、`git rev-list --count` 的两组数（上游 51 笔、本线 59 笔）、17 个 workflow 的 `on:` 段逐个提取（脚本 `tmp/py/20261126/extract-on.py`）、`%20` 风险点的两条 grep（152 行、5 处）、`grep -c` 的判据条数（68 条）、四份文档的 `wc -l`。
 - **第 3 批**全量回归（1610 文件 / 29803 用例 / 1565.89 秒）与 22 件失败文件的 blob 比对（脚本 `tmp/py/20261126/compare-blobs.py`）。
 
@@ -71,7 +71,7 @@
 
 ### 1.1 完整时间线
 
-现行历史形态自 2026-11-11 起:每轮同步产生两笔提交(上游树提交 + ECR 层提交),不再用旧式 merge。但**上游树提交本身仍是一笔 merge**(它的树等于上游,第二父是上游端点),所以 merge 笔数随轮次增长:2026-11-27 第 24 轮后 HEAD 祖先链里有 **9 笔**(`af326c634` 第 24 轮、`173fbbebc` 第 23 轮、`0facc3cc0` 第 22 轮、`bc1dbb60e` 第 21 轮、`4a9a7b299` 第 20 轮、`35b631859` 第 19 轮、`6ced27400` 第 18 轮、`90e9c88e8` 第 17 轮、`0f7f85a54` 第 16 轮)。下表的早期形态(每轮同步一笔普通 merge)已归档到 `archive/rz-custom-merge-20261111`,只作追溯。
+现行历史形态自 2026-11-11 起:每轮同步产生两笔提交(上游树提交 + ECR 层提交),不再用旧式 merge。但**上游树提交本身仍是一笔 merge**(它的树等于上游,第二父是上游端点),所以 merge 笔数随轮次增长:2026-11-27 第 25 轮后 HEAD 祖先链里有 **10 笔**(`49719c7b6` 第 25 轮、`af326c634` 第 24 轮、`173fbbebc` 第 23 轮、`0facc3cc0` 第 22 轮、`bc1dbb60e` 第 21 轮、`4a9a7b299` 第 20 轮、`35b631859` 第 19 轮、`6ced27400` 第 18 轮、`90e9c88e8` 第 17 轮、`0f7f85a54` 第 16 轮)。下表的早期形态(每轮同步一笔普通 merge)已归档到 `archive/rz-custom-merge-20261111`,只作追溯。
 
 **第一段：merge 形态（2026-08-25 至 2026-11-10，已归档）**
 
@@ -134,7 +134,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 | 2026-10-14 23:08 | `f9ca33376..f28c51c01` 234 笔 | 2.1.1 | `7228a3a9c` | 17 文件冲突；17 个断言失败；构建因依赖类型冲突失败 | 逐件合成；断言重放；依赖全量重铺后构建通过 |
 | 2026-10-31 01:41 | `f28c51c01..a2afdbc7d` 104 笔 | 2.4.1 | `1d8381a5b` | 35 件冲突；31 个断言失败；回归触发 oomd 击杀 | 四组方案逐件处置；断言分三批改；限并发重新执行后通过验收 |
 | 2026-11-10 | `a2afdbc7d..` 若干笔 | 2.5.2 | `f52d86bb5` | 见台账 ECR-2611-003 | 换基底把定制面压成单一历史 ECR 层 |
-| 2026-11-12 至 11-13 | `7490d07d3..f407c52e3` 21 笔 | 2.6.0 | `0f7f85a54`（上游树提交） | 交集 13 件、7 件有冲突；2 件上游整件删除；上游普通测试被本线常量打破 | 逐件处置，见台账 ECR-2611-004 与手册 3.4；全量回归 18 文件 133 用例失败全部归因 |
+| 2026-11-12 至 11-13 | `7490d07d3..f407c52e3` 21 笔 | 2.6.0 | `0f7f85a54`（上游树提交） | 交集 13 件、7 件有冲突；2 件上游整件删除；上游普通测试被本线常量打破 | 逐件处置，见台账 ECR-2611-004 与手册 2.5；全量回归 18 文件 133 用例失败全部归因 |
 | 2026-11-13 | `f407c52e3..8d939f7dc` 16 笔 | 2.6.1 | `90e9c88e8`（上游树提交） | 交集 10 件、4 件有冲突；`args-validator` 实现移到新包 `packages/core` | 旧地址取上游版、定制移到新地址；`tool.test.ts` 回填本线形态后 `-u` 重录；全量回归 18 文件 103 用例失败全部归因 |
 | 2026-11-21 | `8d939f7dc..83e4dde93` 80 笔 | 2.7.2 | `6ced27400`（上游树提交） | 交集 9 件正文 + 1 件交集删除；5 件有冲突；`args-validator.ts` 被合并进新文件 `args.ts`；上游把桌面端并入主仓（包 18→33、workflow 10→16）；本线 `coerceTypes` 打破 2 件上游测试 | 旧地址让删除生效、定制写到 `args.ts` 的 `ajvOptions` 对象（三处变一处）；`tool.test.ts` 回填 25 处 + 3 处手工 + `-u`；`fullCompaction.test.ts` 冲突段取「上游前 5 行 + 本线归一化行」；两件 `packages/core` 测试按本线形态改写 |
 | 2026-11-25 | `83e4dde93..48cdb62be` 69 笔 | 2.7.3 | `35b631859`（上游树提交） | 交集 9 件正文、无 A、无 D；3 件有冲突；`packages/core/src/tool/` 目录结构本轮未变（仍 5 件扁平）；本线 `coerceTypes` 又打破 2 件上游新增用例；上游新增 `tests/e2e` 工作区成员（成员 32→33，`pnpm install` 含根打印 34）与 `e2e.yml`（workflow 16→17）；提示词面只动 4 件 md（2 件删除、2 件各 +1/−1） | 版本行取 `2.7.4-custom`（用户选定，`2.7.3-custom` 在 semver 上低于已发布的 2.7.3）；`plan.test.ts` 取上游版 + `-u` 重录 2 处；`tool.test.ts` 回填本线形态 22 处 + 手工 4 处 + `-u` 重录 3 处；两件测试适配改用 `{"nested":true}`（object 在 `coerceTypes` 下也非法）。详见台账 ECR-2611-008 |
@@ -289,9 +289,9 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 ### 2.3 台账条目的总数
 
-台账里一共登记 **37 条**(2026-11-27 第 24 轮同步后 `grep -c '^### ECR-'` 实测;第 21 轮新增 `ECR-2611-010` 与 `ECR-2611-011`、第 23 轮新增 `ECR-2611-012`、第 24 轮新增 `ECR-2611-013` 至 `ECR-2611-015`)。按状态分:33 条 `done`、3 条 `partial-dropped`(`partial-dropped` 指部分件作废、剩余件仍生效)、1 条 `superseded`(被后续条目重做覆盖)。**与台账文件头「当前状态分布」表同值;引用前当次跑 `grep -c` 与 `python3 kimicode-ecr-check.py` 重算。**
+台账里一共登记 **38 条**(2026-11-27 第 25 轮同步后 `grep -c '^### ECR-'` 实测;第 21 轮新增 `ECR-2611-010` 与 `ECR-2611-011`、第 23 轮新增 `ECR-2611-012`、第 24 轮新增 `ECR-2611-013` 至 `ECR-2611-015`、第 25 轮新增 `ECR-2611-016`)。按状态分:34 条 `done`、3 条 `partial-dropped`(`partial-dropped` 指部分件作废、剩余件仍生效)、1 条 `superseded`(被后续条目重做覆盖)。**与台账文件头「当前状态分布」表同值;引用前当次跑 `grep -c` 与 `python3 kimicode-ecr-check.py` 重算。**
 
-编号不是连号的:2608 系列缺 006 不在第一段位置(它在台账第三节单独一节);2608-005 之后直接跳到 2608-007(007 是补登条目,编号是当初分配的结果,不是漏号);2609 系列只有 001 一条;2611 系列到 015。
+编号不是连号的:2608 系列缺 006 不在第一段位置(它在台账第三节单独一节);2608-005 之后直接跳到 2608-007(007 是补登条目,编号是当初分配的结果,不是漏号);2609 系列只有 001 一条;2611 系列到 016。
 
 现行的状态分布与逐条失效点不写在本图里，以台账文件头的「当前状态分布」表为准——那份表每次运行 `python3 kimicode-ecr-check.py` 后重算，本图抄一份就会变化。
 
@@ -301,7 +301,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 2026-11-09 版本的本文写「台账有 22 条、手册第 2.1 节的速览表只列到 ECR-2610-005」。**这一条已经过时**：2026-11-12 的手册整体重写把速览表整个删掉了（`grep -c "速览"` 在手册里输出 0），手册改为按章节组织程序，台账成为唯一的条目清单。所以现在不存在"手册速览表停更"这件事。
 
-2026-11-25 复核确认两件事：一是台账 30 条与手册 4.1 的状态取值表（七种状态）口径一致，没有任何条目用了表外状态；二是**台账里没有任何一条状态是 `reverted`**。清单第 9 节原写「台账里对应的状态值是 `reverted`」已在本轮改正为「归在 ECR-2611-005，该条状态是 `done`」——清单那一句错了，台账没错（交回上游的四件确实归在 ECR-2611-005）。**2026-11-26 第 20 轮复核：条数 31，状态分布 27/3/1，仍无 `reverted`，口径仍一致。**
+2026-11-25 复核确认两件事：一是台账 30 条与手册 2.10 的状态取值表（七种状态）口径一致，没有任何条目用了表外状态；二是**台账里没有任何一条状态是 `reverted`**。清单第 9 节原写「台账里对应的状态值是 `reverted`」已在本轮改正为「归在 ECR-2611-005，该条状态是 `done`」——清单那一句错了，台账没错（交回上游的四件确实归在 ECR-2611-005）。**2026-11-26 第 20 轮复核：条数 31，状态分布 27/3/1，仍无 `reverted`，口径仍一致。**
 
 现在的分工：台账是唯一权威清单（条数以 `grep -c '^### ECR-' docs/kimi-code定制线ECR变更台账.md` 当次输出为准，2026-11-26 实测 31 条，每条带现状与失效点）；手册只管程序；清单只管文件路径与类别；本图只管时间线与教训。四份文件互相引用，不互相抄。
 
@@ -343,7 +343,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 第二层是测试快照。工具描述改成中文后，那三件测试里的内联快照记录的是"工具名 + 完整描述对象"，描述文字一变，快照就失真。处置是先把快照取上游自洽版，再按本线中文描述重新录一遍（合并提交信息里写"loop/plan/tool.test.ts 快照取上游版本、随 4.6 测试按本线中文工具描述刷新"）。
 
-第三层是文档登记缺失，这也是这一段真正的收获。重读手册与台账对照实测，查出五处登记不全（`CONTEXT-20260903-01.md` 第 44-49 行，第 44 行是这一节的标题"登记缺口发现"）：手册速览表缺 ECR-2608-011 与 012 两行；台账里 ECR-2608-002 记成"5 行三条规则"，实测是 6 行四条规则；ECR-2608-005 缺 0.39.1 与 0.40.1 两次升格的追加；提交 `1bb48d37f` 挂靠在 011/012 名下，但它在压缩模板上做的改动（属于 001/002 的实施点）没有登记；手册第 5 节的验收判据还停在旧值，防不住 08-30 那次"摘要 282 字符却套旧判据全过"的事故形态。
+第三层是文档登记缺失，这也是这一段真正的收获。重读手册与台账对照实测，查出五处登记不全（`CONTEXT-20260903-01.md` 第 44-49 行，第 44 行是这一节的标题"登记缺口发现"）：手册速览表缺 ECR-2608-011 与 012 两行；台账里 ECR-2608-002 记成"5 行三条规则"，实测是 6 行四条规则；ECR-2608-005 缺 0.39.1 与 0.40.1 两次升格的追加；提交 `1bb48d37f` 挂靠在 011/012 名下，但它在压缩模板上做的改动（属于 001/002 的实施点）没有登记；手册第 5 节的验收判据还停在旧值（2026-09-03 当时那版手册的第 5 节，现行手册的对应判据在 2.7 第 8 项四条内容级判据），防不住 08-30 那次"摘要 282 字符却套旧判据全过"的事故形态。
 
 决定：用户确认前六项可执行，第七项（夹具 SYSTEM.md 同步）最后执行。执行完的结果是手册速览表补了 011/012 两行、第 5 节判据补强为"五部分齐备、正文长度须显著大于前缀复述"、台账补五处追加（`CONTEXT-20260903-01.md` 第 50-52 行）。**注意：这里的"手册速览表"是 2026-09-03 当时那版手册的结构，2026-11-12 手册整体重写后速览表已删除，因此这一段只作历史记录。**
 
@@ -439,7 +439,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 区间定位与盘点：49 笔（`CONTEXT-20261109-01` 第 47 行记两种口径互相印证），1011 文件、+39903/−75329，按状态 M 550、A 187、D 211、R 63；本线相对基点的改动面 46 文件、+1482/−567。
 
-监控点首轮核查全部零命中：`src/agent/fullCompaction/` 源码、`compactionHandoff.ts`、`contextOps.ts`、`src/agent/prompt/`、`src/features/reminder/`、`agentsMdReminder/`、`agentProfileCatalog/`、`permissionMode/`、`session/agentLifecycle/`。期间发现维护手册里的监控点表有两条路径写错（`agentProfileCatalog/profile-shared.ts` 实际在 `src/app/agentProfileCatalog/`，`systemFile.ts` 实际在 `src/workspace/workspaceAgentProfileLoader/internal/`），按正确路径复核同样零命中，排除了"路径写错导致假零命中"。（原文写作"手册 4.2"，那是 2026-11-12 重写前的旧版节号；现行手册的监控面判据在 3.2 与 3.7，那张监控点表本身已随重写并入 3.2 的"定制内容类"判据。）
+监控点首轮核查全部零命中：`src/agent/fullCompaction/` 源码、`compactionHandoff.ts`、`contextOps.ts`、`src/agent/prompt/`、`src/features/reminder/`、`agentsMdReminder/`、`agentProfileCatalog/`、`permissionMode/`、`session/agentLifecycle/`。期间发现维护手册里的监控点表有两条路径写错（`agentProfileCatalog/profile-shared.ts` 实际在 `src/app/agentProfileCatalog/`，`systemFile.ts` 实际在 `src/workspace/workspaceAgentProfileLoader/internal/`），按正确路径复核同样零命中，排除了"路径写错导致假零命中"。（原文写作"手册 4.2"，那是 2026-11-12 重写前的旧版节号；监控面判据在现行手册 2.5 的「定制内容类」判据（那张监控点表随 2026-11-12 重写并入该处，2026-11-27 手册再次重写后仍在 2.5）。）
 
 用户点名要求探究的一笔大删除 `805f4beb1`（删 `src/human` 下 31 个未接线目录、5348 行）已经查清：这批删除删的是没有生产调用方的旧副本，不是删功能。四条证据：基点 `git grep '#/human/(compaction|persist|todo|usage|timing|models-dev|kimi)/'` 结果 0 行；跨包 48 处 `agent-core-v2/human/...` 引用全部指向保留目录；每个被删模块都有在用的另一份实现（todo 在 `features/todo/todoItem.ts`、models-dev 在 `app/kosongConfig/` 9 件、usage 在 `session/usage/` 加 `features/usage/`、compaction 在 `agent/fullCompaction/` 与 `agent/contextMemory/`）；删除后上游自身 `git grep` 零断链。
 
@@ -490,7 +490,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 - **错在哪一步**：2026-10-31 00:53:48 跑全量回归 `pnpm exec vitest run` 没限并发。默认 worker 数与 kimi-code 宿主、桌面环境争内存，运行 85 秒后该终端进程组内存达 8.7G。
 - **被什么发现**：宿主与全部后台任务同时无响应（后台任务状态变成 lost），日志停在 27 行；`journalctl -u systemd-oomd` 里有记录。
 - **怎么修的**：不是查软件缺陷——这是执行侧的问题。维护手册新增测试并发约束(现行手册 2.1)（多文件以上一律 `--maxWorkers=2`，最多 3，不与其它大内存任务并行）；分类表(现行手册 3.2)新增 "systemd-oomd 击杀" 一行（判据是"日志输出中断且宿主与后台任务同无响应"）；全量回归命令(现行手册 2.8 第 6 步)改带 `--maxWorkers=2`。改完后限制并发重新执行，验收通过。（原文写"手册 4.6"与"10.4"，是 2026-11-12 重写前的旧版节号。）
-- **现在防住了没有**：本次实测确认三处都在：维护手册 0.6 第二点（并发约束）、3.7 第 6 点（全量回归命令带 `--maxWorkers=2`）、6.3 分类表末行（oomd 击杀判据）。原文按行号引用（"手册第 227 行""第 234 行""第 430 行"）已失效——手册重写后行号全部变化，按节号查。
+- **现在防住了没有**：本次实测确认三处都在：维护手册 2.1 的并发约束段、2.8 第 6 步（全量回归命令带 `--maxWorkers=2`）、3.2 分类表末行（oomd 击杀判据）。原文按行号引用（"手册第 227 行""第 234 行""第 430 行"）已失效——手册重写后行号全部变化，按节号查。
 - 证据：台账 ECR-2610-009 第 4 条（事故与教训登记）、`CONTEXT-20261031-01` 第 50 行（事故现场与证据链）。
 
 ### 4.4 测试块整体替换，连带卷入顶层 helper 区
@@ -522,7 +522,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 - **错在哪一步**：2026-08-28 用 `Read` 读手册 200-405 行时，`n_lines=205` 的窗口实际只覆盖到 200-404 行，最后一行正文没读；据此在回复里说"手册第 10 章第 5 节只有标题没有正文"（旧版手册的老章老节，2026-11-12 重写后已不存在）。
 - **被什么发现**：同一天重读 396-404 行时发现最后一行正文在。
 - **怎么修的**：当次重读纠正，并把这件事写进 `CONTEXT-20260828-01` 第 126 行，标注为"虚标读取范围的错误模式实例"。
-- **现在防住了没有**：没有自动机制。维护手册 0.6 第五点只有一句原则性要求（"引用行号、数量、hash、路径之前必须当次亲手取得"）。这条只能靠人盯着。（原文写"手册 0.2 第 4 条"，那是 2026-11-12 重写前的旧版节号；现行对应 0.6 第五点。）
+- **现在防住了没有**：没有自动机制。维护手册 2.1 的事实纪律段只有一句原则性要求（"引用行号、数量、hash、路径之前必须当次亲手取得"）。这条只能靠人盯着。（原文写"手册 0.2 第 4 条"，那是 2026-11-12 重写前的旧版节号；2026-11-27 再次重写后对应 2.1 的事实纪律段。）
 - 证据：`CONTEXT-20260828-01.md` 第 126 行。
 
 ### 4.8 引用旧登记当现状，没做期后确认
@@ -562,7 +562,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 - **错在哪一步**：同一晚，断言手册里的包名写成了 `@moonshotai`（少了连字符）。实际手册六处全对，是自己敲命令时漏了连字符，导致 `pnpm --filter` 匹配不到工程。
 - **被什么发现**：`grep` 手册原文核对，发现六处全对。
 - **怎么修的**：通报前先 grep 原文核对。这条后来变成一句纪律："通报任何缺陷声明前先 grep 原文核对"。
-- **现在防住了没有**：没有自动机制。这条纪律进了手册 5.2（"**包名必须逐字复制 `@moonshot-ai/kimi-code`**（带连字符）。漏写连字符会得到 `No projects matched`，极易误判成其他问题。"）。原记的"手册第 301 行"是 2026-11-12 重写前的行号，已失效；**2026-11-25 复核实测该句在手册第 993 行**（行号会变化，按句子搜）。
+- **现在防住了没有**：没有自动机制。这条纪律进了手册 5.2（"**包名必须逐字复制 `@moonshot-ai/kimi-code`**（带连字符）。漏写连字符会得到 `No projects matched`，极易误判成其他问题。"）。原记的"手册第 301 行"是 2026-11-12 重写前的行号，已失效；**2026-11-25 复核实测该句在手册第 993 行**（该行号是旧版实测值，2026-11-27 重写后已变，行号会变化，按句子搜）。
 - 证据：`CONTEXT-20260826-02.md` 第 125 行。
 
 ### 4.13 用 `-p` 形态反复尝试自动压缩，失败四次后才改用文档记载的端点
@@ -578,7 +578,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 - **错在哪一步**：2026-08-26 出包后清理解压目录，想用 `rm -rf`。
 - **被什么发现**：hook 第二层拦截。
 - **怎么修的**：改用 `unzip -o` 覆盖解压，不删目录。
-- **现在防住了没有**：hook 拦住了（这是有自动机制的一条）。**2026-11-25 实测：原记的"手册第 10.2 节 b 步"是旧版节号，现行手册没有 10.2；"第 401 行"的行号也已变化。**现行手册里对应的条款是 2.3 的「备份义务」段（"被 hook 拦下时按拦截文案的正向指引先备份再重试"，**2026-11-25 复核实测在手册第 447 行**）与 0.6 第四点的授权边界表（`rm -rf` 仓库内目录属破坏性操作）。**判据是那句"按拦截文案的正向指引先备份再重试"，按句子搜，不按旧节号找。**
+- **现在防住了没有**：hook 拦住了（这是有自动机制的一条）。**2026-11-25 实测：原记的"手册第 10.2 节 b 步"是旧版节号，现行手册没有 10.2；"第 401 行"的行号也已变化。**现行手册里对应的条款是 2.1 的「备份义务」段（"被 hook 拦下时按拦截文案的正向指引先备份再重试"，**2026-11-25 复核实测在手册第 447 行（旧版行号）**）与 2.1 的授权边界表（`rm -rf` 仓库内目录属破坏性操作）。**判据是那句"按拦截文案的正向指引先备份再重试"，按句子搜，不按旧节号找。**
 - 证据：`CONTEXT-20260826-02.md` 第 44 行（`tmp/` 非永久保留）。
 
 ### 4.15 依赖布局陈旧导致的构建失败，靠"全量重铺"而不是改代码解决
@@ -586,7 +586,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 - **错在哪一步**：2026-10-15 `pnpm build` 报 undici 双版本类型冲突，第一反应容易以为是本次合并引入的代码问题。
 - **被什么发现**：排查发现上游同 lockfile、CI 成功、`.npmrc` 与 lockfile 与上游逐字一致；顺手查到 hoist 链接的时间戳是 9 月 3 日，指向旧版本。
 - **怎么修的**：`pnpm install --frozen-lockfile --force` 全量重铺（用户代跑），链接改指 undici@7.27.1 后构建通过。
-- **现在防住了没有**：维护手册 6.3 分类表第二行就是这一类（"构建类型检查报同名依赖双版本类型冲突…且重试 install 仍失败"，判为"依赖布局陈旧"，处置是全量重铺）。**2026-11-25 复核实测在手册第 1161 行**（按"依赖布局陈旧"搜，行号会变化）。（原文写"手册 10.4"与"第 425 行"，前者是旧版节号、后者是重写前的行号，均已失效。）
+- **现在防住了没有**：维护手册 3.2 分类表第二行就是这一类（"构建类型检查报同名依赖双版本类型冲突…且重试 install 仍失败"，判为"依赖布局陈旧"，处置是全量重铺）。**2026-11-25 复核实测在手册第 1161 行（旧版行号）**（按"依赖布局陈旧"搜，行号会变化）。（原文写"手册 10.4"与"第 425 行"，前者是旧版节号、后者是重写前的行号，均已失效。）
 - 证据：`CONTEXT-20261014-02.md` 第 108 行。
 
 ### 4.16 用"整行追加注记"的脚本时插入位置算错
@@ -624,19 +624,19 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 |---|---|---|
 | 4.1 脚本整行替换误删 | 没有 | 只有台账文字纪律 |
 | 4.2 正则拆开标识符 | 没有 | 只有 CONTEXT 记录 |
-| 4.3 全量回归不限并发 | 有（手册写明命令与参数） | 手册 0.6 第二点与 3.7 第 6 条 |
+| 4.3 全量回归不限并发 | 有（手册写明命令与参数） | 手册 2.1 的并发约束段与 2.8 第 6 步 |
 | 4.4 测试块替换边界 | 没有 | 只有台账文字纪律 |
 | 4.5 快照录太早 | 没有 | 只有台账文字纪律 |
 | 4.6 没画调用链就改源码 | 没有 | 只有 CONTEXT 与台账 |
-| 4.7 虚标读取范围 | 没有 | 只有手册 0.6 第五点的原则性要求 |
+| 4.7 虚标读取范围 | 没有 | 只有手册 2.1 事实纪律段的原则性要求 |
 | 4.8 旧登记当现状 | 有（核查程序部分覆盖） | `kimicode-ecr-check.py` 能查出"定制已不存在但状态仍写 done"，查不出所有旧数字 |
 | 4.9 git log 默认起点 | 没有 | 只有 CONTEXT |
 | 4.10 用被拦命令 | 有（hook 拦截） | 0802 仓 `.kimi-code/hooks/` |
 | 4.11 用错解释器 | 没有 | 只有 CONTEXT |
-| 4.12 凭记忆断言缺陷 | 没有 | 手册 1.1 的判错三类 |
-| 4.13 不使用文档记载的端点，自行尝试 | 没有 | 手册 7.1 与 7.4 |
+| 4.12 凭记忆断言缺陷 | 没有 | 手册 4.7 第 5 条（未读原文不定性） |
+| 4.13 不使用文档记载的端点，自行尝试 | 没有 | 手册 6.1 与 6.4 |
 | 4.14 用 rm -rf 清目录 | 有（hook 拦截） | 0802 仓 `.kimi-code/hooks/` |
-| 4.15 依赖布局陈旧 | 有（分类表给方向） | 手册 6.3 分类表第二行 |
+| 4.15 依赖布局陈旧 | 有（分类表给方向） | 手册 3.2 分类表第二行 |
 | 4.16 插入位置算错 | 没有 | 只有 CONTEXT |
 | 4.17 记录数字与提交不符 | 没有 | 只有本文这一条 |
 | 4.18 翻译未逐件回读 | 部分覆盖 | `kimicode-ecr-check.py` 按"中文至少 N 字"核对 21 件中文提示词是否在位，但不核对译文质量 |
@@ -649,7 +649,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 ## 第五部分：当前状态与下一步
 
-### 5.0 现行状态(2026-11-27 第 24 轮同步后当次实测)
+### 5.0 现行状态(2026-11-27 第 25 轮同步后当次实测)
 
 | 项目 | 状态 | 证据 |
 |---|---|---|
@@ -657,22 +657,22 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 | HEAD | **不写成固定值**，以 `git rev-parse --short=9 HEAD` 当次输出为准（本行所在文件每次文档提交都会移动 HEAD，固定值必然过期） | `git rev-parse --short=9 HEAD` |
 | 工作区 | 干净（`git status --short --untracked-files=no` 无输出） | `git status --short --untracked-files=no` |
 | 本线自有提交 | **不写成固定值**，以 `git rev-list --count origin/main..HEAD` 当次输出为准（每次文档提交加 1） | `git rev-list --count origin/main..HEAD` |
-| 合并提交 | 9 笔(`0f7f85a54` 第 16 轮、`90e9c88e8` 第 17 轮、`6ced27400` 第 18 轮、`35b631859` 第 19 轮、`4a9a7b299` 第 20 轮、`bc1dbb60e` 第 21 轮、`0facc3cc0` 第 22 轮、`173fbbebc` 第 23 轮、`af326c634` 第 24 轮,都是上游树提交) | `git log -n 50 --format='%h %p %s' --merges HEAD` |
-| 上游头 | `e1ff93808`(`apps/kimi-code` 版本行 `2.8.1`,第 24 轮合入的 33 笔未改版本行) | `git rev-parse origin/main` 与 `git show origin/main:apps/kimi-code/package.json` |
-| 定制面 | 64 件(2026-11-27 第 24 轮同步后实测,**与第 22、23 轮同值**;第 21 轮是 65 件,`stubs.ts` 随上游 `1e1ceb608` 整件改写退出;第 22 轮 65 → 64 是本线撤回 `auto-compaction` 的声明) | `git diff --no-renames --name-status af326c634..HEAD` |
+| 合并提交 | 10 笔(`0f7f85a54` 第 16 轮、`90e9c88e8` 第 17 轮、`6ced27400` 第 18 轮、`35b631859` 第 19 轮、`4a9a7b299` 第 20 轮、`bc1dbb60e` 第 21 轮、`0facc3cc0` 第 22 轮、`173fbbebc` 第 23 轮、`af326c634` 第 24 轮、`49719c7b6` 第 25 轮,都是上游树提交) | `git log -n 50 --format='%h %p %s' --merges HEAD` |
+| 上游头 | `cc10b4bb7`(`apps/kimi-code` 版本行 `2.8.1`,第 25 轮合入的 15 笔未改版本行) | `git rev-parse origin/main` 与 `git show origin/main:apps/kimi-code/package.json` |
+| 定制面 | 65 件(2026-11-27 第 25 轮同步后实测:64 件加 `docs/备份-kimi-code定制线维护手册-v4-20261127.md`;第 22 至 24 轮为 64 件) | `git diff --no-renames --name-status 49719c7b6..HEAD` |
 | 工作区项目 | **33 个成员**（`pnpm install` 的「Scope: all 34 workspace projects」把仓库根也算一个，34 = 33 成员 + 根）；`pnpm -r list --depth -1 --json` 实测 34 个 path（含根） | 逐 glob 展开 `package.json` 计数得 32 个文件（`docs/` 也是成员但包名不同）；或 `pnpm -r list --depth -1 --json` |
 | 版本号 | `2.8.1-custom`（跟随上游版本行；理由见台账 ECR-2611-011 第 2.2 条与 ECR-2611-009 第 3 条） | `grep -n '"version"' apps/kimi-code/package.json` |
-| 安装包 | **上一轮交付物仍是当前产物**:`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`,**66160244 字节**(2026-11-25 13:19:28),sha256 `32f05535cfacc8ed47eac35117b6fcac4eb24b87e6d905f7e000081bfc9c219b`,解包 `--version` 为 `2.7.4-custom`。**第 21、22、23、24 四轮都没有出包**:四轮只做同步与文档,产物仍是 `2.7.4-custom` 那一份,与当前版本行 `2.8.1-custom` 不一致——要出包时按手册第五章的出包主程序重跑 | `sha256sum -c`、解包实测 |
-| 现役程序 | `2.7.4-custom`(用户 2026-11-25 13:18 亲手替换;sha256 `e26758ae3978c6e3ca0d7fffcad36893293017f3f4aa0d77bbae35fb68f79391`)。**与当前源码版本行 `2.8.1-custom` 不一致**:用户尚未替换到更新的产物(四轮未出包) | `~/.kimi-code/bin/kimi --version` |
+| 安装包 | **第 25 轮已出包(2026-11-27 17:31)**:`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`,**66307606 字节**,sha256 `7092ead6e668d2be96c4376807e92a95a35d6c2ac29665d4c47150754026df4c`,解包 `--version` 为 `2.8.1-custom`。**此前第 21 至 24 四轮未出包**;出包记录见 `tmp/ai-sessions/20261127-108-出包记录.md` | `sha256sum -c`、解包实测 |
+| 现役程序 | `2.7.4-custom`(用户 2026-11-25 13:18 亲手替换)。**与新产物 `2.8.1-custom` 不一致**:新包已就绪,待用户按手册 5.4 亲手替换 | `~/.kimi-code/bin/kimi --version` |
 | 自动更新阻断 | `auto_install = false`（`~/.kimi-code/tui.toml` 第 15 行）与 `KIMI_CODE_NO_AUTO_UPDATE=1` 两条都在位 | 第 23 轮开工时实测 |
-| 外置盘备份 | 32 份 tar(2026-11-27 当次实测);最新一份是 `kimicode-repo-auto-20261127-142351.tar`(第 24 轮同步前 14:23 跑)。**300 秒新鲜窗口只在刚跑完备份的那一刻成立**;替换现役程序前必须重跑 `bash kimicode-backup-repo.sh` | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/*.tar \| wc -l` 输出 32(`kimicode-backup-repo.sh` 第 31 行 `KEEP_COUNT=96`) |
+| 外置盘备份 | 34 份 tar(2026-11-27 当次实测);最新一份是 `kimicode-repo-auto-20261127-171524.tar`(第 25 轮出包前置 17:15 跑)。**300 秒新鲜窗口只在刚跑完备份的那一刻成立**;替换现役程序前必须重跑 `bash kimicode-backup-repo.sh` | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/*.tar \| wc -l` 输出 34(`kimicode-backup-repo.sh` 第 31 行 `KEEP_COUNT=96`) |
 | 定制存在核查 | 69 条判据全过 | `python3 kimicode-ecr-check.py --quiet` |
-| 台账 | 37 条(第 21 轮新增 `ECR-2611-010` 与 `ECR-2611-011`、第 23 轮新增 `ECR-2611-012`、第 24 轮新增 `ECR-2611-013` 至 `ECR-2611-015`) | `grep -c '^### ECR-'` |
-| 全量回归 | 第 24 轮(同步后):1634 文件 / 30393 用例,**16 文件失败、93 个唯一用例失败**,耗时 1273.83 秒。失败全部归入已登记根因(73 条路径空格转义、5 条双常量、7 条 i18n 选中文、5 条 locale、1 条 I/O 慢、1 条 Electron SUID、1 条中文标题),没有一条指向本线代码缺陷。逐条归类见 ECR-2611-015 第 5 条 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`,日志 `/tmp/kimi-full-106b.log` |
-| 定向测试 | 第 24 轮 10 文件 351 用例全绿(fullCompaction + contextMemory + toolSelect),零处置 | 详见台账 ECR-2611-015 第 5 条 |
-| 出包前的两个补充包 | **第 23 轮已跑(第 24 轮未出包,故未跑)**:`packages/minidb` 退出码 0、`Test Files 44 passed | 1 skipped (45)`、`Tests 553 passed | 1 skipped (554)`(`/tmp/kimi-minidb-105.log` 122 行);`packages/pi-tui` 退出码 0、`tests 1250`、`suites 184`、`pass 1248`、`fail 0`、`skipped 2`、`duration_ms 7540.57`(`/tmp/kimi-pi-tui-105.log` 1663 行) | `pnpm -C packages/minidb exec vitest run --maxWorkers=2`、`pnpm -C packages/pi-tui exec node --test test/*.test.ts` |
+| 台账 | 38 条(第 24 轮新增 `ECR-2611-013` 至 `ECR-2611-015`,第 25 轮新增 `ECR-2611-016`) | `grep -c '^### ECR-'` |
+| 全量回归 | 第 25 轮两轮(同工作区):2 workers 1294.45 秒与 8 workers 523.86 秒同为 1635 文件 / 30430 用例,**16 文件失败、93 个唯一用例失败**;集合差 0/0/92 判据通过;93 条全部归因(73 路径空格转义、5 双常量、7 i18n 选中文、5 locale、1 中文标题、1 Electron SUID、1 I/O 慢),无一指向本线代码。逐条归类见 ECR-2611-016 第 5 条 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`(`--maxWorkers=8` 同数),日志 `/tmp/kimi-full-108.log` 与 `/tmp/kimi-full-108b.log` |
+| 定向测试 | 第 25 轮 10 文件 351 用例全绿(fullCompaction + contextMemory + toolSelect),零处置;出包轮另跑压缩域 7 文件 220 用例全过 | 详见台账 ECR-2611-016 第 5 条 |
+| 出包前的两个补充包 | **第 25 轮出包轮已跑**:`packages/minidb` 45 文件 554 用例(553 passed / 1 skipped)退出码 0;`packages/pi-tui` tests 1258、pass 1256、fail 0、skipped 2 退出码 0 | `/tmp/kimi-minidb-108.log`、`/tmp/kimi-pi-tui-108.log` |
 
-**这一节的所有数字都是 2026-11-27 第 24 轮同步后的实测值,每一轮同步后重算一次。** 旧的 31 条、`2.8.0-custom`、`1610 文件 / 29803 用例`、`24 份 tar` 这一批值只作历史对照,需要查可以用 `git log` 找回。
+**这一节的所有数字都是 2026-11-27 第 25 轮同步与出包后的实测值,每一轮同步后重算一次。** 旧的 31 条、`2.8.0-custom`、`1610 文件 / 29803 用例`、`24 份 tar` 这一批值只作历史对照,需要查可以用 `git log` 找回。
 
 **第 20 轮带来的结构性变化（写在这里是为了让下一轮进场时不被旧结构误导）**：
 
@@ -680,7 +680,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 2. **上游新增 Git worktree 服务与一批用例**（`8286e8f62`）：`test/app/worktree/worktreeService.test.ts`（92 用例）首次出现在本线回归里，其中 4 条因 git 输出本地化（断言 `'locked'`、`'submodules'`，实得中文）而红。
 3. **上游 CI 的 `ci.yml` 与 `e2e.yml` 变了**：`ci.yml` 从 7 个顶格 job 变成 6 个（`release-workflow-tests` 并入 `lint`、`test-pi-tui` 与 `test-vscode-legacy` 合并成 `test-standalone-suites`），`build` job 新增两步（生成声明文件检查、构建产物上跑 reconnect 回归），`test` job 的 PR 分支改成「只跑 diff 波及的包」；`e2e.yml` 从「手动 + PR」扩成三种触发面并新增 `gate` job。17 个 workflow 行数从 2600 增到 2742。
 4. **`tool.test.ts` 的处置遇到「`take-upstream` 丢本线形态」这一类错误**：先按快照类整件取上游版，把 77 处 `explore` 到 `coder` 替换一并丢掉（`explore` 从 77 涨到 102），改用「只解冲突段、保留其余」才恢复。手册 2.5 已补这条判据。
-5. **`plan` 因陈旧远端子引用中止**：38 个 `refs/remotes/origin/pr-assets/<N>` 残留使 `git fetch origin` 非零退出。手册 2.2 前置检查已新增第 6 项。
+5. **`plan` 因陈旧远端子引用中止**：38 个 `refs/remotes/origin/pr-assets/<N>` 残留使 `git fetch origin` 非零退出。手册 2.2 前置检查已新增第 6 条。
 
 ### 5.1 上一轮 merge 形态的记录（2026-11-11，历史保留）
 
@@ -715,7 +715,7 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 如果只是出包(本轮没有上游可合),按手册 **5.2** 走——它把前置条件五项、主程序七步与时序约束排在一张表里(出包记录的七项见手册 5.5)。
 
-5. **远端子引用残留要不要清理**（2026-11-27 第 23 轮新增）。`git for-each-ref 'refs/remotes/origin/*/*'` 实测 **437 个多层子引用**（`feat` 133、`fix` 124、`qer` 28、`release` 22、`test` 22、`codex` 19、`refactor` 17 等），`git remote prune origin --dry-run` 列出约 200 个待删。**本轮 `plan` 与 `apply` 都成功执行**（`git fetch origin` 没因残留报错），所以残留没有阻断本次同步；但它是下一轮的风险点——上游一旦删同名分支而本地留着子引用，`fetch` 会以非零码退出、脚本 `check=True` 直接中止（手册 3.1 第 6 点记录的上次现场是 38 个 `pr-assets/<N>`，本轮 437 个远大于它）。手册 3.1 明确「不要直接跑 `git remote prune origin`」——它会删约 200 个引用，删前应留下重建命令。**已于 2026-11-27 清理完毕,处置见本节末追加的处置结果。**
+5. **远端子引用残留要不要清理**（2026-11-27 第 23 轮新增）。`git for-each-ref 'refs/remotes/origin/*/*'` 实测 **437 个多层子引用**（`feat` 133、`fix` 124、`qer` 28、`release` 22、`test` 22、`codex` 19、`refactor` 17 等），`git remote prune origin --dry-run` 列出约 200 个待删。**本轮 `plan` 与 `apply` 都成功执行**（`git fetch origin` 没因残留报错），所以残留没有阻断本次同步；但它是下一轮的风险点——上游一旦删同名分支而本地留着子引用，`fetch` 会以非零码退出、脚本 `check=True` 直接中止（手册 2.2 前置检查第 6 条记录的上次现场是 38 个 `pr-assets/<N>`，本轮 437 个远大于它）。手册 2.2 明确「不要直接跑 `git remote prune origin`」——它会删约 200 个引用，删前应留下重建命令。**已于 2026-11-27 清理完毕,处置见本节末追加的处置结果。**
 【2026-11-27 处置结果: 本条已消解——导出 591 条 ref 全量清单后 `git fetch --prune origin`,残留清零(上游 388 对本地 388,缺失 0)。处置登记见台账 `ECR-2611-015` 与 `tmp/ai-sessions/20261127-105-五项决定执行草稿纸.md`。】
 
 
@@ -730,16 +730,16 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 把已经定了的写清：
 
 - 上游发版模式**不采纳**。`CONTEXT-20261031-01` 第 80 行记录用户 2026-10-31 的决定：只做内容合并，不采用上游新发版模式（发版分支体系与 canary 通道不进入本线工作方式，出包按既有程序）。
-- 同步方式**自 2026-11-11 起为"上游树提交 + ECR 层提交"两笔，不用 rebase**（见 5.1 与手册第 3 章）。此前的 merge 形态已作废，`archive/rz-custom-merge-20261111` 保留那一段的完整记录。
+- 同步方式**自 2026-11-11 起为"上游树提交 + ECR 层提交"两笔，不用 rebase**（见 5.1 与手册第二章）。此前的 merge 形态已作废，`archive/rz-custom-merge-20261111` 保留那一段的完整记录。
 - ECR-2608-006（v2 引擎权限规则注入修复）**状态为 done，由上游实现**。上游 2.5.2 已实现规则注入，本线不需要实施修复补丁（详见台账该条的期后注记）。
 - 推送**不由 AI 执行**。手册 2.1 的授权边界表把 `git push` 任何形态列在"永远不执行"一栏。用户 2026-11-13 曾授权一次，该授权只对当次有效。
 - 替换现役程序**只能用户亲手做**。维护手册 5.4 开头写明"本节 AI 一律不得代为执行"。
 
 ### 5.4 下一次开工的第一步
 
-按维护手册 0.6 第一点的进场序列：读手册全文、读 `tmp/ai-sessions/` 里最新的一份 CONTEXT（读之前先用 `ls -a` 看当次目录，不要按本文写作时的文件名找）、跑三条状态命令，再跑 `python3 kimicode-ecr-check.py`。
+进场序列（新版手册未把进场单列一节，相关要求分在 2.1 执行约定与 2.2 前置检查）：读手册全文、读 `tmp/ai-sessions/` 里最新的一份 CONTEXT（读之前先用 `ls -a` 看当次目录，不要按本文写作时的文件名找）、跑 2.2 的前置检查六条与 `python3 kimicode-ecr-check.py`。
 
-如果要做合并,先 `git fetch origin` 重新取一次上游头。本文写时 `origin/main` 是 `e1ff93808`(2026-11-27 第 24 轮同步后的值),上游每天还在前进,明天这个数会变。
+如果要做合并,先 `git fetch origin` 重新取一次上游头。本文写时 `origin/main` 是 `cc10b4bb7`(2026-11-27 第 25 轮同步后的值),上游每天还在前进,明天这个数会变。
 
 如果只是出包（本轮没有上游可合），按手册 **5.5** 走——它是出包时的唯一清单，把前置五项、七步主程序、时序约束三条与必须记录的七项排在一张表里。
 
@@ -753,10 +753,10 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 | 核对项 | 命令 | 结果(采集快照;各行的采集时点不一,要新鲜值按命令列重跑) |
 |---|---|---|
-| 现行形态的 merge 笔数 | `git log -n 50 --format='%h %p %s' --merges HEAD` | 9 行(`af326c634`、`173fbbebc`、`0facc3cc0`、`bc1dbb60e`、`4a9a7b299`、`35b631859`、`6ced27400`、`90e9c88e8`、`0f7f85a54`) |
+| 现行形态的 merge 笔数 | `git log -n 50 --format='%h %p %s' --merges HEAD` | 10 行(`49719c7b6`、`af326c634`、`173fbbebc`、`0facc3cc0`、`bc1dbb60e`、`4a9a7b299`、`35b631859`、`6ced27400`、`90e9c88e8`、`0f7f85a54`) |
 | 归档分支的 merge 笔数 | `git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111` | 7 行(旧采集,按命令列重跑可刷新) |
-| 定制面件数与分布 | `git diff --no-renames --name-status <本轮上游树提交>..HEAD` | **第 24 轮 `af326c634..HEAD` 实测 64 件**(与第 22、23 轮同值):agent-core-v2 46、docs 9、仓库根 4、apps/kimi-code 1、packages/core 4。历史:第 20 轮 61 件(ECR 层那一刻 60,重录后回到 61)、2026-11-26 晚新增三份查阅资料与索引册后 65 件(docs 那档 5 → 9)、第 21 轮 59 件(`stubs.ts` 随上游 `1e1ceb608` 整件改写退出,随后 `f62861c80` 与 `e4a155416` 回到 65)、第 22 轮 64 件(本线撤回 `auto-compaction` 的声明)、第 23 与 24 轮连续 64 件(零变化) |
-| 台账条目数 | `grep -c '^### ECR-' docs/kimi-code定制线ECR变更台账.md` | 37(第 21 轮新增 `ECR-2611-010` 与 `ECR-2611-011`、第 23 轮新增 `ECR-2611-012`、第 24 轮新增 `ECR-2611-013` 至 `ECR-2611-015`) |
+| 定制面件数与分布 | `git diff --no-renames --name-status <本轮上游树提交>..HEAD` | **第 25 轮 `49719c7b6..HEAD` 实测 65 件**(64 加备份件 `docs/备份-kimi-code定制线维护手册-v4-20261127.md`):agent-core-v2 46、docs 10、仓库根 4、apps/kimi-code 1、packages/core 4。历史:第 20 轮 61 件、第 21 轮 59 至 65 件、第 22 至 24 轮 64 件、第 25 轮 65 件 |
+| 台账条目数 | `grep -c '^### ECR-' docs/kimi-code定制线ECR变更台账.md` | 38(第 24 轮新增 `ECR-2611-013` 至 `ECR-2611-015`,第 25 轮新增 `ECR-2611-016`) |
 | 版本号 | `grep -n '"version"' apps/kimi-code/package.json` | 第 3 行 `2.8.1-custom`（2026-11-27 实测） |
 | 上游版本号 | `git show origin/main:apps/kimi-code/package.json` 后 `grep -n '"version"'` | 第 3 行 `2.8.1`（2026-11-27 实测） |
 | 手册是否还有速览表 | `grep -c "速览" docs/kimi-code定制线维护手册-v4.md` | 0 |
@@ -773,8 +773,8 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 | 工作区项目数 | `pnpm install --frozen-lockfile` | 「Scope: all 34 workspace projects」（第 23 轮实测，25 行日志）；`pnpm -r list --depth -1 --json` 实测 34 个 path（含根） |
 | 有 build 脚本的成员数 | 逐 glob 展开 `package.json` 与构建日志去重 | **21 / 33**（第 20 轮两个独立来源同值） |
 | workflow 数与总行数 | 逐文件读行数(脚本 `/tmp/20261127-workflow-count.py`) | 16 个文件、**2890 行**(第 24 轮实测:上游 `488dbc119` 删除 `e2e-smoke.yml` 后重新点数;此前 17 个 2800 行) |
-| 外置盘备份份数 | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/*.tar \| wc -l` | **32**(2026-11-27 第 24 轮实测;最新 `kimicode-repo-auto-20261127-142351.tar`) |
-| 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2` | 1634 文件 / 30393 用例,**16 文件失败、93 个唯一用例失败**,1273.83 秒(第 24 轮);失败全部归入已登记根因 |
+| 外置盘备份份数 | `ls -1 /media/rz/284A-3698/kimicode-repo-backups/*.tar \| wc -l` | **34**(2026-11-27 第 25 轮实测;最新 `kimicode-repo-auto-20261127-171524.tar`) |
+| 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2` | 1635 文件 / 30430 用例,**16 文件失败、93 个唯一用例失败**(第 25 轮两轮同数);失败全部归入已登记根因 |
 | 失败文件与本线定制面的重合 | `git rev-parse HEAD:<路径>` 与 `origin/main:<路径>` 逐件比 | **第 24 轮:16 件失败文件没有一件是本线改过的文件**;93 条失败逐条归因全部落在已登记根因表,无一指向本线代码 |
 | `%20` 风险点 | `grep -rn "import.meta.url" --include='*.ts' packages apps` | 第 24 轮回归里 73 条失败属此类(vis-server 10 个测试文件,`build.ts` 那一处未变) |
 | 上游 CI workflow 的触发面 | 逐个读 `on:` 段 | (第 24 轮上游 `488dbc119` 删除 `e2e-smoke.yml`,workflow 从 17 个变 16 个) |
