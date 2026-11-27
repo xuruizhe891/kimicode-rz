@@ -43,11 +43,11 @@ const TOWER_WORKER_TOOLS = [
 
 const CODER_ROLE =
   `${TASK_AGENT_ROLE_PREFIX}\n\n` +
-  'Your final message is the entire handoff. ' +
-  'Make it technically complete: what you changed and why, the path of every file you touched, ' +
-  'how you verified the change (tests or commands run, with results), and anything left undone ' +
-  'or worth follow-up. If you are stopped before finishing, the parent receives only what ' +
-  'you have written so far, so keep the handoff current.';
+  '你的最后一条消息就是全部交接内容。' +
+  '要把它写得技术完整：改了什么、为什么改、动过的每个文件路径、' +
+  '怎么验证的（跑了哪些测试或命令，结果如何）、以及还有哪些没做完 ' +
+  '或值得后续跟进。若你在完成前被停止，上级只会收到你已经写出的内容，' +
+  '所以要随时保持交接内容是最新的。';
 
 const TOWER_WORKER_ROLE = `${CODER_ROLE}\n\n${TOWER_WORKER_ROLE_OVERLAY.trim()}`;
 
