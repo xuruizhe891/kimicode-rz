@@ -84,7 +84,7 @@
 
 以下约定对每一步都有效,写在这里避免逐步重复。
 
-**并发约束**:本机内存 17G、24 核。`pnpm run lint`、`pnpm build`、`pnpm -r` 系列、不带 `--maxWorkers` 的 `vitest run`、根 `pnpm run typecheck` 都会开满线程,一条就能使机器与全部会话失去响应(systemd-oomd 会按进程组整组结束进程,判据是 `journalctl` 记录 memory pressure 超过 50% 持续 20 秒以上)。纪律:测试一律带 `--maxWorkers=2`(上限 3);`oxlint` 手工调用带 `--threads=1` 或 `2`;全仓构建、全仓 lint、全量测试三者不并行,同一时刻只跑一项。这是执行侧的约束,不是软件缺陷。
+**并发约束**:本机内存 17G、24 核。`pnpm run lint`、`pnpm build`、`pnpm -r` 系列、不带 `--maxWorkers` 的 `vitest run`、根 `pnpm run typecheck` 都会开满线程,一条就能使机器与全部会话失去响应(systemd-oomd 会按进程组整组结束进程,判据是 `journalctl` 记录 memory pressure 超过 50% 持续 20 秒以上)。纪律:测试的 `--maxWorkers` 取 4 至 8(2026-11-27 用户确定的范围),以测试期间内存占用峰值不超过 4GB 为判据(采样测试进程树的 RSS 总和,超限就降 worker 数重跑);`oxlint` 手工调用带 `--threads=2` 或更少;全仓构建、全仓 lint、全量测试三者不并行,同一时刻只跑一项。这是执行侧的约束,不是软件缺陷。
 
 **停止规则**:任何命令的实际输出与本文写明的通过标准不符,立即停止,保留原始输出,向用户报告三件事:现象(原始输出,不改写不概括)、已经做过的判断尝试(试过哪些假设、各自的结果)、候选处置方案。不得自行猜测处置后继续。
 
