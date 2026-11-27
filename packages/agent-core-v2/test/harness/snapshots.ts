@@ -314,7 +314,7 @@ function formatText(text: string): string {
   if (isDateReminder(text)) {
     return '<date-reminder>';
   }
-  if (text.includes('本次对话即将被压缩')) {
+  if (text.includes('You are about to run out of context.')) {
     return '<compaction-instruction>';
   }
   return JSON.stringify(normalizeWallTime(text));
