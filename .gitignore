@@ -51,3 +51,25 @@ mac_keys
 *.log
 test-results/
 playwright-report/
+
+# 定制线历史归档（已被取代的过程文档，仅本地留存）
+tmp/历史归档/
+
+# 定制线测试隔离环境（config.toml 含真实接入凭证，严禁入库）
+tmp/测试环境/
+
+# 定制线会话上下文（CONTEXT 与过程档案，用户裁决不提交）
+tmp/ai-sessions/
+
+# 仓库根 tmp/ 与 kap-server tmp/（过程记录与 repro 脚本，用户裁决不提交，2026-09-05）
+tmp/
+packages/kap-server/tmp/
+
+# hook 日志(备份校验的拦截与放行留痕;文件名含请勿删除,防清理误删。hook 脚本迁入本仓后写入此处)
+/logs
+
+# packages/agent-core-v2 构建时写回源码目录的声明文件（tsdown 的 dts:true 副作用；src/env.d.ts 是上游跟踪的真实文件，留例外）
+# 处置见维护手册 3.7 第 7 点
+packages/agent-core-v2/src/**/*.d.ts
+packages/agent-core-v2/test/**/*.d.ts
+!packages/agent-core-v2/src/env.d.ts
