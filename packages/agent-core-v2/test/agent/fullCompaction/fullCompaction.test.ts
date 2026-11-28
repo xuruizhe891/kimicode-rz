@@ -48,6 +48,7 @@ import { InMemoryStorageService } from '#/persistence/backends/memory/inMemorySt
 import { renderCompactionInstruction } from '#/agent/fullCompaction/compactionInstruction';
 import { IAgentToolSelectAnnouncementsService } from '#/agent/toolSelect/toolSelectAnnouncements';
 import { IAgentToolSelectService } from '#/agent/toolSelect/toolSelect';
+import { ISessionTokenCountingService } from '#/session/tokenCounting/sessionTokenCounting';
 import {
   IAgentFullCompactionService,
   IModelOAuthTokens,

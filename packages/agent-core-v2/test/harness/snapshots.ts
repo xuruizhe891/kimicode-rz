@@ -454,11 +454,11 @@ function isPlanModeReminder(value: string): boolean {
 }
 
 function isAutoModeEnterReminder(value: string): boolean {
-  return value.includes('Auto permission mode is active.');
+  return value.includes('Auto permission mode is active.') || value.includes('auto 权限模式已生效');
 }
 
 function isAutoModeExitReminder(value: string): boolean {
-  return value.includes('Auto permission mode is no longer active.');
+  return value.includes('Auto permission mode is no longer active.') || value.includes('auto 权限模式已不再生效');
 }
 
 function isDateReminder(value: string): boolean {
