@@ -23,6 +23,10 @@ plugins/cdn/
 !apps/vscode/.vscode/*.json
 apps/vscode/artifacts/
 
+# 本仓的 .kimi-code/ 全套（skills、agents、hooks）不入库（用户决定：不提交，避免下次出现一堆问题）
+# 现行 hook 注册在 ~/.kimi-code/config.toml，指向 0802 仓的脚本绝对路径，本仓副本不参与执行
+/.kimi-code/
+
 Dockerfile
 docker-compose.yml
 .dockerignore
@@ -67,6 +71,10 @@ packages/kap-server/tmp/
 
 # hook 日志(备份校验的拦截与放行留痕;文件名含请勿删除,防清理误删。hook 脚本迁入本仓后写入此处)
 /logs
+
+# Python 字节码缓存(kimicode-sync.py 等脚本运行时生成)
+__pycache__/
+*.pyc
 
 # packages/agent-core-v2 构建时写回源码目录的声明文件（tsdown 的 dts:true 副作用；src/env.d.ts 是上游跟踪的真实文件，留例外）
 # 处置见维护手册 3.7 第 7 点
