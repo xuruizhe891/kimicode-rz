@@ -1202,6 +1202,36 @@
 4. 实施提交:`08e5aa10e3c329b128c9e2a5f7554f35aa74997f` fix: 清理 fullCompaction 测试未用声明(ECR-2611-025)。
 5. 验证证据出处(2026-11-28 当次):`pnpm lint` 退出 0,`check-comments: OK (5586 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3011 findings`(日志 `/tmp/lint-c1.log` 仅作辅助);类型检查退出 0。判据行已随本台账笔加行(第六章).
 6. 状态:done.
+7. 期后注记(2026-11-28 第 27 轮同步,本条删除的两项之一被撤回):第 2.1 条删掉的 `ISessionTokenCountingService` 导入,在合入上游 `a6ac07d13`(`fix(agent-core-v2): restore loop tool baseline from session journal (#5635)`)之后必须恢复——该笔新增了 `expectedEstimatedCompactionTokensAfter` helper(用 `ctx.get(ISessionTokenCountingService)`)与 `withFooter.get(ISessionTokenCountingService).estimateText(footer)` 调用,符号从"未使用"变成"必须导入";不恢复则四条用例报 `ReferenceError: ISessionTokenCountingService is not defined`(定向测试首跑实测 `/tmp/kimi-targeted-27.log` 第 555-579 行)。处置:恢复该 import 行(紧接 `IAgentToolSelectService` 之后);另三项(`StreamedMessagePart`、`sessionServices`、`overflowOnlyCompactionStrategy`)的删除仍然成立(上游新版里三者仍零使用点)。**这是"清理未用声明"与"上游新增使用点"两类改动叠加的标准形态:清理动作的判据是当时的零使用点,上游一旦引入使用点,清理必须撤回。** 恢复后的验证:该文件 116 用例全过;`pnpm lint` 退出 0(`ratchet: 72 rules frozen at 3010 findings`,该文件条目已删,不再计入)。
+
+---
+
+### ECR-2611-026 第 27 轮上游同步(上游 `a6ac07d13`,27 笔)
+
+现状:done.失效点:无(本条是第 27 轮同步的处置记录).
+
+1. 动机:上游 `cc10b4bb7` 之后新增 27 笔待合入(2026-11-28 `plan` 实测;`origin/main` 在 08:38 时为 `68d73d067`,09:27 `plan` 内部 fetch 后又前进到 `a6ac07d13`,多出 `fix(agent-core-v2): restore loop tool baseline from session journal (#5635)` 一笔)。这是第 26 轮中文化与 tower 定制落定后的首次同步,交集 9 件里有 1 件实现文件(`fullCompactionService.ts`),其余 8 件为测试与棘轮基线。
+2. 改动内容(按维护手册第二章程序执行):
+   1. 上游树提交 `010d4e76162fd0fff2997fb91bda2ea32024d3ef`(Merge origin/main into rz-custom(取上游树),树 `adcb4abfc687322629c1fe9f171b2141be440bef`);ECR 层提交 `49ccebfc118091012e538d379e0d5e476b96f0c3`(ECR 树 `1d8337693b038c7908feda6dea6409cb13fb5def`)。
+   2. `plan`:27 笔、451 文件(+15223 -7049)、定制面 132 件、交集 M 9 件、交集 A/D 均为 0、上游单方面改动新增 93/删除 23/修改 326。
+   3. 交集 9 件逐件判定与处置见 `tmp/ai-sessions/20261128-113-交集9件处置决定.md`(逐件给判定步、处置、依据)。8 件三路合成零冲突自动合成;1 件(`fullCompactionService.ts`)冲突,按手册 2.5 定制内容类处置:本线的页脚摘除(`recoveryFooter` 不调用、`contextSummary` 为纯 `summaryText`)与页脚 token 补计删除保留,上游新的 token 来源(`attempt.summaryOutputTokens`,配合 `collectSummary` 的 `thinkingEffort`/`hasThinking` 逻辑)采用。处置后四条核验:手册 2.7 判据串 `contextSummary = recoveryFooter` 零命中;`attempt.summaryOutputTokens` 在位(`:792`);`renderRecoveryFooter` 方法定义仍在(`:909`,保留为死代码,与 ECR-2609-001 第 2.4 条一致);冲突标记零命中。
+   4. `oxlint-ratchet.json` 的两处删除位置互斥,两条都保留:本线删除 `fullCompaction.test.ts: 3` 行(ECR-2611-025 的结果),上游 `2dd898443` 删除 `task-output-viewer.test.ts: 1` 行。
+   5. 测试适配(随本条登记,不单独立号)三件,全部为本轮验证时发现、当次修复:
+      - `fullCompaction.test.ts`:恢复 `ISessionTokenCountingService` 导入(理由与验证见 ECR-2611-025 第 7 条期后注记)。
+      - `test/harness/snapshots.ts`:本线中文版 auto 模式提醒未被归一化函数识别——`isAutoModeEnterReminder` 与 `isAutoModeExitReminder` 各加一条中文特征串判据(`auto 权限模式已生效` / `auto 权限模式已不再生效`),与英文原串并列。**这是本线中文化与快照工具函数的交互缺口,不是上游问题。**
+      - `tool.test.ts`:按手册 2.8 第 5 步 `-u` 重录内联快照(`Snapshots 3 updated`),原因是第 5 条的中文提醒文本比英文占位符长,`inputOther` 由 119 变 131、`contextTokens` 由 135 变 147,连带第二轮 turn 由 139/151 变 151/163、第三轮由 243/253 变 255/265。重录后不更新模式复跑 150 用例全过,`grep -c coder` 与 `git show HEAD:该件 | grep -c coder` 同为 103(本线子代理名替换形态未丢失,手册 2.5 记录的 `take-upstream` 前科未重现)。
+   6. 上游删除 23 件里含整个 `features/autoReview/` 目录(11 件,`da8bdbb8a revert: remove experimental auto review (#5649)`)。本线此前把 auto-review 2 份 `.md` 登记为「后续批次中文化」(旧草稿纸 10.7),**该批次随上游撤销而作废**——不是本线放弃,是承载文件已不存在;判据:`git ls-tree -r --name-only HEAD -- packages/agent-core-v2/src/features/autoReview` 输出为空。
+   7. 上游新增 93 件里含 `packages/testkit` 的两个依赖(`ajv`/`ajv-formats`,`packages/testkit/package.json:43-44`)与 `src/kap/schemas.ts`。**不补装依赖则 `agent-core-v2` typecheck 报 TS2307**;`pnpm install --frozen-lockfile` 后退出码 0(手册 2.8 第 1 步不可跳过,本条是该判据的实测依据)。
+3. 权衡记录:交集 9 件里只有 1 件实现文件带冲突,冲突面比第 25、26 轮小(那两轮的交集虽少也含同类件)。三件测试适配的性质各不相同:一件是 025 清理与上游新增使用点的叠加后果(必须撤回清理),一件是本线中文化与快照工具函数的缺口(必须扩大归一化判据),一件是前者修复后的必然重录。**三件都不是上游行为变更,登记为本条测试适配。**
+4. 实施提交:立号先行未做——本条随同步落定后补登(同 ECR-2611-016 的例外情形,如实登记);上游树提交 `010d4e76162fd0fff2997fb91bda2ea32024d3ef`;ECR 层提交 `49ccebfc118091012e538d379e0d5e476b96f0c3`;三件测试适配待提交(本轮验证后产生,尚未提交)。
+5. 验证证据出处(2026-11-28 当次):
+   - `plan`:`/tmp/kimi-plan-27.log`(39 行);`apply`:`/tmp/kimi-apply-27.log`(54 行,八段与 plan 逐项相等:移走 23/写出 93/覆盖 326/合成 8 件零冲突加 1 件冲突/写回 123);`finish`:`/tmp/kimi-finish-27.log`(20 行,零缺失、`update-ref` 0);`verify`:`/tmp/kimi-verify-27.log`(176 行,八项全过);`kimicode-ecr-check.py --quiet`:`/tmp/kimi-ecr-27.log`,判据 113 条全过、上游引用 `a6ac07d13`。**出包前不通过的两条(`ECR-2611-005` 的 `changeNotifierService.ts` 与 `changeNotifier.test.ts`)本轮由不通过转为通过**,符合出包记录 `tmp/ai-sessions/20261128-111-出包记录.md` 第七节第 6 条的预判。
+   - `pnpm install --frozen-lockfile` 退出 0(`/tmp/kimi-install-27.log`,`Already up to date`,说明 lockfile 已含新依赖);两条 typecheck 退出 0(`/tmp/kimi-tc-acv2-27b.log`、`/tmp/kimi-tc-core-27.log`)。
+   - 定向测试:压缩域加交集测试件 14 文件 616 用例全过(`/tmp/kimi-targeted-27c.log`);tower 9 文件 592 用例全过(带 `LC_ALL=C LANG=C`,`/tmp/kimi-tower-27.log`)。
+   - `pnpm lint` 退出 0:`check-comments: OK (5618 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3010 findings`(`/tmp/kimi-lint-27.log`)。
+   - 全量回归:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=8` → `Test Files 25 failed / 1612 passed / 6 skipped (1643)`、`Tests 109 failed / 30343 passed / 36 skipped (30488)`、`Duration 507.38s`(`/tmp/kimi-full-27.log`,35635 行)。FAIL 行 109,唯一用例 108(`session-store.test.ts` 一条打印两遍);按文件计数 109、按根因计数 108+1=109,两口径与汇总行吻合。归因:路径空格 72、本线中文化 14、i18n 选中文 7、双常量 5、locale 5、本机 jsdom 超时 3、本机 I/O 慢 1、Electron SUID 1;全部落在手册 6.2 既有的八类根因(其中「本机 jsdom 超时」为本轮新增类别,见手册待更新项),零条指向本线代码缺陷。
+6. 状态:done.
+7. 期后注记(待后续轮次补充):本轮 `origin/main` 在 `plan` 与出包之间前进过一笔(`68d73d067` → `a6ac07d13`),说明「出包期间上游会前进」是常态;后续轮次的「上游差几笔」数字应以当轮 `plan` 输出为准,不沿用出包记录的旧数字。另有 `docs/kimi-code定制线维护手册-v4.md` 四处待更新(6.2 根因表加 jsdom 超时类、5.2/5.5 加私有仓 CI 出包候选、2.8 第 1 步补依赖不可跳过的实测依据、2.3 第五步补 pure add 不必然冲突的正例),见 `tmp/ai-sessions/20261128-112-第27轮上游同步草稿纸.md` 8.2 节。
 
 ---
 
@@ -1376,6 +1406,12 @@
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_DEDUP_MIN_TURNS = 6` | 至少 1 处 |
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 10` | 至少 1 处 |
 | ECR-2611-025 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
+| ECR-2611-026 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `ISessionTokenCountingService` | 至少 1 处 |
+| ECR-2611-026 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `attempt.summaryOutputTokens` | 至少 1 处 |
+| ECR-2611-026 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
+| ECR-2611-026 | `packages/agent-core-v2/test/harness/snapshots.ts` | `auto 权限模式已生效` | 至少 1 处 |
+| ECR-2611-026 | `packages/agent-core-v2/test/harness/snapshots.ts` | `auto 权限模式已不再生效` | 至少 1 处 |
+| ECR-2611-026 | `.github/workflows/custom-native-bundle.yml` | `kimi-code-custom` | 至少 1 处 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `-` | 中文至少 2500 字 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `-` | 中文至少 1000 字 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 中文至少 1800 字 |

@@ -175,6 +175,7 @@ git show --name-status <上游提交>
 | 5.1 | 旧路径整件删除、新路径新增 | `git log --follow --diff-filter=R -M --format= --name-status origin/main -- <本线路径>` 含 `R` 行 | 旧地址整件取上游版(转发保留)或让删除生效,定制写到新地址(机制见 4.4) |
 | 5.2 | 旧路径仍在、内容是转发 | `git show origin/main:<旧路径>` 只有一行 `export * from ...` | 同上 |
 | 5.3 | 目录整体改名,内容没变 | `git -c diff.renameLimit=4000 show --diff-filter=R -M --name-status --format='' <提交>` 输出 `R` 行数大于等于 5 | 定制不动(blob 不变);手册与台账里指向旧路径的引用同时改,改前先列出全部受影响的引用 |
+| 5.4 | 上游纯新增(pure add),本线改动在同一件里 | `git show --name-status <提交>` 该件状态为 `A`,或 `--numstat` 显示 0 删除 | 三路合成通常零冲突(位置不重叠);合成后核验本线形态计数不变(如 `grep -c coder` 与 `git show HEAD:<件>` 同值)。2026-11-28 第 27 轮正例:8 件交集里 7 件是上游 pure add,全部自动合成零冲突 |
 
 **第六步:写处置决定表**:每件一行,格式见 2.5。表写完的判据是每一件都能说出它按上表哪一步判、判出什么、处置是什么。答不出的是漏判,回第一步。
 
@@ -554,6 +555,7 @@ git 时间线的判据:任何时刻用 git 打开一个文件的变更历史,每
 | 0.3 | 外置盘已挂载 | `mountpoint -q /media/rz/284A-3698 && echo ok` | 输出 `ok` |
 | 0.4 | 整仓备份新鲜 | `bash kimicode-backup-repo.sh` | `verify_tar=ok`,归档时间在 300 秒内 |
 | 0.5 | 版本行已定 | `grep -n '"version"' apps/kimi-code/package.json` | 值形如 `<上游版本>-custom`。判据是"高于本线上一次出包的版本"(`-custom` 在 semver 下必然低于同号官方版本,更新检查对比的是同一渠道的版本,本线产物不在上游渠道) |
+| 0.6 | 依赖与 lockfile 一致 | `pnpm install --frozen-lockfile` | 退出码 0。**同步后不可跳过**:上游新增依赖时跳过会导致 `typecheck` 报缺模块(2026-11-28 第 27 轮实测:跳过时 `agent-core-v2` 报 `packages/testkit/src/kap/schemas.ts` 缺 `ajv`/`ajv-formats`,补装后退出码 0) |
 
 **主程序七步,严格串行**:
 
@@ -568,6 +570,8 @@ git 时间线的判据:任何时刻用 git 打开一个文件的变更历史,每
 | 7 | 记录 | 写出包记录文件(5.5) | 七项齐全 | — |
 
 时序三条(违反即重做):第 1 步在第 2 步之前(残留假红);第 2 步与第 5 步绝不并行(内存压力);第 2 至 4 步跑完之前不动工作区文件,动了从第 2 步重来——否则回归结果对应的不是要打包的代码。
+
+**补充通道的时序**:私有仓 CI 出包(`Custom Native Bundle`)只能在"要打包的代码已提交并 push 到 `rz-custom`"之后触发——workflow 文件与该次改动都必须已在远端树上。本机出包可在工作区未提交时进行(5.1 的四条契约),两者不互相阻塞,但**版本号与源码状态必须对得上**:本机产物与 CI 产物若版本号相同而源码状态不同(本机带未提交改动),两者不能称"同一次出包",出包记录必须分开写或明确标注差异。
 
 ### 5.3 产物校验(四项)
 
@@ -611,6 +615,21 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 `NN` 是当天序号。不进版本库,但也没有机制自动删除。结构七节:出包前状态(分支 HEAD、工作区改动归属、版本行、上游差几笔、`.d.ts` 残留、备份归档)、验证(两轮回归汇总行、集合差、补充测试)、构建四步结果、产物身份(七项:字节数与 sha256、`--version`、解包二进制与构建产物的 sha256 对照、时效复验计数、两轮汇总、集合差、残留件数)、交付物与副产物分辨表、替换记录、遗留与下一步。
 
 写法纪律:所有数字写实测值不写"约";每个数字给取数命令或日志路径;日志路径写绝对路径(`/tmp` 有 30 天保质期,结论不得依赖日志是否还在,数字本身写进记录文件);版本行、sha256、字节数必须与产物一一对应;写完读回核对七项齐全。台账条目里只写一行指针("出包记录见 `tmp/ai-sessions/...`"),不抄实测值。台账里旧有的 5 处出包实测值(2026-11-13 之前写法的遗留)按台账纪律保留原文,其后已追加迁移注记。
+
+**第二出包通道:私有仓 GitHub Actions(2026-11-28 建立)**
+
+本机出包是交付物通道;私有仓 `xuruizhe891/kimicode-rz` 的 `.github/workflows/custom-native-bundle.yml` 是归档证据通道(`workflow_dispatch` 手动触发,单 job 调 `_native-build.yml`,只出 linux-x64,`sign-macos: false`、`sign-windows: false`、`retention-days` 默认 30)。两侧可并行,但判据必须分开:
+
+| 项 | 本机通道 | 私有仓 CI 通道 |
+|---|---|---|
+| 用途 | 交付物(用户按 5.4 亲手替换) | 归档证据(GitHub 上有运行日志与 artifact,可追溯到某次运行) |
+| 构建命令 | 5.2 第 5 步四步 | 同四步,由 `_native-build.yml` 执行 |
+| 产物可核项 | 字节数、sha256、`--version`、解包二进制对照、时效复验 | 字节数、sha256、`--version`(解包核对);**时效复验与两轮回归汇总行仍须本机跑**(CI 跑的不等于本地全量面,见 6.1) |
+| 版本号来源 | `apps/kimi-code/package.json`(`2.8.2-custom`) | 同;可用 `version` 输入覆盖 |
+| 额度 | 无 | GitHub Free 私有仓每月 2000 分钟;未绑卡时超额停跑不扣费。**只在出包时手动触发**;定时与 PR 类 workflow 已全部禁用(2026-11-28 实测 7 件: `E2E`、`Desktop E2E`、`Layered QA`、`Mutation testing`、`Nix Build`、`CI`、`desktop-ci`) |
+| 首次运行前置 | — | workflow 文件必须先提交并 push 到 `rz-custom`;之后 `gh workflow run custom-native-bundle.yml --repo xuruizhe891/kimicode-rz --ref rz-custom`,用 `gh run watch` 跟进,产物用 `gh run download` 取 |
+
+**上游 `_native-build.yml` 是复用的,不是复制的**:本线不自写构建步骤,只通过 `workflow_call` 传四个参数。上游改构建步骤时本线零维护;但上游改该文件的输入契约(参数名、默认值)时本线的调用要跟着改,判据是 `git diff <上游端点>..origin/main -- .github/workflows/_native-build.yml` 非空就逐条核对本线调用是否仍成立。
 
 ---
 
@@ -656,6 +675,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 | 本机 I/O 慢 | `Test timed out in 5000ms`,位置是 `release-artifacts.test.ts` 压缩用例 | 不影响真产物(3.4 第 7 条) |
 | Electron SUID 沙箱 | `chrome-sandbox` 权限不是 root:4755 | 登记为环境差异(3.4 第 6 条) |
 | minidb 读模型时序 | 启动后立即读得空列表,单跑能过 | 登记为环境差异(3.4 第 8 条) |
+| 本机 jsdom 用例超时 | `Test timed out in 5000ms`,位置是 `tests/renderer/browser-overlay-*`(jsdom 环境,单跑也超时);`--testTimeout=30000` 下全过 | 登记为环境差异:用例逻辑本身通过,5 秒阈值在本机 jsdom 环境下不够(2026-11-28 第 27 轮实测:`browser-overlay-annotation-shortcut.test.ts` 单跑三次都超时 5003ms,放宽超时后 3 条全过) |
 | 上游行为变更 | 上游自己的用例过时,该文件 blob 与 `origin/main` 相同 | 报告用户 |
 
 **归类纪律三条**:看完整错误块不看第一行(连续多行失败合并打印时,按后面第一个有效错误体归因);同一个用例打印两遍只算一条(汇总行是唯一用例数);`other` 只允许在查过全部证据仍不能归因时使用并写明查了什么——出现 `other` 就是本表缺一条,查清后补进本表再算合计。
