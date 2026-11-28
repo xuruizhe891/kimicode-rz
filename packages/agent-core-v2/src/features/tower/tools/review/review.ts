@@ -14,7 +14,7 @@ export const TowerReviewToolInputSchema = z
       ),
     merge: z
       .enum(['merge', 'fix-then-merge', 'hold'])
-      .describe('给 tower 的合并建议'),
+      .describe('给 tower 的合并结论'),
     findings: z.string().describe('完整发现文本(markdown);没有时写 "none"'),
     checks: z
       .array(z.string())

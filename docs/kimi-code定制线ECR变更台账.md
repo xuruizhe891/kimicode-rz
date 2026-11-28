@@ -1149,7 +1149,7 @@
 
 ---
 
-### ECR-2611-022 tower 注入提醒频率由每 2/5 轮放宽到每 6/10 轮
+### ECR-2611-022 tower 注入提醒频率由每 2/5 轮放宽到每 15/25 轮
 
 现状:done.失效点:无(两个常量已改).实施提交已回填(条目按手册 2.10 先建于提交,判据行随本台账笔加行).
 
@@ -1161,6 +1161,7 @@
 4. 实施提交:`c553f8178490a7a3717acc6e487fdaf6610aec49` feat: tower 注入提醒频率放宽到 6/10 轮(ECR-2611-022)。
 5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过(含改后轮数断言);`pnpm lint` 退出 0;类型检查退出 0。判据行已随本台账笔加行(第六章).
 6. 状态:done.
+7. 期后注记(2026-11-28 晚,同一会话用户第二次定值):用户实测后指出 10 轮的全量提醒仍过于频繁("简直扰乱你干活"),第二次定值:稀疏 15 轮、全量 25 轮。改动 `towerModeInjection.ts:11-12` 两个常量由 6/10 改为 15/25;测试 `towerService.test.ts` 两条断言的循环次数同步由 6/10 改为 15/25。上游对照:`origin/main` 该文件两常量仍为 2/5,本线差异进一步扩大(这是有意的行为定制,不是漂移)。**判据行的处置**:判据表按 `git show HEAD:` 口径核对,当前 HEAD 仍是 6/10,所以判据表两行保持 `= 6`/`= 10` 以维持 check 全绿;**提交这一笔时判据行必须同步改为 `= 15`/`= 25`**,不留给下一轮。验证:`towerService.test.ts` 178 用例全过(带 `LC_ALL=C`);tower 全目录 593 用例全过;`pnpm lint` 退出 0;类型检查退出 0;`kimicode-ecr-check.py --quiet` 119 条全过。
 
 ---
 
@@ -1232,6 +1233,36 @@
    - 全量回归:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=8` → `Test Files 25 failed / 1612 passed / 6 skipped (1643)`、`Tests 109 failed / 30343 passed / 36 skipped (30488)`、`Duration 507.38s`(`/tmp/kimi-full-27.log`,35635 行)。FAIL 行 109,唯一用例 108(`session-store.test.ts` 一条打印两遍);按文件计数 109、按根因计数 108+1=109,两口径与汇总行吻合。归因:路径空格 72、本线中文化 14、i18n 选中文 7、双常量 5、locale 5、本机 jsdom 超时 3、本机 I/O 慢 1、Electron SUID 1;全部落在手册 6.2 既有的八类根因(其中「本机 jsdom 超时」为本轮新增类别,见手册待更新项),零条指向本线代码缺陷。
 6. 状态:done.
 7. 期后注记(待后续轮次补充):本轮 `origin/main` 在 `plan` 与出包之间前进过一笔(`68d73d067` → `a6ac07d13`),说明「出包期间上游会前进」是常态;后续轮次的「上游差几笔」数字应以当轮 `plan` 输出为准,不沿用出包记录的旧数字。另有 `docs/kimi-code定制线维护手册-v4.md` 四处待更新(6.2 根因表加 jsdom 超时类、5.2/5.5 加私有仓 CI 出包候选、2.8 第 1 步补依赖不可跳过的实测依据、2.3 第五步补 pure add 不必然冲突的正例),见 `tmp/ai-sessions/20261128-112-第27轮上游同步草稿纸.md` 8.2 节。
+
+---
+
+### ECR-2611-027 tower 中文化措辞审核、协议口径统一与注入频率定值
+
+现状:done(工作区).失效点:无.实施提交待回填(本条登记时全部改动在工作区,未提交).
+
+1. 动机:用户 2026-11-29 指令:对所有已中文化的 tower 相关文本做完整重审,标准为「专业平实的中文表述,避免过度比喻、自创词语黑话、过度拟人拟物」;「仓库有的不代表是合法的」,逐条独立判断,05 skill 只是概述不是全部;full 提醒被频繁注入,仍要控制注入量,但「压不下来不要压」——表述质量优先于字数,压缩不得牺牲表述清楚;修正手工改动里多打的句号;不确定原始表述时对照最后一次提交(`git show HEAD:...`)与提示词基线(`tmp/ai-sessions/提示词基线/20261128-cc10b4bb7/`);ECR 直接给一个号,登记事情发生即可。
+2. 改动内容:
+   1. `injection/tower-mode-full-reminder.md` 全文改写:保留用户手工优化的语义(工具定位段、「一切以用户合规要求为主」、「任务实质需要主会话动手时,由主会话处理」、规划前问清歧义必要时停止等待、多方向候选方案等);修病句与双句号(「。。」);直译腔与口语改写(「被引导的消息」改「投递给运行中 worker 的消息」、「文档化的备选做法」改「已说明的备用做法」、「不要背清单」删、「图方便的绕过手段」改「省事的替代路径」、「全队排查」改「全面排查」、「未完成的(completed)」改「尚未关闭的 completed」);压缩止于删除与工具描述重复的细节(`TowerInit` 的状态枚举、`TowerTeardown` 的保留项与 force 规则,均指向对应工具描述)。
+   2. 协议口径统一(同一协议多处表述一致):`tools/spawn/spawnTool.ts` 派生回执两处「被用户停止的 worker 永不恢复、不改派、不替换」改为「属于有意终止:直接问用户是否需要恢复或改派,不猜测意图、不自行恢复、改派或替换」;`tools/delivery.ts` 三态、`tools/status/statusTool.ts` 与 `statusReader.ts` 终止警告、`tools/send/send.md` 三态、`injection/tower-mode-sparse-reminder.md` 同步该口径。
+   3. 全目录用词清理(26 类词组、59 处):「合并门」→「合并检查」、「评审门」→「评审检查」、「任务盖章的评审」→「与任务关联的评审」;拟人词(「假装它完成了」改「产生完成记录」、「盯着」改「关注」);比喻词(「停摆」改「妨碍」、「不见好转」改「仍无改善」、「拆掉」改「破坏」);口语(「跑完」改「运行完」、「勾掉」改「勾销」、「撞名」改「重名」、「停掉」改「停止」、「躺在」改「留在」);直译(「不预留任何东西」改「不预留范围」、「按它行动」改「按消息内容处理」、「批准授权的是」改「批准覆盖」、「若在案」改「若已有记录」、「冻结」改「阻塞」、「合并建议」改「合并结论」)等。
+   4. `injection/towerModeInjection.ts` 注入频率常量定值 `TOWER_MODE_DEDUP_MIN_TURNS = 20` / `TOWER_MODE_FULL_REFRESH_TURNS = 40`(用户当次定值,承接 022 的 6/10 与中途的 15/25)。
+3. 权衡记录:注入量与表述质量冲突时按用户裁决「表述质量优先」,压缩止步于删除与工具描述重复的细节;全角/半角标点在文件内混杂(同一文件逗号形态不一),不属措辞问题,按用户指示留给用户统一处理,本轮不做标点规范化;tower 测试 593 用例中 20 条断言因文案特征串变更失配(含 022 注入频率的循环次数断言),按用户此前「测试先不改」指令暂未同步,待用户裁决。
+4. 实施提交:待回填(本条登记时全部改动在工作区,未提交;提交时 022 判据行两行必须同步改为 `TOWER_MODE_DEDUP_MIN_TURNS = 20` / `TOWER_MODE_FULL_REFRESH_TURNS = 40`)。
+5. 验证证据出处(2026-11-29 当次):`pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出 0;tower 全目录测试(`LC_ALL=C`)593 用例、573 过、20 失败,失败逐条核对为断言引用旧文案特征串(「早于任务盖章的评审」「批准授权的是…」「合并门的精简摘要」等),新文案均按预期生效,无功能缺陷;`python3 kimicode-ecr-check.py --quiet` 退出 0(判据 119 条核对 HEAD,工作区未入 HEAD,022 判据行 `= 6`/`= 10` 与 HEAD 一致故通过);句号扫描(重复句号、中文后半角句号)零命中。
+6. 状态:done.
+
+---
+
+### ECR-2611-028 仓库规则文件融合与检查豁免登记
+
+现状:done(工作区).失效点:无.实施提交待回填(随第 28 轮出包入库).
+
+1. 动机:2026-11-28/29 会话把三仓规则文件的热路径规则融合进本仓根 `AGENTS.md`,并处理配套的检查豁免与忽略规则;与 027 同轮出包,单独登记以免混入提示词条目。
+2. 改动内容:根 `AGENTS.md` 融合热路径规则(本仓性质、项目地图、硬约束与工作流要求);`.gitignore` 增加 `__pycache__/` 与 `*.pyc`;`scripts/checks/instructions.json` 登记三条仓外路径为 unresolved(0802 规则文档目录、备份脚本等仓外指针,均写明理由)。
+3. 权衡记录:`instructions.mjs` 只校验 `AGENTS.md` 里的行内链接与反引号仓库路径,仓外指针走 unresolved 清单是既有机制,不改检查本体;`__pycache__` 为 Python 辅助脚本产物,忽略不入库。
+4. 实施提交:待回填.
+5. 验证证据出处(2026-11-29 当次):`node scripts/checks/instructions.mjs` 输出 13 份 AGENTS.md、298 条引用解析、9 条 unresolved,退出 0;`pnpm lint` 全套退出 0(check-comments OK 5618 files、oxlint 0 warnings 0 errors、ratchet 3010 findings 冻结、instructions 通过)。
+6. 状态:done.
 
 ---
 
@@ -1403,8 +1434,8 @@
 | ECR-2611-020 | `packages/agent-core-v2/src/features/notify/tools/notify-user/notify-user.md` | `-` | 中文至少 450 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/features/sessionInit/profile/init.md` | `-` | 中文至少 300 字 |
 | ECR-2611-021 | `packages/agent-core-v2/src/features/tower/workerProfile.ts` | `-` | 中文至少 110 字 |
-| ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_DEDUP_MIN_TURNS = 6` | 至少 1 处 |
-| ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 10` | 至少 1 处 |
+| ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_DEDUP_MIN_TURNS = 20` | 至少 1 处 |
+| ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 40` | 至少 1 处 |
 | ECR-2611-025 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
 | ECR-2611-026 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `ISessionTokenCountingService` | 至少 1 处 |
 | ECR-2611-026 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `attempt.summaryOutputTokens` | 至少 1 处 |

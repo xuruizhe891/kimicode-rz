@@ -253,7 +253,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              'tower 模式生效期间 TodoList 不可用——任务状态在 tower 协议里(TowerPlan/TowerMission/TowerStatus,MISSIONS.md),todo 语义会把整个集群串行化。现在派生每个依赖已解除的任务,然后结束你的轮次:worker 完成时会通知你',
+              'tower 模式生效期间 TodoList 不可用——任务状态在 tower 协议里(TowerPlan/TowerMission/TowerStatus,MISSIONS.md),todo 语义会把整个集群串行化。现在派发每个依赖已解除的任务,然后结束你的轮次:worker 完成时会通知你',
             ),
           ),
         );
@@ -329,7 +329,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
           event.veto(
             denyToolExecution(
               this.toolApproval.formatDenyMessage(
-                `Cannot resume tower agent "${resolved.entry.name}" while branch "${resolved.branch}" is leased by a merge/rebase — no agent was started; retry after that operation finishes`,
+                `无法恢复 tower agent "${resolved.entry.name}"：分支 "${resolved.branch}" 正被一次合并/变基租用— 未启动任何 agent；该操作结束后重试`,
               ),
             ),
           );
@@ -344,7 +344,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              `前台恢复 tower agent "${resolved.entry.name}" 会让 tower 冻结直到它结束 —— 请改传 run_in_background=true;它的完成(以及任何收件箱流量)会通知你`,
+              `前台恢复 tower agent "${resolved.entry.name}" 会让 tower 阻塞直到它结束 —— 请改传 run_in_background=true;它的完成(以及任何收件箱流量)会通知你`,
             ),
           ),
         );
@@ -457,7 +457,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
       await commitPaths(
         repoRoot,
         dirty.map((entry) => entry.path),
-        `tower: snapshot of uncommitted base checkout changes (base ${base})`,
+        `tower: 未提交的 base 检出改动快照 (base ${base})`,
       );
     } catch (error) {
       throw new TowerProtocolError(
@@ -782,7 +782,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
   private async renderInboxWake(batch: InboxWakeBatch): Promise<string> {
     const count = batch.items.length + batch.omitted;
     const countText =
-      count === 1 ? '1 new tower inbox message' : `${String(count)} new tower inbox messages`;
+      count === 1 ? '1 条新的 tower 收件箱信息' : `${String(count)} 条新的 tower 收件箱信息`;
     const lines = [
       `${countText} —— ${String(batch.items.length)} 条引用,省略 ${String(batch.omitted)} 条。用 TowerInbox 阅读并转交;本次通知不代表已确认它们`,
     ];
@@ -815,11 +815,11 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
     const lines: string[] = [];
     if (state?.recoveredAt !== undefined) {
       lines.push(
-        `⚠️ tower 状态在 ${state.recoveredAt} 经历丢失后被恢复 —— 此前的任务、名册与协议历史已不存在。把丢失报告给用户,不要静默继续`,
+        `⚠️ tower 状态在 ${state.recoveredAt} 经历丢失后被恢复 —— 此前的任务、名册与协议历史已不存在。把丢失报告给使用者,不要静默继续`,
       );
     }
     if (missionIds.length === 0) return lines;
-    lines.push('合并门摘要:');
+    lines.push('合并检查摘要:');
     if (state === undefined) {
       for (const missionId of missionIds.slice(0, WAKE_DIGEST_LIMIT)) {
         lines.push(`- ${missionId}: gate=不可用`);
@@ -838,10 +838,10 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
           try {
             const gate = await store.missionGate(state, mission, { activeAgentIds });
             return gate.ready
-              ? `- ${missionId}: gate=READY 理由=无${gate.reviewBinding === undefined ? '' : ` 绑定=${gate.reviewBinding}`}`
-              : `- ${missionId}: gate=BLOCKED 理由=${gate.blocks.map((block) => block.reason).join(',')}`;
+              ? `- ${missionId}: gate=就绪 理由=无${gate.reviewBinding === undefined ? '' : ` 绑定=${gate.reviewBinding}`}`
+              : `- ${missionId}: gate=被拒 理由=${gate.blocks.map((block) => block.reason).join(',')}`;
           } catch {
-            return `- ${missionId}: gate=unavailable`;
+            return `- ${missionId}: gate=不可用`;
           }
         },
       );

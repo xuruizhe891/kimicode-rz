@@ -58,7 +58,7 @@ export class TowerPlanTool implements ITowerPlanTool {
               '| -- | ------- | ---- | ------ | -------- | ----- |',
               ...rows,
               '',
-              '下一步:每个任务用 TowerSpawn 派生一个 worker(worker 会自动获得工作树路径与任务书)。build 任务还需要独立的 reviewer。artifact 任务则要在 TowerMerge 之前,为其关键产物提出请求,由 tower 记录对整个已提交 tip 的验收。survey 任务不需要 reviewer——用零差异的 TowerMerge 关闭。',
+              '下一步:每个任务用 TowerSpawn 派发一个 worker(worker 会自动获得工作树路径与任务书)。build 任务还需要独立的 reviewer。artifact 任务则要在 TowerMerge 之前,为其关键产物提出请求,由 tower 记录对整个已提交 tip 的验收。survey 任务不需要 reviewer——用零差异的 TowerMerge 关闭。',
             ].join('\n'),
           };
         }),

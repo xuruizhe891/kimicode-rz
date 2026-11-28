@@ -111,7 +111,7 @@ export class TowerRateLimitService extends Disposable implements ITowerRateLimit
         return {
           ok: false,
           reason:
-            `触发供应商速率限制——新的 tower 派生暂停约 ${String(retryAfterS)} 秒。` +
+            `触发供应商速率限制——新的 tower 派发暂停约 ${String(retryAfterS)} 秒。` +
             '成功的请求会提前解除暂停;等待后重试,或先让运行中的 agent 结束',
         };
       }

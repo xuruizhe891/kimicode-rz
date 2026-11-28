@@ -10,7 +10,7 @@ export const TowerMissionToolInputSchema = z
       .enum(['planned', 'active', 'completed', 'blocked', 'paused', 'merged', 'abandoned'])
       .optional()
       .describe(
-        '新的生命周期状态。worker 只能更新自己的任务。"abandoned" 仅限 tower 使用,表示不合并就放弃该任务。"merged" 不能在此设置;只有 TowerMerge 在合并门通过后才记录它。merged 与 abandoned 是终态,通用补丁不能重开',
+        '新的生命周期状态。worker 只能更新自己的任务。"abandoned" 仅限 tower 使用,表示不合并就放弃该任务。"merged" 不能在此设置;只有 TowerMerge 在合并检查通过后才记录它。merged 与 abandoned 是终态,通用补丁不能重开',
       ),
     note: z.string().optional().describe('追加一条决策日志备注'),
     blocker: z.string().optional().describe('报告一个阻塞项(同时把状态置为 blocked)'),
@@ -33,7 +33,7 @@ export const TowerMissionToolInputSchema = z
       .array(z.string())
       .optional()
       .describe(
-        '仅限 tower:替换任务范围通配(picomatch——`**` 跨目录)。会记入日志;放宽合并门接受的范围',
+        '仅限 tower:替换任务范围通配(picomatch——`**` 跨目录)。会记入日志;放宽合并检查接受的范围',
       ),
   })
   .strict();

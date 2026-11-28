@@ -27,7 +27,7 @@ export class TowerSendTool implements ITowerSendTool {
 
   resolveExecution(args: TowerSendToolInput): ToolExecution {
     return {
-      description: `正在向 ${args.to} 发送 tower 消息:${args.subject}`,
+      description: `正在向 ${args.to} 发送 tower 信息:${args.subject}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -55,10 +55,10 @@ export class TowerSendTool implements ITowerSendTool {
             },
             sent,
           );
-          const lines = [`消息已发送给 ${args.to}\n文件:${sent.item.file}${delivery}`];
+          const lines = [`信息已发送给 ${args.to}\n文件:${sent.item.file}${delivery}`];
           if (resolved.placeholder === true) {
             lines.push(
-              `注意:tower 状态在一次丢失后被恢复,你的名册条目被重建为占位符 "${caller}"——你原来的名字与任务指派已消失;恢复状态的 recoveredAt 标记会提醒 tower 把这次历史丢失报告给用户`,
+              `注意:tower 状态在一次丢失后被恢复,你的名册条目被重建为占位符 "${caller}"——你原来的名字与任务指派已消失;恢复状态的 recoveredAt 标记会提醒 tower 把这次历史丢失报告给使用者`,
             );
           }
           if (sent.activityLogError !== undefined) {

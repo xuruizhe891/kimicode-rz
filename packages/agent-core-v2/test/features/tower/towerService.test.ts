@@ -422,7 +422,7 @@ describe('AgentTowerService', () => {
       ix.stub(ISessionContext, { cwd: repo, sessionId: 'session-base' } as unknown as ISessionContext);
       const tower = ix.get(IAgentTowerService);
 
-      await expect(tower.enter('no..dots')).rejects.toThrow('git checkout -b no..dots failed');
+      await expect(tower.enter('no..dots')).rejects.toThrow('git checkout -b no..dots 执行失败');
 
       expect(tower.isActive).toBe(false);
       expect(registeredTowerToolNames(ix)).toEqual([]);
@@ -1470,7 +1470,7 @@ describe('AgentTowerService', () => {
         cwd: dir,
       });
       expect(subject.trim()).toBe(
-        'tower: snapshot of uncommitted base checkout changes (base tower-base)',
+        'tower: 未提交的 base 检出改动快照 (base tower-base)',
       );
       const { stdout: branch } = await execFileAsync('git', ['symbolic-ref', '--short', 'HEAD'], {
         cwd: dir,
@@ -2885,7 +2885,7 @@ describe('AgentTowerService', () => {
         });
 
         expect(result.isError).toBeFalsy();
-        expect(result.output).toContain('复用了已存入的消息');
+        expect(result.output).toContain('复用了已存入的信息');
         expect(sent).toEqual([{ from: 'w1', to: 'tower', subject: 'review-request' }]);
         expect((await store.readInbox('tower', 20)).filter((item) => item.action === 'complete')).toHaveLength(1);
       } finally {
@@ -2950,7 +2950,7 @@ describe('AgentTowerService', () => {
       expect(message.role).toBe('user');
       expect(message.origin).toEqual({ kind: 'injection', variant: TOWER_INBOX_WAKE_VARIANT });
       const text = wakeText(message);
-      expect(text).toContain('1 new tower inbox message');
+      expect(text).toContain('1 条新的 tower 收件箱信息');
       expect(text).toContain('w1');
       expect(text).toContain('need wider scope');
       expect(text).toContain('TowerInbox');
@@ -2983,7 +2983,7 @@ describe('AgentTowerService', () => {
         expect(messages).toHaveLength(1);
         const text = wakeText(messages[0]!);
         expect(text).toContain('状态在 2026-10-03T00:00:00.000Z 经历丢失后被恢复')
-        expect(text).toContain('把丢失报告给用户');
+        expect(text).toContain('把丢失报告给使用者');
       } finally {
         await rm(repo, { recursive: true, force: true });
       }
@@ -3001,7 +3001,7 @@ describe('AgentTowerService', () => {
 
       expect(messages).toHaveLength(1);
       const text = wakeText(messages[0]!);
-      expect(text).toContain('3 new tower inbox messages');
+      expect(text).toContain('3 条新的 tower 收件箱信息');
       expect(text).toContain('w1');
       expect(text).toContain('three');
 
@@ -3021,7 +3021,7 @@ describe('AgentTowerService', () => {
 
       expect(messages).toHaveLength(1);
       const text = wakeText(messages[0]!);
-      expect(text).toContain('2 new tower inbox messages');
+      expect(text).toContain('2 条新的 tower 收件箱信息');
       expect(text.match(/- w1: "same legacy subject"/g)).toHaveLength(2);
     });
 
@@ -3036,12 +3036,12 @@ describe('AgentTowerService', () => {
 
       const first = drainWakeMessages();
       expect(first).toHaveLength(1);
-      expect(wakeText(first[0]!)).toContain('1 new tower inbox message');
+      expect(wakeText(first[0]!)).toContain('1 条新的 tower 收件箱信息');
 
       await flushWake();
       const second = drainWakeMessages();
       expect(second).toHaveLength(1);
-      expect(wakeText(second[0]!)).toContain('2 new tower inbox messages');
+      expect(wakeText(second[0]!)).toContain('2 条新的 tower 收件箱信息');
       expect(wakeText(second[0]!)).toContain('third');
     });
 
@@ -3063,7 +3063,7 @@ describe('AgentTowerService', () => {
 
       expect(messages).toHaveLength(1);
       const text = wakeText(messages[0]!);
-      expect(text).toContain('8 new tower inbox messages');
+      expect(text).toContain('8 条新的 tower 收件箱信息');
       expect(text).toContain('省略 2 条');
       expect(text).not.toContain('messageId=msg-1\n');
       expect(text).not.toContain('messageId=msg-2\n');
@@ -3168,8 +3168,8 @@ describe('AgentTowerService', () => {
         expect(text).toContain('file=.tower/comms/inbox/first.md');
         expect(text).toContain('sentAt=2026-09-30T00:00:00.000Z');
         expect(text).toContain('mission=M1');
-        expect(text).toContain('M1: gate=BLOCKED 理由=not-completed');
-        expect(text).toContain('M2: gate=BLOCKED 理由=not-completed');
+        expect(text).toContain('M1: gate=被拒 理由=not-completed');
+        expect(text).toContain('M2: gate=被拒 理由=not-completed');
         expect(gate.mock.calls.filter(([, mission]) => mission.id === 'M1')).toHaveLength(1);
         expect(gate.mock.calls.filter(([, mission]) => mission.id === 'M2')).toHaveLength(1);
         expect(gate.mock.calls[0]?.[2]?.activeAgentIds).toEqual(new Set());
@@ -3535,7 +3535,7 @@ describe('AgentTowerService', () => {
           message.origin?.kind === 'injection' && message.origin.variant === TOWER_INBOX_WAKE_VARIANT
         );
         expect(rearmed.length).toBeGreaterThanOrEqual(2);
-        expect(wakeText(rearmed.at(-1)!)).toContain('1 new tower inbox message');
+        expect(wakeText(rearmed.at(-1)!)).toContain('1 条新的 tower 收件箱信息');
         expect(wakeText(rearmed.at(-1)!)).toContain('w1');
         expect(wakeText(rearmed.at(-1)!)).toContain('messageId=msg-rearm');
         expect(wakeText(rearmed.at(-1)!)).toContain('file=.tower/comms/inbox/rearm.md');
@@ -3645,8 +3645,8 @@ describe('AgentTowerService', () => {
           }),
         );
         expect(decision?.veto?.isError).toBe(true);
-        expect(decision?.veto?.output).toContain('leased by a merge/rebase');
-        expect(decision?.veto?.output).toContain('no agent was started');
+        expect(decision?.veto?.output).toContain('正被一次合并/变基租用');
+        expect(decision?.veto?.output).toContain('未启动任何 agent');
       });
 
       expect(permissionGateRan).toBe(false);
@@ -4117,21 +4117,21 @@ describe('TowerModeInjection', () => {
     expect(text).toContain('tower 模式已生效');
     expect(text).toContain('TowerSpawn');
     expect(text).toContain('TowerMerge');
-    expect(text).toContain('通知消息本身已带消息引用与合并门的精简摘要');
-    expect(text).toContain('只有在做决定需要时才用 `TowerInbox` 打开正文');
-    expect(text).toContain('按它给出的结构化原因与恢复指引处理');
-    expect(text).toContain('五轮上限按每个 reviewer 计');
+    expect(text).toContain('通知信息已附带信息引用与合并检查的精简摘要');
+    expect(text).toContain('只有做决定需要时才用 `TowerInbox` 打开正文');
+    expect(text).toContain('按其给出的原因与恢复指引处理');
+    expect(text).toContain('五轮上限按每个 reviewer 分别计算');
     expect(text).toContain('独立 reviewer');
-    expect(text).toContain('survey 任务在其摘要之后用 `TowerMerge` 关闭');
-    expect(text).toContain('tower 记录式验收');
-    expect(text).toContain('acceptance-request');
-    expect(text).toContain('用户已要求合并或已批准所展示的产物时');
-    expect(text).toContain('交互模式下直接征询');
+    expect(text).toContain('survey 任务在汇总摘要后用 `TowerMerge` 关闭');
+    expect(text).toContain('artifact 任务的验收规则见');
+    expect(text).toContain('收到 artifact 任务的验收请求时');
+    expect(text).toContain('使用者已要求合并或已批准所展示的产物时');
+    expect(text).toContain('直接征询使用者');
     expect(text).toContain('非交互运行下让任务保持 completed 并等待，不要合并');
-    expect(text).toContain('永远不要用它替代独立评审');
+    expect(text).toContain('非干净的评审会把尚未关闭的 completed 任务退回');
     expect(text).toContain('已合并或已放弃');
     expect(text).toContain('后台执行不可用');
-    expect(text).toContain('只用于例外情况');
+    expect(text).toContain('仅属例外');
     expect(text).toContain('.tower/comms/');
     expect(text).not.toContain('This supersedes any other instructions');
     expect(text).not.toContain('never create or edit files under `.tower/` by hand');
@@ -4182,20 +4182,20 @@ describe('TowerModeInjection', () => {
 
   it('injects the sparse reminder after the short assistant-turn threshold', async () => {
     await injectDynamic(ctx);
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       appendAssistantTurn(ctx, context, `assistant ${String(i)}`);
     }
     await injectDynamic(ctx);
 
     const text = lastTowerReminder(context);
     expect(text).toContain('tower 模式仍然生效');
-    expect(text).toContain('由代码层拒绝');
+    expect(text).toContain('任务的实现代码默认由 worker 编写');
     expect(text).not.toContain('见前文的完整说明');
   });
 
   it('refreshes the full reminder after the long assistant-turn threshold', async () => {
     await injectDynamic(ctx);
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 40; i += 1) {
       appendAssistantTurn(ctx, context, `assistant ${String(i)}`);
     }
     await injectDynamic(ctx);

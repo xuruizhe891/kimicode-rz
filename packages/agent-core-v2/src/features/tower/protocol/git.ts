@@ -10,7 +10,7 @@ export class GitError extends Error {
     readonly stderr: string,
     readonly exitCode?: number,
   ) {
-    super(`git ${args.join(' ')} failed: ${stderr.trim() || 'unknown error'}`);
+    super(`git ${args.join(' ')} 执行失败：${stderr.trim() || '未知错误'}`);
     this.name = 'GitError';
   }
 }

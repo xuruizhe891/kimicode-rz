@@ -408,7 +408,7 @@ describe('TowerInitTool', () => {
     const second = await run(ix.get(ITowerInitTool), {});
 
     expect(second.isError).toBeFalsy();
-    expect(second.output).toContain('已让其过期的名册条目移除:agent-build');
+    expect(second.output).toContain('已移除过期的名册条目:agent-build');
     const state = await store.load();
     expect(state.sessionId).toBe('session-next');
     expect(state.roster.agents).toEqual([]);
@@ -576,7 +576,7 @@ describe('TowerTeardownTool', () => {
     const result = await run(ix.get(ITowerTeardownTool), {});
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('拆掉那个会话');
+    expect(result.output).toContain('破坏那个会话');
     expect((await new TowerStore(repo).load()).sessionId).toBe('session-test');
   });
 
@@ -587,7 +587,7 @@ describe('TowerTeardownTool', () => {
 
     const blocked = await run(ix.get(ITowerTeardownTool), {});
     expect(blocked.isError).toBe(true);
-    expect(blocked.output).toContain('拆掉那个会话');
+    expect(blocked.output).toContain('破坏那个会话');
 
     await new TowerStore(repo).release('session-test');
 
@@ -618,7 +618,7 @@ describe('TowerTeardownTool', () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain(
-      `kept .tower/worktrees/${mission.worktree} (live agent: w1)`,
+      `已保留 .tower/worktrees/${mission.worktree} (运行中 agent: w1)`,
     );
     expect(
       (await stat(join(repo, '.tower/worktrees', mission.worktree))).isDirectory(),
@@ -626,7 +626,7 @@ describe('TowerTeardownTool', () => {
 
     liveAgentTaskIds.length = 0;
     const settled = await run(ix.get(ITowerTeardownTool), {});
-    expect(settled.output).toContain(`removed .tower/worktrees/${mission.worktree}`);
+    expect(settled.output).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
   });
 
   it('dry run reports the decisions and changes nothing', async () => {
@@ -643,7 +643,7 @@ describe('TowerTeardownTool', () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('tower 拆除(试运行');
-    expect(result.output).toContain(`would remove .tower/worktrees/${mission.worktree}`);
+    expect(result.output).toContain(`将移除 .tower/worktrees/${mission.worktree}`);
     expect(
       (await stat(join(repo, '.tower/worktrees', mission.worktree))).isDirectory(),
     ).toBe(true);
@@ -662,7 +662,7 @@ describe('TowerTeardownTool', () => {
     const result = await run(ix.get(ITowerTeardownTool), { exclude: [mission.worktree] });
 
     expect(result.isError).toBeFalsy();
-    expect(result.output).toContain(`kept .tower/worktrees/${mission.worktree} (excluded)`);
+    expect(result.output).toContain(`已保留 .tower/worktrees/${mission.worktree} (已排除)`);
     expect(
       (await stat(join(repo, '.tower/worktrees', mission.worktree))).isDirectory(),
     ).toBe(true);
@@ -695,15 +695,15 @@ describe('TowerSendTool + TowerInboxTool', () => {
     currentAgentId = 'agent-w1';
     const w1Inbox = await run(ix.get(ITowerInboxTool), {});
     expect(w1Inbox.isError).toBeFalsy();
-    expect(w1Inbox.output).toContain('2 message(s) for w1');
+    expect(w1Inbox.output).toContain('w1 收到 2 条信息');
     expect(w1Inbox.output).toContain('subject: for w1');
     expect(w1Inbox.output).toContain('subject: broadcast');
     expect(w1Inbox.output).not.toContain('subject: for w2');
-    expect(w1Inbox.output).toContain('0 unread message(s) remaining');
+    expect(w1Inbox.output).toContain('剩余 0 条未读信息');
 
     currentAgentId = 'agent-w2';
     const w2Inbox = await run(ix.get(ITowerInboxTool), {});
-    expect(w2Inbox.output).toContain('2 message(s) for w2');
+    expect(w2Inbox.output).toContain('w2 收到 2 条信息');
     expect(w2Inbox.output).toContain('subject: broadcast');
 
     currentAgentId = 'agent-w1';
@@ -711,7 +711,7 @@ describe('TowerSendTool + TowerInboxTool', () => {
 
     currentAgentId = 'main';
     const towerInbox = await run(ix.get(ITowerInboxTool), {});
-    expect(towerInbox.output).toContain('4 message(s) for tower');
+    expect(towerInbox.output).toContain('tower 收到 4 条信息');
     for (const subject of ['for w1', 'for w2', 'broadcast', 'report']) {
       expect(towerInbox.output).toContain(`subject: ${subject}`);
     }
@@ -737,7 +737,7 @@ describe('TowerSendTool + TowerInboxTool', () => {
     currentAgentId = 'agent-w1';
     const inbox = await run(ix.get(ITowerInboxTool), {});
     expect(inbox.isError).toBeFalsy();
-    expect(inbox.output).toContain('message(s) for w1');
+    expect(inbox.output).toContain('w1 收到 1 条信息');
     expect(inbox.output).toContain('subject: for current w1');
     expect(inbox.output).not.toContain('subject: for stale identity');
 
@@ -763,21 +763,59 @@ describe('TowerSendTool + TowerInboxTool', () => {
   it('notes when the tower messages a roster agent that has no running task to deliver it', async () => {
     const idle = await run(ix.get(ITowerSendTool), { to: 'w1', subject: 'wake', body: 'x' });
     expect(idle.isError).toBeFalsy();
-    expect(idle.output).toContain('w1 has no running task');
+    expect(idle.output).toContain('w1 在本会话没有运行中的任务');
     expect(idle.output).toContain('Agent(resume="agent-w1", run_in_background=true');
 
     liveAgentTaskIds.push('agent-w1');
     const busy = await run(ix.get(ITowerSendTool), { to: 'w1', subject: 'wake', body: 'x' });
-    expect(busy.output).not.toContain('has no running task');
+    expect(busy.output).not.toContain('没有运行中的任务');
   });
 
   it('skips the delivery note for broadcasts and for sends from workers', async () => {
     const broadcast = await run(ix.get(ITowerSendTool), { to: 'all', subject: 'b', body: 'x' });
-    expect(broadcast.output).not.toContain('has no running task');
+    expect(broadcast.output).not.toContain('没有运行中的任务');
 
     currentAgentId = 'agent-w1';
     const fromWorker = await run(ix.get(ITowerSendTool), { to: 'w2', subject: 'b', body: 'x' });
-    expect(fromWorker.output).not.toContain('has no running task');
+    expect(fromWorker.output).not.toContain('没有运行中的任务');
+  });
+
+  it('tells the tower not to revive a user-stopped recipient and to triage a terminated one', async () => {
+    await initViaTool();
+    await run(ix.get(ITowerPlanTool), {
+      missions: [
+        { title: 'engine', scope: ['src/engine/**'] },
+        { title: 'ui', scope: ['src/ui/**'] },
+      ],
+    });
+    const store = new TowerStore(repo);
+    await store.registerAgent({
+      name: 'w1',
+      kind: 'worker',
+      agentId: 'agent-w1',
+      missionId: 'M1',
+      spawnedAt: new Date().toISOString(),
+    });
+    await store.registerAgent({
+      name: 'w2',
+      kind: 'worker',
+      agentId: 'agent-w2',
+      missionId: 'M2',
+      spawnedAt: new Date().toISOString(),
+    });
+    await store.markAgentDied('agent-w1', 'killed', userCancellationReason().message);
+    await store.markAgentDied('agent-w2', 'failed', 'provider blew up');
+
+    const stopped = await run(ix.get(ITowerSendTool), { to: 'w1', subject: 'wake', body: 'x' });
+    expect(stopped.isError).toBeFalsy();
+    expect(stopped.output).toContain('w1 已被使用者停止(killed)');
+    expect(stopped.output).toContain('属于有意终止');
+    expect(stopped.output).not.toContain('Agent(resume=');
+
+    const dead = await run(ix.get(ITowerSendTool), { to: 'w2', subject: 'wake', body: 'x' });
+    expect(dead.isError).toBeFalsy();
+    expect(dead.output).toContain('w2 已终止(failed:provider blew up)');
+    expect(dead.output).toContain('先排查终止原因');
   });
 
   it('acks only returned unread pages, so completion waits for every page even with identical timestamps', async () => {
@@ -811,30 +849,29 @@ describe('TowerSendTool + TowerInboxTool', () => {
     currentAgentId = 'agent-w3';
     const refused = await run(ix.get(ITowerMissionTool), { id: 'M1', status: 'completed' });
     expect(refused.isError).toBe(true);
-    expect(refused.output).toContain('w3 还有 3 条未读收件箱消息');
+    expect(refused.output).toContain('w3 还有 3 条未读收件箱信息');
     expect(refused.output).toContain('反复调用 TowerInbox');
 
     const firstPage = await run(ix.get(ITowerInboxTool), { limit: 2 });
     expect(firstPage.isError).toBeFalsy();
-    expect(firstPage.output).toContain('2 message(s) for w3');
-    expect(firstPage.output).toContain('1 unread message(s) remaining');
+    expect(firstPage.output).toContain('w3 收到 2 条信息');
+    expect(firstPage.output).toContain('剩余 1 条未读信息');
     let entry = (await store.load()).roster.agents.find((agent) => agent.name === 'w3');
     expect(entry?.inboxAckIds).toHaveLength(2);
 
     const stillRefused = await run(ix.get(ITowerMissionTool), { id: 'M1', status: 'completed' });
     expect(stillRefused.isError).toBe(true);
-    expect(stillRefused.output).toContain('w3 还有 1 条未读收件箱消息');
-
+    expect(stillRefused.output).toContain('w3 还有 1 条未读收件箱信息');
     const lastPage = await run(ix.get(ITowerInboxTool), { limit: 2 });
-    expect(lastPage.output).toContain('1 message(s) for w3');
-    expect(lastPage.output).toContain('0 unread message(s) remaining');
+    expect(lastPage.output).toContain('w3 收到 1 条信息');
+    expect(lastPage.output).toContain('剩余 0 条未读信息');
     entry = (await store.load()).roster.agents.find((agent) => agent.name === 'w3');
     expect(entry?.inboxAckIds).toHaveLength(3);
     expect(entry?.lastInboxReadAt).toBe('2026-09-20T00:00:00.000Z');
 
     const accepted = await run(ix.get(ITowerMissionTool), { id: 'M1', status: 'completed' });
     expect(accepted.isError).toBeFalsy();
-    expect(accepted.output).toContain('status: completed');
+    expect(accepted.output).toContain('状态:completed');
   });
 
   it('include_read returns history without acknowledging items outside the returned page', async () => {
@@ -845,26 +882,26 @@ describe('TowerSendTool + TowerInboxTool', () => {
     currentAgentId = 'agent-w1';
 
     const firstPage = await run(ix.get(ITowerInboxTool), { limit: 2 });
-    expect(firstPage.output).toContain('1 unread message(s) remaining');
+    expect(firstPage.output).toContain('剩余 1 条未读信息');
     const history = await run(ix.get(ITowerInboxTool), { limit: 2, include_read: true });
-    expect(history.output).toContain('2 message(s) for w1');
-    expect(history.output).toContain('1 unread message(s) remaining');
+    expect(history.output).toContain('w1 收到 2 条信息');
+    expect(history.output).toContain('剩余 1 条未读信息');
     expect(
       (await store.load()).roster.agents.find((agent) => agent.name === 'w1')?.inboxAckIds,
     ).toHaveLength(2);
 
     const lastPage = await run(ix.get(ITowerInboxTool), {});
-    expect(lastPage.output).toContain('1 message(s) for w1');
-    expect(lastPage.output).toContain('0 unread message(s) remaining');
+    expect(lastPage.output).toContain('w1 收到 1 条信息');
+    expect(lastPage.output).toContain('剩余 0 条未读信息');
     const stateFile = join(repo, '.tower/comms/state.json');
     const beforeEmptyPage = await readFile(stateFile, 'utf8');
     const emptyPage = await run(ix.get(ITowerInboxTool), {});
-    expect(emptyPage.output).toContain('0 unread message(s) remaining');
+    expect(emptyPage.output).toContain('剩余 0 条未读信息');
     expect(await readFile(stateFile, 'utf8')).toBe(beforeEmptyPage);
 
     const fullHistory = await run(ix.get(ITowerInboxTool), { limit: 3, include_read: true });
-    expect(fullHistory.output).toContain('3 message(s) for w1');
-    expect(fullHistory.output).toContain('0 unread message(s) remaining');
+    expect(fullHistory.output).toContain('w1 收到 3 条信息');
+    expect(fullHistory.output).toContain('剩余 0 条未读信息');
   });
 
   it('steers a message into a running agent loop so it lands at the next step boundary', async () => {
@@ -877,10 +914,10 @@ describe('TowerSendTool + TowerInboxTool', () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(result.output).toContain('steered into its running turn');
+    expect(result.output).toContain('正在回合进行中');
     const loop = agentLoops.get('agent-w1')!;
     expect(loop.submitted).toHaveLength(1);
-    expect(loop.submitted[0]).toContain('new message from tower: "rebase now"');
+    expect(loop.submitted[0]).toContain('来自 tower 的新信息:"rebase now"');
     expect(loop.submitted[0]).toContain('TowerInbox');
   });
 
@@ -890,7 +927,7 @@ describe('TowerSendTool + TowerInboxTool', () => {
     const result = await run(ix.get(ITowerSendTool), { to: 'w1', subject: 'later', body: 'x' });
 
     expect(agentLoops.get('agent-w1')!.submitted).toHaveLength(0);
-    expect(result.output).not.toContain('steered into its running turn');
+    expect(result.output).not.toContain('正在回合进行中');
   });
 
   it('steers worker-to-worker sends into the sibling loop', async () => {
@@ -899,8 +936,8 @@ describe('TowerSendTool + TowerInboxTool', () => {
 
     const result = await run(ix.get(ITowerSendTool), { to: 'w2', subject: 'contract', body: 'x' });
 
-    expect(result.output).toContain('steered into its running turn');
-    expect(agentLoops.get('agent-w2')!.submitted[0]).toContain('new message from w1');
+    expect(result.output).toContain('正在回合进行中');
+    expect(agentLoops.get('agent-w2')!.submitted[0]).toContain('来自 w1 的新信息');
   });
 });
 
@@ -937,7 +974,7 @@ describe('TowerStatusTool', () => {
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('# tower 状态——base:main(模式:branch),你是:tower');
     expect(result.output).toContain('(尚无已规划任务——用 TowerPlan)');
-    expect(result.output).toContain('预算:2 个 agent · 进行中:0 · 派生开放');
+    expect(result.output).toContain('预算:2 个 agent · 进行中:0 · 派发开放');
     expect(status).toMatchObject({
       active: true,
       initialized: true,
@@ -964,7 +1001,7 @@ describe('TowerStatusTool', () => {
 
     const summary = await readStatusSummary();
     expect(summary).toContain(
-      'M1 Artifact engine — planned · owner — · feat/artifact-engine · kind artifact',
+      'M1 Artifact engine — planned · 负责人 — · feat/artifact-engine · 类型 artifact',
     );
 
     const mission = await run(ix.get(ITowerMissionTool), { id: 'M1' });
@@ -981,8 +1018,8 @@ describe('TowerStatusTool', () => {
     const dashboard = await run(ix.get(ITowerStatusTool), {});
     const summary = await readStatusSummary();
 
-    expect(dashboard.output).toContain('预算:无限制 个 agent · 进行中:0 · 派生开放');
-    expect(summary).toContain('并发:预算:无限制 个 agent · 进行中:0 · 派生开放');
+    expect(dashboard.output).toContain('预算:无限制 个 agent · 进行中:0 · 派发开放');
+    expect(summary).toContain('并发:预算:无限制 个 agent · 进行中:0 · 派发开放');
     expect(dashboard.output).not.toContain('Infinity 个 agent');
     expect(summary).not.toContain('Infinity 个 agent');
   });
@@ -1028,7 +1065,7 @@ describe('TowerStatusTool', () => {
     expect(result.output).toContain('💀 failed');
     expect(result.output).toContain('## 已终止的 worker');
     expect(result.output).toContain('M1 的负责人 w1 已终止(failed)');
-    expect(result.output).toContain('先排查:查清终止原因');
+    expect(result.output).toContain('先排查终止原因');
     expect(result.output).toContain('失联、超时、OOM');
     expect(result.output).toMatch(
       /已终止\(failed\)——先排查[\s\S]*Agent\(resume="agent-w1", run_in_background=true/,
@@ -1096,7 +1133,7 @@ describe('TowerStatusTool', () => {
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('M1 的负责人 w1 已终止(failed)');
     expect(result.output).toContain('系统性原因');
-    expect(result.output).toContain('要先修复或上报给用户,再谈恢复');
+    expect(result.output).toContain('要先修复或上报给使用者');
   });
 
   it('shows a user-stopped roster agent without the recovery hint', async () => {
@@ -1121,8 +1158,8 @@ describe('TowerStatusTool', () => {
     expect(result.output).toContain('w1(worker)——agent agent-w1,任务 M1');
     expect(result.output).toContain('💀 killed');
     expect(result.output).toContain('## 已终止的 worker');
-    expect(result.output).toContain('M1 的负责人 w1 被用户停止(killed)');
-    expect(result.output).toContain('属有意终止');
+    expect(result.output).toContain('M1 的负责人 w1 被使用者停止(killed)');
+    expect(result.output).toContain('属于有意终止');
     expect(result.output).not.toContain('先排查');
     expect(result.output).not.toContain('Agent(resume=');
   });
@@ -1141,14 +1178,14 @@ describe('TowerStatusTool', () => {
     const result = await run(ix.get(ITowerStatusTool), {});
 
     expect(result.isError).toBeFalsy();
-    expect(result.output).toContain('## 待派生');
-    expect(result.output).toContain('M1 [build](feat/build-engine)——已规划但尚未派生 worker');
+    expect(result.output).toContain('## 待派发');
+    expect(result.output).toContain('M1 [build](feat/build-engine)——已规划但尚未派发 worker');
     expect(result.output).toContain('TowerSpawn(kind="worker", mission_id="M1"');
-    expect(result.output).not.toContain('M2 [build](feat/build-ui)——已规划但尚未派生 worker');
+    expect(result.output).not.toContain('M2 [build](feat/build-ui)——已规划但尚未派发 worker');
 
     await store.updateMission('tower', 'M1', { status: 'active', owner: 'w-engine' }, { silent: true });
     const settled = await run(ix.get(ITowerStatusTool), {});
-    expect(settled.output).not.toContain('## 待派生');
+    expect(settled.output).not.toContain('## 待派发');
   });
 
   it('uses the merge evaluator for clean-rebase waivers and marks worker runtime unknown off-main', async () => {
@@ -1279,14 +1316,14 @@ describe('TowerStatusTool', () => {
     expect(result.output).toContain('显示 22 个任务中的 20 个,最新的在前。');
     expect(result.output).toContain('状态统计:22 planned。');
     expect(result.output).toContain(
-      '显示 22 个 agent 中的 20 个(11 个 worker、11 个 reviewer),最新派生的在前。',
+      '显示 22 个 agent 中的 20 个(11 个 worker、11 个 reviewer),最新派发的在前。',
     );
     expect(result.output).toContain('显示 22 个未完成任务中的 20 个,最新的在前。');
     expect(result.output).toContain('显示 22 个已规划任务中的 20 个,最新的在前。');
     expect(result.output).toContain('省略了 2 条较早的任务');
     expect(result.output).toContain('省略了 2 条较早的名册条目');
-    expect(result.output).toContain('省略了 2 条较早的评审门条目');
-    expect(result.output).toContain('省略了 2 条较早的待派生任务');
+    expect(result.output).toContain('省略了 2 条较早的评审检查条目');
+    expect(result.output).toContain('省略了 2 条较早的待派发任务');
     if (typeof result.output !== 'string') throw new Error('expected text status output');
     const output = result.output;
     const lines = output.split('\n');
@@ -1328,7 +1365,7 @@ describe('TowerStatusTool', () => {
 
     const summary = await readStatusSummary();
     expect(
-      summary.split('\n').filter((line) => /^  M\d+ Mission \d+ — planned · owner /.test(line)),
+      summary.split('\n').filter((line) => /^  M\d+ Mission \d+ — planned · 负责人 /.test(line)),
     ).toHaveLength(22);
     expect(summary).toContain('worker-01(worker)');
     expect(summary).not.toContain('Showing 20 of 22');
@@ -1366,11 +1403,11 @@ describe('readTowerStatusSummary', () => {
     expect(headline).toBe('tower 状态——开启');
     const body = bodyLines.join('\n');
     expect(body).toContain('base:main(模式:branch)· 你是:tower');
-    expect(body).toContain('任务:\n  M1 Build engine — active · owner w1 · feat/build-engine');
+    expect(body).toContain('任务:\n  M1 Build engine — active · 负责人 w1 · feat/build-engine');
     expect(body).toContain('名册:\n  w1(worker)——agent agent-w1,任务 M1');
-    expect(body).toContain('评审门:\n  M1 feat/build-engine — BLOCKED:not-completed');
-    expect(body).toContain('收件箱:0 条消息');
-    expect(body).toContain('并发:预算:2 个 agent · 进行中:0 · 派生开放');
+    expect(body).toContain('评审检查:\n  M1 feat/build-engine — 被拒:not-completed');
+    expect(body).toContain('收件箱:0 条信息');
+    expect(body).toContain('并发:预算:2 个 agent · 进行中:0 · 派发开放');
     expect(body).toContain('最近活动:');
     expect(body).toContain(' tower init');
 
@@ -1478,7 +1515,7 @@ describe('TowerCompleteTool', () => {
       action: 'complete',
     });
     expect(notification?.body).toContain('- src/engine/report.html');
-    expect(notification?.body).toContain('批准授权的是本次提交验收的整个当前任务 tip,不只是这些关键产物');
+    expect(notification?.body).toContain('批准覆盖本次提交验收的整个当前任务 tip,不只是这些关键产物');
     expect(notification?.body).toContain('本次批准中附带的其他已提交文件:0 个。');
     expect(notification?.body).toContain(report);
     const completed = (await store.load()).missions[0]!;
@@ -1530,7 +1567,7 @@ describe('TowerCompleteTool', () => {
     const result = await run(ix.get(ITowerCompleteTool), { report: 'premature completion' });
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('未读收件箱消息');
+    expect(result.output).toContain('未读收件箱信息');
     expect((await store.load()).missions[0]?.status).toBe('active');
     expect((await store.readInbox('tower', 20)).some((item) => item.action === 'complete')).toBe(false);
   });
@@ -1556,7 +1593,7 @@ describe('TowerCompleteTool', () => {
     const result = await run(ix.get(ITowerCompleteTool), { report: 'different report' });
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('未读收件箱消息');
+    expect(result.output).toContain('未读收件箱信息');
     expect((await store.load()).missions[0]?.status).toBe('completed');
     const messages = await store.readInbox('tower', 20);
     expect(messages.filter((item) => item.action === 'complete')).toHaveLength(1);
@@ -1600,7 +1637,7 @@ describe('TowerCompleteTool', () => {
       const second = await run(ix.get(ITowerCompleteTool), { report: 'retry report' });
 
       expect(second.isError).toBeFalsy();
-      expect(second.output).toContain('复用了已存入的消息');
+      expect(second.output).toContain('复用了已存入的信息');
       const after = await store.readInbox('tower', 20);
       expect(after.filter((item) => item.action === 'complete')).toHaveLength(1);
       expect(after.find((item) => item.action === 'complete')?.file).toBe(
@@ -1815,7 +1852,7 @@ describe('TowerReviewTool', () => {
       expect(first.isError).toBe(true);
       expect(first.output).toContain('评审已提交:');
       expect(first.output).toContain('活动日志错误');
-      expect(first.output).toContain('was stored');
+      expect(first.output).toContain('已存入');
       expect(first.output).toContain('forced review.write activity log failure');
       const firstReview = await store.latestReview('feat/build-engine');
       expect(firstReview?.round).toBe(1);
@@ -1853,7 +1890,7 @@ describe('TowerReviewTool', () => {
 
       expect(first.isError).toBe(true);
       expect(first.output).toContain('活动日志错误');
-      expect(first.output).toContain('inbox.send activity log failed');
+      expect(first.output).toContain('inbox.send 活动日志失败');
       const firstReview = await store.latestReview('feat/build-engine');
       expect(firstReview?.round).toBe(1);
       expect((await store.readInbox('tower', 20)).filter((item) => item.action === 'review-result')).toHaveLength(1);
@@ -1883,8 +1920,8 @@ describe('TowerReviewTool', () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.output).not.toContain('merge-ready');
-    expect(result.output).toContain('被最新评审的 "hold" 结论挡住');
-    expect(result.output).toContain('合并门拒绝它');
+    expect(result.output).toContain('被最新评审的 "hold" 结论阻止');
+    expect(result.output).toContain('合并检查拒绝它');
   });
 
   it('does not call a clean fix-then-merge review merge-ready', async () => {
@@ -1901,7 +1938,7 @@ describe('TowerReviewTool', () => {
     expect(result.isError).toBeFalsy();
     expect(result.output).not.toContain('merge-ready');
     expect(result.output).toContain('"fix-then-merge" 不是批准');
-    expect(result.output).toContain('合并门要求在 TowerMerge 之前有一份合并结论为 "merge" 的干净评审');
+    expect(result.output).toContain('合并检查要求在 TowerMerge 之前有一份合并结论为 "merge" 的干净评审');
   });
 
   it('routes a non-clean verdict through the tower when no worker owns the branch', async () => {
@@ -2143,7 +2180,7 @@ describe('tower state loss degradation', () => {
     const result = await run(ix.get(ITowerStatusTool), {});
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('# tower 状态——状态丢失');
-    expect(result.output).toContain('把这次历史丢失报告给用户');
+    expect(result.output).toContain('把这次历史丢失报告给使用者');
     expect(result.output).toContain('TowerMerge 与 TowerRebase 会以显式的状态丢失错误拒绝');
 
     const summary = await readStatusSummary();
@@ -2162,7 +2199,7 @@ describe('tower state loss degradation', () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(result.output).toContain('消息已发送给 all');
+    expect(result.output).toContain('信息已发送给 all');
     const state = await new TowerStore(repo).load();
     expect(state.base).toBe('main');
     expect(state.recoveredAt).toBeTruthy();
@@ -2189,7 +2226,7 @@ describe('tower state loss degradation', () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(result.output).toContain('消息已发送给 tower');
+    expect(result.output).toContain('信息已发送给 tower');
     expect(result.output).toContain('占位符 "agent-w1"');
     expect((await store.load()).roster.agents).toEqual([
       expect.objectContaining({ name: 'agent-w1', agentId: 'agent-w1', kind: 'worker' }),
@@ -2228,7 +2265,7 @@ describe('tower state loss degradation', () => {
 
     currentAgentId = 'agent-w1';
     const retry = await run(ix.get(ITowerCompleteTool), { report: 'done: implemented engine' });
-    expect(retry.output).toContain('复用了已存入的消息');
+    expect(retry.output).toContain('复用了已存入的信息');
   });
 
   it('TowerStatus and the status summary flag a recovered state with its recoveredAt marker', async () => {
@@ -2239,11 +2276,11 @@ describe('tower state loss degradation', () => {
     const result = await run(ix.get(ITowerStatusTool), {});
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('## ⚠️ 状态在丢失后被恢复');
-    expect(result.output).toContain('把这次历史丢失报告给用户');
+    expect(result.output).toContain('把这次历史丢失报告给使用者');
 
     const summary = await readStatusSummary();
     expect(summary).toContain('⚠️ 状态在');
-    expect(summary).toContain('把这次历史丢失报告给用户');
+    expect(summary).toContain('把这次历史丢失报告给使用者');
   });
 
   it('TowerMerge and TowerRebase fail with an explicit state-lost error instead of a not-initialized one', async () => {

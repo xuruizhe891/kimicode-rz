@@ -69,7 +69,7 @@ export class TowerMergeTool implements ITowerMergeTool {
               (mission) => mission.status === 'merged' || mission.status === 'abandoned',
             );
           const teardownHint =
-            '全部任务现已是已合并或已放弃——可以执行 TowerTeardown(分支与 .tower/comms/ 保留;脏工作树受保护)。';
+            '全部任务均已合并或已放弃——可以执行 TowerTeardown(分支与 .tower/comms/ 保留;脏工作树受保护)。';
           if (status === 'noop') {
             return {
               output: [
@@ -91,12 +91,12 @@ export class TowerMergeTool implements ITowerMergeTool {
               ...conflictsWith.map(
                 (conflict) => `- ${conflict.branch}: ${conflict.files.join(', ')}`,
               ),
-              '对每个受影响的任务,按接下来的结构化拒绝执行:在其 worker 空闲时执行 TowerRebase(或让 worker 在轮次中途变基)。无冲突的变基保留构建评审绑定;artifact 任务在 tip 移动后需要重新做产物验收。真实冲突必须在再次合并前解决。',
+              '对每个受影响的任务,按随后的结构化拒绝信息处理:在其 worker 空闲时执行 TowerRebase(或让 worker 在轮次中途变基)。无冲突的变基保留构建评审绑定;artifact 任务在 tip 移动后需要重新做产物验收。真实冲突必须在再次合并前解决。',
             );
           } else if (allClosed) {
-            lines.push(`任务现已是已合并。${teardownHint}`);
+            lines.push(`任务已合并。${teardownHint}`);
           } else {
-            lines.push('任务现已是已合并。按依赖流顺序继续处理剩余任务。');
+            lines.push('任务已合并。按依赖流顺序继续处理剩余任务。');
           }
           return { output: lines.join('\n') };
         }),

@@ -17,7 +17,7 @@ export const TowerSpawnToolInputSchema = z
       .string()
       .optional()
       .describe(
-        '本次派生使用的模型别名,从 <system-reminder> 公布的可用子代理模型中选取。只在用户明确要求某模型时传入;省略时 worker 绑定默认子代理模型(未配置模型池时继承 tower 模型),reviewer 继承 tower 模型',
+        '本次派发使用的模型别名,从 <system-reminder> 公布的可用子代理模型中选取。只在使用者明确要求某模型时传入;省略时 worker 绑定默认子代理模型(未配置模型池时继承 tower 模型),reviewer 继承 tower 模型',
       ),
     mission_id: z
       .string()
@@ -38,14 +38,14 @@ export const TowerSpawnToolInputSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['mission_id'],
-        message: '派生 worker 必须提供 mission_id',
+        message: '派发 worker 必须提供 mission_id',
       });
     }
     if (value.kind === 'reviewer' && (value.review_target ?? '').trim().length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['review_target'],
-        message: '派生 reviewer 必须提供 review_target',
+        message: '派发 reviewer 必须提供 review_target',
       });
     }
   });

@@ -83,10 +83,10 @@ export function selectMissionReview(
   const candidates =
     stamped.length > 0
       ? reviews.filter(
-          (review) =>
-            review.mission === mission.id ||
-            (review.mission === undefined && siblingMissions.length === 0),
-        )
+        (review) =>
+          review.mission === mission.id ||
+          (review.mission === undefined && siblingMissions.length === 0),
+      )
       : reviews.filter((review) => review.mission === undefined);
   return candidates.at(-1);
 }
@@ -147,7 +147,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (branch === undefined) {
     return block(
       'branch-missing',
-      `任务 ${mission.id} 的分支 "${mission.branch}" 不存在 —— 先派生一个 worker 完成该任务再合并`,
+      `任务 ${mission.id} 的分支 "${mission.branch}" 不存在 —— 先派发一个 worker 完成该任务再合并`,
     );
   }
 
@@ -166,7 +166,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     if (branch.changedFiles.length > 0) {
       return block(
         'read-only-survey',
-        `survey 任务 ${mission.id} 是只读的,但 ${mission.branch} 有 ${String(branch.changedFiles.length)} 个改动文件:${branch.changedFiles.slice(0, 5).join(', ')} —— 查问该 worker;若改动值得保留,把它们移到 build 任务的分支上`,
+        `survey 任务 ${mission.id} 是只读的,但 ${mission.branch} 有 ${String(branch.changedFiles.length)} 个改动文件:${branch.changedFiles.slice(0, 5).join(', ')} —— 向该 worker查证;若改动值得保留将它们移到 build 任务的分支上`,
       );
     }
     return result([]);
@@ -176,15 +176,15 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     return block(
       'stale-base',
       mission.kind === 'artifact'
-        ? `${mission.branch} 落后于 base "${state.base}" —— 该分支派生后 base 移动了,现在合并可能把从未针对当前 base 产出或验收过的产物合进去;先运行 TowerRebase(mission="${mission.id}")(它在任务工作树里变基,worker 在轮次中或工作树脏时会拒绝),然后让 worker 在变基后的 tip 上用当前报告与 key_artifacts 运行 TowerComplete,把该新请求作为整个 tip 的重新产物验收提出;用户提出合并请求时立刻记录,否则只在用户明确批准后记录——然后重试合并`
-        : `${mission.branch} 落后于 base "${state.base}" —— 该分支派生后 base 移动了,现在合并可能把从未针对当前 base 构建或评审过的代码合进去;先运行 TowerRebase(mission="${mission.id}")(它在任务工作树里变基,worker 在轮次中或工作树脏时会拒绝,无冲突的变基免除重新评审),然后重试合并`,
+        ? `${mission.branch} 落后于 base "${state.base}" —— 该分支派发后 base 移动了,现在合并可能把从未针对当前 base 产出或验收过的产物合进去;先运行 TowerRebase(mission="${mission.id}")(它在任务工作树里变基,worker 在轮次中或工作树脏时会拒绝),然后让 worker 在变基后的 tip 上用当前报告与 key_artifacts 运行 TowerComplete,把该新请求作为整个 tip 的重新产物验收提出;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录——然后重试合并`
+        : `${mission.branch} 落后于 base "${state.base}" —— 该分支派发后 base 移动了,现在合并可能把从未针对当前 base 构建或评审过的代码合进去;先运行 TowerRebase(mission="${mission.id}")(它在任务工作树里变基,worker 在轮次中或工作树脏时会拒绝,无冲突的变基免除重新评审),然后重试合并`,
     );
   }
   if (selectedReview === undefined) {
     return block(
       'no-review',
       mission.kind === 'artifact'
-        ? `${mission.branch} 在等待产物验收 —— 提交关键产物并说明批准覆盖整个已提交 tip,然后用 TowerReview(status="clean", merge="merge") 记录验收;用户提出合并请求时立刻记录,否则只在用户明确批准后记录;不需要独立 reviewer`
+        ? `${mission.branch} 在等待产物验收 —— 提交关键产物并说明批准覆盖整个已提交 tip,然后用 TowerReview(status="clean", merge="merge") 记录验收;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录;不需要独立 reviewer`
         : `${mission.branch} 没有评审 —— 先指派一个 reviewer`,
     );
   }
@@ -194,7 +194,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   ) {
     return block(
       'no-review',
-      `${mission.branch} 仍在等待 reviewer=tower 记录的、与任务匹配的产物验收 —— ${selectedReview.reviewer} 最近的适用评审不能替代它;提交关键产物与整个 tip 的批准范围,然后记录 TowerReview;用户提出合并请求时立刻记录,否则只在用户明确批准后记录`,
+      `${mission.branch} 仍在等待 reviewer=tower 记录的、与任务匹配的产物验收 —— ${selectedReview.reviewer} 最近的适用评审不能替代它;提交关键产物与整个 tip 的批准范围,然后记录 TowerReview;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录`,
     );
   }
   if (selectedReview.merge === 'hold') {
@@ -226,7 +226,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     return block(
       'tip-moved',
       mission.kind === 'artifact'
-        ? `${mission.branch} 在产物验收之后移动了(验收于 ${selectedReview.reviewedCommit.slice(0, 7)},tip ${branch.tip.slice(0, 7)}) —— 让 worker 在移动后的 tip 上用当前报告与 key_artifacts 运行 TowerComplete,把该新请求作为整个 tip 的重新产物验收提出;用户提出合并请求时立刻记录,否则只在用户明确批准后记录——然后重试合并;变基不免除产物验收`
+        ? `${mission.branch} 在产物验收之后移动了(验收于 ${selectedReview.reviewedCommit.slice(0, 7)},tip ${branch.tip.slice(0, 7)}) —— 让 worker 在移动后的 tip 上用当前报告与 key_artifacts 运行 TowerComplete,把该新请求作为整个 tip 的重新产物验收提出;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录——然后重试合并;变基不免除产物验收`
         : `${mission.branch} 在干净评审之后移动了(评审于 ${selectedReview.reviewedCommit.slice(0, 7)},tip ${branch.tip.slice(0, 7)}) —— 需要重新评审`,
     );
   }
@@ -234,13 +234,13 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     if (mission.completionTip === undefined) {
       return block(
         'completion-tip-mismatch',
-        `${mission.branch} 有产物验收但没有记录完成 tip —— 该验收无法绑定到一次记录的交付;让 worker 在当前 tip 运行 TowerComplete 并给出 key_artifacts,提交那些关键产物与整个 tip 的批准范围,然后记录新的验收;用户提出合并请求时立刻记录,否则只在用户明确批准后记录`,
+        `${mission.branch} 有产物验收但没有记录完成 tip —— 该验收无法绑定到一次记录的交付;让 worker 在当前 tip 运行 TowerComplete 并给出 key_artifacts,提交那些关键产物与整个 tip 的批准范围,然后记录新的验收;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录`,
       );
     }
     if (selectedReview.reviewedCommit !== mission.completionTip) {
       return block(
         'completion-tip-mismatch',
-        `${mission.branch} 在 ${selectedReview.reviewedCommit.slice(0, 7)} 处被验收,但其验收请求覆盖的是 ${mission.completionTip.slice(0, 7)} —— 记录的验收覆盖的是另一个 tip;让 worker 在当前 tip 运行 TowerComplete 并给出 key_artifacts,提交那些关键产物与整个 tip 的批准范围,然后记录新的验收;用户提出合并请求时立刻记录,否则只在用户明确批准后记录`,
+        `${mission.branch} 在 ${selectedReview.reviewedCommit.slice(0, 7)} 处被验收,但其验收请求覆盖的是 ${mission.completionTip.slice(0, 7)} —— 记录的验收覆盖的是另一个 tip;让 worker 在当前 tip 运行 TowerComplete 并给出 key_artifacts,提交那些关键产物与整个 tip 的批准范围,然后记录新的验收;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录`,
       );
     }
   }
@@ -250,7 +250,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (selectedReview.mission === undefined && siblingMissions.length > 0) {
     return block(
       'review-mission-mismatch',
-      `"${mission.branch}" 与其他任务记录 ${siblingMissions.map((sibling) => `${sibling.id} (${sibling.status})`).join(', ')} 共享,而最近的干净评审(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})早于任务盖章的评审 —— 请对 ${mission.id} 重新评审,以便合并门能分辨审的是哪个任务`,
+      `"${mission.branch}" 与其他任务记录 ${siblingMissions.map((sibling) => `${sibling.id} (${sibling.status})`).join(', ')} 共享,而最近的干净评审(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})早于与任务关联的评审 —— 请对 ${mission.id} 重新评审,以便合并检查能分辨审的是哪个任务`,
     );
   }
   const outOfScope = branch.changedFiles.filter(
@@ -259,7 +259,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (outOfScope.length > 0) {
     return block(
       'out-of-scope',
-      `${mission.branch} 改动了任务 ${mission.id} 范围(${mission.scope.join(', ')})之外的文件:${outOfScope.join(', ')} —— tower 必须放宽任务范围(TowerMission scope 补丁)或还原这些改动`,
+      `${mission.branch} 改动了任务 ${mission.id} 范围(${mission.scope.join(', ')})之外的文件:${outOfScope.join(', ')} —— tower 必须放宽任务范围(TowerMission scope 补丁)或恢复这些改动`,
     );
   }
   if (observations.checkedOutBranch !== state.base) {

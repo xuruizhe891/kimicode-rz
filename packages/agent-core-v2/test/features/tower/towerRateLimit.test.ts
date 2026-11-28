@@ -138,7 +138,7 @@ describe('TowerRateLimitService', () => {
     const gate = limiter.acquire();
     expect(gate.ok).toBe(false);
     if (gate.ok) throw new Error('expected acquire to be refused');
-    expect(gate.reason).toContain('新的 tower 派生暂停');
+    expect(gate.reason).toContain('新的 tower 派发暂停');
 
     now += TOWER_SPAWN_PAUSE_MS;
     expect(limiter.acquire()).toEqual({ ok: true });

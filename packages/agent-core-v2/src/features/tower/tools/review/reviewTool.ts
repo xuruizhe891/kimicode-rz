@@ -31,7 +31,7 @@ export class TowerReviewTool implements ITowerReviewTool {
 
   resolveExecution(args: TowerReviewToolInput): ToolExecution {
     return {
-      description: `Submitting tower review for ${args.target}: ${args.status}`,
+      description: `正在为 ${args.target} 提交 tower 评审:${args.status}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -108,12 +108,12 @@ export class TowerReviewTool implements ITowerReviewTool {
           } else if (args.status === 'clean') {
             lines.push(
               args.merge === 'hold'
-                ? `下一步:${args.target} 被最新评审的 "hold" 结论挡住——合并门拒绝它;在后续干净评审以合并结论 "merge" 取代它之前,不要 TowerMerge`
-                : `下一步:${args.target} 未获合并批准——"fix-then-merge" 不是批准;合并门要求在 TowerMerge 之前有一份合并结论为 "merge" 的干净评审`,
+                ? `下一步:${args.target} 被最新评审的 "hold" 结论阻止——合并检查拒绝它;在后续干净评审以合并结论 "merge" 取代它之前,不要 TowerMerge`
+                : `下一步:${args.target} 未获合并批准——"fix-then-merge" 不是批准;合并检查要求在 TowerMerge 之前有一份合并结论为 "merge" 的干净评审`,
             );
           } else {
             lines.push(
-              `下一步:${args.target} 尚不能合并——合并门要求在确切 tip 上有一份合并结论为 "merge" 的干净评审;作者必须修复并重新送审`,
+              `下一步:${args.target} 尚不能合并——合并检查要求在确切 tip 上有一份合并结论为 "merge" 的干净评审;作者必须修复并重新送审`,
             );
           }
           if (delivery.length > 0) lines.push(delivery);

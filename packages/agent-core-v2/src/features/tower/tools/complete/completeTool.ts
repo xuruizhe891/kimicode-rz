@@ -60,14 +60,14 @@ export class TowerCompleteTool implements ITowerCompleteTool {
           const lines: string[] = [];
           if (result.mission === undefined) {
             lines.push(
-              `tower 状态在 ${result.recoveredAt ?? '某个未知时刻'} 经丢失后被恢复——你的任务记录已消失,所以没有任何任务被标记为完成,也没有任何东西假装它完成了`,
+              `tower 状态在 ${result.recoveredAt ?? '某个未知时刻'} 经丢失后被恢复——你的任务记录已消失,所以没有任何任务被标记为完成,也不会产生完成记录`,
             );
             if (result.message !== undefined) {
               lines.push(
-                `你的报告仍以 ${result.message.item.subject} 消息送达 tower:${result.message.item.file}`,
+                `你的报告仍以 ${result.message.item.subject} 信息送达 tower:${result.message.item.file}`,
                 result.notificationCreated
                   ? '通知:已存入一次'
-                  : '通知:复用了已存入的消息;没有写入重复消息',
+                  : '通知:复用了已存入的信息;没有写入重复信息',
               );
             }
           } else {
@@ -77,7 +77,7 @@ export class TowerCompleteTool implements ITowerCompleteTool {
                 `${result.message.item.subject} 通知:${result.message.item.file}`,
                 result.notificationCreated
                   ? '通知:已存入一次'
-                  : '通知:复用了已存入的消息;没有写入重复消息',
+                  : '通知:复用了已存入的信息;没有写入重复信息',
               );
             }
           }

@@ -51,7 +51,7 @@ export class TowerTeardownTool implements ITowerTeardownTool {
             this.sessions.get(priorOwner) !== undefined
           ) {
             throw new TowerProtocolError(
-              `tower 工作区归一个活跃会话所有(${priorOwner})——拆除它会拆掉那个会话的集群。请从该会话执行 TowerTeardown,或先关闭它`,
+              `tower 工作区归一个活跃会话所有(${priorOwner})——拆除它会破坏那个会话的集群。请从该会话执行 TowerTeardown,或先关闭它`,
             );
           }
           const liveAgentIds = new Set(
@@ -75,7 +75,7 @@ export class TowerTeardownTool implements ITowerTeardownTool {
                 : 'tower 拆除:',
               ...report.map((line) => `- ${line}`),
               '',
-              'tower 模式仍然生效——下一个目标从 TowerInit 开始,用户可以用 /tower off 关闭该模式。.tower/comms/(状态、收件箱、发现、评审、活动日志)作为审计痕迹保留——只有确有把握时才手工删除它',
+              'tower 模式仍然生效——下一个目标从 TowerInit 开始,使用者可以用 /tower off 关闭该模式。.tower/comms/(状态、收件箱、发现、评审、活动日志)作为审计痕迹保留——只有确有把握时才手工删除它',
             ].join('\n'),
           };
         }),

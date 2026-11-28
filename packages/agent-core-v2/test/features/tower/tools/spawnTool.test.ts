@@ -325,7 +325,7 @@ describe('TowerSpawnTool', () => {
 
       expect(result.isError).toBe(true);
       expect(result.output).toContain(`任务 M1 状态为 ${status}`);
-      expect(result.output).toContain('终态任务不能派生 worker');
+      expect(result.output).toContain('终态任务不能派发 worker');
       expect(createAgent).not.toHaveBeenCalled();
       expect(runAgent).not.toHaveBeenCalled();
       expect(lastHandler?.snapshot().fields.task).toBeUndefined();
@@ -384,7 +384,7 @@ describe('TowerSpawnTool', () => {
 
     const result = await execute(WORKER_ARGS);
 
-    expect(result).toEqual({ output: 'tower 派生失败:provider unavailable', isError: true });
+    expect(result).toEqual({ output: 'tower 派发失败:provider unavailable', isError: true });
     const state = await store.load();
     const mission = state.missions.find((m) => m.id === 'M1');
     expect(mission?.status).toBe('planned');
@@ -420,9 +420,9 @@ describe('TowerSpawnTool', () => {
     expect(result.output).toContain(`task_id: ${lastHandler!.taskId}`);
     expect(result.output).toContain('status: running');
     expect(result.output).toContain(`worktree: ${worktreeAbs}`);
-    expect(result.output).toContain('先排查:查清终止原因');
+    expect(result.output).toContain('先排查终止原因');
     expect(result.output).toContain('失联、超时、OOM');
-    expect(result.output).toContain('要先修复或上报给用户,再谈恢复');
+    expect(result.output).toContain('要先修复或上报给使用者');
     expect(result.output).toMatch(
       /先排查[\s\S]*Agent\(resume="agent-7", run_in_background=true/,
     );
@@ -823,7 +823,7 @@ describe('TowerSpawnTool', () => {
       labels: { parentAgentId: 'main' },
     });
     expect(result.output).toContain('reviewer 是一次性的');
-    expect(result.output).toContain('只有任务仍需要时才派生一个新的 reviewer');
+    expect(result.output).toContain('只有任务仍需要时才派发一个新的 reviewer');
     expect(result.output).not.toContain('Agent(resume=');
     const state = await store.load();
     const entry = state.roster.agents.find((agent) => agent.name === 'reviewer-a');
@@ -845,7 +845,7 @@ describe('TowerSpawnTool', () => {
 
     expect(result.isError).toBeUndefined();
     const task = lastHandler?.snapshot().fields.task;
-    expect(task?.description).toBe('M1 review: feat/build-gemm');
+    expect(task?.description).toBe('M1 评审: feat/build-gemm');
   });
 
   it('describes the reviewer task with the reviewer name when the branch owns no mission', async () => {
@@ -857,7 +857,7 @@ describe('TowerSpawnTool', () => {
 
     expect(result.isError).toBeUndefined();
     const task = lastHandler?.snapshot().fields.task;
-    expect(task?.description).toBe('review reviewer-b: feat/orphan-branch');
+    expect(task?.description).toBe('评审 reviewer-b: feat/orphan-branch');
   });
 
   it('refuses a duplicate name and points at a background resume', async () => {
@@ -897,7 +897,7 @@ describe('TowerSpawnTool', () => {
 
     expect(result.isError).toBe(true);
     expect(result.output).toContain('reviewer 是一次性的');
-    expect(result.output).toContain('用新名字派生一个新 reviewer');
+    expect(result.output).toContain('用新名字派发一个新 reviewer');
     expect(result.output).not.toContain('Agent(resume=');
     expect(createAgent).not.toHaveBeenCalled();
   });
@@ -1011,7 +1011,7 @@ describe('TowerSpawnTool', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = (runAgent.mock.calls.at(-1)?.[1] as { prompt: string }).prompt;
-    expect(prompt).toContain("## 上下文 —— 用户原话,逐字抄录");
+    expect(prompt).toContain("## 上下文 —— 使用者原话,逐字抄录");
     expect(prompt).toContain('Keep the tone friendly. Do not document internals.');
     expect(prompt).toContain('有疑问就上报,不要猜');
     expect(prompt).toContain('subject="clarify-request"');
@@ -1027,7 +1027,7 @@ describe('TowerSpawnTool', () => {
       '调用一次 TowerInbox 并把新内容并入交付',
     );
     expect(prompt).toContain(
-      '收件箱里有未读消息时 TowerComplete 会拒绝',
+      '收件箱里有未读信息时 TowerComplete 会拒绝',
     );
     expect(prompt).toContain('也重读你的任务(TowerMission(id="M1") 不带任何补丁字段)');
     expect(prompt).toContain('调用 TowerComplete(report=你改了什么、为什么');
@@ -1045,7 +1045,7 @@ describe('TowerSpawnTool', () => {
       expect(result.isError).toBeUndefined();
       const lastCall = runAgent.mock.calls.at(-1)!;
       const prompt = (lastCall[1] as { prompt: string }).prompt;
-      expect(prompt).toContain('# 用户长期规则');
+      expect(prompt).toContain('# 使用者长期规则');
       expect(prompt).toContain('长期规则:证据先于结论。');
     } finally {
       if (previous === undefined) {
@@ -1066,7 +1066,7 @@ describe('TowerSpawnTool', () => {
       expect(result.isError).toBeUndefined();
       const lastCall = runAgent.mock.calls.at(-1)!;
       const prompt = (lastCall[1] as { prompt: string }).prompt;
-      expect(prompt).not.toContain('# 用户长期规则');
+      expect(prompt).not.toContain('# 使用者长期规则');
     } finally {
       if (previous === undefined) {
         delete process.env['KIMI_CODE_HOME'];
@@ -1102,10 +1102,10 @@ describe('TowerSpawnTool', () => {
     const prompt = (runAgent.mock.calls.at(-1)?.[1] as { prompt: string }).prompt;
     expect(prompt).toContain('git commit` 提交验收所需的每个产物');
     expect(prompt).toContain('未提交的文件不纳入验收与合并');
-    expect(prompt).toContain('key_artifacts=[用户应检查的关键交付物的已提交路径');
+    expect(prompt).toContain('key_artifacts=[使用者应检查的关键交付物的已提交路径');
     expect(prompt).toContain('不必覆盖整个 diff');
     expect(prompt).toContain('向 tower 存入 acceptance-request');
-    expect(prompt).toContain('批准授权的是整个 tip');
+    expect(prompt).toContain('批准覆盖整个 tip');
     expect(prompt).toContain('不需要独立 reviewer');
     expect(prompt).toContain('验收绑定到最后一次完成 tip');
     expect(prompt).not.toContain('source files only — no build outputs');

@@ -8,8 +8,8 @@ import TOWER_MODE_EXIT_REMINDER from './tower-mode-exit-reminder.md?raw';
 import TOWER_MODE_FULL_REMINDER from './tower-mode-full-reminder.md?raw';
 import TOWER_MODE_SPARSE_REMINDER from './tower-mode-sparse-reminder.md?raw';
 
-const TOWER_MODE_DEDUP_MIN_TURNS = 6;
-const TOWER_MODE_FULL_REFRESH_TURNS = 10;
+const TOWER_MODE_DEDUP_MIN_TURNS = 20;
+const TOWER_MODE_FULL_REFRESH_TURNS = 40;
 const TOWER_MODE_INJECTION_VARIANT = 'tower_mode';
 const TOWER_MODE_EXIT_DISCLOSURE = 'exit';
 

@@ -87,18 +87,18 @@ export class TowerInitTool implements ITowerInitTool {
               '工作区:.tower/(comms 在 .tower/comms/ 下,工作树在 .tower/worktrees/ 下)',
               ...(result.openMissions.length > 0
                 ? [
-                    `结转的未完成任务:${result.openMissions.join(', ')}——它们的范围仍被预留。继续它们(TowerSpawn 新的 worker),或在它们属于不相关的早前任务时先放弃它们(TowerMission status=abandoned),好让新规划能用上这些文件`,
+                    `结转的未完成任务:${result.openMissions.join(', ')}——它们的范围仍被预留。继续它们(TowerSpawn 新的 worker),或在它们属于不相关的早前任务时先放弃它们(TowerMission status=abandoned),以便新规划可以使用这些文件`,
                   ]
                 : []),
               ...(result.retiredAgents.length > 0
                 ? [
-                    `从上一个会话接管——已让其过期的名册条目移除:${result.retiredAgents.join(', ')}` +
+                    `从上一个会话接管——已移除过期的名册条目:${result.retiredAgents.join(', ')}` +
                       '。它们的 agent 属于已结束的会话,无法恢复;任务与工作树保留——TowerSpawn 新的 worker 来继续它们',
                   ]
                 : []),
               '',
               'tower 模式已生效,tower 工具集已启用。',
-              '下一步:用 TowerPlan 拆分工作(每个任务一个互不相交的文件范围),然后每个任务用 TowerSpawn 派生一个 worker。为它们的分支指派独立的 reviewer,只在得到干净评审且合并结论为 "merge" 后才用 TowerMerge 合并',
+              '下一步:用 TowerPlan 拆分工作(每个任务一个互不相交的文件范围),然后每个任务用 TowerSpawn 派发一个 worker。为它们的分支指派独立的 reviewer,只在得到干净评审且合并结论为 "merge" 后才用 TowerMerge 合并',
             ].join('\n'),
           };
         }),
@@ -114,6 +114,6 @@ function reanchorMissionLine(mission: TowerReanchorMissionDigest): string {
     case 'stale':
       return `${prefix} —— 新 base 不是该分支 tip 的祖先;合并前运行 TowerRebase(mission="${mission.id}")`;
     case 'no-branch':
-      return `${prefix} —— 还没有分支;先派生,再在合并前评估它与 base 的关系`;
+      return `${prefix} —— 还没有分支;先派发,再在合并前评估它与 base 的关系`;
   }
 }

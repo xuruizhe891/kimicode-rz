@@ -30,7 +30,7 @@ export const TowerPlanToolInputSchema = z
               .string()
               .optional()
               .describe(
-                '用户自己关于本任务的关键原话,逐字复制——tower 的转述只作补充,绝不替换它们。只要需求可能被误读,就填写本项;绝不粘贴完整对话历史',
+                '使用者自己关于本任务的关键原话,逐字复制——tower 的转述只作补充,绝不替换它们。只要需求可能被误读,就填写本项;绝不粘贴完整对话历史',
               ),
             deps: z
               .array(z.string())

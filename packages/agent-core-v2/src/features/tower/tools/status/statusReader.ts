@@ -143,7 +143,7 @@ export async function readTowerStatusSummary(input: ReadTowerStatusInput): Promi
   if (!status.initialized) {
     if (status.stateLost) {
       return status.active
-        ? 'tower 模式:开启\ntower 状态已丢失:.tower/comms/state.json 缺失但 .tower/ 目录仍在——全部已记录的任务、名册与评审历史已消失。把这次历史丢失报告给用户;TowerSend/TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳)'
+        ? 'tower 模式:开启\ntower 状态已丢失:.tower/comms/state.json 缺失但 .tower/ 目录仍在——全部已记录的任务、名册与评审历史已消失。把这次历史丢失报告给使用者;TowerSend/TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳)'
         : 'tower 模式:关闭';
     }
     return status.active ? 'tower 模式:开启\ntower 尚未初始化。' : 'tower 模式:关闭';
@@ -156,9 +156,9 @@ export async function readTowerStatusSummary(input: ReadTowerStatusInput): Promi
     ...summaryMissions(status.state),
     '名册:',
     ...summaryRoster(status.state),
-    '评审门:',
+    '评审检查:',
     ...summaryGate(status.gate),
-    `收件箱:${String(status.inbox.count)} 条消息`,
+    `收件箱:${String(status.inbox.count)} 条信息`,
     `并发:${summaryConcurrency(status.concurrency)}`,
     '最近活动:',
     ...(status.recentActivity.length > 0
@@ -172,14 +172,14 @@ function summaryMissions(state: TowerStatusState): string[] {
   if (state.missions.length === 0) return ['  (无)'];
   return state.missions.map(
     (mission) =>
-      `  ${mission.id} ${mission.title} — ${mission.status} · owner ${mission.owner ?? '—'} · ${mission.branch} · kind ${mission.kind}`,
+      `  ${mission.id} ${mission.title} — ${mission.status} · 负责人 ${mission.owner ?? '—'} · ${mission.branch} · 类型 ${mission.kind}`,
   );
 }
 
 function summaryRecoveredAt(state: TowerStatusState): string[] {
   if (state.recoveredAt === undefined) return [];
   return [
-    `⚠️ 状态在 ${state.recoveredAt} 经状态丢失后被恢复——此前的全部任务、名册与评审历史已消失;把这次历史丢失报告给用户,不要当作什么都没发生继续下去`,
+    `⚠️ 状态在 ${state.recoveredAt} 经状态丢失后被恢复——此前的全部任务、名册与评审历史已消失;把这次历史丢失报告给使用者,不要静默继续`,
   ];
 }
 
@@ -207,16 +207,16 @@ function summaryGate(gate: readonly TowerStatusGate[]): string[] {
       return `  ${missionGate.missionId} ${missionGate.branch} — READY${missionGate.noop ? '(零差异 no-op)' : ''}${reviewText}`;
     }
     const reasons = missionGate.blocks.map((block) => block.reason).join(', ');
-    return `  ${missionGate.missionId} ${missionGate.branch} — BLOCKED:${reasons}${reviewText}`;
+    return `  ${missionGate.missionId} ${missionGate.branch} — 被拒:${reasons}${reviewText}`;
   });
 }
 
 function summaryConcurrency(snapshot: TowerStatusConcurrency): string {
   const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : '无限制';
   const base = `预算:${budget} 个 agent · 进行中:${String(snapshot.inflight)}`;
-  if (snapshot.blockedUntil === null) return `${base} · 派生开放`;
+  if (snapshot.blockedUntil === null) return `${base} · 派发开放`;
   const remainingMs = snapshot.blockedUntil - Date.now();
   return remainingMs > 0
-    ? `${base} · 派生暂停约 ${String(Math.ceil(remainingMs / 1000))} 秒`
-    : `${base} · 派生暂停已到期`;
+    ? `${base} · 派发暂停约 ${String(Math.ceil(remainingMs / 1000))} 秒`
+    : `${base} · 派发暂停已到期`;
 }

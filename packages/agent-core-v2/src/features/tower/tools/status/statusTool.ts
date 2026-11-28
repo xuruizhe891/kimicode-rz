@@ -1,5 +1,4 @@
-import type { TowerMission, TowerRosterEntry } from '#/features/tower/protocol/index';
-import { userCancellationReason } from '#/_base/utils/abort';
+import type { TowerMission } from '#/features/tower/protocol/index';
 import { IAgentScopeContext } from '#/agent/scopeContext/scopeContext';
 import { IAgentToolExecutorService } from '#/agent/toolExecutor/toolExecutor';
 import { ITowerRateLimitService } from '#/features/tower/towerRateLimit';
@@ -7,7 +6,7 @@ import { ISessionContext } from '#/session/sessionContext/sessionContext';
 import { toInputJsonSchema } from '#/tool/input-schema';
 import type { ToolExecution } from '#/tool/toolContract';
 
-import { runTowerTool } from '../support';
+import { isStoppedByUser, runTowerTool } from '../support';
 import DESCRIPTION from './status.md?raw';
 import {
   ITowerStatusTool,
@@ -83,7 +82,7 @@ export class TowerStatusTool implements ITowerStatusTool {
             '',
             ...renderRoster(state, limit),
             '',
-            '## 评审门(未合并分支)',
+            '## 评审检查(未合并分支)',
             '',
             ...renderReviewGate(state, gate, limit),
           ];
@@ -106,7 +105,7 @@ export class TowerStatusTool implements ITowerStatusTool {
             '',
             '## 收件箱',
             '',
-            `${String(inbox.count)} 条你可见的消息——用 TowerInbox 阅读`,
+            `${String(inbox.count)} 条你可见的信息——用 TowerInbox 阅读`,
             '',
             '## 并发(自适应)',
             '',
@@ -128,12 +127,12 @@ function renderStateLostReport(): string {
     '',
     '.tower/comms/state.json 缺失但 .tower/ 目录仍在——这个 tower 此前在这里初始化过,其 comms 状态被删除了(例如被 git clean)。全部已记录的任务、名册与评审历史已丢失。',
     '',
-    '现在就把这次历史丢失报告给用户——静默继续等于假装丢失从未发生。',
+    '现在就把这次历史丢失报告给使用者——静默继续等于掩盖这次丢失。',
     '',
     '仍然可用的部分:',
-    '- TowerSend 与 TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳,base 取自当前检出分支)并继续送达消息——worker 的报告不会丢失。',
-    '- TowerMerge 与 TowerRebase 会以显式的状态丢失错误拒绝,而不是对着空历史静默执行。',
-    '- .tower/worktrees 下的任务分支与工作树在磁盘上留存;只有在用户决定如何继续之后,才依据这些痕迹重新规划。',
+    '- TowerSend 与 TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳,base 取自当前检出分支)并继续送达信息——worker 的报告不会丢失。',
+    '- TowerMerge 与 TowerRebase 会以显式的状态丢失错误拒绝,而不是在空历史上静默执行。',
+    '- .tower/worktrees 下的任务分支与工作树在磁盘上留存;只有在使用者决定如何继续之后,才依据这些痕迹重新规划。',
   ].join('\n');
 }
 
@@ -142,7 +141,7 @@ function renderRecoveredAtWarning(state: TowerStatusState): string[] {
   return [
     '## ⚠️ 状态在丢失后被恢复',
     '',
-    `这个 tower 的状态在 .tower/comms/state.json 丢失后于 ${state.recoveredAt} 被重建——此前的每个任务、名册条目与评审都已消失,因此下面的清单是恢复出的最小集,不是真实全貌。在继续日常协调之前,把这次历史丢失报告给用户。`,
+    `这个 tower 的状态在 .tower/comms/state.json 丢失后于 ${state.recoveredAt} 被重建——此前的每个任务、名册条目与评审都已消失,因此下面的清单是恢复出的最小集,不是真实全貌。在继续日常协调之前,把这次历史丢失报告给使用者。`,
     '',
   ];
 }
@@ -183,7 +182,7 @@ function renderReviewGate(
   }
   return [
     ...lines,
-    ...renderOmission(pending.length - visible.length, '评审门条目'),
+    ...renderOmission(pending.length - visible.length, '评审检查条目'),
   ];
 }
 
@@ -194,11 +193,11 @@ function renderConcurrency(snapshot: TowerStatusConcurrency): string {
     const remainingMs = snapshot.blockedUntil - Date.now();
     parts.push(
       remainingMs > 0
-        ? `派生 PAUSED 约 ${String(Math.ceil(remainingMs / 1000))} 秒(供应商速率限制——成功的请求会提前解除暂停)`
-        : '派生暂停已到期——预算探测恢复',
+        ? `派发 PAUSED 约 ${String(Math.ceil(remainingMs / 1000))} 秒(供应商速率限制——成功的请求会提前解除暂停)`
+        : '派发暂停已到期——预算探测恢复',
     );
   } else {
-    parts.push('派生开放');
+    parts.push('派发开放');
   }
   return parts.join(' · ');
 }
@@ -229,7 +228,7 @@ function renderMissions(state: TowerStatusState, limit: number): string[] {
 
 function renderRoster(state: TowerStatusState, limit: number): string[] {
   if (state.roster.agents.length === 0) {
-    return ['(尚无注册的 agent——用 TowerSpawn 派生 worker/reviewer)'];
+    return ['(尚无注册的 agent——用 TowerSpawn 派发 worker/reviewer)'];
   }
   const workers = state.roster.agents.filter((agent) => agent.kind === 'worker').length;
   const reviewers = state.roster.agents.length - workers;
@@ -245,7 +244,7 @@ function renderRoster(state: TowerStatusState, limit: number): string[] {
     return `- ${a.name}(${a.kind})——agent ${a.agentId},${assignment}${death}`;
   });
   return [
-    `显示 ${String(state.roster.agents.length)} 个 agent 中的 ${String(visible.length)} 个(${String(workers)} 个 worker、${String(reviewers)} 个 reviewer),最新派生的在前。`,
+    `显示 ${String(state.roster.agents.length)} 个 agent 中的 ${String(visible.length)} 个(${String(workers)} 个 worker、${String(reviewers)} 个 reviewer),最新派发的在前。`,
     '',
     ...lines,
     ...renderOmission(state.roster.agents.length - visible.length, '名册条目'),
@@ -258,15 +257,15 @@ function renderUnspawnedMissions(state: TowerStatusState, limit: number): string
   const visible = pending.slice(-limit).toReversed();
   return [
     '',
-    '## 待派生',
+    '## 待派发',
     '',
     `显示 ${String(pending.length)} 个已规划任务中的 ${String(visible.length)} 个,最新的在前。`,
     '',
     ...visible.map(
       (m) =>
-        `- ${m.id} [${m.kind}](${m.branch})——已规划但尚未派生 worker:用 TowerSpawn(kind="worker", mission_id="${m.id}", name="...") 启动一个`,
+        `- ${m.id} [${m.kind}](${m.branch})——已规划但尚未派发 worker:用 TowerSpawn(kind="worker", mission_id="${m.id}", name="...") 启动一个`,
     ),
-    ...renderOmission(pending.length - visible.length, '待派生任务'),
+    ...renderOmission(pending.length - visible.length, '待派发任务'),
   ];
 }
 
@@ -283,10 +282,10 @@ function renderDeathWarnings(state: TowerStatusState, limit: number): string[] {
     warnings.push({
       diedAt: entry.diedAt ?? '',
       text: isStoppedByUser(entry)
-        ? `- 🛑 ${mission.id} 的负责人 ${entry.name} 被用户停止(${entry.deathStatus ?? 'unknown'})——属有意终止:绝不恢复它,除非用户要求,也不要改派该任务`
+        ? `- 🛑 ${mission.id} 的负责人 ${entry.name} 被使用者停止(${entry.deathStatus ?? 'unknown'})——属有意终止：不自行恢复或改派，是否恢复或改派由使用者决定`
         : entry.kind === 'reviewer'
-          ? `- ⚠️ ${mission.id} 的 reviewer ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查:查清终止状态/原因与任务状态。reviewer 是一次性的:不要恢复它或另一个名册 agent;排查之后,只有任务仍需要时才派生一个新的 reviewer`
-          : `- ⚠️ ${mission.id} 的负责人 ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查:查清终止原因(该 died 条目的状态/原因、它的任务状态)再恢复任何东西。用 Agent(resume="${entry.agentId}", run_in_background=true, prompt="...") 恢复(只有后台任务工具不可用时才用前台),或只在原因短暂(失联、超时、OOM)时改派该任务;系统性原因(代码或环境缺陷)要先修复或上报给用户,再谈恢复`,
+          ? `- ⚠️ ${mission.id} 的 reviewer ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查终止状态与原因、任务状态。reviewer 是一次性的:不要恢复它或另一个名册 agent;排查之后,只有任务仍需要时才派发一个新的 reviewer`
+          : `- ⚠️ ${mission.id} 的负责人 ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查终止原因（它的终止状态与原因、任务状态），再决定是否恢复。用 Agent(resume="${entry.agentId}", run_in_background=true, prompt="...") 恢复(只有后台任务工具不可用时才用前台),仅对瞬时原因（失联、超时、OOM）恢复或改派该任务;系统性原因(代码或环境缺陷)要先修复或上报给使用者`,
     });
   }
   if (warnings.length === 0) return [];
@@ -308,9 +307,5 @@ function renderOmission(omitted: number, noun: string): string[] {
     '',
     `省略了 ${String(omitted)} 条较早的${noun};用更大的 limit 调用 TowerStatus 查看它们。`,
   ];
-}
-
-function isStoppedByUser(entry: TowerRosterEntry): boolean {
-  return entry.deathReason?.trim() === userCancellationReason().message;
 }
 

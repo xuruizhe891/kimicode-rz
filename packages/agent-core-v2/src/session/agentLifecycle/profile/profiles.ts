@@ -107,7 +107,7 @@ registerAgentProfile({
   description:
     'General software engineering agent — the only subagent type with file-editing tools; use it for any delegated task that must modify code.',
   whenToUse:
-    '把本 agent 用于非平凡的软件工程工作:可能需要读文件、改代码、跑命令,并向父 agent 返回紧凑但技术完整的总结',
+    '把本 agent 用于非平凡的软件工程工作:可能需要读文件、改代码、执行命令,并向父 agent 返回紧凑但技术完整的总结',
   tools: CODER_TOOLS,
   renderSystemPrompt: (context) =>
     renderSystemPromptResult(CODER_ROLE, context, { skillActive: skillActiveFor(CODER_TOOLS) }),
