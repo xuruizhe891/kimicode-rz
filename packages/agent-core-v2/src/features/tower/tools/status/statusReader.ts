@@ -143,33 +143,33 @@ export async function readTowerStatusSummary(input: ReadTowerStatusInput): Promi
   if (!status.initialized) {
     if (status.stateLost) {
       return status.active
-        ? 'tower 模式:开启\ntower 状态已丢失:.tower/comms/state.json 缺失但 .tower/ 目录仍在——全部已记录的任务、名册与评审历史已消失。把这次历史丢失报告给用户;TowerSend/TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳)'
-        : 'tower 模式:关闭';
+        ? 'Tower mode: ON\nTower state was lost: .tower/comms/state.json is missing but the .tower/ directory still exists — all recorded mission, roster, and review history is gone. Report this history loss to the user; TowerSend/TowerComplete recover a minimal state (stamped recoveredAt) automatically.'
+        : 'Tower mode: OFF';
     }
-    return status.active ? 'tower 模式:开启\ntower 尚未初始化。' : 'tower 模式:关闭';
+    return status.active ? 'Tower mode: ON\nTower is not initialized.' : 'Tower mode: OFF';
   }
   const lines = [
-    status.active ? 'tower 状态——开启' : 'tower 模式:关闭',
-    `base:${status.state.base}(模式:${status.state.mode})· 你是:${status.caller}`,
+    status.active ? 'Tower status — ON' : 'Tower mode: OFF',
+    `Base: ${status.state.base} (mode: ${status.state.mode}) · You are: ${status.caller}`,
     ...summaryRecoveredAt(status.state),
-    '任务:',
+    'Missions:',
     ...summaryMissions(status.state),
-    '名册:',
+    'Roster:',
     ...summaryRoster(status.state),
-    '评审门:',
+    'Review gate:',
     ...summaryGate(status.gate),
-    `收件箱:${String(status.inbox.count)} 条消息`,
-    `并发:${summaryConcurrency(status.concurrency)}`,
-    '最近活动:',
+    `Inbox: ${String(status.inbox.count)} message(s)`,
+    `Concurrency: ${summaryConcurrency(status.concurrency)}`,
+    'Recent activity:',
     ...(status.recentActivity.length > 0
       ? status.recentActivity.map((line) => `  ${line}`)
-      : ['  (空)']),
+      : ['  (empty)']),
   ];
   return lines.join('\n');
 }
 
 function summaryMissions(state: TowerStatusState): string[] {
-  if (state.missions.length === 0) return ['  (无)'];
+  if (state.missions.length === 0) return ['  (none)'];
   return state.missions.map(
     (mission) =>
       `  ${mission.id} ${mission.title} — ${mission.status} · owner ${mission.owner ?? '—'} · ${mission.branch} · kind ${mission.kind}`,
@@ -179,44 +179,44 @@ function summaryMissions(state: TowerStatusState): string[] {
 function summaryRecoveredAt(state: TowerStatusState): string[] {
   if (state.recoveredAt === undefined) return [];
   return [
-    `⚠️ 状态在 ${state.recoveredAt} 经状态丢失后被恢复——此前的全部任务、名册与评审历史已消失;把这次历史丢失报告给用户,不要当作什么都没发生继续下去`,
+    `⚠️ State recovered at ${state.recoveredAt} after a state loss — all mission, roster, and review history from before that point is gone; report this history loss to the user instead of continuing as if nothing happened.`,
   ];
 }
 
 function summaryRoster(state: TowerStatusState): string[] {
-  if (state.roster.agents.length === 0) return ['  (无)'];
+  if (state.roster.agents.length === 0) return ['  (none)'];
   return state.roster.agents.map((agent) => {
     const assignment =
       agent.kind === 'worker'
-        ? `任务 ${agent.missionId ?? '?'}`
-        : `正在审查 ${agent.reviewTarget ?? '?'}`;
-    const death = agent.diedAt === undefined ? '' : ` · 已终止 ${agent.deathStatus ?? 'unknown'}`;
-    return `  ${agent.name}(${agent.kind})——agent ${agent.agentId},${assignment}${death}`;
+        ? `mission ${agent.missionId ?? '?'}`
+        : `reviewing ${agent.reviewTarget ?? '?'}`;
+    const death = agent.diedAt === undefined ? '' : ` · died ${agent.deathStatus ?? 'unknown'}`;
+    return `  ${agent.name} (${agent.kind}) — ${assignment} · ${agent.agentId}${death}`;
   });
 }
 
 function summaryGate(gate: readonly TowerStatusGate[]): string[] {
-  if (gate.length === 0) return ['  (没有未完成任务)'];
+  if (gate.length === 0) return ['  (no open missions)'];
   return gate.map((missionGate) => {
     const review = missionGate.selectedReview;
     const reviewText =
       review === undefined
         ? ''
-        : ` · 评审第 ${String(review.round)} 轮,来自 ${review.reviewer} ${review.status}/${review.merge || 'legacy'} · 绑定 ${missionGate.reviewBinding ?? '不可用'}`;
+        : ` · review round ${String(review.round)} by ${review.reviewer} ${review.status}/${review.merge || 'legacy'} · binding ${missionGate.reviewBinding ?? 'unavailable'}`;
     if (missionGate.ready) {
-      return `  ${missionGate.missionId} ${missionGate.branch} — READY${missionGate.noop ? '(零差异 no-op)' : ''}${reviewText}`;
+      return `  ${missionGate.missionId} ${missionGate.branch} — READY${missionGate.noop ? ' (zero-diff no-op)' : ''}${reviewText}`;
     }
     const reasons = missionGate.blocks.map((block) => block.reason).join(', ');
-    return `  ${missionGate.missionId} ${missionGate.branch} — BLOCKED:${reasons}${reviewText}`;
+    return `  ${missionGate.missionId} ${missionGate.branch} — BLOCKED: ${reasons}${reviewText}`;
   });
 }
 
 function summaryConcurrency(snapshot: TowerStatusConcurrency): string {
-  const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : '无限制';
-  const base = `预算:${budget} 个 agent · 进行中:${String(snapshot.inflight)}`;
-  if (snapshot.blockedUntil === null) return `${base} · 派生开放`;
+  const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : 'unlimited';
+  const base = `budget: ${budget} agent(s) · inflight: ${String(snapshot.inflight)}`;
+  if (snapshot.blockedUntil === null) return `${base} · spawns open`;
   const remainingMs = snapshot.blockedUntil - Date.now();
   return remainingMs > 0
-    ? `${base} · 派生暂停约 ${String(Math.ceil(remainingMs / 1000))} 秒`
-    : `${base} · 派生暂停已到期`;
+    ? `${base} · spawns paused for ~${String(Math.ceil(remainingMs / 1000))}s`
+    : `${base} · spawn pause expired`;
 }

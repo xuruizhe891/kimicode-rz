@@ -5,35 +5,35 @@ import { type AgentTool } from '#/tool/toolContract';
 
 export const TowerMissionToolInputSchema = z
   .object({
-    id: z.string().describe('任务 id(如 "M1")'),
+    id: z.string().describe('Mission id (e.g. "M1")'),
     status: z
       .enum(['planned', 'active', 'completed', 'blocked', 'paused', 'merged', 'abandoned'])
       .optional()
       .describe(
-        '新的生命周期状态。worker 只能更新自己的任务。"abandoned" 仅限 tower 使用,表示不合并就放弃该任务。"merged" 不能在此设置;只有 TowerMerge 在合并门通过后才记录它。merged 与 abandoned 是终态,通用补丁不能重开',
+        'New lifecycle status. Workers may update only their own mission. "abandoned" is tower-only and gives the mission up without merging. "merged" cannot be set here; only TowerMerge records it after the merge gate succeeds. Merged and abandoned are terminal and cannot be reopened by a generic patch.',
       ),
-    note: z.string().optional().describe('追加一条决策日志备注'),
-    blocker: z.string().optional().describe('报告一个阻塞项(同时把状态置为 blocked)'),
-    clear_blockers: z.boolean().optional().describe('清除全部已记录的阻塞项'),
+    note: z.string().optional().describe('Append a decision-log note'),
+    blocker: z.string().optional().describe('Report a blocker (also sets status to blocked)'),
+    clear_blockers: z.boolean().optional().describe('Clear all recorded blockers'),
     task_done: z
       .string()
       .optional()
-      .describe('把包含这段文本的第一个未完成任务项标记为已完成'),
+      .describe('Mark the first open task containing this text as done'),
     task_drop: z
       .string()
       .optional()
       .describe(
-        '把包含这段文本的第一个未完成任务项标记为丢弃——合法脱离范围任务的出口;需要 task_drop_reason,且会记入任务备注与活动日志',
+        'Mark the first open task containing this text as dropped — the escape hatch for legitimately descoped tasks; requires task_drop_reason and is recorded in the mission notes and the activity log',
       ),
     task_drop_reason: z
       .string()
       .optional()
-      .describe('与 task_drop 配套必填:说明该任务为何合法地脱离范围'),
+      .describe('Mandatory with task_drop: why the task is legitimately descoped'),
     scope: z
       .array(z.string())
       .optional()
       .describe(
-        '仅限 tower:替换任务范围通配(picomatch——`**` 跨目录)。会记入日志;放宽合并门接受的范围',
+        'Tower only: replace the mission scope globs (picomatch — `**` crosses directories). Logged; widens what the merge gate accepts.',
       ),
   })
   .strict();

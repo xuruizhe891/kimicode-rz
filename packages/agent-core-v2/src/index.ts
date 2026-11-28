@@ -524,7 +524,6 @@ export * from '#/session/sessionContext/sessionContext';
 
 export * from '#/agent/interaction/question';
 export {
-  formatApprovalReviewTitle,
   type ApprovalDecision,
   type ApprovalRequest as SessionApprovalRequest,
   type ApprovalResponse as SessionApprovalResponse,
@@ -550,7 +549,6 @@ export * from '#/app/projectSessions/projectSessions';
 import '#/app/projectSessions/projectSessionsService';
 import '#/app/git/gitService';
 export * from '#/app/worktree/worktree';
-export * from '#/app/worktree/flag';
 import '#/app/worktree/worktreeService';
 export * from '#/app/sessionPresence/sessionPresence';
 import '#/app/sessionPresence/sessionPresenceService';
@@ -674,6 +672,10 @@ export * from '#/agent/plugin/agentPluginService';
 export * from '#/agent/changeNotifier/changeNotifier';
 export * from '#/agent/changeNotifier/changeNotifierOps';
 export * from '#/agent/changeNotifier/changeNotifierService';
+export * from '#/agent/workdirMove/workdirMove';
+export * from '#/agent/workdirMove/workdirMoveOps';
+export * from '#/agent/workdirMove/workdirMoveReminder';
+export * from '#/agent/workdirMove/workdirMoveService';
 export * from '#/agent/fullCompaction/strategy';
 export * from '#/agent/fullCompaction/fullCompaction';
 export * from '#/agent/fullCompaction/fullCompactionService';
@@ -758,9 +760,6 @@ export * from '#/features/todo/todoListReminder';
 export * from '#/features/todo/todoService';
 export * from '#/features/todo/tools/todo-list/todo-list';
 import '#/features/todo/todoFeature';
-export * from '#/features/autoReview/flag';
-export * from '#/features/autoReview/autoReviewEvents';
-import '#/features/autoReview/autoReviewFeature';
 export * from '#/features/notify/flag';
 export * from '#/features/notify/notifyUserAvailability';
 export * from '#/features/notify/tools/notify-user/notify-user';

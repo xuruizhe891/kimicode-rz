@@ -49,7 +49,10 @@ export function eventSnapshot(
 ) {
   const normalized = events.map((event) => {
     let stableEvent = event;
-    if (event.type === '[wire]' && event.event === 'tool_select.initialized') {
+    if (
+      event.type === '[wire]' &&
+      (event.event === 'tool_select.initialized' || event.event === 'tools.settled')
+    ) {
       const args = event.args as { readonly tools: readonly { readonly name: string }[] };
       stableEvent = {
         ...event,
@@ -314,7 +317,7 @@ function formatText(text: string): string {
   if (isDateReminder(text)) {
     return '<date-reminder>';
   }
-  if (text.includes('本次对话即将被压缩')) {
+  if (text.includes('You are about to run out of context.')) {
     return '<compaction-instruction>';
   }
   return JSON.stringify(normalizeWallTime(text));

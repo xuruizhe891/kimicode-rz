@@ -158,7 +158,7 @@ describe('tool argument settlement', () => {
           type: 'function',
           id: 'call-disclosed',
           name: 'weather',
-          arguments: attempts === 1 ? '{"city":{"nested":true}}' : '{"city":"sf"}',
+          arguments: attempts === 1 ? '{"city":42}' : '{"city":"sf"}',
         };
         return {
           body: asyncChunks([

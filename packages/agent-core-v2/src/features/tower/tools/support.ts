@@ -13,11 +13,11 @@ export function newTowerStore(sessionContext: ISessionContext): TowerStore {
 }
 
 export const TOWER_MAIN_AGENT_ONLY =
-  'tower 协作工具只支持由 tower 主会话调用。';
+  'Tower orchestration tools are only supported by the main agent.';
 
 export const TOWER_MODE_USER_ENABLED_ONLY =
-  'tower 模式未生效——只有用户能启用它(/tower on),agent 不能自行启用。' +
-  '请让用户开启 tower 模式,然后按协议驱动 tower。';
+  'tower mode is not active — only the user can enable it (with /tower on), never the agent. ' +
+  'Ask the user to turn tower mode on, then drive the tower protocol.';
 
 export function callerName(agentId: string, store: TowerStore, state: TowerState): string {
   return store.resolveCallerName(state, agentId);

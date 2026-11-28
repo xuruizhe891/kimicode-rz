@@ -1,5 +1,1 @@
-读取当前目标。返回内容包括目标本身、完成判定标准、状态与预算（轮次、token、时间各自的剩余量）。
-
-目标已停止时，返回值里还会给出终止原因。
-
-在决定是否继续工作、报告完成、报告受阻或者遵从暂停之前，先调用本工具。当前不存在目标时返回 `{ "goal": null }`。
+Read the current goal: its objective, completion criterion, status, budgets with what remains of each, and the terminal reason once it has stopped. Returns `{ "goal": null }` when there is no current goal.

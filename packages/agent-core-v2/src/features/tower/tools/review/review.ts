@@ -5,26 +5,26 @@ import { type AgentTool } from '#/tool/toolContract';
 
 export const TowerReviewToolInputSchema = z
   .object({
-    target: z.string().describe('你被指派审查的分支'),
+    target: z.string().describe('The branch you were assigned to review'),
     status: z
       .string()
       .regex(/^(clean|p[12]-\d+items)$/)
       .describe(
-        '结论:"clean",或 "p1-Nitems" / "p2-Nitems" 并带上该优先级的发现数量',
+        'Verdict: "clean", or "p1-Nitems" / "p2-Nitems" with the number of findings at that priority',
       ),
     merge: z
       .enum(['merge', 'fix-then-merge', 'hold'])
-      .describe('给 tower 的合并建议'),
-    findings: z.string().describe('完整发现文本(markdown);没有时写 "none"'),
+      .describe('Merge recommendation for the tower'),
+    findings: z.string().describe('Full findings text (markdown); write "none" when clean'),
     checks: z
       .array(z.string())
       .optional()
-      .describe('你验证过的检查项(如 "tests pass"、"no secrets")'),
-    decision: z.string().describe('结论背后的推理'),
+      .describe('Checklist items you verified (e.g. "tests pass", "no secrets")'),
+    decision: z.string().describe('The reasoning behind your verdict'),
     acceptance_tip: z
       .string()
       .optional()
-      .describe('tower 记录产物验收时必填:最近一次 TowerComplete 验收请求里显示的完成 tip'),
+      .describe('Required for tower-recorded artifact acceptance: the completion tip shown in the latest TowerComplete acceptance-request'),
   })
   .strict();
 

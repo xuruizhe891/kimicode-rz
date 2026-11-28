@@ -9,7 +9,7 @@ export const towerFlag: FlagDefinitionInput = {
   id: TOWER_FLAG_ID,
   title: 'Tower mode',
   description:
-    '启用 tower 模式:就一个共享目标协调多个 agent,用 /tower 命令切换',
+    'Enable tower mode: coordinate multiple agents on a shared objective, toggled with the /tower command.',
   env: TOWER_FLAG_ENV,
   default: false,
   surface: 'both',

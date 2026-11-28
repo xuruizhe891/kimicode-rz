@@ -34,7 +34,7 @@ export class TowerPlanTool implements ITowerPlanTool {
       };
     }
     return {
-      description: `正在规划 ${String(args.missions.length)} 个 tower 任务`,
+      description: `Planning ${String(args.missions.length)} tower mission(s)`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -52,13 +52,13 @@ export class TowerPlanTool implements ITowerPlanTool {
           );
           return {
             output: [
-              `已规划 ${String(missions.length)} 个任务:`,
+              `planned ${String(missions.length)} mission(s):`,
               '',
-              '| 编号 | 任务 | 类型 | 分支 | 工作树 | 范围 |',
+              '| ID | Mission | Kind | Branch | Worktree | Scope |',
               '| -- | ------- | ---- | ------ | -------- | ----- |',
               ...rows,
               '',
-              '下一步:每个任务用 TowerSpawn 派生一个 worker(worker 会自动获得工作树路径与任务书)。build 任务还需要独立的 reviewer。artifact 任务则要在 TowerMerge 之前,为其关键产物提出请求,由 tower 记录对整个已提交 tip 的验收。survey 任务不需要 reviewer——用零差异的 TowerMerge 关闭。',
+              'Next: TowerSpawn one worker per mission (workers get their worktree path and mission briefing automatically). Build missions also need independent reviewers. Artifact missions instead present their key artifacts for tower-recorded acceptance of the entire committed tip before TowerMerge. Survey missions need no reviewer — they close with a zero-diff TowerMerge.',
             ].join('\n'),
           };
         }),

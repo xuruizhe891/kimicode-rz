@@ -22,7 +22,7 @@ export class TowerInboxTool implements ITowerInboxTool {
 
   resolveExecution(args: TowerInboxToolInput): ToolExecution {
     return {
-      description: '正在读取 tower 收件箱',
+      description: 'Reading tower inbox',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
