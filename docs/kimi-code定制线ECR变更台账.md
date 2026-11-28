@@ -94,6 +94,8 @@
 
 【2026-11-27 节号引用校正注记（手册重写为作业程序后）】维护手册于 2026-11-27 由旧版（0 至 8 章）重写为新版（一至八章加附录 A、B、C），附录 B 给出新旧章号对照。本文件里指向旧节号的**条目正文活引用已按新号回改**（`git diff` 实测：含「手册」引用并被改写的行共 70 行，其中条目正文 69 行、本段注记 1 行），改动清单可由 `git diff` 复核。**期后注记与历史注记的原文一律不改**（它们是当时的记录）；注记区内仍出现旧节号（如 2026-11-26 出包记录迁出注记里的「5.6」、2026-11-10 权限期后注记里的「4.5 第 3 条」与「4.2 的权限监控点」），读到时一律按旧版手册理解，不要按数字到新版里硬找。旧号与新号的主要对应：0.6 执行者准则 → 2.1 执行约定；1.3 三种形态 → 4.1；2.2 实施纪律 → 2.10；3.4 处置冲突件 → 2.5；3.6 核对 → 2.7；3.7 构建与测试 → 2.8；4.3 实施纪律 → 2.10；4.6.1 立号 → 2.10；5.6 出包记录 → 5.5；6.3 构建或测试异常 → 3.2；6.4 环境差异 → 3.4；7.1 覆盖面 → 6.1；7.2 根因表 → 6.2；7.4 workflow 清单 → 6.4；第 3 章上游同步程序 → 第二章。
 
+【2026-11-29 判据同步注记(第 28 轮出包前)】ECR-2611-027 的港版重写连带五条判据改动:三处中文下限下调(sparse 80→60、exit 80→60、review.md 500→450,均按重写后实测字数留余量)、两条特征串随「用户→使用者」改写(full-reminder 的「使用者的长期规则文件」、spawnTool.ts 的「使用者长期规则」)。详情见第六章末段同日说明。
+
 【2026-11-28 状态改判注记】本节按台账自身纪律(状态取值表 `done` 的定义是"已实施且验证证据在案,当前树上仍然生效";第五节维护纪律第 3 条的形态对照;第 1 条"正文七字段写最终正确节点")对四条做全量存在核查后改判,四条均由 `done` 改为 `partial-dropped`:
 
 1. `ECR-2608-010`(标题写二十二件):判据表里该编号只有 19 行,差集三件 —— `enter-plan-mode.md`(上游 `0325b755d` 2026-10-22 删除该文件,`git cat-file -e HEAD:<该路径>` 退出码 128),`exit-plan-mode.md`(2.4.1 合并 `1d8381a5b` 整件取上游版,HEAD 中文字数 0,blob `39fd397ab` 与 `origin/main` 同值),`skill.md`(`2d7c20de1` 的 21 件改动清单里没有它,该文件在 `2d7c20de1^` 与 `2d7c20de1` 同为 blob `a1a66c8ac`,既非本笔改动对象也非零字节文件).**判据表零改动**:这三件在判据表里从来没有行(逐行核对 69 条,`enter-plan-mode`,`exit-plan-mode`,`features/skill/tools/skill.md` 三个特征各零命中),十九条判据全部指向仍生效的十九件,所以改判不需要动判据表,条数保持 69.
@@ -1409,8 +1411,8 @@
 | ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `唯一的 ASCII 标识` | 至少 1 处 |
 | ECR-2611-018 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | `接受任何语言` | 至少 1 处 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `-` | 中文至少 1500 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-sparse-reminder.md` | `-` | 中文至少 80 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-exit-reminder.md` | `-` | 中文至少 80 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-sparse-reminder.md` | `-` | 中文至少 60 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-exit-reminder.md` | `-` | 中文至少 60 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tower-worker-overlay.md` | `-` | 中文至少 280 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/complete/complete.md` | `-` | 中文至少 450 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/finding/finding.md` | `-` | 中文至少 80 字 |
@@ -1420,12 +1422,12 @@
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/mission/mission.md` | `-` | 中文至少 450 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` | `-` | 中文至少 500 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | `-` | 中文至少 280 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/review/review.md` | `-` | 中文至少 500 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/review/review.md` | `-` | 中文至少 450 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/send/send.md` | `-` | 中文至少 250 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.md` | `-` | 中文至少 600 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/status/status.md` | `-` | 中文至少 180 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/teardown/teardown.md` | `-` | 中文至少 200 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `本段协议不替代用户的长期规则文件` | 至少 1 处 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `本段协议不替代使用者的长期规则文件` | 至少 1 处 |
 | ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `-` | 中文至少 90 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | `-` | 中文至少 50 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/features/skill/tools/skill.md` | `-` | 中文至少 170 字 |
@@ -1450,7 +1452,7 @@
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusReader.ts` | `-` | 中文至少 200 字 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/bashGuard.ts` | `-` | 中文至少 200 字 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `合并被拒` | 至少 5 处 |
-| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `用户长期规则` | 至少 1 处 |
+| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `使用者长期规则` | 至少 1 处 |
 | ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `readUserSystemPrompt` | 至少 1 处 |
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
@@ -1460,4 +1462,9 @@
 **2026-11-26 第 20 轮的两条路径改名与一条判据改判**（属维护动作，按本节的"不删行"纪律执行）：
 
 1. `ECR-2611-005` 的两条 `test/workspace/workspaceAgentProfileLoader/{agentFile,systemFile}.test.ts` 改写到 `test/project/projectAgentProfileLoader/`：上游 `c6dec96ae`（`refactor: rename the Workspace concept to Project (#5206)`）把整个目录改名，两件文件的内容未变（`agentFile.test.ts` blob `d9e9cf8c1`、`systemFile.test.ts` blob `41bfe57c6`，HEAD 与 `origin/main` 同值）。**定制交回上游的状态不变，只是位置改名。**
-2. `ECR-2611-002` 的 `test/features/plan/plan.test.ts` 判据从「与上游不同」回到「与上游不同」：ECR 层提交 `7852a3e35` 那一刻它是上游版（`take-upstream` 整件取上游全文），`-u` 重录把 token 计数快照改成实得值后又与上游不同。**这条判据因此在 ECR 层那一刻会短暂不通过，重录提交后恢复通过。** 判据本身不改，改动记录在此备查。
+2. `ECR-2611-002` 的 `test/features/plan/plan.test.ts` 判据从「与上游不同」回到「与上游不同」：ECR 层提交 `7852a3e35` 那一刻它是上游版（`take-upstream` 整件取上游全文），`-u` 重录把 token 计数快照改成实得值后又与上游不同。**这条判据因此在 ECR 层那一刻会短暂不通过，重录提交后恢复通过。** 判据本身不改,改动记录在此备查。
+
+**2026-11-29 第 28 轮出包前的五条判据同步**(ECR-2611-027 港版重写的连带,按维护纪律记录):
+
+1. 三处「中文至少 N 字」下限随港版重写后的实际字数下调并留余量:`tower-mode-sparse-reminder.md` 80→60(实测 75)、`tower-mode-exit-reminder.md` 80→60(实测 78)、`tools/review/review.md` 500→450(实测 494)。判据仍是防回退成英文的存在性守护,下限按实测留约两成余量。
+2. 两条特征串随「用户→使用者」词面统一改写:`tower-mode-full-reminder.md` 的「本段协议不替代用户的长期规则文件」改为「使用者的长期规则文件」;`spawnTool.ts` 的「用户长期规则」改为「使用者长期规则」。词面统一本身登记在 ECR-2611-027。
