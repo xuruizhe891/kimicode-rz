@@ -1,7 +1,7 @@
-Send an inbox message to a tower participant: a roster agent by name, "tower" (the control tower), or "all" (broadcast).
+向 tower 参与者发送一条收件箱消息：按名字发给某个名册 agent，发给 "tower"（tower 主会话），或发给 "all"（广播）。
 
-Recipients read it with TowerInbox. Sending to yourself or to an unknown name is rejected — the error lists the known names.
+收件人用 `TowerInbox` 读取。发给自己或发给未知名字会被拒绝 —— 错误会列出已知的名字。
 
-Delivery is push when the recipient is a roster agent mid-turn: the message is steered into its running turn as an injected directive at the next step boundary (the in-flight tool call finishes first). The tool result reports whether the message was steered, sits in an idle agent's inbox, or is undeliverable (no running task — resume the agent to deliver it). If a directive genuinely cannot wait, TaskStop the recipient's task and resume it with the message instead. TowerComplete and TowerReview store their standard notifications automatically; do not repeat those with a manual TowerSend.
+收件人是回合进行中的名册 agent 时采用推送投递：消息在下个步骤边界作为注入指令进入它正在运行的回合（进行中的工具调用先跑完）。工具结果会报告消息是被引导进去了、躺在空闲 agent 的收件箱里，还是无法投递（没有运行中的任务 —— 恢复该 agent 才能投递）。某条指令确实不能等时，改用 `TaskStop` 停掉收件人的任务、带着消息恢复它。`TowerComplete` 与 `TowerReview` 会自动存下它们的标准通知；不要再用手工 `TowerSend` 重复一遍。
 
-If the tower state was lost (.tower/comms deleted while .tower/ survives), the send first recovers a minimal state stamped recoveredAt instead of failing, then delivers normally; a caller whose roster entry was lost is re-registered as a placeholder named after its agent id, and the result notes it.
+若 tower 状态已丢失（`.tower/comms` 被删而 `.tower/` 仍在），发送会先恢复一个带 `recoveredAt` 标记的最小状态而不是失败，然后正常投递；名册条目已丢失的调用方会以其 agent id 为名重新注册为占位条目，结果里会说明这一点。

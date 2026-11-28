@@ -42,7 +42,7 @@ describe('TowerRateLimitService', () => {
 
   it('starts with a 256-agent budget and no pause', () => {
     expect(snapshot()).toEqual({
-      budget: 256,
+      budget:256,
       inflight: 0,
       blockedUntil: null,
     });
@@ -57,7 +57,7 @@ describe('TowerRateLimitService', () => {
     const gate = limiter.acquire();
     expect(gate.ok).toBe(false);
     if (gate.ok) throw new Error('expected acquire to be refused');
-    expect(gate.reason).toContain('tower concurrency budget exhausted (256/256');
+    expect(gate.reason).toContain('tower 并发预算已耗尽(256/256');
   });
 
   it('ignores a legacy maxRunningTasks value above the default budget', () => {
@@ -125,7 +125,7 @@ describe('TowerRateLimitService', () => {
     limiter.reportRateLimited();
 
     expect(snapshot()).toEqual({
-      budget: 2,
+      budget:2,
       inflight: 3,
       blockedUntil: now + TOWER_SPAWN_PAUSE_MS,
     });
@@ -138,7 +138,7 @@ describe('TowerRateLimitService', () => {
     const gate = limiter.acquire();
     expect(gate.ok).toBe(false);
     if (gate.ok) throw new Error('expected acquire to be refused');
-    expect(gate.reason).toContain('new tower spawns paused');
+    expect(gate.reason).toContain('新的 tower 派生暂停');
 
     now += TOWER_SPAWN_PAUSE_MS;
     expect(limiter.acquire()).toEqual({ ok: true });
@@ -165,7 +165,7 @@ describe('TowerRateLimitService', () => {
     const gate = limiter.acquire();
     expect(gate.ok).toBe(false);
     if (gate.ok) throw new Error('expected acquire to be refused');
-    expect(gate.reason).toContain('tower concurrency budget exhausted (1/1');
+    expect(gate.reason).toContain('tower 并发预算已耗尽(1/1');
 
     limiter.release();
     expect(limiter.acquire()).toEqual({ ok: true });
@@ -208,7 +208,7 @@ describe('TowerRateLimitService', () => {
     limiter.reset();
 
     expect(snapshot()).toEqual({
-      budget: 256,
+      budget:256,
       inflight: 0,
       blockedUntil: null,
     });

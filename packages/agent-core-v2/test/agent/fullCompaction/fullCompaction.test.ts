@@ -5,7 +5,6 @@ import { join } from 'pathe';
 
 import {
   type Message,
-  type StreamedMessagePart,
   type ToolCall,
 } from '@moonshot-ai/core/llm/message';
 import { resolveEndpoint } from '@moonshot-ai/core/llm/endpoint';
@@ -38,7 +37,6 @@ import {
   createMockProvider,
   permissionModeServices,
   providerHttpError,
-  sessionServices,
   testAgent as createTestAgent,
   testkitAgentFixtures,
   type TestkitAgentFixtures,
@@ -47,7 +45,6 @@ import {
 import { batch, call, held, say, think, withUsage } from '@moonshot-ai/testkit/model';
 import { IFileSystemStorageService } from '#/persistence/interface/storage';
 import { InMemoryStorageService } from '#/persistence/backends/memory/inMemoryStorageService';
-import { ISessionTokenCountingService } from '#/session/tokenCounting/sessionTokenCounting';
 import { renderCompactionInstruction } from '#/agent/fullCompaction/compactionInstruction';
 import { IAgentToolSelectAnnouncementsService } from '#/agent/toolSelect/toolSelectAnnouncements';
 import { IAgentToolSelectService } from '#/agent/toolSelect/toolSelect';
@@ -212,9 +209,12 @@ describe('FullCompaction', () => {
         user: text <compaction-instruction>
     `);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old user one' },
-      { role: 'user', text: 'old user two' },
-      { role: 'user', text: 'recent user three' },
+      { role: 'user', text: 'old ' },
+      {
+        role: 'user',
+        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      },
+      { role: 'user', text: 'hree' },
       {
         role: 'user',
         text: expect.stringContaining('Compacted summary.'),
@@ -223,7 +223,7 @@ describe('FullCompaction', () => {
     ]);
     expect(ctx.context.history().at(-2)?.content[0]).toMatchObject({
       type: 'text',
-      text: expect.stringContaining('The conversation so far has been compacted'),
+      text: expect.stringContaining('本次对话已被压缩以腾出上下文'),
     });
     expect(ctx.context.history().at(-1)).toMatchObject({
       role: 'user',
@@ -233,7 +233,7 @@ describe('FullCompaction', () => {
       event: 'usage.record',
       args: expect.objectContaining({
         usageScope: 'session',
-        usage: expect.objectContaining({ inputOther: 1215, output: 8 }),
+        usage: expect.objectContaining({ inputOther: 1758, output: 8 }),
       }),
     }));
     expect(records).toContainEqual({
@@ -247,7 +247,7 @@ describe('FullCompaction', () => {
         compacted_count: 6,
         retry_count: 0,
         thinking_effort: 'off',
-        input_tokens: 1215,
+        input_tokens: expect.any(Number),
         output_tokens: 8,
         input_cache_read: 0,
         input_cache_creation: 0,
@@ -462,8 +462,12 @@ describe('FullCompaction', () => {
     expect(authKeys).toEqual(['fresh-token', 'forced-refresh-token', 'fresh-token']);
     expect(tokenCalls.filter((force) => force === true)).toHaveLength(1);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old user one' },
-      { role: 'user', text: 'recent user two' },
+      { role: 'user', text: 'old ' },
+      {
+        role: 'user',
+        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      },
+      { role: 'user', text: ' two' },
       {
         role: 'user',
         text: expect.stringContaining('Recovered compacted summary.'),
@@ -777,8 +781,12 @@ describe('FullCompaction', () => {
     expect(inputs[1]).toEqual(inputs[0]);
     expect(inputs[2]).toEqual(inputs[0]);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old user one' },
-      { role: 'user', text: 'recent user two' },
+      { role: 'user', text: 'old ' },
+      {
+        role: 'user',
+        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      },
+      { role: 'user', text: ' two' },
       { role: 'user', text: `${COMPACTION_SUMMARY_PREFIX}\nRecovered compacted summary.` },
       { role: 'user', text: buildCompactionContinuationText() },
     ]);
@@ -838,8 +846,12 @@ describe('FullCompaction', () => {
     expect(inputs).toHaveLength(2);
     expect(inputs[1]).toEqual(inputs[0]);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old user one' },
-      { role: 'user', text: 'recent user two' },
+      { role: 'user', text: 'old ' },
+      {
+        role: 'user',
+        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      },
+      { role: 'user', text: ' two' },
       { role: 'user', text: `${COMPACTION_SUMMARY_PREFIX}\nRecovered compacted summary.` },
       { role: 'user', text: buildCompactionContinuationText() },
     ]);
@@ -1577,6 +1589,7 @@ describe('FullCompaction', () => {
       'user',
       'user',
       'user',
+      'user',
     ]);
     await ctx.dispatch({
       type: 'context.append_loop_event',
@@ -1588,6 +1601,7 @@ describe('FullCompaction', () => {
       },
     });
     expect(ctx.context.history().map((message) => message.role)).toEqual([
+      'user',
       'user',
       'user',
       'user',
@@ -1938,19 +1952,26 @@ describe('FullCompaction', () => {
       [
         {
           "role": "user",
-          "text": "old user one",
+          "text": "old ",
         },
         {
           "role": "user",
-          "text": "recent user two",
+          "text": "<system-reminder>
+      本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 13 个 token。
+      </system-reminder>",
         },
         {
           "role": "user",
-          "text": "new user while compacting",
+          "text": "ting",
         },
         {
           "role": "user",
-          "text": "The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.
+          "text": "本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：
+
+      1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。
+      2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。
+      3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。
+      4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
       Compacted prefix.",
         },
         {
@@ -2242,11 +2263,10 @@ describe('FullCompaction', () => {
 
       call 2:
         messages:
-          user: text "old user one"
-          user: text "old user two"
-          user: text "recent user three"
-          user: text "Answer after compacting"
-          user: text "The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.\\nAuto compacted summary."
+          user: text "old "
+          user: text "<system-reminder>\\n本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 17 个 token。\\n</system-reminder>"
+          user: text "ting"
+          user: text "本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：\\n\\n1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。\\n2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。\\n3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。\\n4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。\\nAuto compacted summary."
           user: text "<system-reminder>\\nContext compaction is complete — continue the work that was in progress when it began.\\n</system-reminder>"
     `);
     expect(records).toContainEqual({
@@ -2460,6 +2480,7 @@ describe('FullCompaction', () => {
       'user',
       'user',
       'user',
+      'user',
     ]);
     expect(ctx.context.history().at(-2)?.origin).toEqual({ kind: 'compaction_summary' });
     expect(ctx.context.history().at(-1)?.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
@@ -2483,6 +2504,7 @@ describe('FullCompaction', () => {
       },
     });
     expect(ctx.context.history().map((m) => m.role)).toEqual([
+      'user',
       'user',
       'user',
       'user',
@@ -2532,6 +2554,7 @@ describe('FullCompaction', () => {
       'user',
       'user',
       'user',
+      'user',
     ]);
     expect(ctx.context.history().at(-2)?.origin).toEqual({ kind: 'compaction_summary' });
     expect(ctx.context.history().at(-1)?.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
@@ -2546,6 +2569,7 @@ describe('FullCompaction', () => {
       },
     });
     expect(ctx.context.history().map((m) => m.role)).toEqual([
+      'user',
       'user',
       'user',
       'user',
@@ -2570,7 +2594,12 @@ describe('FullCompaction', () => {
 
     expect(ctx.llmCalls).toHaveLength(1);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'only pending user' },
+      { role: 'user', text: 'only' },
+      {
+        role: 'user',
+        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      },
+      { role: 'user', text: 'user' },
       {
         role: 'user',
         text: `${COMPACTION_SUMMARY_PREFIX}\nSingle message summary.`,
@@ -2605,8 +2634,12 @@ describe('FullCompaction', () => {
 
     expect(ctx.llmCalls).toHaveLength(2);
     expect(ctx.compactHistory()).toEqual([
-      { role: 'user', text: 'old user one' },
-      { role: 'user', text: 'recent user two' },
+      { role: 'user', text: 'old ' },
+      {
+        role: 'user',
+        text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
+      },
+      { role: 'user', text: ' two' },
       {
         role: 'user',
         text: expect.stringContaining('Compacted after single-message compact.'),
@@ -2739,7 +2772,7 @@ describe('FullCompaction', () => {
 
     expect(ctx.llmCalls).toHaveLength(2);
     const [compactionCall, answerCall] = ctx.llmCalls;
-    expect(messageText(compactionCall?.history.at(-1))).toContain('Create a handoff summary for the');
+    expect(messageText(compactionCall?.history.at(-1))).toContain('本次对话即将被压缩');
     expect(
       answerCall?.history.map(messageText).some((text) => text.includes('Reserved compacted summary.')),
     ).toBe(true);
@@ -2777,8 +2810,8 @@ describe('FullCompaction', () => {
       answerCall?.history.map(messageText).some((text) => text.includes('Oversized prompt summary.')),
     ).toBe(true);
     expect(
-      answerCall?.history.map(messageText).some((text) => text.includes('keep-this-pending-verbatim')),
-    ).toBe(true);
+      answerCall?.history.map(messageText).some((text) => text.includes('keep-this-pending-verbatim:')),
+    ).toBe(false);
     await ctx.expectResumeMatches();
   });
 
@@ -2814,7 +2847,7 @@ describe('FullCompaction', () => {
     ).toBe(true);
     expect(
       answerCall?.history.map(messageText).some((text) => text.includes('ratio-pending-verbatim')),
-    ).toBe(true);
+    ).toBe(false);
 
     await ctx.expectResumeMatches();
   });
@@ -2891,83 +2924,20 @@ describe('FullCompaction', () => {
           "user: old user one",
           "assistant: old assistant one",
           "user: Retry after provider overflow",
-          "user: You are about to run out of context. Create a handoff summary for the
-      model that will resume this task after the earlier conversation is cleared.
-
-      --- This message is a direct task, not part of the above conversation ---
-
-      Do not impose rigid section headings; let the shape follow the task. Write it
-      in the same language the conversation has been using — do not switch to English
-      just because these instructions happen to be in English.
-
-      Make the summary self-sufficient: the next turn will see only the preserved
-      messages and this summary — every other assistant message, tool call, and tool
-      result above will be gone. In your own words, preserve what you genuinely need
-      to continue:
-
-      - What the latest request is actually asking for: your reading of its intent and
-        any ambiguity you have already resolved — not a re-transcription, since what
-        fits is kept verbatim in the preserved messages. But those kept messages are
-        size-capped, so a long request is truncated there: if the latest request is
-        large (a big paste or file), preserve the parts at risk of being dropped —
-        above all the actual ask. If several requests are in play, say which one governs
-        the next move, and re-quote any still-relevant earlier request that may have
-        scrolled out of the kept messages.
-      - The instructions and constraints currently in force (user preferences,
-        project rules, environment and tooling limits) — condensed to what still
-        matters, keeping decisions you have already settled (what you chose and why)
-        separate from questions still open, so you neither silently reopen a closed
-        choice nor treat an undecided point as decided.
-      - What has actually been done, at high fidelity: keep the exact commands that
-        were run, the exact file paths touched, and whether each succeeded or failed —
-        and the results themselves, not just the commands: the concrete values
-        returned, the key lines or error text, the schema or signature a lookup
-        revealed, since re-running to recover them may be slow or impossible. Keep only
-        the final working version of any code; drop intermediate attempts and
-        already-resolved errors.
-      - What you still don't know: context the next step depends on that this
-        conversation never established — files or paths referenced but not yet read,
-        schemas or APIs assumed but unseen, questions the user has not answered. Name
-        these gaps so the next turn goes and checks them instead of assuming.
-      - The forward plan — and this is the moment to invest in it. Right now you
-        hold more context on this task than you ever will again; the next turn
-        resumes with less, so the plan you commit here is the one it will follow.
-        Give the exact next command or tool call, but don't stop at the next step:
-        set out the remaining sequence to finish, the decisions you have already
-        made for those upcoming steps (so the next turn doesn't reopen them), the
-        obstacles or edge cases you can already foresee and how you mean to handle
-        them, and any work you can commit to now — the exact patch, query, or shape
-        of the final answer you already know you will produce. Anything you settle
-        here is one less thing the next turn must rediscover. Include any required
-        format for the final answer.
-
-      This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
-
-      Your TODO list is re-attached automatically below this summary from its live
-      source, so do not transcribe it — copying it wastes space and can contradict the
-      live version. What that list cannot hold is the reasoning between tasks — why one
-      was reordered or dropped, or a decision on one that constrains another — so
-      record that instead.
-
-      Be honest about uncertainty. If an earlier step claimed something was done but
-      was never verified (tests "passing", a fix "working", a file "created"), say so
-      plainly and treat it as unverified rather than fact — re-check before relying
-      on it. Likewise, if the code a check covers changed after it passed, mark that
-      result as unverified.
-
-      Be concise, and keep the summary proportional to the task: a long multi-step
-      task warrants detail, but a trivial or nearly finished exchange needs only a
-      sentence or two — do not pad it out. Include the critical data, identifiers, and
-      references needed to continue, and omit anything that does not change the next
-      move.
-
-      Respond with text only. Do not call any tools — you already have everything you
-      need in the conversation history.",
+          "user: <compaction-instruction>",
         ],
         [
-          "user: old user one",
-          "user: Retry after provider overflow",
-          "user: The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.
+          "user: old ",
+          "user: <system-reminder>
+      本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 9 个 token。
+      </system-reminder>",
+          "user: flow",
+          "user: 本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：
+
+      1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。
+      2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。
+      3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。
+      4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
       Overflow compacted summary.",
           "user: <system-reminder>
       Context compaction is complete — continue the work that was in progress when it began.
@@ -3680,158 +3650,24 @@ describe('FullCompaction', () => {
           "user: old user one",
           "assistant: old assistant one",
           "user: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "user: You are about to run out of context. Create a handoff summary for the
-      model that will resume this task after the earlier conversation is cleared.
-
-      --- This message is a direct task, not part of the above conversation ---
-
-      Do not impose rigid section headings; let the shape follow the task. Write it
-      in the same language the conversation has been using — do not switch to English
-      just because these instructions happen to be in English.
-
-      Make the summary self-sufficient: the next turn will see only the preserved
-      messages and this summary — every other assistant message, tool call, and tool
-      result above will be gone. In your own words, preserve what you genuinely need
-      to continue:
-
-      - What the latest request is actually asking for: your reading of its intent and
-        any ambiguity you have already resolved — not a re-transcription, since what
-        fits is kept verbatim in the preserved messages. But those kept messages are
-        size-capped, so a long request is truncated there: if the latest request is
-        large (a big paste or file), preserve the parts at risk of being dropped —
-        above all the actual ask. If several requests are in play, say which one governs
-        the next move, and re-quote any still-relevant earlier request that may have
-        scrolled out of the kept messages.
-      - The instructions and constraints currently in force (user preferences,
-        project rules, environment and tooling limits) — condensed to what still
-        matters, keeping decisions you have already settled (what you chose and why)
-        separate from questions still open, so you neither silently reopen a closed
-        choice nor treat an undecided point as decided.
-      - What has actually been done, at high fidelity: keep the exact commands that
-        were run, the exact file paths touched, and whether each succeeded or failed —
-        and the results themselves, not just the commands: the concrete values
-        returned, the key lines or error text, the schema or signature a lookup
-        revealed, since re-running to recover them may be slow or impossible. Keep only
-        the final working version of any code; drop intermediate attempts and
-        already-resolved errors.
-      - What you still don't know: context the next step depends on that this
-        conversation never established — files or paths referenced but not yet read,
-        schemas or APIs assumed but unseen, questions the user has not answered. Name
-        these gaps so the next turn goes and checks them instead of assuming.
-      - The forward plan — and this is the moment to invest in it. Right now you
-        hold more context on this task than you ever will again; the next turn
-        resumes with less, so the plan you commit here is the one it will follow.
-        Give the exact next command or tool call, but don't stop at the next step:
-        set out the remaining sequence to finish, the decisions you have already
-        made for those upcoming steps (so the next turn doesn't reopen them), the
-        obstacles or edge cases you can already foresee and how you mean to handle
-        them, and any work you can commit to now — the exact patch, query, or shape
-        of the final answer you already know you will produce. Anything you settle
-        here is one less thing the next turn must rediscover. Include any required
-        format for the final answer.
-
-      This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
-
-      Your TODO list is re-attached automatically below this summary from its live
-      source, so do not transcribe it — copying it wastes space and can contradict the
-      live version. What that list cannot hold is the reasoning between tasks — why one
-      was reordered or dropped, or a decision on one that constrains another — so
-      record that instead.
-
-      Be honest about uncertainty. If an earlier step claimed something was done but
-      was never verified (tests "passing", a fix "working", a file "created"), say so
-      plainly and treat it as unverified rather than fact — re-check before relying
-      on it. Likewise, if the code a check covers changed after it passed, mark that
-      result as unverified.
-
-      Be concise, and keep the summary proportional to the task: a long multi-step
-      task warrants detail, but a trivial or nearly finished exchange needs only a
-      sentence or two — do not pad it out. Include the critical data, identifiers, and
-      references needed to continue, and omit anything that does not change the next
-      move.
-
-      Respond with text only. Do not call any tools — you already have everything you
-      need in the conversation history.",
+          "user: <compaction-instruction>",
         ],
         [
           "user: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "user: You are about to run out of context. Create a handoff summary for the
-      model that will resume this task after the earlier conversation is cleared.
-
-      --- This message is a direct task, not part of the above conversation ---
-
-      Do not impose rigid section headings; let the shape follow the task. Write it
-      in the same language the conversation has been using — do not switch to English
-      just because these instructions happen to be in English.
-
-      Make the summary self-sufficient: the next turn will see only the preserved
-      messages and this summary — every other assistant message, tool call, and tool
-      result above will be gone. In your own words, preserve what you genuinely need
-      to continue:
-
-      - What the latest request is actually asking for: your reading of its intent and
-        any ambiguity you have already resolved — not a re-transcription, since what
-        fits is kept verbatim in the preserved messages. But those kept messages are
-        size-capped, so a long request is truncated there: if the latest request is
-        large (a big paste or file), preserve the parts at risk of being dropped —
-        above all the actual ask. If several requests are in play, say which one governs
-        the next move, and re-quote any still-relevant earlier request that may have
-        scrolled out of the kept messages.
-      - The instructions and constraints currently in force (user preferences,
-        project rules, environment and tooling limits) — condensed to what still
-        matters, keeping decisions you have already settled (what you chose and why)
-        separate from questions still open, so you neither silently reopen a closed
-        choice nor treat an undecided point as decided.
-      - What has actually been done, at high fidelity: keep the exact commands that
-        were run, the exact file paths touched, and whether each succeeded or failed —
-        and the results themselves, not just the commands: the concrete values
-        returned, the key lines or error text, the schema or signature a lookup
-        revealed, since re-running to recover them may be slow or impossible. Keep only
-        the final working version of any code; drop intermediate attempts and
-        already-resolved errors.
-      - What you still don't know: context the next step depends on that this
-        conversation never established — files or paths referenced but not yet read,
-        schemas or APIs assumed but unseen, questions the user has not answered. Name
-        these gaps so the next turn goes and checks them instead of assuming.
-      - The forward plan — and this is the moment to invest in it. Right now you
-        hold more context on this task than you ever will again; the next turn
-        resumes with less, so the plan you commit here is the one it will follow.
-        Give the exact next command or tool call, but don't stop at the next step:
-        set out the remaining sequence to finish, the decisions you have already
-        made for those upcoming steps (so the next turn doesn't reopen them), the
-        obstacles or edge cases you can already foresee and how you mean to handle
-        them, and any work you can commit to now — the exact patch, query, or shape
-        of the final answer you already know you will produce. Anything you settle
-        here is one less thing the next turn must rediscover. Include any required
-        format for the final answer.
-
-      This conversation's event log stays on disk and a recovery pointer is appended below this summary automatically, so you need not reproduce long outputs verbatim — keep exact identifiers, key values and error lines, and name anything the next turn should look up.
-
-      Your TODO list is re-attached automatically below this summary from its live
-      source, so do not transcribe it — copying it wastes space and can contradict the
-      live version. What that list cannot hold is the reasoning between tasks — why one
-      was reordered or dropped, or a decision on one that constrains another — so
-      record that instead.
-
-      Be honest about uncertainty. If an earlier step claimed something was done but
-      was never verified (tests "passing", a fix "working", a file "created"), say so
-      plainly and treat it as unverified rather than fact — re-check before relying
-      on it. Likewise, if the code a check covers changed after it passed, mark that
-      result as unverified.
-
-      Be concise, and keep the summary proportional to the task: a long multi-step
-      task warrants detail, but a trivial or nearly finished exchange needs only a
-      sentence or two — do not pad it out. Include the critical data, identifiers, and
-      references needed to continue, and omit anything that does not change the next
-      move.
-
-      Respond with text only. Do not call any tools — you already have everything you
-      need in the conversation history.",
+          "user: <compaction-instruction>",
         ],
         [
-          "user: old user one",
-          "user: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          "user: The conversation so far has been compacted to free up context. What follows is your own working summary of this task — use it to continue your train of thought rather than starting over. Do not redo work it reports as done or re-run checks it reports as passed; check anything it marks as unverified before relying on it. Any user messages earlier in this context are preserved verbatim from the compacted conversation; where a system-reminder note among them marks an omitted middle section, the user messages it replaced are covered by this summary. The summary records which earlier requests were already addressed.
+          "user: old ",
+          "user: <system-reminder>
+      本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 11 个 token。
+      </system-reminder>",
+          "user: xxxx",
+          "user: 本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：
+
+      1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。
+      2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。
+      3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。
+      4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
       Placeholder compacted summary.",
           "user: <system-reminder>
       Context compaction is complete — continue the work that was in progress when it began.
@@ -3868,28 +3704,32 @@ describe('FullCompaction', () => {
     await completed;
 
     const history = ctx.compactHistory();
-    expect(history).toHaveLength(4);
+    expect(history).toHaveLength(5);
     expect(history[0]).toMatchObject({
       role: 'user',
-      text: 'old user one',
+      text: 'old ',
     });
     expect(history[1]).toMatchObject({
       role: 'user',
-      text: 'recent user two',
+      text: expect.stringContaining('本次压缩已将此前的用户原始消息移出上下文'),
     });
     expect(history[2]).toMatchObject({
+      role: 'user',
+      text: ' two',
+    });
+    expect(history[3]).toMatchObject({
       role: 'user',
       text: expect.stringContaining(
         'Compacted summary.\n\n## TODO List\n  [in_progress] Fix the auth bug\n  [pending] Add tests',
       ),
     });
-    expect(history[3]).toMatchObject({
+    expect(history[4]).toMatchObject({
       role: 'user',
       text: buildCompactionContinuationText(),
     });
     expect(ctx.context.history().at(-2)?.content[0]).toMatchObject({
       type: 'text',
-      text: expect.stringContaining('The conversation so far has been compacted'),
+      text: expect.stringContaining('本次对话已被压缩以腾出上下文'),
     });
     expect(ctx.context.history().at(-1)).toMatchObject({
       role: 'user',
@@ -3956,7 +3796,7 @@ describe('FullCompaction context recovery pointer', () => {
     });
   }
 
-  it('appends the journal location and window line ranges to the model-facing note', async () => {
+  it('records the journal line range but does not append a recovery pointer', async () => {
     const ctx = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     ctx.appendExchange(2, 'recent user two', 'recent assistant two', 40);
@@ -3965,22 +3805,16 @@ describe('FullCompaction context recovery pointer', () => {
 
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
-    const end = record!.wireLines!.end;
-    expect(end).toBeGreaterThan(1);
+    expect(record!.wireLines!.end).toBeGreaterThan(1);
     const note = noteText(ctx);
     expect(note).toContain('Compacted summary.');
-    expect(note).toContain('## Context Recovery');
-    expect(note).toContain(`${JOURNAL_HOME}/`);
-    expect(note).toContain('/wire.jsonl');
-    expect(note).toContain(`window 1: lines 1–${String(end)}   ← the conversation this note summarizes`);
-    expect(note).toContain(`window 2 (the one you are in now) starts at line ${String(end + 1)}`);
-    expect(note).toContain('context.append_loop_event');
+    expect(note).not.toContain('## Context Recovery');
     expect(record?.summary).not.toContain('Context Recovery');
-    expect(record?.contextSummary).toContain('Context Recovery');
+    expect(record?.contextSummary).not.toContain('Context Recovery');
     await ctx.expectResumeMatches();
   });
 
-  it('lists every earlier window after repeated compactions', async () => {
+  it('records continuous window line ranges after repeated compactions', async () => {
     const ctx = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     await compactOnce(ctx, 'First summary.');
@@ -3993,12 +3827,8 @@ describe('FullCompaction context recovery pointer', () => {
     expect(secondLines.start).toBe(firstLines.end + 1);
     expect(secondLines.end).toBeGreaterThan(secondLines.start);
     const note = noteText(ctx);
-    expect(note).toContain(`window 1: lines 1–${String(firstLines.end)}\n`);
-    expect(note).not.toContain(`window 1: lines 1–${String(firstLines.end)}   ←`);
-    expect(note).toContain(
-      `window 2: lines ${String(secondLines.start)}–${String(secondLines.end)}   ← the conversation this note summarizes`,
-    );
-    expect(note).toContain(`window 3 (the one you are in now) starts at line ${String(secondLines.end + 1)}`);
+    expect(note).toContain('Second summary.');
+    expect(note).not.toContain('## Context Recovery');
     await ctx.expectResumeMatches();
   });
 
@@ -4015,7 +3845,7 @@ describe('FullCompaction context recovery pointer', () => {
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
     const note = noteText(ctx);
-    expect(note).toContain('## Context Recovery');
+    expect(note).not.toContain('## Context Recovery');
     expect(note).not.toContain('doomed user two');
     await ctx.expectResumeMatches();
   });
@@ -4055,39 +3885,19 @@ describe('FullCompaction context recovery pointer', () => {
     expect(record?.wireLines?.start).toBe(clearLine + 1);
     expect(record!.wireLines!.end).toBeGreaterThan(clearLine);
     const note = noteText(ctx);
-    expect(note).toContain(`window 1: lines ${String(clearLine + 1)}–`);
+    expect(note).toContain('Post-clear summary.');
+    expect(note).not.toContain('## Context Recovery');
     expect(note).not.toContain('window 1: lines 1–');
   });
 
-  it('counts the appended recovery footer into the compacted token floor', async () => {
-    const withFooter = recoveryAgent(
-      appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)),
-    );
-    const bare = recoveryAgent();
-    for (const ctx of [withFooter, bare]) {
-      ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
-      ctx.appendExchange(2, 'recent user two', 'recent assistant two', 40);
-      await compactOnce(ctx, 'Compacted summary.');
-    }
-
-    const [footerRecord] = applyCompactionRecords(withFooter);
-    const contextSummary = footerRecord!.contextSummary!;
-    const footer = contextSummary.slice(contextSummary.indexOf('## Context Recovery'));
-    expect(footer.length).toBeGreaterThan(0);
-    const withFooterTokens = withFooter.tokenCounting.get().size;
-    const bareTokens = bare.tokenCounting.get().size;
-    expect(withFooterTokens - bareTokens).toBe(
-      withFooter.get(ISessionTokenCountingService).estimateText(footer),
-    );
-  });
-
-  it('tells the summarizer a recovery pointer follows the summary', () => {
+  it('never tells the summarizer a recovery pointer follows the summary', () => {
     const withPointer = renderCompactionInstruction({});
     const withCustom = renderCompactionInstruction({ customInstruction: ' keep the API facts ' });
 
-    expect(withPointer).toContain('a recovery pointer is appended below this summary automatically');
-    expect(withPointer).toContain('format for the final answer.\n\nThis conversation');
+    expect(withPointer).not.toContain('a recovery pointer is appended below this summary automatically');
+    expect(withPointer).not.toContain('Context Recovery');
     expect(withPointer).not.toContain('${');
+    expect(withCustom).not.toContain('${');
     expect(withCustom).toContain('Optional user instruction:\nkeep the API facts');
   });
 });
@@ -4207,20 +4017,6 @@ function testCompactionStrategy(maxSize: number = 1_000): DefaultCompactionStrat
   });
 }
 
-function overflowOnlyCompactionStrategy(maxSize: number = 14): DefaultCompactionStrategy {
-  return new DefaultCompactionStrategy(() => maxSize, {
-    triggerRatio: Infinity,
-    blockRatio: Infinity,
-    reservedContextSize: 0,
-    maxCompactionPerTurn: 3,
-    maxOverflowCompactionAttempts: 3,
-    maxRecentMessages: 3,
-    maxRecentUserMessages: Infinity,
-    maxRecentSizeRatio: 0.2,
-    minOverflowReductionRatio: 0.05,
-  });
-}
-
 function textMessage(role: 'user' | 'assistant', text: string): Message {
   return role === 'assistant'
     ? { role, content: [{ type: 'text', text }], toolCalls: [] }
@@ -4288,7 +4084,7 @@ function inputHistorySnapshot(history: readonly Message[]): string[] {
 }
 
 function normalizeInputText(text: string): string {
-  return text.includes('first-person handoff note') ? '<compaction-instruction>' : text;
+  return text.includes('本次对话即将被压缩') ? '<compaction-instruction>' : text;
 }
 
 describe('prompt deferral during full compaction', () => {

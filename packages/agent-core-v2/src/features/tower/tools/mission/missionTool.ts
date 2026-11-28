@@ -51,7 +51,7 @@ export class TowerMissionTool implements ITowerMissionTool {
             if (mission === undefined) {
               const known = state.missions.map((m) => m.id).join(', ');
               return {
-                output: `unknown mission "${args.id}" — known missions: ${known.length > 0 ? known : '(none planned yet)'}`,
+                output: `未知任务 "${args.id}"——已知任务:${known.length > 0 ? known : '(尚无已规划任务)'}`,
                 isError: true,
               };
             }

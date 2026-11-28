@@ -1,14 +1,14 @@
-Merge a tower mission branch into the base branch (--no-ff). A zero-diff survey is the only no-op close; build and artifact missions perform a real merge.
+把 tower 任务分支合并进 base 分支（`--no-ff`）。零差异的 survey 是唯一可以不做实际合并就关闭的形态；build 与 artifact 任务都要做真实合并。
 
-Hard gate, enforced by the store:
-- The mission is completed with no open tasks or blockers and every related worker observably idle.
-- Build missions: the latest applicable review is "clean" with merge recommendation "merge" on the exact branch tip (`hold` and `fix-then-merge` are never approval; only a conflict-free TowerRebase waives the tip binding). Legacy clean reviews with no merge field retain their original compatibility.
-- Artifact missions: artifact acceptance of the entire committed tip, recorded as a mission-matching reviewer=tower clean+merge review on that exact tip, which must equal the completion tip of the latest TowerComplete acceptance-request. Approval covers every in-scope change at the tip (key artifacts are highlights, not a whitelist); an unaccepted commit or a rebase requires a fresh TowerComplete and acceptance.
-- All dependency missions are merged or abandoned; the branch contains the current base tip (otherwise `stale-base` — run TowerRebase first); every changed file is inside the mission's declared scope.
-- Not every mission record for the branch is closed (abandoned or already merged) — a merge never flips a historical mission's state; if the work must land, re-plan it under a fresh mission title.
+硬性合并门，由 store 强制执行：
+- 任务处于 completed，没有未完成的任务项或阻塞，且相关 worker 都能观察到处于空闲。
+- build 任务：最新适用的评审在确切分支 tip上是 "clean" 且合并建议为 "merge"（`hold` 与 `fix-then-merge` 永远不算批准；只有无冲突的 `TowerRebase` 能豁免 tip绑定）。没有 merge 字段的旧版 clean 评审保留原有的兼容性。
+- artifact 任务：对整个已提交 tip的产物验收，记录为该 tip上 reviewer=tower 的 clean+merge 评审，且该 tip必须等于最近一次 `TowerComplete` 验收请求的完成 tip。批准覆盖该 tip上每一处范围内的改动（关键产物是重点展示，不是白名单）；有未验收的提交或发生过 rebase 就需要重新 `TowerComplete` 与重新验收。
+- 依赖任务全部已合并或已放弃；分支包含当前 base tip（否则报 `stale-base` —— 先跑 `TowerRebase`）；每个改动的文件都在任务声明的范围内。
+- 该分支的每一个任务记录都已关闭（已放弃或已合并）—— 合并永远不会更改历史任务的状态；若工作必须提交，用新的任务标题重新规划。
 
-The scope diff starts from the spawn-time WIP snapshot commit while it remains in the branch's history, falling back to the base branch once a rebase drops it. On refusal, the error message tells you what to do next. After a merge, branches reported as conflicting must rebase onto the new base (TowerRebase, or the worker itself when mid-turn) before they can merge. If the git merge itself conflicts, it is aborted automatically — the checkout is never left mid-merge.
+范围差异从派生时的 WIP 快照提交开始算，只要它仍在分支历史里；rebase 丢掉它之后回退到 base 分支。被拒绝时，错误消息会告诉你下一步怎么做。合并之后，被报告为冲突的分支必须 rebase 到新 base（`TowerRebase`，或 worker 在回合进行中自行处理）才能合并。git 合并本身冲突时会自动中止 —— 检出永远不会停在合并中间状态。
 
-The main checkout must be clean for the files the merge touches: uncommitted changes in any file the merge would overwrite refuse the merge, and nothing is merged — commit or stash those changes first, then retry. This matters especially when a mission branch carries a spawn-time WIP snapshot: those changes merge into the base history, so they must not also sit uncommitted in the checkout.
+主检出在合并涉及的文件上必须是干净的：合并会覆盖到的任何文件若有未提交改动，合并就被拒绝，且什么都不合并 —— 先提交或 stash 那些改动，然后重试。任务分支带派生时 WIP 快照时这一点尤其重要：那些改动会并入 base 历史，所以它们不能同时以未提交状态留在检出里。
 
-When this merge closes the last open mission, the result reports the workspace ready for TowerTeardown.
+当这次合并关掉最后一个未关闭任务时，结果会报告工作区已可 `TowerTeardown`。
