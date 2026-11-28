@@ -2,10 +2,10 @@
 
 硬性合并门，由 store 强制执行：
 - 任务处于 completed，没有未完成的任务项或阻塞，且相关 worker 都能观察到处于空闲。
-- build 任务：最新适用的评审在确切分支顶点上是 "clean" 且合并建议为 "merge"（`hold` 与 `fix-then-merge` 永远不算批准；只有无冲突的 `TowerRebase` 能豁免顶点绑定）。没有 merge 字段的旧版 clean 评审保留原有的兼容性。
-- artifact 任务：对整个已提交顶点的产物验收，记录为该顶点上 reviewer=tower 的 clean+merge 评审，且该顶点必须等于最近一次 `TowerComplete` 验收请求的完成顶点。批准覆盖该顶点上每一处范围内的改动（关键产物是重点展示，不是白名单）；有未验收的提交或发生过 rebase 就需要重新 `TowerComplete` 与重新验收。
-- 依赖任务全部已合并或已放弃；分支包含当前 base 顶点（否则报 `stale-base` —— 先跑 `TowerRebase`）；每个改动的文件都在任务声明的范围内。
-- 该分支的每一个任务记录都已关闭（已放弃或已合并）—— 合并永远不会翻转历史任务的状态；若工作必须落地，用新的任务标题重新规划。
+- build 任务：最新适用的评审在确切分支 tip上是 "clean" 且合并建议为 "merge"（`hold` 与 `fix-then-merge` 永远不算批准；只有无冲突的 `TowerRebase` 能豁免 tip绑定）。没有 merge 字段的旧版 clean 评审保留原有的兼容性。
+- artifact 任务：对整个已提交 tip的产物验收，记录为该 tip上 reviewer=tower 的 clean+merge 评审，且该 tip必须等于最近一次 `TowerComplete` 验收请求的完成 tip。批准覆盖该 tip上每一处范围内的改动（关键产物是重点展示，不是白名单）；有未验收的提交或发生过 rebase 就需要重新 `TowerComplete` 与重新验收。
+- 依赖任务全部已合并或已放弃；分支包含当前 base tip（否则报 `stale-base` —— 先跑 `TowerRebase`）；每个改动的文件都在任务声明的范围内。
+- 该分支的每一个任务记录都已关闭（已放弃或已合并）—— 合并永远不会更改历史任务的状态；若工作必须提交，用新的任务标题重新规划。
 
 范围差异从派生时的 WIP 快照提交开始算，只要它仍在分支历史里；rebase 丢掉它之后回退到 base 分支。被拒绝时，错误消息会告诉你下一步怎么做。合并之后，被报告为冲突的分支必须 rebase 到新 base（`TowerRebase`，或 worker 在回合进行中自行处理）才能合并。git 合并本身冲突时会自动中止 —— 检出永远不会停在合并中间状态。
 

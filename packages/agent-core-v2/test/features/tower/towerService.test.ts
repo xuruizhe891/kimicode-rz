@@ -330,7 +330,7 @@ describe('AgentTowerService', () => {
 
     expect(tower.isBranchLeased('feat/leased')).toBe(true);
     await expect(tower.withBranchLease('feat/leased', () => Promise.resolve())).rejects.toThrow(
-      /not waiting/,
+      /不等待/,
     );
     await tower.withBranchLease('feat/other', () => Promise.resolve());
     release();
@@ -548,7 +548,7 @@ describe('AgentTowerService', () => {
     }
   });
 
-  it('enter(base) refuses a checkout with unmerged paths', async () => {
+  it('enter(base) refuses a checkout with 未合并路径', async () => {
     const repo = await mkdtemp(join(tmpdir(), 'tower-enter-unmerged-'));
     try {
       await initGitRepo(repo);
@@ -567,7 +567,7 @@ describe('AgentTowerService', () => {
       ix.stub(ISessionContext, { cwd: repo, sessionId: 'session-unmerged' } as unknown as ISessionContext);
       const tower = ix.get(IAgentTowerService);
 
-      await expect(tower.enter('integration')).rejects.toThrow('unmerged paths');
+      await expect(tower.enter('integration')).rejects.toThrow('未合并路径');
 
       expect(tower.isActive).toBe(false);
       const { stdout: branches } = await execFileAsync('git', ['branch', '--list', 'integration'], { cwd: repo });
@@ -1072,7 +1072,7 @@ describe('AgentTowerService', () => {
 
     expect(decision).toEqual({
       veto: {
-        output: expect.stringContaining('TodoList is not available while tower mode is active'),
+        output: expect.stringContaining('tower 模式生效期间 TodoList 不可用'),
         isError: true,
       },
     });
@@ -1098,13 +1098,13 @@ describe('AgentTowerService', () => {
 
     expect(decision).toEqual({
       veto: {
-        output: expect.stringContaining('AgentSwarm is not available while tower mode is active'),
+        output: expect.stringContaining('tower 模式生效期间 AgentSwarm 不可用'),
         isError: true,
       },
     });
     expect(decision?.veto?.output).toContain('TowerSpawn');
-    expect(decision?.veto?.output).toContain('mutually exclusive');
-    expect(decision?.veto?.output).toContain('exit tower mode first');
+    expect(decision?.veto?.output).toContain('互斥');
+    expect(decision?.veto?.output).toContain('先退出 tower 模式');
     expect(permissionGateRan).toBe(false);
     expect(formatDenyMessage).toHaveBeenCalledTimes(1);
   });
@@ -1153,12 +1153,12 @@ describe('AgentTowerService', () => {
 
     expect(decision).toEqual({
       veto: {
-        output: expect.stringContaining('CreateGoal is not available while tower mode is active'),
+        output: expect.stringContaining('tower 模式生效期间 CreateGoal 不可用'),
         isError: true,
       },
     });
-    expect(decision?.veto?.output).toContain('mutually exclusive');
-    expect(decision?.veto?.output).toContain('exit tower mode first');
+    expect(decision?.veto?.output).toContain('互斥');
+    expect(decision?.veto?.output).toContain('先退出 tower 模式');
     expect(permissionGateRan).toBe(false);
     expect(formatDenyMessage).toHaveBeenCalledTimes(1);
   });
@@ -1182,12 +1182,12 @@ describe('AgentTowerService', () => {
     expect(decision).toEqual({
       veto: {
         output: expect.stringContaining(
-          'Resuming a goal is not available while tower mode is active',
+          'tower 模式生效期间不能恢复 goal',
         ),
         isError: true,
       },
     });
-    expect(decision?.veto?.output).toContain('exit tower mode first');
+    expect(decision?.veto?.output).toContain('先退出 tower 模式');
     expect(permissionGateRan).toBe(false);
     expect(formatDenyMessage).toHaveBeenCalledTimes(1);
   });
@@ -1213,7 +1213,7 @@ describe('AgentTowerService', () => {
 
     expect(decision).toEqual({
       veto: {
-        output: expect.stringContaining('The tower experiment is disabled'),
+        output: expect.stringContaining('tower 实验未启用'),
         isError: true,
       },
     });
@@ -1658,7 +1658,7 @@ describe('AgentTowerService', () => {
       ix.stub(ISessionContext, { cwd: repo, sessionId: 'session-fork' } as unknown as ISessionContext);
       const tower = ix.get(IAgentTowerService);
 
-      await expect(tower.enter()).rejects.toThrow(/failed to adopt the tower workspace roster/);
+      await expect(tower.enter()).rejects.toThrow(/接管 tower 工作区名册失败/);
       expect(tower.isActive).toBe(false);
       expect(registeredTowerToolNames(ix)).toEqual([]);
     } finally {
@@ -1681,7 +1681,7 @@ describe('AgentTowerService', () => {
       ix.stub(ISessionContext, { cwd: repo, sessionId: 'session-fork' } as unknown as ISessionContext);
       const tower = ix.get(IAgentTowerService);
 
-      await expect(tower.enter()).rejects.toThrow(/failed to adopt the tower workspace roster/);
+      await expect(tower.enter()).rejects.toThrow(/接管 tower 工作区名册失败/);
       expect(tower.isActive).toBe(false);
       expect(registeredTowerToolNames(ix)).toEqual([]);
     } finally {
@@ -2797,7 +2797,7 @@ describe('AgentTowerService', () => {
       });
 
       expect(result.isError).toBeFalsy();
-      expect(result.output).toContain('notified: w1, tower');
+      expect(result.output).toContain('已通知:w1, tower');
       expect(submissions).toHaveLength(1);
       expect(submissions[0]).toContain('review-result');
       expect(sent).toEqual([{ from: 'r1', to: 'tower', subject: 'review-result' }]);
@@ -2838,7 +2838,7 @@ describe('AgentTowerService', () => {
       });
 
       expect(result.isError).toBeFalsy();
-      expect(result.output).toContain('mission M1 persisted as completed');
+      expect(result.output).toContain('任务 M1 已持久化为 completed');
       expect(sent).toEqual([{ from: 'w1', to: 'tower', subject: 'review-request' }]);
       expect(lockStates).toEqual([false]);
       const store = new TowerStore(repo);
@@ -2885,7 +2885,7 @@ describe('AgentTowerService', () => {
         });
 
         expect(result.isError).toBeFalsy();
-        expect(result.output).toContain('reused the stored message');
+        expect(result.output).toContain('复用了已存入的消息');
         expect(sent).toEqual([{ from: 'w1', to: 'tower', subject: 'review-request' }]);
         expect((await store.readInbox('tower', 20)).filter((item) => item.action === 'complete')).toHaveLength(1);
       } finally {
@@ -2982,8 +2982,8 @@ describe('AgentTowerService', () => {
 
         expect(messages).toHaveLength(1);
         const text = wakeText(messages[0]!);
-        expect(text).toContain('recovered after a loss at 2026-10-03T00:00:00.000Z');
-        expect(text).toContain('Report the loss to the user');
+        expect(text).toContain('状态在 2026-10-03T00:00:00.000Z 经历丢失后被恢复')
+        expect(text).toContain('把丢失报告给用户');
       } finally {
         await rm(repo, { recursive: true, force: true });
       }
@@ -3064,7 +3064,7 @@ describe('AgentTowerService', () => {
       expect(messages).toHaveLength(1);
       const text = wakeText(messages[0]!);
       expect(text).toContain('8 new tower inbox messages');
-      expect(text).toContain('omitted=2');
+      expect(text).toContain('省略 2 条');
       expect(text).not.toContain('messageId=msg-1\n');
       expect(text).not.toContain('messageId=msg-2\n');
       expect(text).toContain('messageId=msg-3');
@@ -3092,7 +3092,7 @@ describe('AgentTowerService', () => {
       expect(messages).toHaveLength(1);
       const text = wakeText(messages[0]!);
       expect(text).toContain('messageId=msg-observation');
-      expect(text).toContain('M1: gate=unavailable');
+      expect(text).toContain('M1: gate=不可用');
       expect(text).toContain('TowerInbox');
     });
 
@@ -3168,8 +3168,8 @@ describe('AgentTowerService', () => {
         expect(text).toContain('file=.tower/comms/inbox/first.md');
         expect(text).toContain('sentAt=2026-09-30T00:00:00.000Z');
         expect(text).toContain('mission=M1');
-        expect(text).toContain('M1: gate=BLOCKED reasons=not-completed');
-        expect(text).toContain('M2: gate=BLOCKED reasons=not-completed');
+        expect(text).toContain('M1: gate=BLOCKED 理由=not-completed');
+        expect(text).toContain('M2: gate=BLOCKED 理由=not-completed');
         expect(gate.mock.calls.filter(([, mission]) => mission.id === 'M1')).toHaveLength(1);
         expect(gate.mock.calls.filter(([, mission]) => mission.id === 'M2')).toHaveLength(1);
         expect(gate.mock.calls[0]?.[2]?.activeAgentIds).toEqual(new Set());
@@ -3756,7 +3756,7 @@ describe('AgentTowerService', () => {
 
       expect(decision?.veto?.isError).toBe(true);
       expect(decision?.veto?.output).toContain('.tower/comms');
-      expect(decision?.veto?.output).toContain('worktree');
+      expect(decision?.veto?.output).toContain('工作树');
       expect(permissionGateRan).toBe(false);
       expect(formatDenyMessage).toHaveBeenCalledTimes(1);
     });
@@ -3884,7 +3884,7 @@ describe('AgentTowerService', () => {
 
       expect(decision?.veto?.isError).toBe(true);
       expect(decision?.veto?.output).toContain('git reset --hard');
-      expect(decision?.veto?.output).toContain('worktree');
+      expect(decision?.veto?.output).toContain('工作树');
       expect(permissionGateRan).toBe(false);
     });
 
@@ -4028,7 +4028,7 @@ describe('AgentTowerService', () => {
       const decision = await fire(bashHookContext('git clean -fdx'));
 
       expect(decision?.veto?.isError).toBe(true);
-      expect(decision?.veto?.output).toContain('could not parse');
+      expect(decision?.veto?.output).toContain('无法安全解析');
       expect(permissionGateRan).toBe(false);
     });
 
@@ -4048,7 +4048,7 @@ describe('AgentTowerService', () => {
       const decision = await fire(bashHookContext('git clean -fdx'));
 
       expect(decision?.veto?.isError).toBe(true);
-      expect(decision?.veto?.output).toContain('could not parse');
+      expect(decision?.veto?.output).toContain('无法安全解析');
     });
   });
 });
@@ -4117,7 +4117,7 @@ describe('TowerModeInjection', () => {
     expect(text).toContain('tower 模式已生效');
     expect(text).toContain('TowerSpawn');
     expect(text).toContain('TowerMerge');
-    expect(text).toContain('唤醒消息本身已带消息引用与合并门的精简摘要');
+    expect(text).toContain('通知消息本身已带消息引用与合并门的精简摘要');
     expect(text).toContain('只有在做决定需要时才用 `TowerInbox` 打开正文');
     expect(text).toContain('按它给出的结构化原因与恢复指引处理');
     expect(text).toContain('五轮上限按每个 reviewer 计');
@@ -4324,15 +4324,15 @@ describe('towerEnterFailureMessage', () => {
   it.each([
     [
       { entered: false, reason: 'not-main-agent' },
-      'tower mode is only supported by the main agent',
+      'tower 模式只支持由 tower 主会话使用',
     ],
     [
       { entered: false, reason: 'experiment-off' },
-      'the tower experiment is disabled; enable it with KIMI_CODE_EXPERIMENTAL_TOWER=1 or `[experimental] tower = true` in config.toml',
+      'tower 实验未启用;用 KIMI_CODE_EXPERIMENTAL_TOWER=1 或 config.toml 里的 `[experimental] tower = true` 启用它',
     ],
     [
       { entered: false, reason: 'feature-not-assembled' },
-      'the tower feature is not assembled in this process; a restart is required',
+      '本进程中 tower 功能未组装;需要重启',
     ],
     [
       { entered: false, reason: 'owned-by-live-session', owner: 'session-original' },

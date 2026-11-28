@@ -54,9 +54,9 @@ const TOWER_WORKER_ROLE = `${CODER_ROLE}\n\n${TOWER_WORKER_ROLE_OVERLAY.trim()}`
 export const TOWER_WORKER_PROFILE_DEF: AgentProfile = normalizeAgentProfile({
   name: TOWER_WORKER_PROFILE,
   description:
-    'Tower worker/reviewer agent — executes one tower mission in its own git worktree (or reviews one branch), coordinating only through Tower* tools. Spawned via the TowerSpawn tool.',
+    'tower worker/reviewer agent——在自己的 git 工作树里执行一个 tower 任务(或审查一个分支),只经 Tower* 工具协作。经 TowerSpawn 工具派生',
   whenToUse:
-    'Use this agent for non-trivial software engineering work that may require reading files, editing code, running commands, and returning a compact but technically complete summary to the parent agent.',
+    '把本 agent 用于非平凡的软件工程工作:可能需要读文件、改代码、跑命令,并向父 agent 返回紧凑但技术完整的总结',
   tools: TOWER_WORKER_TOOLS,
   renderSystemPrompt: (context) =>
     renderSystemPromptResult(TOWER_WORKER_ROLE, context, {

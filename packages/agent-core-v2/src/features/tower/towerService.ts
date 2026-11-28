@@ -239,7 +239,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              'The tower experiment is disabled — tower tools are inert. Re-enable the experiment (a restart is required if it was just turned on) before driving the tower protocol.',
+              'tower 实验未启用——tower 工具无效。先重新启用该实验(刚打开时需要重启),再驱动 tower 协议',
             ),
           ),
         );
@@ -253,7 +253,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              'TodoList is not available while tower mode is active — mission state lives in the tower protocol (TowerPlan/TowerMission/TowerStatus, MISSIONS.md), and todo semantics would serialize the fleet. Spawn every dependency-unblocked mission now, then end your turn: worker completions wake you.',
+              'tower 模式生效期间 TodoList 不可用——任务状态在 tower 协议里(TowerPlan/TowerMission/TowerStatus,MISSIONS.md),todo 语义会把整个集群串行化。现在派生每个依赖已解除的任务,然后结束你的轮次:worker 完成时会通知你',
             ),
           ),
         );
@@ -267,7 +267,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              'AgentSwarm is not available while tower mode is active — swarm and tower modes are mutually exclusive, and the tower fleet runs through TowerSpawn, one mission per worker in its own worktree. If the work genuinely needs a swarm instead, exit tower mode first.',
+              'tower 模式生效期间 AgentSwarm 不可用——swarm 与 tower 模式互斥,tower 集群经 TowerSpawn 运行,每个 worker 各有一个工作树和一个任务。若工作确实需要 swarm,先退出 tower 模式',
             ),
           ),
         );
@@ -281,7 +281,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
           event.veto(
             denyToolExecution(
               this.toolApproval.formatDenyMessage(
-                'CreateGoal is not available while tower mode is active — tower mode and goals are mutually exclusive, and the previously active goal was paused when tower mode entered. If the work genuinely needs a goal instead, exit tower mode first.',
+                'tower 模式生效期间 CreateGoal 不可用——tower 模式与 goal 互斥,先前生效的 goal 在进入 tower 模式时已被暂停。若工作确实需要 goal,先退出 tower 模式',
               ),
             ),
           );
@@ -294,7 +294,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              'Resuming a goal is not available while tower mode is active — tower mode and goals are mutually exclusive. If the work genuinely needs the goal instead, exit tower mode first.',
+              'tower 模式生效期间不能恢复 goal——tower 模式与 goal 互斥。若工作确实需要该 goal,先退出 tower 模式',
             ),
           ),
         );
@@ -344,7 +344,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         event.veto(
           denyToolExecution(
             this.toolApproval.formatDenyMessage(
-              `Resuming tower agent "${resolved.entry.name}" in the foreground would freeze the tower until it finishes — pass run_in_background=true instead; its completion (and any inbox traffic) will wake you.`,
+              `前台恢复 tower agent "${resolved.entry.name}" 会让 tower 冻结直到它结束 —— 请改传 run_in_background=true;它的完成(以及任何收件箱流量)会通知你`,
             ),
           ),
         );
@@ -448,7 +448,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
     const dirty = await listBaseDirtyEntries(repoRoot);
     if (dirty.some((entry) => entry.unmerged)) {
       throw new TowerProtocolError(
-        'the checkout has unmerged paths (an in-progress merge, rebase, or cherry-pick) — finish or abort it before starting a tower on a new base',
+        '当前检出存在未合并路径(有进行中的合并、变基或 cherry-pick)——先完成或中止它,再在新 base 上启动 tower',
       );
     }
     await checkoutNewLocalBranch(repoRoot, base);
@@ -461,8 +461,8 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
       );
     } catch (error) {
       throw new TowerProtocolError(
-        `created and switched to "${base}", but committing the checkout's uncommitted changes onto it failed: ${error instanceof Error ? error.message : String(error)}. ` +
-          `The changes are still uncommitted on "${base}" — commit or move them, then re-run /tower ${base}.`,
+        `已创建并切换到 "${base}",但把检出中未提交的更改提交到该分支失败:${error instanceof Error ? error.message : String(error)}。` +
+          `更改仍在 "${base}" 上未提交——提交或移走它们,然后重新运行 /tower ${base}。`,
       );
     }
   }
@@ -511,7 +511,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
       await store.adopt(this.sessionCtx.sessionId);
     } catch (error) {
       throw new TowerProtocolError(
-        `failed to adopt the tower workspace roster: ${error instanceof Error ? error.message : String(error)}`,
+        `接管 tower 工作区名册失败:${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -522,7 +522,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
       () => undefined,
       (error: unknown) => {
         this.log.warn(
-          `failed to release tower workspace ownership: ${error instanceof Error ? error.message : String(error)}`,
+          `释放 tower 工作区所有权失败:${error instanceof Error ? error.message : String(error)}`,
         );
       },
     );
@@ -546,7 +546,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
   async withBranchLease<T>(branch: string, execute: () => Promise<T>): Promise<T> {
     if (this.branchLeases.has(branch)) {
       throw new TowerProtocolError(
-        `branch "${branch}" is leased by another tower merge/rebase — not waiting; retry after that operation finishes`,
+        `分支 "${branch}" 已被另一个 tower 合并或变基租用——不等待;该操作结束后重试`,
       );
     }
     this.branchLeases.add(branch);
@@ -567,7 +567,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         await this.adoptTowerRoster();
       } catch (error) {
         this.log.warn(
-          `failed to adopt tower workspace roster on restore: ${error instanceof Error ? error.message : String(error)}`,
+          `恢复时接管 tower 工作区名册失败:${error instanceof Error ? error.message : String(error)}`,
         );
         await this.exit('foreign-reconcile');
       }
@@ -784,7 +784,7 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
     const countText =
       count === 1 ? '1 new tower inbox message' : `${String(count)} new tower inbox messages`;
     const lines = [
-      `${countText} — ${String(batch.items.length)} reference(s), omitted=${String(batch.omitted)}. Read and route with TowerInbox; this wake does not acknowledge them.`,
+      `${countText} —— ${String(batch.items.length)} 条引用,省略 ${String(batch.omitted)} 条。用 TowerInbox 阅读并转交;本次通知不代表已确认它们`,
     ];
     for (const item of batch.items) {
       const subject =
@@ -815,14 +815,14 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
     const lines: string[] = [];
     if (state?.recoveredAt !== undefined) {
       lines.push(
-        `⚠️ Tower state was recovered after a loss at ${state.recoveredAt} — missions, roster, and protocol history before that point are gone. Report the loss to the user instead of continuing silently.`,
+        `⚠️ tower 状态在 ${state.recoveredAt} 经历丢失后被恢复 —— 此前的任务、名册与协议历史已不存在。把丢失报告给用户,不要静默继续`,
       );
     }
     if (missionIds.length === 0) return lines;
-    lines.push('Gate digest:');
+    lines.push('合并门摘要:');
     if (state === undefined) {
       for (const missionId of missionIds.slice(0, WAKE_DIGEST_LIMIT)) {
-        lines.push(`- ${missionId}: gate=unavailable`);
+        lines.push(`- ${missionId}: gate=不可用`);
       }
     } else {
       const activeAgentIds = this.activeAgentIds();
@@ -831,15 +831,15 @@ export class AgentTowerService extends Disposable implements IAgentTowerService 
         TOWER_GIT_CONCURRENCY,
         async (missionId): Promise<string> => {
           const mission = state.missions.find((candidate) => candidate.id === missionId);
-          if (mission === undefined) return `- ${missionId}: gate=mission-missing`;
+          if (mission === undefined) return `- ${missionId}: gate=任务缺失`;
           if (mission.status === 'merged' || mission.status === 'abandoned') {
             return `- ${missionId}: gate=${mission.status}`;
           }
           try {
             const gate = await store.missionGate(state, mission, { activeAgentIds });
             return gate.ready
-              ? `- ${missionId}: gate=READY reasons=none${gate.reviewBinding === undefined ? '' : ` binding=${gate.reviewBinding}`}`
-              : `- ${missionId}: gate=BLOCKED reasons=${gate.blocks.map((block) => block.reason).join(',')}`;
+              ? `- ${missionId}: gate=READY 理由=无${gate.reviewBinding === undefined ? '' : ` 绑定=${gate.reviewBinding}`}`
+              : `- ${missionId}: gate=BLOCKED 理由=${gate.blocks.map((block) => block.reason).join(',')}`;
           } catch {
             return `- ${missionId}: gate=unavailable`;
           }

@@ -346,13 +346,13 @@ export function resolveMissionByBranch(
 }
 
 function unownedBranchMessage(branch: string): string {
-  return `branch "${branch}" exists in git but is not owned by any tower mission (it appeared after planning) — refusing to build the worker on unrelated history; delete or rename that branch if it is stale, or re-plan the mission under a new title`;
+  return `分支 "${branch}" 已存在于 git 但不归任何 tower 任务所有(它在规划之后出现)—— 拒绝让 worker 在不相关的历史上起步;该分支若属过期就删除或改名,或用新标题重新规划该任务`;
 }
 
 export async function assertLocalBaseBranch(repoRoot: string, base: string): Promise<void> {
   if (!(await branchExists(repoRoot, base))) {
     throw new TowerProtocolError(
-      `base branch "${base}" does not exist as a local branch — merges land on a local branch, so remote-tracking refs and tags are not accepted; create a local branch first`,
+      `base 分支 "${base}" 不是本地分支 —— 合并要落到本地分支,远程跟踪引用与标签不被接受;请先创建本地分支`,
     );
   }
 }
@@ -383,7 +383,7 @@ export class TowerStore {
         if (!(error instanceof TowerPreparationConflict)) throw error;
         if (Date.now() >= deadline) {
           throw new TowerProtocolError(
-            `tower protocol inputs kept changing for ${String(PREPARED_OPERATION_TIMEOUT_MS)}ms while preparing the operation; no stale snapshot was written, so retry the tool call`,
+            `准备操作期间 tower 协议输入在 ${String(PREPARED_OPERATION_TIMEOUT_MS)} 毫秒内持续变化;未写入过期快照,请重试该工具调用`,
           );
         }
         if (backoffMs > 0) {
@@ -433,13 +433,13 @@ export class TowerStore {
         }
         const explanation = sameProcess
           ? kind === 'state'
-            ? 'another tower tool call in this process is writing state.json; wait for it to finish'
-            : 'another tower tool call in this process is publishing an inbox message; wait for it to finish'
+            ? '本进程内另一个 tower 工具调用正在写 state.json;等它写完'
+            : '本进程内另一个 tower 工具调用正在发布收件箱消息;等它发完'
           : kind === 'state'
-            ? 'another tower process may be writing state.json; a confirmed dead holder is reclaimed automatically, so inspect the holder if this persists'
-            : 'another tower process may be publishing an inbox message; a confirmed dead holder is reclaimed automatically, so inspect the holder if this persists';
+            ? '另一个 tower 进程可能在写 state.json;已确认不存活的持有者会被自动回收,若持续出现请检查持有者'
+            : '另一个 tower 进程可能在发布收件箱消息;已确认不存活的持有者会被自动回收,若持续出现请检查持有者';
         throw new TowerProtocolError(
-          `timed out after ${String(this.stateLockTimeoutMs)}ms waiting for the tower ${kind} lock "${lockPath}"${holder} — ${explanation}`,
+          `等待 tower ${kind} 锁 "${lockPath}"${holder} 超时(${String(this.stateLockTimeoutMs)} 毫秒)—— ${explanation}`,
         );
       }
       await new Promise<void>((resolve) => {
@@ -624,11 +624,11 @@ export class TowerStore {
   private async stateMissingError(): Promise<TowerProtocolError> {
     if (await this.isStateLost()) {
       return new TowerProtocolError(
-        'tower state was lost: .tower/comms/state.json is missing but the .tower/ directory still exists — the tower was initialized here and its comms state was deleted (e.g. by git clean), so all recorded mission, roster, and review history is gone. This operation is refused instead of silently running against an empty history; TowerStatus reports the loss, and TowerSend/TowerComplete recover a minimal state (stamped recoveredAt) automatically',
+        'tower 状态已丢失:.tower/comms/state.json 缺失但 .tower/ 目录仍在 —— tower 曾在此初始化,其 comms 状态被删除了(例如被 git clean),此前记录的全部任务、名册与评审历史已丢失。本操作被拒绝,而不是对着空历史静默执行;TowerStatus 会报告该丢失,TowerSend/TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳)',
       );
     }
     return new TowerProtocolError(
-      'tower is not initialized in this repository — run TowerInit first',
+      '本仓库尚未初始化 tower——请先运行 TowerInit',
     );
   }
 
@@ -656,7 +656,7 @@ export class TowerStore {
     await this.ensureRepository(base);
     if (!(await hasAnyCommit(this.repoRoot))) {
       throw new TowerProtocolError(
-        'the repository has no commits yet — create an initial commit first',
+        '本仓库还没有任何提交——请先创建一个初始提交',
       );
     }
     await mkdir(dirname(this.abs(STATE_FILE)), { recursive: true });
@@ -692,7 +692,7 @@ export class TowerStore {
       } else {
         if (checkout === 'HEAD') {
           throw new TowerProtocolError(
-            'cannot determine the base branch from a detached HEAD — pass the base branch explicitly',
+            'HEAD 处于游离状态,无法确定 base 分支——请显式传入 base 分支',
           );
         }
         resolvedBase = checkout;
@@ -897,7 +897,7 @@ export class TowerStore {
     if (await this.isInitialized()) return this.load();
     if (!(await this.isStateLost())) {
       throw new TowerProtocolError(
-        'tower is not initialized in this repository — run TowerInit first',
+        '本仓库尚未初始化 tower——请先运行 TowerInit',
       );
     }
     return this.recoverMinimalState();
@@ -912,7 +912,7 @@ export class TowerStore {
       const checkout = await this.checkedOutBranch();
       if (checkout === 'HEAD') {
         throw new TowerProtocolError(
-          'tower state was lost and the checkout is on a detached HEAD — the recovered minimal state takes the current checkout branch as its base, which a detached HEAD cannot provide; check out the previous base branch and retry, or run TowerInit with an explicit base',
+          'tower 状态已丢失,且检出处于游离 HEAD —— 恢复的最小状态会把当前检出分支当作它的 base,而游离 HEAD 提供不了这个;检出先前的 base 分支后重试,或用显式 base 运行 TowerInit',
         );
       }
       const now = new Date().toISOString();
@@ -1011,7 +1011,7 @@ export class TowerStore {
     const entry = this.resolveAgent(state, agentId);
     if (entry === undefined) {
       throw new TowerProtocolError(
-        `agent "${agentId}" is not a tower participant — only spawned workers/reviewers and the tower can use tower tools`,
+        `agent "${agentId}" 不是 tower 参与者 —— 只有派生出的 worker、reviewer 与 tower 本身能使用 tower 工具`,
       );
     }
     return entry.name;
@@ -1057,12 +1057,12 @@ export class TowerStore {
   private registerAgentLocked(entry: TowerRosterEntry, state: TowerState): void {
     if (entry.name.trim().length === 0 || entry.name.trim() !== entry.name) {
       throw new TowerProtocolError(
-        `tower agent name "${entry.name}" must not be blank or carry surrounding whitespace`,
+        `tower agent 名称 "${entry.name}" 不能为空,也不能带首尾空白`,
       );
     }
     if (isReservedTowerAgentName(entry.name)) {
       throw new TowerProtocolError(
-        `tower agent name "${entry.name}" is reserved by the tower protocol — pick a different name`,
+        `tower agent 名称 "${entry.name}" 被 tower 协议保留——请换一个名字`,
       );
     }
     for (let index = state.roster.agents.length - 1; index >= 0; index -= 1) {
@@ -1071,7 +1071,7 @@ export class TowerStore {
       }
     }
     if (this.findAgent(state, entry.name) !== undefined) {
-      throw new TowerProtocolError(`tower agent name "${entry.name}" is already registered`);
+      throw new TowerProtocolError(`tower agent 名称 "${entry.name}" 已注册`);
     }
     state.roster.agents.push({
       ...entry,
@@ -1153,7 +1153,7 @@ export class TowerStore {
 
   async plan(input: readonly TowerPlanInput[]): Promise<readonly TowerMission[]> {
     if (input.length === 0) {
-      throw new TowerProtocolError('TowerPlan needs at least one mission');
+      throw new TowerProtocolError('TowerPlan 至少需要一个任务');
     }
     return this.withStateLock(async () => {
       const state = await this.load();
@@ -1186,7 +1186,7 @@ export class TowerStore {
       for (const mission of missions) {
         for (const dep of mission.deps) {
           if (!knownIds.has(dep)) {
-            throw new TowerProtocolError(`mission ${mission.id} depends on unknown mission "${dep}"`);
+            throw new TowerProtocolError(`任务 ${mission.id} 依赖了未知任务 "${dep}"`);
           }
         }
       }
@@ -1197,12 +1197,12 @@ export class TowerStore {
         const existing = takenBranches.get(mission.branch);
         if (existing !== undefined) {
           throw new TowerProtocolError(
-            `mission ${mission.id} branch "${mission.branch}" is already used by ${existing.id} (${existing.status}) "${existing.title}" — change the title so its slug differs; branch-to-mission resolution must stay unambiguous. Slugs keep only ASCII letters and digits, so a title written entirely in Chinese (or any other non-Latin script) slugs to the generic word "item": add a unique ASCII identifier to the title — a business code like B010100, a module name, or an English technical term — and plan again`,
+            `任务 ${mission.id} 的分支 "${mission.branch}" 已被 ${existing.id}(${existing.status})"${existing.title}" 占用 —— 请改动标题使其 slug 不同;分支到任务的解析必须保持无歧义。slug 只保留 ASCII 字母与数字,因此完全不含 ASCII 词的标题(纯中文、西里尔、韩文或仅重音字符)会压成通用词 "item":请在标题里加一个唯一的 ASCII 标识 —— 例如 B010100 这样的业务编号、模块名或英文技术词 —— 然后重新规划`,
           );
         }
         if (await branchExists(this.repoRoot, mission.branch)) {
           throw new TowerProtocolError(
-            `mission ${mission.id} branch "${mission.branch}" already exists in git but is not owned by any tower mission — the worker would start on that branch's unrelated history; change the title so its slug differs, or delete/rename the stale branch if it is a leftover`,
+            `任务 ${mission.id} 的分支 "${mission.branch}" 已存在于 git 但不归任何 tower 任务所有 —— worker 会在该分支不相关的历史上起步;请改动标题使其 slug 不同,或在该分支确属遗留时删除/改名它`,
           );
         }
         takenBranches.set(mission.branch, mission);
@@ -1246,7 +1246,7 @@ export class TowerStore {
         const stem = scopeStem(raw);
         if (stem.length === 0) {
           throw new TowerProtocolError(
-            `mission ${mission.id} scope "${raw}" covers the whole repo — narrow it down`,
+            `任务 ${mission.id} 的范围 "${raw}" 覆盖了整个仓库 —— 请缩小它`,
           );
         }
         scopes.push({ id: mission.id, raw, stem });
@@ -1261,7 +1261,7 @@ export class TowerStore {
         if (a.stem === b.stem || a.stem.startsWith(`${b.stem}/`) || b.stem.startsWith(`${a.stem}/`)) {
           if (depPathExists(a.id, b.id, byId) || depPathExists(b.id, a.id, byId)) continue;
           throw new TowerProtocolError(
-            `mission scopes overlap: ${a.id} ("${a.raw}") vs ${b.id} ("${b.raw}") without a dependency between them — split the shared files into exactly one mission, or wire a dependency so the merges serialize (TowerPlan and scope widening auto-add one when scopes overlap; if one of them is stale finished work, abandon it first (TowerMission status=abandoned))`,
+            `任务范围重叠:${a.id}("${a.raw}")与 ${b.id}("${b.raw}"),二者之间没有依赖 —— 把共享文件拆给恰好一个任务,或接一条依赖让合并串行(TowerPlan 与范围放宽在范围重叠时会自动加一条;若其中一方是已过期的完成工作,先放弃它(TowerMission status=abandoned))`,
           );
         }
       }
@@ -1322,14 +1322,14 @@ export class TowerStore {
   ): Promise<TowerMission> {
     const mission = state.missions.find((m) => m.id === id);
     if (mission === undefined) {
-      throw new TowerProtocolError(`unknown mission "${id}"`);
+      throw new TowerProtocolError(`未知任务 "${id}"`);
     }
     const previousStatus = mission.status;
     if (callerName !== TOWER_NAME) {
       const caller = this.findAgent(state, callerName);
       if (caller?.kind !== 'worker' || caller.missionId !== id) {
         throw new TowerProtocolError(
-          `agent "${callerName}" does not own mission ${id} — workers update only their own mission file`,
+          `agent "${callerName}" 不拥有任务 ${id} —— worker 只更新自己的任务文件`,
         );
       }
     }
@@ -1352,7 +1352,7 @@ export class TowerStore {
 
     if (patch.status === 'merged') {
       throw new TowerProtocolError(
-        `mission ${id} cannot transition to merged through a generic mission patch — only TowerMerge records merged after its merge gate succeeds`,
+        `任务 ${id} 不能经通用任务补丁转为 merged —— 只有 TowerMerge 在其合并门通过后才记录 merged`,
       );
     }
     if (
@@ -1361,14 +1361,14 @@ export class TowerStore {
         patch.blocker !== undefined)
     ) {
       throw new TowerProtocolError(
-        `mission ${id} is ${mission.status} — merged and abandoned are terminal, so a generic mission patch cannot reopen it`,
+        `任务 ${id} 是 ${mission.status} —— merged 与 abandoned 是终态,通用任务补丁不能重开它`,
       );
     }
 
     if (patch.spawnBase !== undefined) {
       if (callerName !== TOWER_NAME) {
         throw new TowerProtocolError(
-          `agent "${callerName}" cannot record a mission spawn base — only the tower does`,
+          `agent "${callerName}" 不能记录任务的 spawn base —— 只有 tower 能做`,
         );
       }
       mission.spawnBase = patch.spawnBase;
@@ -1377,7 +1377,7 @@ export class TowerStore {
     if (patch.owner !== undefined) {
       if (callerName !== TOWER_NAME) {
         throw new TowerProtocolError(
-          `agent "${callerName}" cannot assign mission ownership — only the tower sets owner`,
+          `agent "${callerName}" 不能给任务分派 owner —— 只有 tower 设置 owner`,
         );
       }
       mission.owner = patch.owner;
@@ -1385,7 +1385,7 @@ export class TowerStore {
     if (patch.scope !== undefined) {
       if (callerName !== TOWER_NAME) {
         throw new TowerProtocolError(
-          `agent "${callerName}" cannot change mission scope — only the tower widens a scope, and every change is logged`,
+          `agent "${callerName}" 不能修改任务范围 —— 只有 tower 放宽范围,且每次改动都会记入日志`,
         );
       }
       const patched: TowerMission = { ...mission, scope: [...patch.scope] };
@@ -1399,7 +1399,7 @@ export class TowerStore {
     if (patch.status !== undefined) {
       if (patch.status === 'abandoned' && callerName !== TOWER_NAME) {
         throw new TowerProtocolError(
-          `agent "${callerName}" cannot abandon mission ${id} — abandoning releases the mission scope, so only the tower does it`,
+          `agent "${callerName}" 不能放弃任务 ${id} —— 放弃会释放任务范围,所以只有 tower 能做`,
         );
       }
       mission.status = patch.status;
@@ -1416,7 +1416,7 @@ export class TowerStore {
       );
       if (task === undefined) {
         throw new TowerProtocolError(
-          `mission ${id} has no open task matching "${patch.taskDone}"`,
+          `任务 ${id} 没有与 "${patch.taskDone}" 匹配的未完成任务项`,
         );
       }
       task.done = true;
@@ -1426,7 +1426,7 @@ export class TowerStore {
       const reason = patch.taskDrop.reason?.trim() ?? '';
       if (reason.length === 0) {
         throw new TowerProtocolError(
-          `dropping a task from mission ${id} requires a reason — the drop is the escape hatch for legitimately descoped work, and the reason is recorded in the mission notes and the activity log for audit`,
+          `从任务 ${id} 去掉一个任务项必须给出理由 —— 丢弃是合法脱离范围工作的出口,理由会记入任务备注与活动日志以备审计`,
         );
       }
       const task = mission.tasks.find(
@@ -1434,7 +1434,7 @@ export class TowerStore {
       );
       if (task === undefined) {
         throw new TowerProtocolError(
-          `mission ${id} has no open task matching "${patch.taskDrop.text}"`,
+          `任务 ${id} 没有与 "${patch.taskDrop.text}" 匹配的未完成任务项`,
         );
       }
       task.dropped = true;
@@ -1496,12 +1496,12 @@ export class TowerStore {
     const open = mission.tasks.filter((t) => !t.done && t.dropped !== true);
     if (open.length > 0) {
       throw new TowerProtocolError(
-        `mission ${mission.id} cannot transition to completed — ${String(open.length)} open task(s): ${open.map((t) => `"${t.text}"`).join(', ')}; tick finished tasks with task_done, or drop legitimately descoped ones with task_drop (a reason is mandatory and lands in the mission notes and the activity log)`,
+        `任务 ${mission.id} 不能转为 completed —— 还有 ${String(open.length)} 个未完成任务项:${open.map((t) => `"${t.text}"`).join(', ')};用 task_done 勾掉已完成的,或用 task_drop 丢掉合法脱离范围的(理由必填,会写入任务备注与活动日志)`,
       );
     }
     if (mission.blockers.length > 0) {
       throw new TowerProtocolError(
-        `mission ${mission.id} cannot transition to completed — ${String(mission.blockers.length)} blocker(s) remain: ${mission.blockers.join(' | ')}; clear or resolve them before completing`,
+        `任务 ${mission.id} 不能转为 completed —— 仍有 ${String(mission.blockers.length)} 个阻塞项:${mission.blockers.join(' | ')};先清除或解决它们再完成`,
       );
     }
     if (mission.kind === 'survey') {
@@ -1510,7 +1510,7 @@ export class TowerStore {
       const changed = await diffNameOnly(this.repoRoot, base, mission.branch);
       if (changed.length > 0) {
         throw new TowerProtocolError(
-          `mission ${mission.id} cannot transition to completed — it is a read-only survey but branch "${mission.branch}" has ${String(changed.length)} changed file(s) vs "${base}": ${changed.slice(0, 5).join(', ')}; move any changes worth keeping to a build mission and leave the survey branch zero-diff`,
+          `任务 ${mission.id} 不能转为 completed —— 它是只读 survey,但分支 "${mission.branch}" 相对 "${base}" 有 ${String(changed.length)} 个改动文件:${changed.slice(0, 5).join(', ')};把值得保留的改动移到一个 build 任务,让 survey 分支保持零差异`,
         );
       }
       return;
@@ -1518,8 +1518,8 @@ export class TowerStore {
     if (!(await branchExists(this.repoRoot, mission.branch))) {
       throw new TowerProtocolError(
         mission.kind === 'artifact'
-          ? `mission ${mission.id} cannot transition to completed — its branch "${mission.branch}" does not exist, so no work has landed; an artifact mission must produce committed deliverables on its branch: spawn a worker to do the work, or have the tower abandon the mission (status=abandoned) if it is no longer needed`
-          : `mission ${mission.id} cannot transition to completed — its branch "${mission.branch}" does not exist, so no work has landed; a build mission must produce a diff on its branch: spawn a worker to do the work, or have the tower abandon the mission (status=abandoned) if it is no longer needed`,
+          ? `任务 ${mission.id} 不能转为 completed —— 其分支 "${mission.branch}" 不存在,说明没有任何工作被提交;artifact 任务必须在自己的分支上产出已提交的交付物:派生一个 worker 去做这项工作,或在工作已不需要时由 tower 放弃该任务(status=abandoned)`
+          : `任务 ${mission.id} 不能转为 completed —— 其分支 "${mission.branch}" 不存在,说明没有任何工作被提交;build 任务必须在自己的分支上产出差异:派生一个 worker 去做这项工作,或在工作已不需要时由 tower 放弃该任务(status=abandoned)`,
       );
     }
     const base = await this.diffBase(state, mission);
@@ -1527,8 +1527,8 @@ export class TowerStore {
     if (changed.length === 0) {
       throw new TowerProtocolError(
         mission.kind === 'artifact'
-          ? `mission ${mission.id} cannot transition to completed — branch "${mission.branch}" has no changes vs "${base}"; an artifact mission must produce a committed diff on its branch: commit the deliverables there first, or if the work turned out unnecessary, have the tower abandon the mission (status=abandoned) instead`
-          : `mission ${mission.id} cannot transition to completed — branch "${mission.branch}" has no changes vs "${base}"; a build mission must produce a diff on its branch: commit the work there first, or if the work turned out unnecessary, have the tower abandon the mission (status=abandoned) instead`,
+          ? `任务 ${mission.id} 不能转为 completed —— 分支 "${mission.branch}" 相对 "${base}" 没有改动;artifact 任务必须在自己的分支上产出已提交的差异:先把交付物提交到那里,或在工作被证明不必要时改由 tower 放弃该任务(status=abandoned)`
+          : `任务 ${mission.id} 不能转为 completed —— 分支 "${mission.branch}" 相对 "${base}" 没有改动;build 任务必须在自己的分支上产出差异:先把工作提交到那里,或在工作被证明不必要时改由 tower 放弃该任务(status=abandoned)`,
       );
     }
   }
@@ -1546,7 +1546,7 @@ export class TowerStore {
     );
     if (unread.length === 0) return;
     throw new TowerProtocolError(
-      `mission ${mission.id} cannot transition to completed — ${String(unread.length)} unread inbox message(s) for ${callerName}; call TowerInbox until no unread messages remain, incorporate anything new into the delivery, then retry status=completed`,
+      `任务 ${mission.id} 不能转为 completed —— ${callerName} 还有 ${String(unread.length)} 条未读收件箱消息;反复调用 TowerInbox 直到没有未读,把新内容并入交付,然后重试 status=completed`,
     );
   }
 
@@ -1572,11 +1572,11 @@ export class TowerStore {
     ) {
       const known = [TOWER_NAME, BROADCAST_NAME, ...state.roster.agents.map((a) => a.name)];
       throw new TowerProtocolError(
-        `unknown recipient "${to}" — address a roster agent, ${TOWER_NAME}, or ${BROADCAST_NAME} (known: ${known.join(', ')})`,
+        `未知收件人 "${to}" —— 收件人只能是名册里的 agent、${TOWER_NAME} 或 ${BROADCAST_NAME}(已知:${known.join(', ')})`,
       );
     }
     if (to === callerName) {
-      throw new TowerProtocolError('cannot send an inbox message to yourself');
+      throw new TowerProtocolError('不能给自己发收件箱消息');
     }
 
     const messageId = randomUUID();
@@ -1641,7 +1641,7 @@ export class TowerStore {
   ): Promise<TowerCompleteResult> {
     const trimmed = report.trim();
     if (trimmed.length === 0) {
-      throw new TowerProtocolError('TowerComplete report must not be empty');
+      throw new TowerProtocolError('TowerComplete 报告不能为空');
     }
     const normalizedKeyArtifacts = normalizeArtifactPaths(keyArtifacts);
     return this.runPrepared(
@@ -1698,19 +1698,19 @@ export class TowerStore {
         );
       }
       if (caller?.kind === 'worker' && caller.missionId !== undefined) {
-        throw new TowerProtocolError(`unknown mission "${caller.missionId}"`);
+        throw new TowerProtocolError(`未知任务 "${caller.missionId}"`);
       }
       throw new TowerProtocolError(
-        `agent "${callerName}" cannot use TowerComplete — only the worker who owns a mission can complete it`,
+        `agent "${callerName}" 不能使用 TowerComplete —— 只有拥有该任务的 worker 能完成它`,
       );
     }
     const beforeMission = ownedMission;
     if (beforeMission.kind !== 'artifact' && keyArtifacts.length > 0) {
-      throw new TowerProtocolError('TowerComplete key_artifacts is only supported for artifact missions');
+      throw new TowerProtocolError('TowerComplete key_artifacts 只对 artifact 任务支持');
     }
     if (beforeMission.kind === 'artifact' && keyArtifacts.length === 0) {
       throw new TowerProtocolError(
-        `TowerComplete key_artifacts for artifact mission ${beforeMission.id} must name at least one committed key deliverable`,
+        `artifact 任务 ${beforeMission.id} 的 TowerComplete key_artifacts 至少要指名一个已提交的关键交付物`,
       );
     }
     const wasCompleted = beforeMission.status === 'completed';
@@ -1727,7 +1727,7 @@ export class TowerStore {
       if (!(await branchExists(this.repoRoot, beforeMission.branch))) {
         if (options.completionPrepared === true) {
           throw new TowerProtocolError(
-            `artifact mission ${beforeMission.id} cannot complete — its branch "${beforeMission.branch}" does not exist, so there are no committed deliverables to accept`,
+            `artifact 任务 ${beforeMission.id} 无法完成 —— 其分支 "${beforeMission.branch}" 不存在,没有已提交的交付物可供验收`,
           );
         }
       } else {
@@ -1737,7 +1737,7 @@ export class TowerStore {
         if (completionChanged.length === 0) {
           if (options.completionPrepared === true) {
             throw new TowerProtocolError(
-              `artifact mission ${beforeMission.id} cannot complete — branch "${beforeMission.branch}" has no changes vs "${completionBase}"; commit the deliverables there first`,
+              `artifact 任务 ${beforeMission.id} 无法完成 —— 分支 "${beforeMission.branch}" 相对 "${completionBase}" 没有改动;先把交付物提交到那里`,
             );
           }
         } else {
@@ -1745,7 +1745,7 @@ export class TowerStore {
           const uncommitted = keyArtifacts.filter((path) => !changed.has(path));
           if (uncommitted.length > 0) {
             throw new TowerProtocolError(
-              `TowerComplete key_artifacts for artifact mission ${beforeMission.id} must name paths from the committed branch diff; not found: ${uncommitted.join(', ')}`,
+              `artifact 任务 ${beforeMission.id} 的 TowerComplete key_artifacts 必须指名来自该已提交分支差异的路径;未找到:${uncommitted.join(', ')}`,
             );
           }
           const outOfScope = keyArtifacts.filter(
@@ -1753,7 +1753,7 @@ export class TowerStore {
           );
           if (outOfScope.length > 0) {
             throw new TowerProtocolError(
-              `TowerComplete key_artifacts for artifact mission ${beforeMission.id} must stay inside its scope (${beforeMission.scope.join(', ')}): ${outOfScope.join(', ')}`,
+              `artifact 任务 ${beforeMission.id} 的 TowerComplete key_artifacts 必须落在其范围内(${beforeMission.scope.join(', ')}):${outOfScope.join(', ')}`,
             );
           }
           const missingAtTip: string[] = [];
@@ -1763,7 +1763,7 @@ export class TowerStore {
           }
           if (missingAtTip.length > 0) {
             throw new TowerProtocolError(
-              `TowerComplete key_artifacts for artifact mission ${beforeMission.id} must name files present at completion tip ${completionTip.slice(0, 7)}; missing or not files: ${missingAtTip.join(', ')}`,
+              `artifact 任务 ${beforeMission.id} 的 TowerComplete key_artifacts 必须指名存在于完成 tip ${completionTip.slice(0, 7)} 的文件;缺失或不是文件的:${missingAtTip.join(', ')}`,
             );
           }
         }
@@ -2029,7 +2029,7 @@ export class TowerStore {
   async fileFinding(callerName: string, input: TowerFindingInput): Promise<string> {
     if (!FINDING_TYPES.includes(input.type)) {
       throw new TowerProtocolError(
-        `finding type must be one of ${FINDING_TYPES.join(' | ')}`,
+        `发现类型必须是 ${FINDING_TYPES.join(' | ')} 之一`,
       );
     }
     const state = await this.load();
@@ -2059,13 +2059,13 @@ export class TowerStore {
       '## Details',
       input.details.trim(),
       '',
-      '## Suggested Fix / Action',
+      '## 建议的修复 / 处理',
       input.suggestedFix.trim(),
       '',
-      '## Why Not Fixed Directly',
+      '## 为什么没有直接修复',
       mission === undefined
-        ? 'This finding is outside the reporting agent’s assignment. Assigning to the control tower for routing.'
-        : `This finding is outside the scope of mission ${mission.id} (${mission.scope.join(', ')}). Fixing it directly would violate scope isolation. Assigning to the control tower for routing.`,
+        ? '该发现超出报告 agent 的任务范围。已指派给 tower 主会话以便转交。'
+        : `该发现超出任务 ${mission.id} 的范围(${mission.scope.join(', ')})。直接修复会破坏范围隔离。已指派给 tower 主会话以便转交。`,
       '',
       '---',
       '',
@@ -2135,18 +2135,18 @@ export class TowerStore {
       callerEntry = this.findAgent(state, callerName);
       if (callerEntry?.kind !== 'reviewer' || callerEntry.reviewTarget !== input.target) {
         throw new TowerProtocolError(
-          `agent "${callerName}" is not an assigned reviewer for "${input.target}"`,
+          `agent "${callerName}" 不是 "${input.target}" 指派的 reviewer`,
         );
       }
     }
     if (!/^(clean|p[12]-\d+items)$/.test(input.status)) {
       throw new TowerProtocolError(
-        `review status must be clean | p1-Nitems | p2-Nitems, got "${input.status}"`,
+        `评审状态必须是 clean | p1-Nitems | p2-Nitems,收到 "${input.status}"`,
       );
     }
     if (!['merge', 'fix-then-merge', 'hold'].includes(input.merge)) {
       throw new TowerProtocolError(
-        `review merge verdict must be merge | fix-then-merge | hold, got "${input.merge}"`,
+        `评审合并结论必须是 merge | fix-then-merge | hold,收到 "${input.merge}"`,
       );
     }
     return callerEntry;
@@ -2178,22 +2178,22 @@ export class TowerStore {
     ) {
       if (reviewMission.completionTip === undefined) {
         throw new TowerProtocolError(
-          `artifact mission ${reviewMission.id} has no completion tip recorded — its acceptance-request cannot be bound to an exact branch tip. Ask the worker to run TowerComplete at the current tip with key_artifacts, present those key artifacts and the whole-tip approval scope, then record TowerReview again immediately when the user has asked for the merge, otherwise only after explicit user approval.`,
+          `artifact 任务 ${reviewMission.id} 没有记录完成 tip —— 其验收请求无法绑定到确切的分支 tip。让 worker 在当前 tip 运行 TowerComplete 并给出 key_artifacts,把那些关键产物与整个 tip 的批准范围提交请求;用户提出合并请求时立刻用 TowerReview 记录,否则只在用户明确批准后记录`,
         );
       }
       if (input.acceptanceTip === undefined) {
         throw new TowerProtocolError(
-          `artifact mission ${reviewMission.id} requires acceptance_tip from the latest TowerComplete acceptance-request — present the latest request and pass its completion tip explicitly`,
+          `artifact 任务 ${reviewMission.id} 需要来自最近一次 TowerComplete 验收请求的 acceptance_tip —— 提交该最新请求并显式传入它的完成 tip`,
         );
       }
       if (input.acceptanceTip !== reviewMission.completionTip) {
         throw new TowerProtocolError(
-          `artifact acceptance references ${input.acceptanceTip.slice(0, 7)}, but the latest acceptance-request for mission ${reviewMission.id} covers ${reviewMission.completionTip.slice(0, 7)} — the acceptance is tied to a different presentation; present the latest request and pass its acceptance_tip`,
+          `产物验收引用了 ${input.acceptanceTip.slice(0, 7)},但任务 ${reviewMission.id} 最新的验收请求覆盖的是 ${reviewMission.completionTip.slice(0, 7)} —— 该验收绑定的是另一次提交;提交最新的请求并传入它的 acceptance_tip`,
         );
       }
       if (reviewedCommit !== reviewMission.completionTip) {
         throw new TowerProtocolError(
-          `branch "${input.target}" advanced after the artifact acceptance-request (completion ${reviewMission.completionTip.slice(0, 7)}, current ${reviewedCommit.slice(0, 7)}) — the delivery at the current tip has not been accepted. Ask the worker to run TowerComplete at the current tip with key_artifacts, present those key artifacts and the whole-tip approval scope, then record fresh acceptance with TowerReview immediately when the user has asked for the merge, otherwise only after explicit user approval.`,
+          `分支 "${input.target}" 在产物验收请求之后又前进了(完成时 ${reviewMission.completionTip.slice(0, 7)},当前 ${reviewedCommit.slice(0, 7)}) —— 当前 tip 上的交付尚未被验收。让 worker 在当前 tip 运行 TowerComplete 并给出 key_artifacts,把那些关键产物与整个 tip 的批准范围提交请求;用户提出合并请求时立刻用 TowerReview 记录新验收,否则只在用户明确批准后记录`,
         );
       }
     }
@@ -2211,7 +2211,7 @@ export class TowerStore {
     const myRounds = existing.filter((candidate) => candidate.reviewer === callerName).length;
     if (!artifactTowerFeedback && review === undefined && myRounds >= MAX_REVIEW_ROUNDS) {
       throw new TowerProtocolError(
-        `branch "${input.target}" has already been through ${String(MAX_REVIEW_ROUNDS)} review rounds by "${callerName}" — the rework loop is not converging, so another round from the same reviewer is refused; redirect instead: reassign the work (spawn a different worker or a fresh reviewer), split the mission into smaller pieces, or descope it (TowerMission status=abandoned)`,
+        `分支 "${input.target}" 已经被 "${callerName}" 评审了 ${String(MAX_REVIEW_ROUNDS)} 轮 —— 返工反复进行仍不见好转,同一 reviewer 的又一轮被拒绝;请转向:重新分派工作(派生不同的 worker 或新的 reviewer)、把任务拆成更小的块,或缩减它(TowerMission status=abandoned)`,
       );
     }
     if (options.validateOnly === true) {
@@ -2694,10 +2694,10 @@ export class TowerStore {
         if (closed.length > 0) {
           throw await block(
             'branch-owned-by-closed-missions',
-            `merge blocked: branch "${branch}" resolves only to closed mission(s) ${closed.map((candidate) => `${candidate.id} (${candidate.status})`).join(', ')} — TowerMerge never flips a closed mission's status; re-plan the work under a new title if it should land`,
+            `合并被拒:分支 "${branch}" 只解析到已关闭的任务 ${closed.map((candidate) => `${candidate.id} (${candidate.status})`).join(', ')} —— TowerMerge 从不更改已关闭任务的状态;若该工作应提交,请用新标题重新规划`,
           );
         }
-        throw new TowerProtocolError(`no tower mission owns branch "${branch}"`);
+        throw new TowerProtocolError(`没有 tower 任务拥有分支 "${branch}"`);
       }
 
       const gate = await this.missionGate(state, mission, runtime);
@@ -2748,7 +2748,7 @@ export class TowerStore {
       const headTip = await branchTip(this.repoRoot, 'HEAD');
       if (!(await isAncestor(this.repoRoot, evaluatedBranchTip, headTip))) {
         throw new TowerProtocolError(
-          `recovery-required: merge of ${branch} returned but HEAD ${headTip} does not contain the evaluated commit ${evaluatedBranchTip} — mission ${mission.id} was not marked merged; inspect the base checkout before retrying`,
+          `需恢复:合并 ${branch} 已返回,但 HEAD ${headTip} 不包含已评估的提交 ${evaluatedBranchTip} —— 任务 ${mission.id} 未标记为已合并;重试前先检查 base 检出`,
         );
       }
       const currentBranchTip = await branchTip(this.repoRoot, branch);
@@ -2897,22 +2897,22 @@ export class TowerStore {
     return this.withStateLock(async () => {
       if (callerName !== TOWER_NAME) {
         throw new TowerProtocolError(
-          `agent "${callerName}" cannot rebase a mission branch — only the tower runs TowerRebase; a worker rebases only when the tower asks it to`,
+          `agent "${callerName}" 不能变基任务分支 —— 只有 tower 运行 TowerRebase;worker 只在 tower 要求它变基时才变基`,
         );
       }
       const state = await this.load();
       const mission = state.missions.find((candidate) => candidate.id === id);
       if (mission === undefined) {
-        throw new TowerProtocolError(`unknown mission "${id}"`);
+        throw new TowerProtocolError(`未知任务 "${id}"`);
       }
       if (!isOpenMission(mission)) {
         throw new TowerProtocolError(
-          `mission ${id} is ${mission.status} — only open missions rebase; closed missions are historical records`,
+          `任务 ${id} 是 ${mission.status} —— 只有开放任务能变基;已关闭任务是历史记录`,
         );
       }
       if (mission.kind === 'survey') {
         throw new TowerProtocolError(
-          `mission ${id} is a read-only survey — it has no work branch to rebase`,
+          `任务 ${id} 是只读 survey —— 它没有可变基的工作分支`,
         );
       }
       const activeAgentIds =
@@ -2931,34 +2931,34 @@ export class TowerStore {
       );
       if (busyWorkers.length > 0) {
         throw new TowerProtocolError(
-          `worker(s) ${busyWorkers.map((worker) => worker.name).join(', ')} are mid-turn — rebasing under a running worker could race its edits; TowerSend a message asking for a worker-run rebase, or retry once every worker is idle`,
+          `worker ${busyWorkers.map((worker) => worker.name).join(', ')} 正在轮次中 —— 在运行中的 worker 下变基可能与其编辑竞争;用 TowerSend 发消息请它自行变基,或等所有 worker 空闲后重试`,
         );
       }
       if (activeAgentIds === undefined && workers.length > 0) {
         throw new TowerProtocolError(
-          `worker runtime for ${workers.map((worker) => worker.name).join(', ')} cannot be observed authoritatively — unknown is not idle; retry TowerRebase from the main tower agent`,
+          `${workers.map((worker) => worker.name).join(', ')} 的 worker 运行状态无法权威观测 —— 未知不等于空闲;请由 tower 主会话重试 TowerRebase`,
         );
       }
       if (!(await branchExists(this.repoRoot, mission.branch))) {
         throw new TowerProtocolError(
-          `mission ${id} has no branch "${mission.branch}" yet — spawn a worker to create it before rebasing`,
+          `任务 ${id} 还没有分支 "${mission.branch}" —— 先派生一个 worker 创建它再变基`,
         );
       }
       const worktreeAbs = this.abs(join(WORKTREES_DIR, mission.worktree));
       if (!(await isRegisteredWorktree(this.repoRoot, worktreeAbs))) {
         throw new TowerProtocolError(
-          `mission ${id} has no registered worktree at ${join(WORKTREES_DIR, mission.worktree)} — spawn a worker to create it before rebasing`,
+          `任务 ${id} 在 ${join(WORKTREES_DIR, mission.worktree)} 没有登记的工作树 —— 先派生一个 worker 创建它再变基`,
         );
       }
       if (await isWorktreeDirty(worktreeAbs)) {
         throw new TowerProtocolError(
-          `worktree ${mission.worktree} has uncommitted changes — rebasing under uncommitted work could lose it; have the worker commit or stash first, then retry`,
+          `工作树 ${mission.worktree} 有未提交的改动 —— 在未提交的工作下变基可能丢失它;让 worker 先提交或贮藏,再重试`,
         );
       }
       const gitDir = resolve(worktreeAbs, (await git(worktreeAbs, ['rev-parse', '--git-dir'])).trim());
       if (existsSync(join(gitDir, 'rebase-merge')) || existsSync(join(gitDir, 'rebase-apply'))) {
         throw new TowerProtocolError(
-          `worktree ${mission.worktree} already has a rebase in progress — finish or abort it (git rebase --continue / --abort in the worktree) before the tower rebases the branch`,
+          `工作树 ${mission.worktree} 已有一次进行中的变基 —— 先完成或中止它(在工作树里 git rebase --continue / --abort),再由 tower 变基该分支`,
         );
       }
       const baseCommit = await branchTip(this.repoRoot, state.base);
@@ -2966,13 +2966,13 @@ export class TowerStore {
       const checkedOut = await git(worktreeAbs, ['rev-parse', '--abbrev-ref', 'HEAD']);
       if (checkedOut !== mission.branch) {
         throw new TowerProtocolError(
-          `worktree ${mission.worktree} is on "${checkedOut}", not mission branch "${mission.branch}" — restore the registered checkout before rebasing; nothing was changed`,
+          `工作树 ${mission.worktree} 位于 "${checkedOut}",不是任务分支 "${mission.branch}" —— 先恢复登记的检出再变基;未做任何改动`,
         );
       }
       const worktreeHead = await branchTip(worktreeAbs, 'HEAD');
       if (worktreeHead !== fromCommit) {
         throw new TowerProtocolError(
-          `worktree ${mission.worktree} HEAD ${worktreeHead} does not match mission branch "${mission.branch}" at ${fromCommit} — repair the diverged checkout before rebasing; nothing was changed`,
+          `工作树 ${mission.worktree} 的 HEAD ${worktreeHead} 与任务分支 "${mission.branch}" 在 ${fromCommit} 处不一致 —— 先修复已分叉的检出再变基;未做任何改动`,
         );
       }
       if (await isAncestor(this.repoRoot, baseCommit, fromCommit)) {
@@ -2984,7 +2984,7 @@ export class TowerStore {
       try {
         await git(worktreeAbs, ['rebase', baseCommit]);
       } catch (error) {
-        rebaseErrorMessage = error instanceof Error ? error.message : 'non-Error thrown value';
+        rebaseErrorMessage = error instanceof Error ? error.message : '抛出的非 Error 值';
       }
       if (rebaseErrorMessage !== undefined) {
         let conflicted: string;
@@ -2995,7 +2995,7 @@ export class TowerStore {
             existsSync(join(gitDir, 'rebase-merge')) || existsSync(join(gitDir, 'rebase-apply'));
         } catch (error) {
           throw new TowerProtocolError(
-            `recovery-required: rebase of mission ${id} failed and its state could not be inspected: ${error instanceof Error ? error.message : String(error)} — no waiver was recorded and the mission was not marked blocked`,
+            `需恢复:任务 ${id} 变基失败且其状态无法检查:${error instanceof Error ? error.message : String(error)} —— 未记录豁免,任务也未标记为 blocked`,
           );
         }
         const files = conflicted.split('\n').filter((file) => file.trim().length > 0);
@@ -3004,7 +3004,7 @@ export class TowerStore {
             await git(worktreeAbs, ['rebase', '--abort']);
           } catch (error) {
             throw new TowerProtocolError(
-              `recovery-required: rebase of mission ${id} failed and git rebase --abort also failed: ${error instanceof Error ? error.message : String(error)} — no recovery is claimed, no waiver was recorded, and the mission was not marked blocked`,
+              `需恢复:任务 ${id} 变基失败,且 git rebase --abort 也失败:${error instanceof Error ? error.message : String(error)} —— 不宣称已恢复,未记录豁免,任务也未标记为 blocked`,
             );
           }
         }
@@ -3027,7 +3027,7 @@ export class TowerStore {
           return { status: 'conflict', fromCommit, files };
         }
         throw new TowerProtocolError(
-          `rebase of mission ${id} failed: ${rebaseErrorMessage} — no rebase conflict with unmerged paths was observed, so the mission was not marked blocked and no review waiver was recorded`,
+          `任务 ${id} 变基失败:${rebaseErrorMessage} —— 未观察到带未合并路径的变基冲突,故任务未标记为 blocked,也未记录评审豁免`,
         );
       }
 
@@ -3036,23 +3036,23 @@ export class TowerStore {
       try {
         toCommit = await branchTip(this.repoRoot, mission.branch);
         if ((await git(worktreeAbs, ['rev-parse', '--abbrev-ref', 'HEAD'])) !== mission.branch) {
-          problems.push('the worktree no longer has the mission branch checked out');
+          problems.push('工作树上已不再检出任务分支');
         }
         if ((await branchTip(worktreeAbs, 'HEAD')) !== toCommit) {
-          problems.push('worktree HEAD and the mission branch tip differ');
+          problems.push('工作树 HEAD 与任务分支 tip 不一致');
         }
-        if (await isWorktreeDirty(worktreeAbs)) problems.push('the worktree is dirty');
+        if (await isWorktreeDirty(worktreeAbs)) problems.push('工作树不干净');
         if (!(await isAncestor(this.repoRoot, baseCommit, toCommit))) {
-          problems.push('the rebased branch does not contain the evaluated base commit');
+          problems.push('变基后的分支不包含已评估的 base 提交');
         }
       } catch (error) {
         throw new TowerProtocolError(
-          `recovery-required: rebase of mission ${id} returned success but its postconditions could not be inspected: ${error instanceof Error ? error.message : String(error)} — no review waiver was recorded`,
+          `需恢复:任务 ${id} 变基返回成功,但其后置条件无法检查:${error instanceof Error ? error.message : String(error)} —— 未记录评审豁免`,
         );
       }
       if (problems.length > 0) {
         throw new TowerProtocolError(
-          `recovery-required: rebase of mission ${id} returned success but its postconditions failed (${problems.join('; ')}) — no review waiver was recorded; inspect the worktree and branch before retrying`,
+          `需恢复:任务 ${id} 变基返回成功,但其后置条件未通过(${problems.join('; ')}) —— 未记录评审豁免;重试前先检查工作树与分支`,
         );
       }
       mission.lastRebase = { fromCommit, toCommit };
@@ -3077,25 +3077,25 @@ export class TowerStore {
   ): Promise<void> {
     const problems: string[] = [];
     if (existsSync(join(gitDir, 'rebase-merge')) || existsSync(join(gitDir, 'rebase-apply'))) {
-      problems.push('a rebase is still in progress');
+      problems.push('有一次变基仍在进行中');
     }
     try {
       if ((await git(worktreeAbs, ['rev-parse', '--abbrev-ref', 'HEAD'])) !== mission.branch) {
-        problems.push('the mission branch is not checked out');
+        problems.push('任务分支没有被检出');
       }
       if ((await branchTip(worktreeAbs, 'HEAD')) !== fromCommit) {
-        problems.push('worktree HEAD was not restored to the pre-rebase commit');
+        problems.push('工作树 HEAD 未恢复到变基前的提交');
       }
       if ((await branchTip(this.repoRoot, mission.branch)) !== fromCommit) {
-        problems.push('the mission branch tip was not restored');
+        problems.push('任务分支 tip 未恢复');
       }
-      if (await isWorktreeDirty(worktreeAbs)) problems.push('the worktree is not clean');
+      if (await isWorktreeDirty(worktreeAbs)) problems.push('工作树不干净');
     } catch (error) {
       problems.push(`recovery inspection failed: ${error instanceof Error ? error.message : String(error)}`);
     }
     if (problems.length > 0) {
       throw new TowerProtocolError(
-        `recovery-required: rebase recovery for mission ${mission.id} failed its postconditions (${problems.join('; ')}) — no recovery is claimed, no waiver was recorded, and the mission was not marked blocked`,
+        `需恢复:任务 ${mission.id} 的变基恢复未通过后置条件(${problems.join('; ')}) —— 不宣称已恢复,未记录豁免,任务也未标记为 blocked`,
       );
     }
   }
@@ -3130,7 +3130,7 @@ export class TowerStore {
     const dirty = await listBaseDirtyEntries(this.repoRoot);
     if (dirty.some((entry) => entry.unmerged)) {
       throw new TowerProtocolError(
-        'the base checkout has unmerged paths (an in-progress merge, rebase, or cherry-pick) — finish or abort it before spawning workers',
+        'base 检出有未合并路径(有进行中的合并、变基或 cherry-pick)—— 先完成或中止它,再派生 worker',
       );
     }
     if (dirty.length > 0) {
@@ -3139,12 +3139,12 @@ export class TowerStore {
         checkout = await currentBranch(this.repoRoot);
       } catch {
         throw new TowerProtocolError(
-          `the main checkout is in a detached HEAD state with uncommitted changes, and the recorded base is "${base}" — a WIP snapshot would carry detached-HEAD content into the mission branch; check out "${base}" (\`git checkout ${base}\`) or commit/stash the changes before spawning workers`,
+          `主检出处于游离 HEAD 且有未提交改动,而记录的 base 是 "${base}" —— WIP 快照会把游离 HEAD 的内容带进任务分支;检出 "${base}"(\`git checkout ${base}\`)或提交/贮藏改动后再派生 worker`,
         );
       }
       if (checkout !== base) {
         throw new TowerProtocolError(
-          `the main checkout is on "${checkout}" with uncommitted changes, not the recorded base "${base}" — a WIP snapshot would carry "${checkout}" content into the mission branch; switch back to "${base}" (\`git checkout ${base}\`) or commit/stash the changes before spawning workers`,
+          `主检出位于 "${checkout}" 且有未提交改动,不是记录的 base "${base}" —— WIP 快照会把 "${checkout}" 的内容带进任务分支;切回 "${base}"(\`git checkout ${base}\`)或提交/贮藏改动后再派生 worker`,
         );
       }
     }
@@ -3226,7 +3226,7 @@ export class TowerStore {
       }
       if (!force) {
         if (await isWorktreeDirty(absPath)) {
-          await kept(mission, rel, 'uncommitted changes — rerun with force to remove', {
+          await kept(mission, rel, '未提交的改动——加 force 重跑以移除', {
             reason: 'uncommitted-changes',
           });
           continue;
@@ -3267,25 +3267,25 @@ export class TowerStore {
       .flatMap((m) => m.deps.map((dep) => `${dep} → ${m.id}`))
       .join('\n');
     const scopes = state.missions
-      .map((m) => `- ${m.id}${m.kind === 'survey' ? ' (survey — informational, reserves nothing)' : ''}: ${m.scope.join(', ')}`)
+      .map((m) => `- ${m.id}${m.kind === 'survey' ? '(survey —— 仅通报,不预留任何东西)' : ''}: ${m.scope.join(', ')}`)
       .join('\n');
     const content = [
-      '# MISSIONS',
+      '# 任务清单',
       '',
-      '<!-- Generated by tower tools from state.json — do not edit by hand. -->',
+      '<!-- 由 tower 工具从 state.json 生成 —— 请勿手工编辑。 -->',
       '',
-      '| ID | Mission | Branch | Worktree | Status | Owner | Kind |',
+      '| 编号 | 任务 | 分支 | 工作树 | 状态 | 负责人 | 类型 |',
       '| -- | ------- | ------ | -------- | ------ | ----- | ---- |',
       ...rows,
       '',
-      'Status: 🟡 planned · 🔵 active · 🟢 completed · 🔴 blocked · ⏸️ paused · ✅ merged · 🚫 abandoned',
-      `Mode: ${state.mode} — Base: ${state.base}`,
+      '状态:🟡 planned · 🔵 active · 🟢 completed · 🔴 blocked · ⏸️ paused · ✅ merged · 🚫 abandoned',
+      `模式:${state.mode} — base:${state.base}`,
       '',
-      '## Dependency Flow',
-      deps.length > 0 ? deps : '(none)',
+      '## 依赖流',
+      deps.length > 0 ? deps : '(无)',
       '',
-      '## Scope Map',
-      scopes.length > 0 ? scopes : '(none)',
+      '## 范围图',
+      scopes.length > 0 ? scopes : '(无)',
       '',
     ].join('\n');
     await writeFile(this.abs(MISSIONS_INDEX), content, 'utf8');
@@ -3294,33 +3294,33 @@ export class TowerStore {
   private async renderMissionFile(mission: TowerMission): Promise<void> {
     const rel = join(MISSIONS_DIR, missionFileName(mission.id, mission.slug));
     const content = [
-      `# Mission ${mission.id}: ${mission.title}${mission.kind === 'survey' ? ' 🔍 (read-only survey)' : ''}`,
+      `# 任务 ${mission.id}:${mission.title}${mission.kind === 'survey' ? ' 🔍(只读 survey)' : ''}`,
       '',
-      '<!-- Generated by tower tools from state.json — update via the TowerMission tool. -->',
+      '<!-- 由 tower 工具从 state.json 生成 —— 用 TowerMission 工具更新。 -->',
       '',
-      '| Branch | Worktree | Status | Scope | Owner | Kind |',
+      '| 分支 | 工作树 | 状态 | 范围 | 负责人 | 类型 |',
       '| ------ | -------- | ------ | ----- | ----- | ---- |',
       `| ${mission.branch} | ${mission.worktree} | ${STATUS_EMOJI[mission.status]} | ${mission.scope.join(', ')} | ${mission.owner ?? '—'} | ${mission.kind} |`,
       '',
       ...(mission.context !== undefined
-        ? ['## Context — the user\'s own words, verbatim', '', mission.context, '']
+        ? ['## 上下文 —— 用户原话,逐字抄录', '', mission.context, '']
         : []),
-      '## Tasks',
+      '## 任务项',
       ...(mission.tasks.length > 0
         ? mission.tasks.map(
             (t) =>
-              `- [${t.done ? 'x' : t.dropped === true ? '-' : ' '}] ${t.text}${t.dropped === true ? ' (dropped)' : ''}`,
+              `- [${t.done ? 'x' : t.dropped === true ? '-' : ' '}] ${t.text}${t.dropped === true ? '(已丢弃)' : ''}`,
           )
-        : ['- [ ] (no tasks recorded)']),
+        : ['- [ ] (未记录任务项)']),
       '',
-      '## Dependencies',
-      mission.deps.length > 0 ? mission.deps.join(', ') : '(none)',
+      '## 依赖',
+      mission.deps.length > 0 ? mission.deps.join(', ') : '(无)',
       '',
-      '## Blockers',
-      ...(mission.blockers.length > 0 ? mission.blockers.map((b) => `- ${b}`) : ['- (none)']),
+      '## 阻塞项',
+      ...(mission.blockers.length > 0 ? mission.blockers.map((b) => `- ${b}`) : ['- (无)']),
       '',
-      '## Notes',
-      ...(mission.notes.length > 0 ? mission.notes.map((n) => `- ${n}`) : ['- (none)']),
+      '## 备注',
+      ...(mission.notes.length > 0 ? mission.notes.map((n) => `- ${n}`) : ['- (无)']),
       '',
     ].join('\n');
     await writeFile(this.abs(rel), content, 'utf8');
@@ -3363,7 +3363,7 @@ export class TowerStore {
         throw error;
       }
     }
-    throw new TowerProtocolError(`could not create a unique file for ${rel}`);
+    throw new TowerProtocolError(`无法为 ${rel} 创建唯一文件`);
   }
 }
 
@@ -3380,7 +3380,7 @@ function normalizeArtifactPaths(paths: readonly string[]): string[] {
       posix.isAbsolute(candidate)
     ) {
       throw new TowerProtocolError(
-        `TowerComplete key_artifacts entries must be non-empty relative file paths inside the repository; received "${path}"`,
+        `TowerComplete key_artifacts 条目必须是仓库内的非空相对文件路径;收到 "${path}"`,
       );
     }
     return candidate;
@@ -3405,13 +3405,13 @@ function artifactAcceptanceReport(
   const key = new Set(keyArtifacts);
   const additional = changed.filter((path) => !key.has(path));
   return [
-    'Key artifacts for acceptance:',
+    '验收的关键产物:',
     ...keyArtifacts.map((path) => `- ${path}`),
     '',
-    `Completion tip: ${completionTip}`,
-    'Approval authorizes the entire current mission tip presented for acceptance, not only these key artifacts.',
-    `Additional committed files included in this approval: ${String(additional.length)}.`,
-    'Optional full manifest: inspect the current mission branch diff on request; reading every path is not required.',
+    `完成 tip:${completionTip}`,
+    '批准授权的是本次提交验收的整个当前任务 tip,不只是这些关键产物。',
+    `本次批准中附带的其他已提交文件:${String(additional.length)} 个。`,
+    '可选的完整清单:按需查看当前任务分支差异;不需要读每个路径。',
     '',
     report,
   ].join('\n');
@@ -3420,14 +3420,14 @@ function artifactAcceptanceReport(
 function reviewDocumentBody(input: TowerReviewInput): string {
   const checks = (input.checks ?? []).map((check) => `- [x] ${check}`).join('\n');
   return [
-    '## Findings',
+    '## 发现',
     '',
     input.findings.trim(),
     '',
-    '## Checks',
-    checks.length > 0 ? checks : '- [x] (reviewer reported no formal checks)',
+    '## 检查',
+    checks.length > 0 ? checks : '- [x](reviewer 报告无正式检查项)',
     '',
-    '## Decision',
+    '## 决定',
     input.decision.trim(),
   ].join('\n');
 }

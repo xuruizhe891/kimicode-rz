@@ -111,8 +111,8 @@ export class TowerRateLimitService extends Disposable implements ITowerRateLimit
         return {
           ok: false,
           reason:
-            `provider rate limit hit — new tower spawns paused for ~${String(retryAfterS)}s. ` +
-            'Successful requests lift the pause early; wait and retry, or let running agents finish first.',
+            `触发供应商速率限制——新的 tower 派生暂停约 ${String(retryAfterS)} 秒。` +
+            '成功的请求会提前解除暂停;等待后重试,或先让运行中的 agent 结束',
         };
       }
       this.blockedUntil = null;
@@ -122,8 +122,8 @@ export class TowerRateLimitService extends Disposable implements ITowerRateLimit
       return {
         ok: false,
         reason:
-          `tower concurrency budget exhausted (${String(this.inflight)}/${String(budget)} agents running). ` +
-          'Wait for a running agent to complete, then retry.',
+          `tower 并发预算已耗尽(${String(this.inflight)}/${String(budget)} 个 agent 运行中)。` +
+            '等待一个运行中的 agent 完成,然后重试',
       };
     }
     this.inflight += 1;

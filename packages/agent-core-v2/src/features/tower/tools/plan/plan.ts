@@ -12,35 +12,35 @@ export const TowerPlanToolInputSchema = z
             title: z
               .string()
               .describe(
-                'Short mission title; becomes the branch/worktree slug. Any language is accepted, Chinese included — but the slug keeps only ASCII letters and digits, so a title without an ASCII word (pure Chinese, Cyrillic, Hangul, or accented-only text) collapses to the generic word "item" and collides with every other such title. Include a unique ASCII identifier word (a business code like B010100, a module name, a ticket id).',
+                '简短的任务标题;它会成为分支/工作树的 slug。接受任何语言(含中文)——但 slug 只保留 ASCII 字母与数字,因此不含 ASCII 词的标题(纯中文、西里尔、韩文或仅重音字符)会变成通用词 "item",与所有同类标题撞名。请在标题里包含一个唯一的 ASCII 标识词(如业务编号 B010100、模块名或工单号)',
               ),
             scope: z
               .array(z.string())
               .min(1)
               .describe(
-                'Files/globs this mission may touch (e.g. "src/build/**"). Scopes of different build and artifact missions should be disjoint; when they overlap, the store auto-adds a dependency that serializes their merges.',
+                '本任务可改动的文件/通配(如 "src/build/**")。不同 build 与 artifact 任务的范围应互不相交;相交时 store 会自动加一条依赖,让它们的合并串行',
               ),
             tasks: z
               .array(z.string())
               .optional()
               .describe(
-                'Checklist the worker will tick off via TowerMission task_done — write each task as a verifiable item',
+                'worker 将经 TowerMission task_done 逐项勾销的检查表——把每项任务写成可验证的条目',
               ),
             context: z
               .string()
               .optional()
               .describe(
-                "The user's own key sentences about this mission, copied verbatim — the tower's paraphrase supplements them, never replaces them. Fill this whenever the requirement could be misread; never paste the full conversation history.",
+                '用户自己关于本任务的关键原话,逐字复制——tower 的转述只作补充,绝不替换它们。只要需求可能被误读,就填写本项;绝不粘贴完整对话历史',
               ),
             deps: z
               .array(z.string())
               .optional()
-              .describe('Mission ids (e.g. "M1") that must merge before this one can merge'),
+              .describe('必须在本任务之前合并的任务 id(如 "M1")'),
             kind: z
               .enum(['build', 'survey', 'artifact'])
               .optional()
               .describe(
-                '"survey" = read-only, zero-diff investigation with no reserved scope or review. "artifact" = committed deliverables with reserved scope and tower-recorded acceptance of the entire committed tip instead of independent review. Default "build".',
+                '"survey" = 只读、零差异的调查,不预留范围、不做评审。"artifact" = 已提交的交付物,预留范围,并由 tower 对整个已提交 tip 记录验收,代替独立评审。默认 "build"',
               ),
           })
           .strict(),

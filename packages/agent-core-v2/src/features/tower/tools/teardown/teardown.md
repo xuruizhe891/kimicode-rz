@@ -2,7 +2,7 @@
 
 移除任务工作树，并逐个工作树报告一行。下列情形会保留工作树，并在报告里写明原因：
 
-- 它的 roster agent 在本会话里仍有运行中的任务（`live agent: <name>`）—— 这项保护无法被覆盖，即使带 force 也不行；
+- 它的名册 agent 在本会话里仍有运行中的任务（`live agent: <name>`）—— 这项保护无法被覆盖，即使带 force 也不行；
 - 它在 `exclude` 里被点名（`excluded`）；
 - 它有未提交改动（`uncommitted changes`）—— 只有设了 force 才移除。
 

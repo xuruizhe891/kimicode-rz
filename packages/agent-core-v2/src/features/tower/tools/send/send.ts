@@ -7,15 +7,15 @@ export const TowerSendToolInputSchema = z
   .object({
     to: z
       .string()
-      .describe('Recipient: a roster agent name, "tower", or "all" (broadcast)'),
-    subject: z.string().describe('One-line subject; keep it greppable'),
-    body: z.string().describe('Full message body (markdown)'),
-    scope: z.string().optional().describe('Optional scope tag (e.g. the mission id)'),
-    action: z.string().optional().describe('Optional action tag for machine routing'),
+      .describe('收件人:名册里的 agent 名称、"tower" 或 "all"(广播)'),
+    subject: z.string().describe('单行主题;保持可被 grep 检索'),
+    body: z.string().describe('完整消息正文(markdown)'),
+    scope: z.string().optional().describe('可选的范围标签(如任务 id)'),
+    action: z.string().optional().describe('可选的动作标签,供机器路由使用'),
     consent_ref: z
       .string()
       .optional()
-      .describe('Optional reference to a consent/approval record this message relies on'),
+      .describe('可选的同意/批准记录引用,本消息依赖它'),
   })
   .strict();
 
