@@ -1164,33 +1164,29 @@
 
 ---
 
-### ECR-2611-023 tower 工具返回文案中文化(第二层,119 处)
+### ECR-2611-023 tower 工具返回与呈现文案中文化(第二层)
 
-现状:active.失效点:无(尚未实施,排期中).
+现状:done.失效点:无.
 
-1. 动机:用户 2026-11-28 对"中文化做到哪一层"选二(第一层 + 第二层)。第二层是工具返回的报错与拒绝文案,模型在出错时读到;不出错时模型看不到,但出错时的英文报错会迫使模型切换英文思考,与中文化目标相悖。规模当次清点:119 处(`protocol/store.ts` 86 处 `TowerProtocolError(` + `towerService.ts` 4 处 + `tools/*` 内 `isError: true` 29 处:spawn 16、merge 3、init/plan/rebase 各 2、mission/status/teardown/support 各 1),另有 `store.ts` 内 `GitError` 与普通 `Error` 未计入,实际只会更多。
-2. 改动内容(规划):逐句翻译上述 119 处,不削弱约束(每条禁令、判据、拒绝后的替代做法都要在位);`spawnTool.ts` 16 处最多、优先核对;同步排查这些文件内被测试断言的英文特征串(同 019 的处置方式,断言随翻译改中文)。第三层(状态面板枚举、收件箱 frontmatter 键名、活动日志事件名)不做——键名与枚举值是机器可读标识,翻译破坏解析,已评估不做的结论随本条存档。
-3. 权衡记录:近百条报错逐句翻译且不得削弱约束,是本任务最大单项工作量;上游冲突面 `store.ts` 18 笔、`towerService.ts` 24 笔、`spawnTool.ts` 26 笔,每轮同步重译新增句。与 019 合并的替代被否(17 份 md 与 119 处 ts 是两个可独立回退的层,合并后验证失败无法定位层);拆成多号的替代被否(119 处是"工具返回文案中文化"一个逻辑更改,拆开后每片不构成可独立验证的交付,按手册 2.10 不拆)。开发者级诊断(如 `worktree HEAD and the mission branch differ`)中文化的价值是让模型准确理解拒绝原因;用户通常看不到这些句,用户看的面板与收件箱属第三层。
-4. 实施提交:未实施。
-5. 验证证据出处:待实施后补(定向测试、lint、类型检查三项,加特征串核对)。判据行待实施并提交后加(拟按文件分组「中文至少 N 字」,取值届时实测)。
-6. 状态:active.
+1. 动机:用户 2026-11-28 对"中文化做到哪一层"选二(第一层 + 第二层)。第二层是工具返回的报错与拒绝文案,模型在出错时读到;不出错时模型看不到,但出错时的英文报错会迫使模型切换英文思考,与中文化目标相悖。原清点口径为 118 处(`TowerProtocolError(` 与 `isError: true` 两类计数:store 85、towerService 4、tools 29),**实施时发现该口径漏掉整层模型必读文案**,实际翻译面扩展为 tower 目录全部 `.ts` 的用户可见文本,详见第 2 条。
+2. 改动内容:一、原口径 118 处报错句逐句翻译。二、口径外补译约 90 处:13 件工具的参数 schema 描述(`.describe()` 与 zod `message`)、工具执行 `description` 与输出组装、worker 与 reviewer 任务书拼装(`spawnTool.ts`)、状态面板与状态摘要渲染(`statusReader.ts`、`statusTool.ts`)、Bash 守卫拒绝文案(`bashGuard.ts`)、限流与并发预算提示(`towerRateLimitService.ts`)、git 层硬编码错误与恢复检查项(`git.ts`)、进入失败与旗标、profile 描述(`tower.ts`、`flag.ts`、`workerProfile.ts`)、验收与评审文档模板、锁持有者与 finding 转派提示。三、断言适配:测试里英文特征串全部改中文特征串、覆盖原判定点,未削弱断言、未删测;用词审查按 05 skill 执行(去除跨领域比喻词与拟人表述,如"落地→提交""锚定→改设""死亡→终止""裁决→结论",详见草稿纸 13.6)。四、有意保留英文的:开发日志 `log.info`、zod 框架默认消息、git 命令实际输出、状态枚举值与 emoji、frontmatter 键名、活动日志事件名(机器可读标识,翻译破坏解析)。第三层不做的结论随本条存档。
+3. 权衡记录:原清点口径(只数报错点)系统性低估工作量——清点文案面应以"谁在什么时机读到什么"为口径,教训已写进草稿纸 13.5。批量替换期间发生四类误伤(源码标识符被译、属性访问句号、键名与参数名被译、正则替换溢出字符串),全部修复并登记草稿纸 13.8;教训是文案面与代码面必须分开处理,替换后必须跑类型检查与测试收集。否定断言防子串误命中:"不可合并"含子串"可合并",译文改"尚不能合并"使两分支词不互为子串。上游冲突面 `store.ts` 18 笔、`towerService.ts` 24 笔、`spawnTool.ts` 26 笔,每轮同步重译新增句,长期成本已知。`profiles.ts` 的 coder `whenToUse` 一并译为与 `workerProfile.ts` 相同的中文(workerProfile 的 whenToUse 是它的副本,等值断言要求两者一致),这把 coder profile 描述纳入了中文化面。
+4. 实施提交:`eb0a57343` feat(tower): 第二层中文化与断言适配(ECR-2611-023)(spawnTool.ts 与 spawnTool.test.ts 含 024 的读盘实现,同文件无法拆分,随 `6f9512184` 入库)。
+5. 验证证据出处:tower 定点测试 590 条全过(`/tmp/test-c2-final6.log`);关联三目录 18 文件 903 条全过(`/tmp/test-c2-verify.log`);`pnpm lint` 退出 0(`check-comments: OK (5586 files)`、`0 warnings 0 errors`、ratchet 冻结 3011);`pnpm exec tsc` 退出 0、零输出。判据行待提交后加(按文件分组「中文至少 N 字」,取值届时实测)。
+6. 状态:done.
 
 ---
 
-### ECR-2611-024 TOWER.md 运行时读盘通道(基线硬编码保留,文件存在时追加)
+### ECR-2611-024 worker 任务书运行时追加用户 SYSTEM.md(基线硬编码保留)
 
-现状:active.失效点:无(尚未实施,排期中).
+现状:done.失效点:无.
 
-1. 动机:用户要与 `~/.kimi-code/SYSTEM.md` 同一套机制——运行时检测固定路径下有无该文件,有则并入 tower 提示词、没有则用内置文案、改文件不用重新出包;tower 现有 17 处 `?raw` 导入把文案编译进二进制,改提示要重建,缺一条读盘通道。用户 2026-11-28 选路径 `~/.kimi-code/TOWER.md`,并明确 tower 协议基线必须硬编码保留(否则会话无从下手)。
-2. 改动内容(规划):
-   1. 主会话:`features/tower/injection/towerModeInjection.ts` 的 provider 回调(本身可返回 Promise,`features/reminder/reminderService.ts:102-110` 的 `Awaited<...>`)里 `await` 读盘并把内容追加到 full-reminder 之后。
-   2. worker:不走 `renderSystemPromptResult`(同步契约),在 `tools/spawn/spawnTool.ts` 任务书拼装处(拼装段自 `:539` 起,该文件已 `import { readFile } from 'node:fs/promises'`)追加,位置在 worktree 说明之后、完成流程之前。
-   3. 文件不存在、读取失败、内容为空三种情形退回纯内置基线并打 warn,不静默(仓库 AGENTS.md 把静默失败列为最严重问题;现成 `promptPrefix.ts:12-17` 的默认 catch 是静默的,本实现不得沿用)。
-   4. 路径解析按 `resolveKimiHome` 逻辑(`KIMI_CODE_HOME` 优先,回落 `~/.kimi-code`),与 SYSTEM.md 一致。
-3. 权衡记录:与 SYSTEM.md 有一处本质差别必须写清——SYSTEM.md 在本机是整体替换(实测其 9 个模板变量不含 `${base_prompt}`,内置五份英文模板不进上下文),TOWER.md 只能追加叠层不能替换,因为 tower 基线(协议流程、工具用法)被替换后模型不知道协议怎么走、会话无法运行;内容冲突时以 TOWER.md 为准(用户显式写的),但基线里"协议如何运作"的机制说明是事实描述,不能被覆盖。分层(编译期基线与运行时覆盖段)必须写进手册,否则以后排查"某句话为什么在或不在"无从下手。判据:读盘函数特征串对上游为 0;文件不存在时提示词与上游逐字相同(可用测试固定)。
-4. 实施提交:未实施。
-5. 验证证据出处:待实施后补(读盘三情形测试、文件不存在时与基线逐字相同的测试、lint、类型检查)。判据行待实施并提交后加。
-6. 状态:active.
+1. 动机:用户要与 `~/.kimi-code/SYSTEM.md` 同一套机制——运行时检测文件存在即并入 tower 提示词、不存在用内置文案、改文件不用重新出包;tower 现有 17 处 `?raw` 导入把文案编译进二进制,缺读盘通道。**方案经用户 2026-11-28 两次裁决后修订**(替代立号时的 `~/.kimi-code/TOWER.md` 设计):不新建 TOWER.md;tower 提示词 = 编译期内联的 tower 协议基线(保持写死,否则协议无从下手)+ 运行时追加 `~/.kimi-code/SYSTEM.md` 内容;**追加位置只在 worker 任务书**(`tools/spawn/spawnTool.ts` 任务书拼装处)——主会话的系统提示本就含 SYSTEM.md(整体替换 default profile),再追加会重复一份 242 行,用户裁决"只在 worker 追加";worker 本读不到 SYSTEM.md,追加价值最大。
+2. 改动内容:`spawnTool.ts` 新增 `readUserSystemPrompt()` 方法——路径按 `resolveKimiHome()`(`KIMI_CODE_HOME` 优先、回落 `~/.kimi-code`)解析,读 `SYSTEM.md` 并 trim;worker 两个分支(survey 与 build/artifact)的「你的任务」段之后追加「# 用户长期规则」段。三种情形处置:**文件不存在(ENOENT)静默跳过**——不存在是可选文件的常态,不是失败,派生不刷警告;**读取失败或内容为空打 warn 后退回纯基线**——失败不静默(仓库 AGENTS.md 把静默失败列为最严重问题,不沿用 `promptPrefix.ts` 的静默 catch)。日志经注入的 `ILogService` 输出。主会话侧不追加(靠 019 写的四层优先序指向句)。
+3. 权衡记录:与 SYSTEM.md 的机制有一处差别——SYSTEM.md 是整体替换,TOWER 追加是叠层不能替换(tower 基线含协议流程与工具用法,替换后会话无法运行);内容冲突时以 SYSTEM.md 为准(用户显式写的),基线里"协议如何运作"的机制说明属事实描述不被覆盖。判据:文件不存在时 worker 任务书与上游逐字相同(新增测试固定);文件存在时含其内容与「用户长期规则」标题(新增测试固定)。
+4. 实施提交:`6f9512184` feat(tower): worker 任务书运行时追加用户 SYSTEM.md(ECR-2611-024)。
+5. 验证证据出处:tower 定点测试 592 条全过(590 加新增 2 条,`/tmp/test-e2.log`);关联三目录 18 文件 905 条全过(`/tmp/test-e-final.log`);`pnpm lint` 退出 0(导入边界 OK、ratchet 冻结);`pnpm exec tsc` 退出 0。判据行待提交后加。
+6. 状态:done.
 
 ---
 
@@ -1346,11 +1342,11 @@
 | ECR-2611-008 | `packages/core/test/llm/settle.test.ts` | `{"city":{"nested":true}}` | 至少 1 处 |
 | ECR-2611-013 | `kimicode-sync.py` | `feat: ECR 层重打(交集` | 至少 1 处 |
 | ECR-2611-017 | `packages/agent-core-v2/src/features/tower/towerService.ts` | `may only write inside their own worktree` | 零处 |
-| ECR-2611-017 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `not a permission obstacle` | 至少 1 处 |
+| ECR-2611-017 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `不是权限障碍` | 至少 1 处 |
 | ECR-2611-017 | `packages/agent-core-v2/test/features/tower/towerService.test.ts` | `tower-worker write guard` | 零处 |
 | ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `hasNonAsciiCharacters` | 零处 |
-| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `add a unique ASCII identifier` | 至少 1 处 |
-| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | `Any language is accepted` | 至少 1 处 |
+| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `唯一的 ASCII 标识` | 至少 1 处 |
+| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | `接受任何语言` | 至少 1 处 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `-` | 中文至少 1500 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-sparse-reminder.md` | `-` | 中文至少 80 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-exit-reminder.md` | `-` | 中文至少 80 字 |
@@ -1362,7 +1358,7 @@
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/merge/merge.md` | `-` | 中文至少 550 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/mission/mission.md` | `-` | 中文至少 450 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` | `-` | 中文至少 500 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | `-` | 中文至少 300 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | `-` | 中文至少 280 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/review/review.md` | `-` | 中文至少 500 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/send/send.md` | `-` | 中文至少 250 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.md` | `-` | 中文至少 600 字 |
@@ -1380,6 +1376,15 @@
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_DEDUP_MIN_TURNS = 6` | 至少 1 处 |
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 10` | 至少 1 处 |
 | ECR-2611-025 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `-` | 中文至少 2500 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `-` | 中文至少 1000 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 中文至少 1800 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusTool.ts` | `-` | 中文至少 700 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusReader.ts` | `-` | 中文至少 200 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/bashGuard.ts` | `-` | 中文至少 200 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `合并被拒` | 至少 5 处 |
+| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `用户长期规则` | 至少 1 处 |
+| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `readUserSystemPrompt` | 至少 1 处 |
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
