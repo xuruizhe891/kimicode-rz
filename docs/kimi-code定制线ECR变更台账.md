@@ -1289,6 +1289,124 @@
 
 ---
 
+### ECR-2611-031 tower 提示词两处非交互分支补回与测试夹具会话缺口修复
+
+现状:done.失效点:无.实施提交:`98861e8f2`.
+
+1. 动机:第 28 轮出包前的定点测试 `packages/agent-core-v2/test/features/tower` 出现五条失败。追查后确认两个独立成因:其一,`test/harness/agent.ts` 的 `ISessionManager` 局部实例缺 `get` 成员,而 `towerService.resolveEnter` 第 396 行调用它属合法路径;其二,`towerService.test.ts` 三条 inbox wake 用例从进程 cwd 推导仓库根,落到主检出并读到真实 `.tower/comms/state.json`,其 sessionId 与 harness 固定的 `test-session` 不同。同批另有两处提示文本缺口:非交互运行分支在 `619d1a796` 的整份中文化改写中丢失,上游 `origin/main` 第 7 行与第 21 行各有对应分句,港版只保留交互模式一侧。
+
+2. 改动内容:
+   1. `features/tower/injection/tower-mode-full-reminder.md` 第 9 行与第 23 行各补回一处非交互运行分支:前者为「作出合理且记录在案的决定并继续推进」,后者为「让任务保持 completed 并等待,不要合并」。
+   2. `test/harness/agent.ts` 的 `ISessionManager` 局部实例补 `get` 成员返回 `undefined`。
+   3. `test/features/tower/towerService.test.ts` 三条 inbox wake 用例改用 `mkdtemp` 临时 cwd 并在 `finally` 清理;另有一条断言串的全角逗号改半角。
+   4. `features/tower/tools/status/statusTool.ts` 与 `features/tower/tools/send/send.md` 的「属有意终止」改「属于有意终止」,与其余五处词面统一。
+
+3. 权衡记录:
+   1. 补 `get` 而不改 `towerService.resolveEnter` 的调用:该调用属合法路径,缺 `get` 是 harness 局部实例的缺口,不是生产代码缺陷。
+   2. 三条用例改用临时 cwd 而非改 harness 固定 sessionId:后者会掩盖「用例读到真实 `.tower/comms/`」这一类环境耦合,前者从根上隔离。
+   3. 补回非交互分支而非删掉交互分支:本线确有非交互运行场景(tower 主会话被 `run_in_background=true` 恢复时),两分支必须并存。
+
+4. 实施提交:`98861e8f2` feat(tower): 补回两处非交互分支并修复测试夹具会话缺口(ECR-2611-031)。
+
+5. 验证证据出处(2026-11-29 当次):`LC_ALL=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/features/tower` 退出码 0(`Test Files 9 passed`、`Tests 593 passed`、`Duration 27.26s`);`pnpm lint` 退出码 0;`pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出码 0、零输出;主检出 `.tower/comms/state.json` 的 sessionId 未变、`test-session` 零命中。
+
+6. 状态:done.
+
+7. 期后注记(2026-11-29,本条登记时):本条在实施时未先立号登记,提交标题已括注编号但台账无条目。**登记缺失由 2026-11-29 的台账核对发现**(`grep -n "^### ECR-2611-0"` 输出 30 条,末条为 030,无 031/032)。现按维护纪律第 4 条补登,写明发现渠道为定制面反向核对。
+
+---
+
+### ECR-2611-032 tower 模式说明书按当前源码逐条复核
+
+现状:done.失效点:无.实施提交:`2c9c2f429`.
+
+1. 动机:`docs/kimi-code-tower模式说明书.md` 的自述取数时刻为 2026-11-10,距核对日 19 天。当次扫描发现 4 条路径已不存在、5 条行号超出文件总行数,另有多处机制描述被上游与本线改写(deferred 披露、`profile.addActiveTool` 被 `toolRegistry.register` 取代、tool-select 独立 flag 文件已删),读者按原文无法复现核对过程。
+
+2. 改动内容:
+   1. 开篇取数口径改为 2026-11-29 与当时的 HEAD `b279a1e`。
+   2. 全文路径与行号按当次源码重取。
+   3. 第七节注入频率常量由 2/5 改为实测的 `TOWER_MODE_DEDUP_MIN_TURNS = 20` 与 `TOWER_MODE_FULL_REFRESH_TURNS = 40`,注入字节改为 6506/351/341。
+   4. 第七、十二节把「13 个 schema 常驻」改写为主代理 12 个工具以 `disclosure=deferred` 注册、退出即注销。
+   5. 第五节 TUI 文案改为中文化后的实际文本;第九节 git 调用点与包装函数行号更新。
+   6. 文末新增可执行复核命令清单;未验证项逐条标注。
+
+3. 权衡记录:
+   1. 该文档不进入模型上下文,无行为影响;手册第 39 行明确该文档不属于维护体系,故本笔不触及手册与台账判据。
+   2. 逐条复核而非整体重写:保留既有章节结构,只改失效事实,便于日后比对。
+
+4. 实施提交:`2c9c2f429` docs: tower 模式说明书按当前源码逐条复核并重取行号(ECR-2611-032)。
+
+5. 验证证据出处(2026-11-29 当次):路径 4 条失效已改为现行路径;行号 5 条超出已重取;注入频率常量与源码一致;`deferred` 注册形态与 `toolRegistry` 一致;文档内新增的复核命令清单已逐条在本机执行并确认可用;`pnpm lint` 退出码 0(`instructions` 检查覆盖 `docs/` 内的行内链接与反引号路径)。
+
+6. 状态:done.未验证项:文档描述的 TUI 显示形态未在运行中的会话里逐条截图核对,文中已标注。
+
+7. 期后注记(2026-11-29,本条登记时):本条同样属实施时未先立号登记的缺失,补登渠道同上条。
+
+---
+
+### ECR-2611-033 压缩域 token 估算改用上一次请求的实测值
+
+现状:done.失效点:无.实施提交:`待回填`.
+
+1. 动机:`fullCompactionService.ts:284-288` 的 `historyRequestTokens` 取「本地字符估算」与「usage 锚定值」的较大值。实测本机三次手动压缩的 `tokensBefore` 与 provider 回报的 `token_counting.measured` 相差 32% 至 42%(实测 910,718 对 639,720,差 271,000)。高估的直接后果是 `outputSqueezedByWindow`(第 704 至 708 行)在实测仅占窗口 64% 时被判为真,进而使 `truncatedForLackOfRoom` 路径把「窗口挤压」的重试引入 `shrinkCompactionHistoryAfterOverflow`(第 756 至 760 行),该函数从尾部按预算取消息、丢弃头部,导致早期任务定义被静默移出摘要输入。另:压缩触发阈值(1,000,000 x 0.85 = 850,000)按估算值判定,故自动压缩会在实测约 60% 时启动。
+
+2. 改动内容:
+   1. `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` 第 287 行,由 `usageAnchored === undefined ? estimated : Math.max(estimated, usageAnchored)` 改为 `usageAnchored ?? estimated`。一处表达式。
+   2. `usageAnchoredRequestTokens`(第 290 至 298 行)不改:它已含「最后一条带 usage 的 assistant 消息 + 其后所有消息的估算」,故在锚定值之后新增的消息仍被计入。
+
+3. 权衡记录:
+   1. 不用「估算值乘 0.85」这一候选:0.85 是经验系数,实测偏差为 32% 至 42%,0.85 只能压低约一半;且不同模型的英文/中文比例不同,固定系数会在一类会话上过度修正、另一类上修正不足。改用实测值无需猜测系数。
+   2. 不把 `tokens.ts` 的 `tokensForCharCounts` 一并改:该函数是全仓所有 token 估算的共同基础,改它会影响 `statusSize`、`requestSize` 与各处的触发判定,影响面不可控。限定在压缩域内改调用方式,风险最低。
+   3. 保留 `estimated` 作兜底:当历史中没有任何一条 assistant 消息带 `usage.inputCacheRead` 时(例如会话刚开始、或 provider 不回传缓存字段),`usageAnchoredRequestTokens` 返回 undefined,此时必须回落到估算,否则压缩无法启动。本机实测 1099 条 `usage.record` 全部含 `inputCacheRead`,故该兜底在本机不会触发。
+   4. 风险:若 provider 突然改为不回传 `inputCacheRead`,压缩触发将退化为纯估算,与改动前等价(不是变差)。可以接受。
+
+4. 实施提交:`16db156fa` feat(agent-core-v2): 压缩域 token 估算改用上一次请求的实测值(ECR-2611-033)。
+
+5. 验证证据出处(2026-11-29 当次):
+   - `pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出码 0、零输出(`/tmp/20261129-106-tsc.log` 0 行)。
+   - `LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/agent/fullCompaction` 退出码 0(`Test Files 3 passed (3)`、`Tests 133 passed (133)`、`Duration 20.44s`)(`/tmp/20261129-99-test-compaction.log`)。
+   - 合并重跑两处改动对应测试:`packages/agent-core-v2/test/agent/fullCompaction` 与 `packages/app-client/test/conversation-events.test.ts` 退出码 0(`Test Files 4 passed (4)`、`Tests 164 passed (164)`)(`/tmp/20261129-111-test-final.log`)。
+   - `pnpm lint` 退出码 0(`check-comments: OK (5618 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3010 findings`、`instructions: 13 AGENTS.md files, 296 references resolve`)(`/tmp/20261129-108-lint.log` 17 行)。
+   - 偏差量化依据:`/tmp/20261129-99-wire-compaction.py` 对 `session_91e1d1b9.../agents/main/wire.jsonl` 输出三次 `context.apply_compaction` 的 `tokensBefore` 分别为 299295、910718、549505;`/tmp/20261129-99-wire-near-compaction.py` 输出对应时点的 `token_counting.measured` 分别为(其一未取)、639720、416853。
+   - `inputCacheRead` 全覆盖依据:`/tmp/20261129-99-wire-usage.py` 输出 `usage.record 总条数: 1099`、`含 input_cache_read/inputCacheRead: 1099`、`不含: 0`。
+
+6. 判据行:见第六章判据表末段。
+
+7. 状态:done(工作区,待提交)。
+
+---
+
+### ECR-2611-034 压缩失败在活跃会话的 Web 警告通道可见
+
+现状:done.失效点:无.实施提交:`c2d85752b`.
+
+1. 动机:`packages/app-client/src/client/useKimiWebClient.ts` 第 1981 行的 `if (sessionId === rawState.activeSessionId) return;` 使当前活跃会话的错误通知不进警告列表。手动压缩必然发生在活跃会话上,故其失败只显示为对话流内一张卡片,不出现 toast;而主动取消压缩走的 `COMPACTION_CANCELLED_NOTICE` 级别为 `warning`,不受该判据限制,会出现 toast。用户报告的「手动压缩看得到成功、看不到失败」正是这条不对称。压缩失败时上下文未改变(引擎在写回前抛错),用户若不察,会在同一窗口边界上反复触发压缩、反复失败、反复消耗 token。
+
+2. 改动内容:
+   1. `packages/app-client/src/client/useKimiWebClient.ts` 第 1981 行,由 `if (sessionId === rawState.activeSessionId) return;` 改为 `if (sessionId === rawState.activeSessionId && notice.code !== 'compaction.failed') return;`。只对 `compaction.failed` 开例外,其余模型错误仍按既有通则隐藏。
+   2. `packages/app-client/test/conversation-events.test.ts` 第 778 行的用例由 `shows why a compaction failed in the transcript of the open session, without a toast` 改为 `shows a compaction failure of the open session in the transcript and as one toast`,断言由 `toEqual([])` 改为 `toEqual([failure])`。
+   3. 同文件新增一条守卫用例 `still hides other model errors of the open session behind the transcript`,断言 `provider.api_error` 在活跃会话仍不推 toast。
+
+3. 权衡记录:
+   1. 只开 `compaction.failed` 一个例外,不推广到 `isModelTurnErrorNotice` 全体:上游的「活跃会话错误只显示在对话流内」是有意的设计取舍(避免同一错误两次呈现),压缩失败之所以需要例外,是因为它不改变上下文、用户无法从对话流状态判断后续是否还能继续。扩大例外面会推翻该通则,代价大于收益。
+   2. 不使用「引擎侧提高事件层级」的候选:跨 `agent-core-v2` -> `kap-server` -> `app-client` 三层,且 `AgentErrorEvent` 的 code 映射在 `eventReducer.ts` 已固定,提高层级等于新增一种事件类型,改动面远大于一处判断。
+   3. 该改动推翻了上游一条明确的测试断言(用例名即断言内容),属行为变更,按手册 4.2 归入「引擎行为限制」类,须用户批准后实施;本日已获批准。
+   4. 风险:活跃会话的压缩失败会出现两次呈现(对话流卡片 + toast)。按「失败必须可见」的优先级,重复呈现优于漏看。
+
+4. 实施提交:`c2d85752b` feat(app-client): 压缩失败在活跃会话的 Web 警告通道可见(ECR-2611-034)。
+
+5. 验证证据出处(2026-11-29 当次):
+   - `pnpm --filter kimi-code-app run typecheck` 退出码 0(`/tmp/20261129-107-typecheck-app.log` 14 行)。**AGENTS.md 规定 `packages/app-*` 随桌面端经该命令检查;单跑 `pnpm exec tsc -p packages/app-client/tsconfig.json --noEmit` 报 68 条构建期注入缺失(`ImportMeta.hot`、`.vue` 类型声明、`@fontsource-variable/*`),与本次改动所涉行无关,属口径用错。**
+   - `LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent packages/app-client/test/conversation-events.test.ts` 退出码 0(`Test Files 1 passed (1)`、`Tests 31 passed (31)`)(`/tmp/20261129-105-test-conv.log`)。
+   - `pnpm lint` 退出码 0(同 ECR-2611-033 第 5 条)。
+   - 基线对照:全量跑 `packages/app-client` 时有两条与本改动无关的用例超时(`actionToastDismiss.test.ts:45` 与 `exportToastFacade.test.ts:45`,均为 5006ms 超时),系 `vi.useFakeTimers()` 在并行执行下的既有问题。**三步对照确认与本改动无关**:单独跑两文件 `Test Files 2 passed (2)`、`Tests 7 passed (7)`(`/tmp/20261129-99-test-toast.log`);排除 `conversation-events.test.ts` 后跑全量两条仍超时(`/tmp/20261129-103-test-excl.log`);把两处源码改动全部回退后跑全量两条仍超时、`Tests 2 failed | 2476 passed (2478)`(`/tmp/20261129-104-test-baseline.log`)。
+
+6. 判据行:见第六章判据表末段。
+
+7. 状态:done(工作区,待提交)。期后注记(2026-11-29):本改动推翻上游断言一处,该断言原意即「活跃会话的压缩失败不推 toast」,故本笔属行为变更,须在提交正文「影响范围」段显式声明。
+
+---
+
 ### ECR-2611-030 系统提示词与注入提醒中文化
 
 现状:done.失效点:无.实施提交已回填(`7fc5cdd4b`,本条随台账那一笔入库).
@@ -1540,6 +1658,16 @@
 | ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-paused-reminder.md` | `-` | 中文至少 84 字 |
 | ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `-` | 中文至少 1203 字 |
 | ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/context-recovery-footer.md` | `-` | 中文至少 344 字 |
+| ECR-2611-033 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `return usageAnchored ?? estimated;` | 至少 1 处 |
+| ECR-2611-034 | `packages/app-client/src/client/useKimiWebClient.ts` | `notice.code !== 'compaction.failed'` | 至少 1 处 |
+| ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `shows a compaction failure of the open session in the transcript and as one toast` | 至少 1 处 |
+| ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `still hides other model errors of the open session behind the transcript` | 至少 1 处 |
+
+**2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
+
+1. `ECR-2611-031` 与 `ECR-2611-032` 属实施时漏登:两笔提交(`98861e8f2`、`2c9c2f429`)的标题已括注编号,但台账无条目。发现渠道为定制面反向核对(`grep -n "^### ECR-2611-0"` 实测 30 条,末条为 030)。按维护纪律第 4 条补登七字段。**两条均未新增判据行**:031 的五件改动已由既有 tower 判据(中文至少 N 字与特征串)覆盖,其两处非交互分支文本不构成新的独立判据;032 是文档复核,手册第 39 行明确该文档不属于维护体系,不设判据。
+2. `ECR-2611-033` 与 `ECR-2611-034` 属本日新增定制,按 4.2 审批表归入「引擎行为限制」类,已获用户批准后实施。各设判据行如上表:033 的特征串 `return usageAnchored ?? estimated;` 在 `origin/main` 的同一路径文件中实测零命中(`git show origin/main:<路径> > /tmp/20261129-110-upstream-fcs.ts` 后 `grep -c` 退出码 1);034 的三条特征串在 `origin/main` 的对应文件中实测零命中(`/tmp/20261129-110-upstream-ukwc.ts` 同法核对),其中两条为测试用例名。
+3. **033 的判据形态选择说明**:选特征串而非「与上游不同」,因为该文件的差异可能来自上游后续改动;特征串命中才说明「本线那处改动还在」。**034 同理**。两条均按「改动里独有的字符串」判据取串,已对上游副本 `grep -c` 核对全部零命中。
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
