@@ -94,6 +94,8 @@
 
 【2026-11-27 节号引用校正注记（手册重写为作业程序后）】维护手册于 2026-11-27 由旧版（0 至 8 章）重写为新版（一至八章加附录 A、B、C），附录 B 给出新旧章号对照。本文件里指向旧节号的**条目正文活引用已按新号回改**（`git diff` 实测：含「手册」引用并被改写的行共 70 行，其中条目正文 69 行、本段注记 1 行），改动清单可由 `git diff` 复核。**期后注记与历史注记的原文一律不改**（它们是当时的记录）；注记区内仍出现旧节号（如 2026-11-26 出包记录迁出注记里的「5.6」、2026-11-10 权限期后注记里的「4.5 第 3 条」与「4.2 的权限监控点」），读到时一律按旧版手册理解，不要按数字到新版里硬找。旧号与新号的主要对应：0.6 执行者准则 → 2.1 执行约定；1.3 三种形态 → 4.1；2.2 实施纪律 → 2.10；3.4 处置冲突件 → 2.5；3.6 核对 → 2.7；3.7 构建与测试 → 2.8；4.3 实施纪律 → 2.10；4.6.1 立号 → 2.10；5.6 出包记录 → 5.5；6.3 构建或测试异常 → 3.2；6.4 环境差异 → 3.4；7.1 覆盖面 → 6.1；7.2 根因表 → 6.2；7.4 workflow 清单 → 6.4；第 3 章上游同步程序 → 第二章。
 
+【2026-11-30 判据表维护注记(ECR-2611-035/036 立号)】判据表新增四行:`ECR-2611-035` 一行(特征串 `includes(NOTIFY_USER_GUIDANCE)`)、`ECR-2611-036` 三行(continuation 中文串、`（无可用摘要）`、`你已经连续`)。`ECR-2611-037` 不设判据行,理由是它改的是手册正文而非源码或测试。四条特征串均已对 `origin/main` 同路径副本实测零命中(`grep -c` 退出码 1),符合手册 2.10「取本线那处改动里独有的字符串」。判据条数由 150 增至 154,加行后 `python3 kimicode-ecr-check.py --quiet` 须全过。
+
 【2026-11-29 判据同步注记(第 28 轮出包前)】ECR-2611-027 的港版重写连带五条判据改动:三处中文下限下调(sparse 80→60、exit 80→60、review.md 500→450,均按重写后实测字数留余量)、两条特征串随「用户→使用者」改写(full-reminder 的「使用者的长期规则文件」、spawnTool.ts 的「使用者长期规则」)。详情见第六章末段同日说明。
 
 【2026-11-29 判据表维护注记(ECR-2611-029 立号)】新增九条「中文至少 N 字」判据,对应内置技能九份提示词的首次中文化(ECR-2611-029)。阈值按 `kimicode-ecr-check.py` 的汉字口径(`[\u4e00-\u9fff]` 基本区)取实测字数的 80% 向下取整:508→406、2066→1652、3785→3028、1346→1076、2119→1695、2952→2361、232→185、614→491、581→464,九份合计 14203 字。**为什么用基本区口径而不是 `\p{Han}`**:后者把 U+3001、U+3002、U+300C、U+300D 四类中文标点也计入,按该口径统计会将 `check-kimi-code-docs.md` 的 508 字虚增到 578 字,阈值取 90% 则该判据在脚本侧当场不通过。留约两成余量,与台账既有同类判据(如 `tower-mode-sparse-reminder.md` 实测 75 字判据 60 字)一致,目的是防回退成英文的存在性守护,不是精确字数审计。本次判据行加在第六章判据表末尾,正文条目 ECR-2611-029 在第二节。
@@ -1242,7 +1244,7 @@
 
 ### ECR-2611-027 tower 中文化措辞审核、协议口径统一与注入频率定值
 
-现状:done(工作区).失效点:无.实施提交待回填(本条登记时全部改动在工作区,未提交).
+现状:done.失效点:无.实施提交:`619d1a796`.
 
 1. 动机:用户 2026-11-29 指令:对所有已中文化的 tower 相关文本做完整重审,标准为「专业平实的中文表述,避免过度比喻、自创词语黑话、过度拟人拟物」;「仓库有的不代表是合法的」,逐条独立判断,05 skill 只是概述不是全部;full 提醒被频繁注入,仍要控制注入量,但「压不下来不要压」——表述质量优先于字数,压缩不得牺牲表述清楚;修正手工改动里多打的句号;不确定原始表述时对照最后一次提交(`git show HEAD:...`)与提示词基线(`tmp/ai-sessions/提示词基线/20261128-cc10b4bb7/`);ECR 直接给一个号,登记事情发生即可。
 2. 改动内容:
@@ -1259,7 +1261,7 @@
 
 ### ECR-2611-028 仓库规则文件融合与检查豁免登记
 
-现状:done(工作区).失效点:无.实施提交待回填(随第 28 轮出包入库).
+现状:done.失效点:无.实施提交:`a39d63f5c`.
 
 1. 动机:2026-11-28/29 会话把三仓规则文件的热路径规则融合进本仓根 `AGENTS.md`,并处理配套的检查豁免与忽略规则;与 027 同轮出包,单独登记以免混入提示词条目。
 2. 改动内容:根 `AGENTS.md` 融合热路径规则(本仓性质、项目地图、硬约束与工作流要求);`.gitignore` 增加 `__pycache__/` 与 `*.pyc`;`scripts/checks/instructions.json` 登记三条仓外路径为 unresolved(0802 规则文档目录、备份脚本等仓外指针,均写明理由)。
@@ -1346,7 +1348,7 @@
 
 ### ECR-2611-033 压缩域 token 估算改用上一次请求的实测值
 
-现状:done.失效点:无.实施提交:`待回填`.
+现状:done.失效点:无.实施提交:`16db156fa`.
 
 1. 动机:`fullCompactionService.ts:284-288` 的 `historyRequestTokens` 取「本地字符估算」与「usage 锚定值」的较大值。实测本机三次手动压缩的 `tokensBefore` 与 provider 回报的 `token_counting.measured` 相差 32% 至 42%(实测 910,718 对 639,720,差 271,000)。高估的直接后果是 `outputSqueezedByWindow`(第 704 至 708 行)在实测仅占窗口 64% 时被判为真,进而使 `truncatedForLackOfRoom` 路径把「窗口挤压」的重试引入 `shrinkCompactionHistoryAfterOverflow`(第 756 至 760 行),该函数从尾部按预算取消息、丢弃头部,导致早期任务定义被静默移出摘要输入。另:压缩触发阈值(1,000,000 x 0.85 = 850,000)按估算值判定,故自动压缩会在实测约 60% 时启动。
 
@@ -1372,7 +1374,7 @@
 
 6. 判据行:见第六章判据表末段。
 
-7. 状态:done(工作区,待提交)。
+7. 状态:done。
 
 ---
 
@@ -1403,7 +1405,85 @@
 
 6. 判据行:见第六章判据表末段。
 
-7. 状态:done(工作区,待提交)。期后注记(2026-11-29):本改动推翻上游断言一处,该断言原意即「活跃会话的压缩失败不推 toast」,故本笔属行为变更,须在提交正文「影响范围」段显式声明。
+7. 状态:done.期后注记(2026-11-29):本改动推翻上游断言一处,该断言原意即「活跃会话的压缩失败不推 toast」,故本笔属行为变更,须在提交正文「影响范围」段显式声明。
+
+---
+
+### ECR-2611-035 NotifyUser 会话恢复判定兼容本线中文提示
+
+现状:done.失效点:无.实施提交:`0cc71cd38`.
+
+1. 动机:`agent-core-v2/src/features/notify/sessionNotify.ts` 在 `state.json` 缺失时回读 wire 的第一条 `profile.bind` 记录,按两个英文字面串(`When \`NotifyUser\` is available, use it proactively` 与 `The \`NotifyUser\` tool is your channel to the user while you work`)判定该会话是否提供 `NotifyUser` 工具。ECR-2611-030 已把 `NOTIFY_USER_GUIDANCE` 译为中文,`profile.bind` 里写入的 `systemPrompt` 不再含这两串英文,判定恒为 `false`;结果即便实验开关开启且宿主具备 `update_panel` 能力,恢复后的会话也不提供该工具,且无日志、无告警,属静默失败。新建会话走 `notifyUserAvailable(flags, bootstrap)` 这条不依赖提示文本的路径,故故障只在恢复路径出现——这解释了为何工具在新建会话可用、在恢复会话消失。
+
+2. 改动内容:
+   1. `packages/agent-core-v2/src/features/notify/sessionNotify.ts` 的判定改为三者并列:新增 `record['systemPrompt'].includes(NOTIFY_USER_GUIDANCE)`,保留两条既有英文字面串。
+   2. 同文件新增 `import { NOTIFY_USER_GUIDANCE } from '#/app/agentProfileCatalog/profile-shared';`。
+
+3. 权衡记录:
+   1. 用常量本身而不用硬编码的中文副本:提示文本若再次改写,常量与判定同步变化,不会二次失配。
+   2. 保留两串英文而不删:历史会话的 `profile.bind` 记录中可能存有上游英文提示,删除会使这类会话同样判为 `false`,构成新的静默失败。
+   3. 不改判定机制本身(即改为结构化字段):那需要改 wire 契约(`ProfileBind` 的 schema 加字段),属跨组件契约变更,代价远大于本处修正;已作为上游缺陷报告的一条登记。
+
+4. 实施提交:`0cc71cd38` fix(agent-core-v2): NotifyUser 恢复判定兼容本线中文提示(ECR-2611-035)。
+
+5. 验证证据出处(2026-11-30 当次):
+   - `pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出 0、零输出(`/tmp/20261129-164-tsc.log` 0 行)。
+   - `node packages/agent-core-v2/scripts/check-import-boundaries.mjs` 输出 `check-import-boundaries: OK (1461 files)`、退出 0。导入方向合规:同包内 `features/plan/profile/plan.ts` 与 `features/tower/workerProfile.ts` 均已从 `#/app/agentProfileCatalog/` 导入,属既有惯例。
+   - 定向运行 `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --reporter=agent --maxWorkers=2 packages/node-sdk/test/sdk-rpc-client-v2.test.ts -t "gates NotifyUser"`(`/tmp/20261129-164-notify.log` 56 行):`Tests 2 failed | 1 passed | 171 skipped`。**两条失败均在断言英文字面串的位置**(`:2661` 与 `:2743` 的 `prompt.includes('When \`NotifyUser\` is available')`);同一用例内检查「工具是否提供」的断言(`:2652`、`:2732-2737`)已通过,构成本笔生效的间接证据。该文件在 `packages/node-sdk/test/`,不属 166 件定制面,按手册 4.5 不改断言。
+   - 判据行见第六章判据表末段。
+
+6. 状态:done.
+
+---
+
+### ECR-2611-036 三处面向模型的英文提示中文化
+
+现状:done.失效点:无.实施提交:`da768067e`.
+
+1. 动机:ECR-2611-030 覆盖了系统提示词与注入提醒的主体,但 `agent/contextMemory/compactionHandoff.ts` 与 `features/notify/notifyUserNudge.ts` 内仍有三处硬编码英文字面串,均会注入模型上下文:空摘要占位 `(no summary available)` 在摘要为空时出现;continuation 文本在每次压缩写回后作为注入消息进入历史;`renderNotifyUserNudge` 在连续工具调用达阈值时注入提醒。三处对模型可见、对使用者不可见,与其余中文提示混排造成语境不一致。
+
+2. 改动内容:
+   1. `compactionHandoff.ts` 的 `buildCompactionSummaryText`:`'(no summary available)'` 改 `'（无可用摘要）'`。
+   2. `compactionHandoff.ts` 的 `buildCompactionContinuationText`:`'Context compaction is complete — continue the work that was in progress when it began.'` 改 `'压缩已完成，继续压缩开始前正在进行的工作。'`。
+   3. `notifyUserNudge.ts` 的 `renderNotifyUserNudge`:整段英文提醒改中文,保留 `${String(count)}` 插值与「约 1000 字以内」的量级信息。
+
+3. 权衡记录:
+   1. continuation 译文取「压缩已完成，继续压缩开始前正在进行的工作。」而非更短写法:原句含两个语义要素(压缩已完成、继续被中断的工作),两者都不可省。
+   2. nudge 译文保留原文的三项要求(标题一行、结构化正文、与下一次工具调用合并),不因中文化而删减要求项。
+   3. 三处一次性处理而非逐件立号:同属「面向模型的英文提示中文化」一类,与 ECR-2611-030 同源,合并一笔便于追溯。
+
+4. 实施提交:`da768067e` feat(agent-core-v2): 三处面向模型的英文提示中文化(ECR-2611-036)。
+
+5. 验证证据出处(2026-11-30 当次):
+   - `pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出 0、零输出(`/tmp/20261129-165-tsc.log` 0 行)。
+   - `pnpm lint` 退出 0(`check-comments: OK (5618 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3010 findings`、`instructions: 13 AGENTS.md files, 296 references resolve`)(`/tmp/20261129-172-lint.log` 17 行)。
+   - `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --reporter=agent --maxWorkers=2 packages/agent-core-v2/test/agent/fullCompaction` 得 `Test Files 1 failed | 2 passed (3)`、`Tests 4 failed | 129 passed (133)`(`/tmp/20261129-165-fullcompaction.log` 130 行)。**四条失败全部为内联快照中的 continuation 文本失配**,位置 `fullCompaction.test.ts:1952`、`:2251`、`:2912`、`:3648`,逐条核对 diff 仅含该文本。该文件在 166 件定制面内,按手册 4.5 可改快照,按用户「断言最后处理」的次序留待后续。
+   - 另三条断言失败在 `test/features/notify/` 目录(`notifyUserNudge.test.ts:293`、`notifyUserNudgeService.test.ts:139`、`notify-user.test.ts:55`),该三份文件不在 166 件定制面内,按手册 4.5 登记为已知失败、不改断言(`/tmp/20261129-165-notify-tests.log` 93 行)。
+
+6. 状态:done.未验证项:改为中文后对模型行为的实际影响未做对照实验,仅有字面取值与测试结果作证。
+
+---
+
+### ECR-2611-037 手册定制面件数改为当次实测口径
+
+现状:done.失效点:无.实施提交:`777420ebe`.
+
+1. 动机:`docs/kimi-code定制线维护手册-v4.md` 附录 A 末尾一句写「件数以 `verify` 第六项当次实测为准(2026-11-27 第 25 轮后为 65 件,逐轮去向记在 `docs/kimi-code定制清单.md` 第 9 节)」。65 件是第 25 轮的快照值,经第 26 至 29 轮四个出包轮后当次实测为 166 件,相差 101 件。手册 1.4 第 4 条要求不把会变化的数字写成固定值,写实测值时必须同时写采集日期与取数命令;原句两者都缺。
+
+2. 改动内容:`docs/kimi-code定制线维护手册-v4.md` 该句改为「件数以 `verify` 第六项当次实测为准(2026-11-29 实测 166 件,取数命令 `git diff --no-renames --name-status a6ac07d13..HEAD | wc -l`,上游端点即 `origin/main`)。件数随定制推进逐轮上升,引用前必须当次重取,不得沿用旧值。」按用户当次指令,直接改正文,不留订正痕迹。
+
+3. 权衡记录:
+   1. 不写「第 N 轮后为 N 件」这类时点绑定值:它是快照,必然过期;改写成取数命令后,任何时点的读者都能自行重算。
+   2. 不删原句的「逐轮去向记在定制清单第 9 节」信息:该指针仍有效,但精简为不承担数字的口径说明。
+
+4. 实施提交:`777420ebe` docs: 手册定制面件数改为当次实测口径(ECR-2611-037)。
+
+5. 验证证据出处(2026-11-29 当次):
+   - 取数命令 `git diff --no-renames --name-status a6ac07d13..HEAD | wc -l` 实测 166(`/tmp/20261129-163-custom-face.txt`)。
+   - `pnpm lint` 退出 0,其中 `instructions` 检查覆盖 `docs/` 内的行内链接与反引号路径(`13 AGENTS.md files, 296 references resolve`)(`/tmp/20261129-172-lint.log` 17 行)。
+   - 该笔只含 `.md`,提交时 `lint-staged` 报 `could not find any staged files matching configured tasks`,属只含文档时的预期输出。
+
+6. 状态:done.
 
 ---
 
@@ -1439,7 +1519,7 @@
 
 6. 判据行:见第六章判据表末段(本章表格为唯一数据源,本条正文不重复列示,避免两处漂移)。
 
-7. 状态:done(工作区,待提交)。
+7. 状态:done。
 
 8. 期后注记(2026-11-29,主线提交 `7fc5cdd4b` 之后):`python3 kimicode-ecr-check.py --quiet` 退出 0,判据 146 条全部通过(`/tmp/20261129-91-ecr-after3.log` 5 行),十八条 ECR-2611-030 判据均高于阈值。**判据脚本按 `git show HEAD:<路径>` 读取,只能在提交之后验证;本条登记时的预检以工作区文件内容为口径(0 条不通过),与提交后口径不等价,预检脚本为 `/tmp/20261129-91-criteria-precheck.py`。** 本条台账正文与判据随台账那一笔入库,与本条记载的 `7fc5cdd4b` 分属两笔。
 
@@ -1659,6 +1739,10 @@
 | ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `-` | 中文至少 1203 字 |
 | ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/context-recovery-footer.md` | `-` | 中文至少 344 字 |
 | ECR-2611-033 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `return usageAnchored ?? estimated;` | 至少 1 处 |
+| ECR-2611-035 | `packages/agent-core-v2/src/features/notify/sessionNotify.ts` | `includes(NOTIFY_USER_GUIDANCE)` | 至少 1 处 |
+| ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `压缩已完成，继续压缩开始前正在进行的工作。` | 至少 1 处 |
+| ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `（无可用摘要）` | 至少 1 处 |
+| ECR-2611-036 | `packages/agent-core-v2/src/features/notify/notifyUserNudge.ts` | `你已经连续` | 至少 1 处 |
 | ECR-2611-034 | `packages/app-client/src/client/useKimiWebClient.ts` | `notice.code !== 'compaction.failed'` | 至少 1 处 |
 | ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `shows a compaction failure of the open session in the transcript and as one toast` | 至少 1 处 |
 | ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `still hides other model errors of the open session behind the transcript` | 至少 1 处 |
@@ -1668,6 +1752,12 @@
 1. `ECR-2611-031` 与 `ECR-2611-032` 属实施时漏登:两笔提交(`98861e8f2`、`2c9c2f429`)的标题已括注编号,但台账无条目。发现渠道为定制面反向核对(`grep -n "^### ECR-2611-0"` 实测 30 条,末条为 030)。按维护纪律第 4 条补登七字段。**两条均未新增判据行**:031 的五件改动已由既有 tower 判据(中文至少 N 字与特征串)覆盖,其两处非交互分支文本不构成新的独立判据;032 是文档复核,手册第 39 行明确该文档不属于维护体系,不设判据。
 2. `ECR-2611-033` 与 `ECR-2611-034` 属本日新增定制,按 4.2 审批表归入「引擎行为限制」类,已获用户批准后实施。各设判据行如上表:033 的特征串 `return usageAnchored ?? estimated;` 在 `origin/main` 的同一路径文件中实测零命中(`git show origin/main:<路径> > /tmp/20261129-110-upstream-fcs.ts` 后 `grep -c` 退出码 1);034 的三条特征串在 `origin/main` 的对应文件中实测零命中(`/tmp/20261129-110-upstream-ukwc.ts` 同法核对),其中两条为测试用例名。
 3. **033 的判据形态选择说明**:选特征串而非「与上游不同」,因为该文件的差异可能来自上游后续改动;特征串命中才说明「本线那处改动还在」。**034 同理**。两条均按「改动里独有的字符串」判据取串,已对上游副本 `grep -c` 核对全部零命中。
+
+**2026-11-30 ECR-2611-035/036/037 的新增**(按维护纪律记录):
+
+1. `ECR-2611-035` 新增一条特征串 `includes(NOTIFY_USER_GUIDANCE)`:该形态是本线独有,上游 `sessionNotify.ts` 不存在 `NOTIFY_USER_GUIDANCE` 的任何引用(`git show a6ac07d13:<路径> > /tmp/20261130-171-sn-upstream.ts` 后 `grep -c "NOTIFY_USER_GUIDANCE"` 退出码 1)。选特征串不用「与上游不同」的理由同上。
+2. `ECR-2611-036` 新增三条:continuation 中文串、`（无可用摘要）`、nudge 的 `你已经连续`。三条对上游副本逐条 `grep -c` 实测零命中(`/tmp/20261130-172-ch-upstream.ts`、`/tmp/20261130-172-nun-upstream.ts`)。continuation 与占位串同在 `compactionHandoff.ts`,故该文件两行判据;`notifyUserNudge.ts` 一行。
+3. `ECR-2611-037` **不设判据行**:本笔改的是手册正文的一句口径说明,手册不在 `kimicode-ecr-check.py` 的核对范围(判据表只覆盖源码与测试文件的定制件)。该笔的可核对性由手册 1.4 第 4 条的纪律本身保障——数字必须附采集日期与取数命令。
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
