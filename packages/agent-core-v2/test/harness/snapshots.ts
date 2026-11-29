@@ -446,9 +446,16 @@ function isVolatileDurationKey(key: string): boolean {
 }
 
 function isPlanModeReminder(value: string): boolean {
-  return (
+  if (
     value.includes('Plan mode is active') &&
     value.includes('You MUST NOT make any edits') &&
+    value.includes('Plan file:')
+  ) {
+    return true;
+  }
+  return (
+    value.includes('Plan 模式已生效') &&
+    value.includes('你不得进行任何编辑') &&
     value.includes('Plan file:')
   );
 }

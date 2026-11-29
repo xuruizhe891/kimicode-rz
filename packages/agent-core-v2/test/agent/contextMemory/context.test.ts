@@ -644,7 +644,7 @@ describe('Agent context', () => {
     ctx.appendUserTurn('earlier question');
     ctx.appendUserTurn('do the work');
     appendContext(context,
-      userMessage('Plan mode is active', {
+      userMessage('Plan 模式已生效', {
         kind: 'injection',
         variant: 'plan_mode',
       }),
@@ -668,7 +668,7 @@ describe('Agent context', () => {
       }),
       expect.objectContaining({
         role: 'user',
-        content: [{ type: 'text', text: 'Plan mode is active' }],
+        content: [{ type: 'text', text: 'Plan 模式已生效' }],
         origin: { kind: 'injection', variant: 'plan_mode' },
       }),
     ]);

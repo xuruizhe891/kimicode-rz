@@ -234,7 +234,7 @@ describe('FullCompaction', () => {
       event: 'usage.record',
       args: expect.objectContaining({
         usageScope: 'session',
-        usage: expect.objectContaining({ inputOther: 1758, output: 8 }),
+        usage: expect.objectContaining({ inputOther: 1770, output: 8 }),
       }),
     }));
     expect(records).toContainEqual({
@@ -3899,7 +3899,7 @@ describe('FullCompaction context recovery pointer', () => {
     expect(withPointer).not.toContain('Context Recovery');
     expect(withPointer).not.toContain('${');
     expect(withCustom).not.toContain('${');
-    expect(withCustom).toContain('Optional user instruction:\nkeep the API facts');
+    expect(withCustom).toContain('可选的使用者指令：\nkeep the API facts');
   });
 });
 
@@ -4206,7 +4206,7 @@ describe('goal reminder re-injection after full compaction', () => {
       typeof history[0] === 'string'
         ? (history as readonly string[])
         : (history as readonly Message[]).map(messageText);
-    return texts.filter((text) => text.includes(GOAL_OBJECTIVE) && text.includes('active goal'))
+    return texts.filter((text) => text.includes(GOAL_OBJECTIVE) && text.includes('生效的目标'))
       .length;
   }
 

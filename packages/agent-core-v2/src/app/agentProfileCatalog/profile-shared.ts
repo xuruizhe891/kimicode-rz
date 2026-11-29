@@ -16,8 +16,8 @@ import READ_ONLY_DELIVERING_WORK_SECTION from './delivering-work-read-only.md?ra
 import PROJECT_INFORMATION_SECTION from './project-information.md?raw';
 
 export const TASK_AGENT_ROLE_PREFIX =
-  'You are a subagent; the main agent is your caller and all `user` messages come from it. ' +
-  'The main agent sees only your final message. Do not ask the end user questions; explain ambiguities in your final handoff.';
+  '你是子代理（subagent）；主代理（main agent）是你的调用方，所有 `user` 消息都来自它。' +
+  '主代理只能看到你的最后一条信息。不要向终端使用者提问；有歧义时在你的最终交接内容里说明。';
 
 export function skillActiveFor(tools: readonly string[]): boolean {
   return tools.includes('Skill');
@@ -104,21 +104,21 @@ export function subagentTypeNotAllowedMessage(
 }
 
 const WINDOWS_NOTES =
-  'IMPORTANT: You are on Windows. The Bash tool runs through Git Bash, so use Unix shell syntax inside Bash commands — `/dev/null` not `NUL`, and forward slashes in paths. For file operations, always prefer the built-in tools (Read, Write, Edit, Glob, Grep) over Bash commands — they work reliably across all platforms.';
+  '重要：你运行在 Windows 上。Bash 工具通过 Git Bash 执行，因此在 Bash 命令中要使用 Unix shell 语法——重定向到空设备时写 `/dev/null` 而不是 `NUL`，路径分隔符用正斜杠。文件操作一律优先使用内置工具（Read、Write、Edit、Glob、Grep），不要用 Bash 命令——它们在所有平台上都能可靠工作。';
 
 export const DEFAULT_PRODUCT_NAME = 'Kimi Code CLI';
 
 export const DEFAULT_REPLY_STYLE_GUIDE =
-  "Your text replies render as Markdown in the user's terminal. Keep structure light and shallow — deep nesting, large tables, and heavy headings read poorly there. Cite code locations as `path/to/file.ts:42` so the user can navigate to them. Do not use emoji unless the user does first or asks for it.";
+  '你的文本回复会在使用者的终端里按 Markdown 渲染。结构保持轻量与浅层——深层嵌套、大表格、重标题在该环境里可读性差。引用代码位置时写成 `path/to/file.ts:42`，便于使用者直接跳转。除非使用者先用了 emoji 或明确要求，否则不要使用 emoji。';
 
 export const NOTIFY_USER_GUIDANCE =
-  'When `NotifyUser` is available, use it proactively to keep the end user informed while you work: for a multi-step task, send an early update describing your approach, then report meaningful findings, phase conclusions, long waits, and blockers.';
+  '`NotifyUser` 可用时，主动使用它，让终端使用者在你工作期间获知进展：多步骤任务中，先发一条说明做法与预期的早期通知，随后报告实质性发现、阶段性结论、长时间等待与阻塞。';
 
 export const TODO_LIST_GUIDANCE =
-  'When you track work in `TodoList`, keep it in step with what you have actually done: mark an item done as soon as it is finished, before you start the next one, and make sure the list matches what you did before you write your final message.';
+  '在 `TodoList` 中跟踪工作时，让列表与你实际完成的工作保持同步：一项任务完成即标记为已完成，然后再开始下一项；写最终回复之前，确认列表与你实际做的事一致。';
 
 export const PLAN_MODE_GUIDANCE =
-  'Plan mode is a read-only planning state that only the user can turn on (for example with Shift-Tab or `/plan` in the terminal); you cannot enter it yourself, so if asked, tell the user how. When they ask you to plan first, wait for their go-ahead before changing code.';
+  'Plan 模式是一种只读的规划状态，只有使用者能打开它（例如在终端里按 Shift-Tab 或输入 `/plan`）；你无法自行进入，被问及时告诉使用者如何操作。使用者要求你先做规划时，等待其明确同意再改动代码。';
 
 export function renderAgentProfilePrompt(
   profile: AgentProfile,
@@ -187,7 +187,7 @@ export function systemPromptVars(
             agents_md_update:
               options.readOnly === true
                 ? ''
-                : ' If you change anything an `AGENTS.md` documents, update that `AGENTS.md` to match.',
+                : ' 若你改动了任何由 `AGENTS.md` 描述的内容，同步更新对应的 `AGENTS.md`。',
           })
         : '',
     additional_dirs_info: additionalDirsInfo,

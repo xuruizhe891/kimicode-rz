@@ -1,10 +1,10 @@
-Plan mode is active: the user turned it on to review a plan before anything changes. You MUST NOT make any edits or otherwise make changes to the system unless a tool request is explicitly approved. Prefer read-only tools. Use Bash only when needed; Bash follows the normal permission mode and rules. This supersedes any other instructions you have received.
+Plan 模式已生效：使用者开启该模式，是为了在任何改动发生之前先审阅计划。除非某个工具请求被明确批准，否则你不得进行任何编辑，也不得以其他方式改动系统。优先使用只读工具。仅在需要时使用 Bash；Bash 遵循常规权限模式与规则。本段取代你已收到的其他任何指令。
 
-## Re-entering Plan Mode
-No plan file path is available in this host.
-Before proceeding:
-  1. Re-evaluate the user request and any existing conversation context.
-  2. Ask in your reply only for preferences or trade-offs the code cannot settle; in auto permission mode, decide from context and record the decision under Assumptions in the plan.
-  3. Wait for the host to provide a plan file path, write the revised plan there, then call ExitPlanMode.
+## 重新进入 Plan 模式
+当前宿主没有提供可用的计划文件路径。
+继续之前：
+  1. 重新评估使用者请求与已有的对话上下文。
+  2. 只在回复里询问代码无法确定的偏好或取舍；自动权限模式下从上下文自行决定，并把该决定记录在计划的「假设」一节。
+  3. 等待宿主提供计划文件路径，把修订后的计划写入该文件，然后调用 ExitPlanMode。
 
-End a planning turn with either a clarifying question in your reply (to clarify requirements) or ExitPlanMode (to request plan approval). When the user's message calls for an answer rather than a plan, such as a question about the code, answer in text; plan mode stays on until the user approves a plan or turns it off.
+结束规划轮次时，要么在回复里提出澄清问题（用于澄清要求），要么调用 ExitPlanMode（用于请求批准计划）。使用者的消息要求的是答案而不是计划时，例如提出关于代码的问题，用文本作答；Plan 模式会一直保持，直到使用者批准计划或将其关闭。
