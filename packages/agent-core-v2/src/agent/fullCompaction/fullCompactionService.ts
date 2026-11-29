@@ -284,7 +284,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
   private historyRequestTokens(messages: readonly Message[]): number {
     const estimated = this.requestTokens(messages);
     const usageAnchored = this.usageAnchoredRequestTokens(messages);
-    return usageAnchored === undefined ? estimated : Math.max(estimated, usageAnchored);
+    return usageAnchored ?? estimated;
   }
 
   private usageAnchoredRequestTokens(messages: readonly Message[]): number | undefined {
