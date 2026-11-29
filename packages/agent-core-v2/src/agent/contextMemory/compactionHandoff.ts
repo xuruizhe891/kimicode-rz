@@ -134,7 +134,7 @@ export function buildContextCompactionShape(
 
 export function buildCompactionSummaryText(summary: string): string {
   const suffix = summary.trim();
-  return `${COMPACTION_SUMMARY_PREFIX}\n${suffix.length > 0 ? suffix : '(no summary available)'}`;
+  return `${COMPACTION_SUMMARY_PREFIX}\n${suffix.length > 0 ? suffix : '（无可用摘要）'}`;
 }
 
 export function createCompactionSummaryMessage(text: string): ContextMessage {
@@ -169,7 +169,7 @@ export function createCompactionContinuationMessage(): ContextMessage {
 
 export function buildCompactionContinuationText(): string {
   return wrapSystemReminder(
-    'Context compaction is complete — continue the work that was in progress when it began.',
+    '压缩已完成，继续压缩开始前正在进行的工作。',
   );
 }
 
