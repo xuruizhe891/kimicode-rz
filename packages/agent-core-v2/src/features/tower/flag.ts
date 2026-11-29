@@ -1,18 +1,22 @@
 import { type FlagDefinitionInput, registerFlagDefinition } from '#/app/flag/flagRegistry';
 
-import { TOWER_FLAG_ID } from './tower';
+import { TOWER_FLAG_ENV, TOWER_FLAG_ID } from './tower';
 import { isTowerFeatureAssembled } from './towerFeature';
 
-export const TOWER_FLAG_ENV = 'KIMI_CODE_EXPERIMENTAL_TOWER';
+export { TOWER_FLAG_ENV };
 
 export const towerFlag: FlagDefinitionInput = {
   id: TOWER_FLAG_ID,
   title: 'Tower mode',
   description:
-    '启用 tower 模式:就一个共享目标协调多个 agent,用 /tower 命令切换',
+    'Enable tower mode: coordinate multiple agents on a shared objective, toggled with the /tower command.',
   env: TOWER_FLAG_ENV,
-  default: false,
-  surface: 'both',
+  stages: {
+    tui: 'experimental',
+    desktop: 'experimental',
+    web: 'experimental',
+  },
+  effectTiming: 'restart',
   isExposed: (flags) => isTowerFeatureAssembled(flags),
 };
 

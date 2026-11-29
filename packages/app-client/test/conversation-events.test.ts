@@ -224,7 +224,7 @@ async function boot(opts: { deferPages?: boolean; sessionIds?: string[]; promptP
   const turnEndReads = { getGitStatus, getSessionWarnings, listSkills, generateSessionTitle };
   const event = (sid: string, appEvent: AppEvent) => handlers!.onEvent(appEvent, { sessionId: sid });
 
-  return { client, submitPrompt, frame, startTurn, endTurn, agentStatus, event, sentPromptId, warningsStore, turnEndReads };
+  return { api, client, submitPrompt, frame, startTurn, endTurn, agentStatus, event, sentPromptId, warningsStore, turnEndReads };
 }
 
 describe('conversation events in the client', () => {
@@ -775,7 +775,7 @@ describe('compaction failures', () => {
     h.frame(sessionId, failed);
   };
 
-  it('shows a compaction failure of the open session in the transcript and as one toast', async () => {
+  it('shows why a compaction failed in the transcript of the open session, without a toast', async () => {
     const h = await boot();
     const { modelSwitchConfirmStore } = await import('../src/stores/modelSwitchConfirm');
     const { promptStore } = await import('../src/stores/prompt');
@@ -795,15 +795,6 @@ describe('compaction failures', () => {
         error: { code: 'compaction.failed', message: REFUSED, statusCode: 400, requestId: 'req-1' },
       },
     }));
-    expect(h.warningsStore().warnings).toEqual([failure]);
-  });
-
-  it('still hides other model errors of the open session behind the transcript', async () => {
-    const h = await boot();
-    h.warningsStore().resetWarnings();
-
-    h.frame('s1', { type: 'notice', level: 'error', title: 'The example service failed.', code: 'provider.api_error' });
-
     expect(h.warningsStore().warnings).toEqual([]);
   });
 
@@ -1002,5 +993,54 @@ describe('session continuation', () => {
     });
     h.agentStatus('s1', 'idle');
     await vi.waitFor(() => expect(h.client.working.value).toBe(false));
+  });
+
+  it('refreshes server experimental metadata and context inspector override on configChanged', async () => {
+    const h = await boot();
+    const { configStore } = await import('../src/stores/config');
+    const { useContextInspector } = await import('@moonshot-ai/app-core');
+    useContextInspector().setContextInspectorEnabled(false);
+    expect(useContextInspector().contextInspectorEnabled.value).toBe(false);
+
+    vi.mocked(h.api.getMeta!).mockResolvedValueOnce({
+      serverVersion: '0.0.0',
+      serverId: 'server-1',
+      startedAt: '2026-01-01T00:00:00.000Z',
+      capabilities: {},
+      openInApps: [],
+      dangerousBypassAuth: false,
+      experimentalFlags: { notify_user: true },
+      experimentalBeta: {
+        profile: 'cli',
+        enabled: true,
+        source: 'config',
+        env: 'KIMI_CODE_EXPERIMENTAL_FLAG',
+        configValue: true,
+      },
+      experimentalFeatures: [
+        {
+          id: 'notify_user',
+          title: 'Notify user',
+          description: 'Progress notifications',
+          stage: 'beta',
+          effectTiming: 'next-session',
+          env: 'KIMI_CODE_EXPERIMENTAL_NOTIFY_USER',
+          enabled: true,
+          active: true,
+          source: 'beta-config',
+        },
+      ],
+      backend: 'v2',
+    });
+
+    h.event('__global__', {
+      type: 'configChanged',
+      changedFields: [],
+      config: { providers: {}, experimental: { cli: { beta: true } } },
+    });
+
+    await vi.waitFor(() => expect(configStore().experimentalBeta?.enabled).toBe(true));
+    expect(useContextInspector().contextInspectorEnabled.value).toBe(true);
+    expect(configStore().experimentalFlags['notify_user']).toBe(true);
   });
 });

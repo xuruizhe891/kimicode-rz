@@ -1344,7 +1344,6 @@ export class AgentTestContext {
             reg.definePartialInstance(ISessionManager, {
               onDidCreateSession: Event.None as Event<SessionCreatedEvent & IWaitUntil>,
               onWillCloseSession: Event.None as Event<SessionWillCloseEvent & IWaitUntil>,
-              get: () => undefined,
             });
             reg.defineInstance(ISessionNotify, {
               _serviceBrand: undefined,
@@ -2803,7 +2802,7 @@ function configService(readConfig: () => KimiConfig): IConfigService {
   return {
     _serviceBrand: undefined,
     ready: Promise.resolve(),
-    onDidChangeConfiguration: () => ({ dispose: () => { } }),
+    onDidChangeConfiguration: sectionEmitter.event,
     onDidSectionChange: sectionEmitter.event,
     get: <T>(domain: string) => valueFor(domain) as T,
     assertValid: () => {},

@@ -985,6 +985,9 @@ function applyEvent(event: ReturnType<typeof toAppEvent>, sessionId: string): vo
         message: warning.message,
       });
     }
+    if (event.changedFields.length === 0 || event.changedFields.includes('experimental')) {
+      void configStore().refreshServerMeta();
+    }
     void authStore().checkAuth();
   }
 
@@ -1978,7 +1981,7 @@ function onMainNotice(sessionId: string, notice: ConversationNotice): void {
   if (notice.level === 'error') {
     const compactionFailure = failedCompactionErrorDue.delete(sessionId);
     if (!compactionFailure && isModelTurnErrorNotice(notice)) return;
-    if (sessionId === rawState.activeSessionId && notice.code !== 'compaction.failed') return;
+    if (sessionId === rawState.activeSessionId) return;
     const toast = buildAgentErrorNotice(notice, t);
     warningsStore().pushWarning(compactionFailure ? { ...toast, title: t('warnings.agentError.compactionFailed') } : toast);
     return;
