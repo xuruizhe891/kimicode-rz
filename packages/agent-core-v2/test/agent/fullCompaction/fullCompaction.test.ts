@@ -1978,7 +1978,7 @@ describe('FullCompaction', () => {
         {
           "role": "user",
           "text": "<system-reminder>
-      Context compaction is complete — continue the work that was in progress when it began.
+      压缩已完成，继续压缩开始前正在进行的工作。
       </system-reminder>",
         },
       ]
@@ -2268,7 +2268,7 @@ describe('FullCompaction', () => {
           user: text "<system-reminder>\\n本次压缩已将此前的用户原始消息移出上下文，仅在本标记前后各留一处一字符级别的截断残片（属预算机制的机械占用，不含有效信息，请勿解读或引用其内容）；对话的完整实质由会话末尾的压缩摘要承载。被移除内容的总量约 17 个 token。\\n</system-reminder>"
           user: text "ting"
           user: text "本次对话已被压缩以腾出上下文。接下来是你自己写的压缩摘要。使用规则：\\n\\n1. 先做会话基础恢复，再使用摘要：使用本摘要继续工作前，先恢复会话基础（重读规则文档、核对仓库状态）——摘要是压缩时刻单次写成的文本，质量未经任何验证环节，不可预设。\\n2. 摘要是继续会话的相关线索，不是完成证明——其中称某步已完成、测试已通过、修复已生效之处，先核对其附带的证据原文，证据缺失或不完整时按未验证对待。\\n3. 摘要「任务与决定」部分的生效约束清单是现行约束的权威汇总；历史用户消息与之冲突时，直接询问用户确认约束是否仍然生效。\\n4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。\\nAuto compacted summary."
-          user: text "<system-reminder>\\nContext compaction is complete — continue the work that was in progress when it began.\\n</system-reminder>"
+          user: text "<system-reminder>\\n压缩已完成，继续压缩开始前正在进行的工作。\\n</system-reminder>"
     `);
     expect(records).toContainEqual({
       event: 'compaction_finished',
@@ -2941,7 +2941,7 @@ describe('FullCompaction', () => {
       4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
       Overflow compacted summary.",
           "user: <system-reminder>
-      Context compaction is complete — continue the work that was in progress when it began.
+      压缩已完成，继续压缩开始前正在进行的工作。
       </system-reminder>",
         ],
       ]
@@ -3671,7 +3671,7 @@ describe('FullCompaction', () => {
       4. 历史用户消息已被压缩移除，仅在会话开头保留两处无信息量的截断残片（预算机制的机械产物，不构成任何可用语境，不要解读或引用）；对话的全部实质记载在本摘要内，涉及约束与方向时以摘要为唯一依据，以最新指令为最终决定。
       Placeholder compacted summary.",
           "user: <system-reminder>
-      Context compaction is complete — continue the work that was in progress when it began.
+      压缩已完成，继续压缩开始前正在进行的工作。
       </system-reminder>",
         ],
       ]
