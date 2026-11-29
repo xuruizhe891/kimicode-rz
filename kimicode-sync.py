@@ -19,10 +19,13 @@
 #
 # 用法(在仓库根目录执行):
 #   python3 kimicode-sync.py plan              只算清单,不改任何东西
+#   python3 kimicode-sync.py preview           只读预演三路合成:apply 之前先知道有几件会冲突
+#   python3 kimicode-sync.py custom-diff [路径...]  逐件打印交集件的本线定制 diff,判形态用
 #   python3 kimicode-sync.py apply             执行全部机械步骤
 #   python3 kimicode-sync.py status            看当前进度
 #   python3 kimicode-sync.py take-upstream 路径...  把某件换成上游新版(处置冲突件用)
 #   python3 kimicode-sync.py finish            人工处置完后写树、造提交、让分支移动、刷新工作区
+#   python3 kimicode-sync.py synthesis-check   对自动合成的测试件跑一遍,发现语义错位
 #   python3 kimicode-sync.py verify           核对判据
 #   python3 kimicode-sync.py abort            退回同步前状态
 #
@@ -53,6 +56,7 @@ STATE_DIR = os.path.join(REPO, "tmp", "kimi-sync", "当前")
 STATE_FILE = os.path.join(STATE_DIR, "状态.json")
 CONFLICT_DIR = os.path.join(STATE_DIR, "冲突件")
 MOVED_DIR = os.path.join(STATE_DIR, "移走的上游删除件")
+PREVIEW_DIR = os.path.join(STATE_DIR, "预演")
 
 
 def git(*args, check=False):
@@ -591,14 +595,144 @@ def cmd_abort():
     say("  status 行数 = " + str(len(lines(git("status", "--porcelain").stdout))))
 
 
+def cmd_preview():
+    """只读预演:对交集 M 逐件做三路合成,结果全部写进 PREVIEW_DIR,不碰工作区与索引。
+
+    用途:apply 之前先知道有几件会自动合成、几件会冲突。冲突件的冲突段数量一并打印。
+    """
+    head = rev("HEAD")
+    upstream = rev(UPSTREAM_REF)
+    base = git("merge-base", "HEAD", UPSTREAM_REF, check=True).stdout.strip()
+    D = classify(head, upstream, base)
+    inter = D["inter_m"]
+    say("  上游端点 = " + base)
+    say("  上游新版 = " + upstream)
+    say("  交集 M = " + str(len(inter)) + " 件")
+    say("")
+    if not inter:
+        say("  交集为空,apply 不会有冲突件。")
+        return
+    os.makedirs(PREVIEW_DIR, exist_ok=True)
+    clean = []
+    conflicted = []
+    for p in inter:
+        safe = p.replace("/", "_")
+        fb = os.path.join(PREVIEW_DIR, safe + ".上游旧版")
+        fc = os.path.join(PREVIEW_DIR, safe + ".上游新版")
+        fo = os.path.join(PREVIEW_DIR, safe + ".本线旧版")
+        fr = os.path.join(PREVIEW_DIR, safe + ".合成结果")
+        _dump(base, p, fb)
+        _dump(UPSTREAM_REF, p, fc)
+        _dump(head, p, fo)
+        shutil.copyfile(fc, fr)
+        git("merge-file", fr, fb, fo)
+        body = open(fr, encoding="utf-8", errors="replace").read()
+        marks = body.count("<<<<<<<")
+        if marks:
+            conflicted.append(p)
+            say("  [冲突 " + str(marks) + " 段] " + p)
+            for line in body.splitlines():
+                if line.startswith("<<<<<<<"):
+                    say("      " + line[:110])
+        else:
+            clean.append(p)
+            say("  [自动合成] " + p)
+    say("")
+    say("  无冲突 " + str(len(clean)) + " 件,有冲突 " + str(len(conflicted)) + " 件")
+    say("  预演产物 " + PREVIEW_DIR)
+    test_files = [p for p in clean if ".test." in p or "/test/" in p]
+    if test_files:
+        say("")
+        say("  自动合成的测试件(apply 后须跑 synthesis-check 验语义):")
+        for p in test_files:
+            say("      " + p)
+    if conflicted:
+        say("")
+        say("  有冲突件时:文档类按维护手册 4.1 第三种形态处置(保留本线结构,只按新机制改写被改的那一节);")
+        say("  源码类以上游新版为底把本线那处改动补回去;测试类且本线无实质定制时可用 take-upstream。")
+
+
+def cmd_custom_diff(paths):
+    """逐件打印交集件的本线定制 diff(merge-base..HEAD),用于判断定制形态。"""
+    base = git("merge-base", "HEAD", UPSTREAM_REF, check=True).stdout.strip()
+    head = rev("HEAD")
+    upstream = rev(UPSTREAM_REF)
+    if not paths:
+        D = classify(head, upstream, base)
+        paths = D["inter_m"]
+        say("  未指定路径,打印全部交集 M 件(" + str(len(paths)) + " 件)")
+    say("")
+    for p in paths:
+        diff = git("diff", "--no-color", base, head, "--", p).stdout
+        rows = [r for r in diff.splitlines() if r.startswith(("+", "-")) and not r.startswith(("+++", "---"))]
+        added = sum(1 for r in rows if r.startswith("+"))
+        removed = sum(1 for r in rows if r.startswith("-"))
+        say("=== " + p + "  (+" + str(added) + " / -" + str(removed) + ") ===")
+        if not rows:
+            say("  (本线无改动,可直接 take-upstream)")
+        for row in rows[:40]:
+            say("  " + row[:170])
+        if len(rows) > 40:
+            say("  ...(共 " + str(len(rows)) + " 行改动,用 git diff 看全文)")
+        say("")
+
+
+def cmd_synthesis_check():
+    """对自动合成的测试件跑一遍 vitest,发现「文本不冲突但语义已错位」的件。
+
+    判据:git merge-file 只判文本是否重叠,不判语义是否仍成立。
+    做法:从清单-交集M.txt 减去清单-待人工处置.txt,取测试文件,一次性跑。
+    """
+    if not os.path.exists(os.path.join(STATE_DIR, "清单-交集M.txt")):
+        say("没有本轮同步的清单。先跑 plan 或 apply。")
+        return
+    inter = read_list("清单-交集M.txt")
+    manual = set(read_list("清单-待人工处置.txt"))
+    auto = [p for p in inter if p not in manual]
+    targets = [p for p in auto if (".test." in p or "/test/" in p) and p.endswith((".ts", ".tsx", ".mts"))]
+    say("  交集 M " + str(len(inter)) + " 件;待人工 " + str(len(manual)) + " 件;自动合成 " + str(len(auto)) + " 件")
+    say("  其中测试件 " + str(len(targets)) + " 件:")
+    for p in targets:
+        say("      " + p)
+    if not targets:
+        say("  没有需要校验的测试件。")
+        return
+    say("")
+    say("  跑 vitest(只跑这几件,不全量):")
+    env = dict(os.environ)
+    env.pop("KIMI_CODE_NO_AUTO_UPDATE", None)
+    r = subprocess.run(
+        ["pnpm", "exec", "vitest", "run", "--reporter=agent", "--maxWorkers=4"] + targets,
+        cwd=REPO, capture_output=True, text=True, env=env,
+    )
+    out = r.stdout + r.stderr
+    fails = [l for l in out.splitlines() if l.startswith(" FAIL ")]
+    summary = [l for l in out.splitlines() if "Test Files" in l or "Tests " in l]
+    say("  退出码 = " + str(r.returncode))
+    for l in summary:
+        say("  " + l.strip())
+    if fails:
+        say("")
+        say("  失败用例 " + str(len(fails)) + " 条(自动合成后语义错位,须人工改断言):")
+        for l in fails:
+            say("      " + l.strip()[:160])
+    else:
+        say("  零失败:自动合成的测试件语义仍成立。")
+
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ if __doc__ else "")
-        print("用法: python3 kimicode-sync.py <plan|apply|status|take-upstream|finish|verify|abort>")
+        print("用法: python3 kimicode-sync.py <plan|preview|custom-diff|apply|status|take-upstream|finish|synthesis-check|verify|abort>")
         return
     cmd = sys.argv[1]
     if cmd == "plan":
         cmd_plan()
+    elif cmd == "preview":
+        cmd_preview()
+    elif cmd == "custom-diff":
+        cmd_custom_diff(sys.argv[2:])
     elif cmd == "apply":
         cmd_apply()
     elif cmd == "status":
@@ -607,13 +741,15 @@ def main():
         cmd_take_upstream(sys.argv[2:])
     elif cmd == "finish":
         cmd_finish()
+    elif cmd == "synthesis-check":
+        cmd_synthesis_check()
     elif cmd == "verify":
         cmd_verify()
     elif cmd == "abort":
         cmd_abort()
     else:
         print("不认识的命令: " + cmd)
-        print("用法: python3 kimicode-sync.py <plan|apply|status|take-upstream|finish|verify|abort>")
+        print("用法: python3 kimicode-sync.py <plan|preview|custom-diff|apply|status|take-upstream|finish|synthesis-check|verify|abort>")
 
 
 main()
