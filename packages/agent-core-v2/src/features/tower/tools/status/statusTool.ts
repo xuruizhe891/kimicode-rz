@@ -282,7 +282,7 @@ function renderDeathWarnings(state: TowerStatusState, limit: number): string[] {
     warnings.push({
       diedAt: entry.diedAt ?? '',
       text: isStoppedByUser(entry)
-        ? `- 🛑 ${mission.id} 的负责人 ${entry.name} 被使用者停止(${entry.deathStatus ?? 'unknown'})——属有意终止：不自行恢复或改派，是否恢复或改派由使用者决定`
+        ? `- 🛑 ${mission.id} 的负责人 ${entry.name} 被使用者停止(${entry.deathStatus ?? 'unknown'})——属于有意终止：不自行恢复或改派，是否恢复或改派由使用者决定`
         : entry.kind === 'reviewer'
           ? `- ⚠️ ${mission.id} 的 reviewer ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查终止状态与原因、任务状态。reviewer 是一次性的:不要恢复它或另一个名册 agent;排查之后,只有任务仍需要时才派发一个新的 reviewer`
           : `- ⚠️ ${mission.id} 的负责人 ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查终止原因（它的终止状态与原因、任务状态），再决定是否恢复。用 Agent(resume="${entry.agentId}", run_in_background=true, prompt="...") 恢复(只有后台任务工具不可用时才用前台),仅对瞬时原因（失联、超时、OOM）恢复或改派该任务;系统性原因(代码或环境缺陷)要先修复或上报给使用者`,

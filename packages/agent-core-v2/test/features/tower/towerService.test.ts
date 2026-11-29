@@ -3258,7 +3258,8 @@ describe('AgentTowerService', () => {
     });
 
     it('does not deliver a pending wake when tower mode exits before rendering completes', async () => {
-      const realCtx = createTestAgent(appService(IFlagService, stubFlag((id) => id === TOWER_FLAG_ID)));
+      const repo = await mkdtemp(join(tmpdir(), 'tower-inbox-wake-exit-'));
+      const realCtx = createTestAgent({ cwd: repo }, appService(IFlagService, stubFlag((id) => id === TOWER_FLAG_ID)));
       const realTower = realCtx.get(IAgentTowerService);
       await realTower.enter();
       await realCtx.restorePersisted();
@@ -3287,11 +3288,13 @@ describe('AgentTowerService', () => {
         release();
         load.mockRestore();
         await realCtx.dispose();
+        await rm(repo, { recursive: true, force: true });
       }
     });
 
     it('keeps a materialized wake when tower mode exits', async () => {
-      const realCtx = createTestAgent(appService(IFlagService, stubFlag((id) => id === TOWER_FLAG_ID)));
+      const repo = await mkdtemp(join(tmpdir(), 'tower-inbox-wake-materialized-'));
+      const realCtx = createTestAgent({ cwd: repo }, appService(IFlagService, stubFlag((id) => id === TOWER_FLAG_ID)));
       const realTower = realCtx.get(IAgentTowerService);
       await realTower.enter();
       await realCtx.restorePersisted();
@@ -3317,6 +3320,7 @@ describe('AgentTowerService', () => {
         expect(wakeTurns()).toHaveLength(1);
       } finally {
         await realCtx.dispose();
+        await rm(repo, { recursive: true, force: true });
       }
     });
 
@@ -3484,7 +3488,8 @@ describe('AgentTowerService', () => {
     });
 
     it('re-arms the inbox wake after the interrupting user turn ends', async () => {
-      const realCtx = createTestAgent(appService(IFlagService, stubFlag((id) => id === TOWER_FLAG_ID)));
+      const repo = await mkdtemp(join(tmpdir(), 'tower-inbox-wake-rearm-'));
+      const realCtx = createTestAgent({ cwd: repo }, appService(IFlagService, stubFlag((id) => id === TOWER_FLAG_ID)));
       const realTower = realCtx.get(IAgentTowerService);
       await realTower.enter();
       await realCtx.restorePersisted();
@@ -3543,6 +3548,7 @@ describe('AgentTowerService', () => {
         release();
         quiescence?.dispose();
         await realCtx.dispose();
+        await rm(repo, { recursive: true, force: true });
       }
     });
   });
@@ -4127,7 +4133,7 @@ describe('TowerModeInjection', () => {
     expect(text).toContain('收到 artifact 任务的验收请求时');
     expect(text).toContain('使用者已要求合并或已批准所展示的产物时');
     expect(text).toContain('直接征询使用者');
-    expect(text).toContain('非交互运行下让任务保持 completed 并等待，不要合并');
+    expect(text).toContain('非交互运行下让任务保持 completed 并等待,不要合并');
     expect(text).toContain('非干净的评审会把尚未关闭的 completed 任务退回');
     expect(text).toContain('已合并或已放弃');
     expect(text).toContain('后台执行不可用');
