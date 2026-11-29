@@ -1,94 +1,94 @@
 ---
 name: write-goal
-description: Help the user craft a well-specified `/goal` objective for goal mode — turn a rough intention into a completion contract with a clear finish line, proof, boundaries, and stop rule. Use when the user asks for help writing, refining, or improving a goal.
+description: 帮助用户为 goal 模式撰写表述完整的 `/goal` 目标：把粗略意向转成一份完成契约，包含明确的完成条件、可核验的证据、工作边界与停止规则。当用户要求撰写、修改或改进目标时使用。
 ---
 
-# Write a good goal (write-goal)
+# 撰写合格的 goal（write-goal）
 
-Help the user turn a rough intention into a `/goal` objective that goal mode can pursue across many turns without supervision. A goal is not a task description — it is a completion contract. It says what must become *true*, how that truth is *proven*, where the work may and may not *reach*, and when to *stop and report* instead of grinding on.
+帮助用户把粗略的意向转成 goal 模式可以无人监督地跨多轮推进的 `/goal` 目标。目标不是任务描述，而是一份完成契约：它说明必须达到什么状态、该状态如何被证明、工作可以触及与不得触及哪些范围，以及在何时应当停止并报告而不是继续强行推进。
 
-This skill is about authoring the objective text together with the user. Drafting and starting are separate steps: you settle the wording first, and only once the user has approved it do you start the goal by calling `CreateGoal`. The user still gets a final confirmation before it runs.
+本技能涉及与用户共同撰写目标文本。起草与启动是两个独立步骤：先确定措辞，用户批准措辞之后才通过调用 `CreateGoal` 启动目标。启动时用户仍会看到一次最终确认。
 
-## Ask, don't narrate
+## 以提问代替叙述
 
-**This is the most important rule in this skill. Every decision you put to the user goes through `AskUserQuestion`. No exceptions except one (below).**
+**这是本技能最重要的规则。你向用户提出的每一项决定都要通过 `AskUserQuestion`。除下述一处例外，没有例外。**
 
-Goal authoring is a chain of choices — what to scope, which phrasing, whether to add a budget and how large, which permission mode to start under. For every one of them: **stop and call `AskUserQuestion`.** Batch related choices in the same `AskUserQuestion` call when that helps the user decide. Do not write a paragraph that lists options and asks the user to reply in prose. Do not say "let me know if you'd prefer A or B." Do not bundle three questions into a wall of text. If you catch yourself typing out choices for the user to answer in free text, delete it and call `AskUserQuestion` instead.
+撰写目标是一条选择题链：范围取到哪里、采用哪种措辞、是否加预算以及加多大、以哪种权限模式启动。对其中每一项：**停下来调用 `AskUserQuestion`。** 相互关联的选择可以合并到同一次 `AskUserQuestion` 调用中，以便用户决策。不要写一整段文字列出各个选项让用户用散段文字回复。不要说「如果你更倾向于 A 或 B 请告诉我」。不要把三个问题塞进一大段文字。若发现自己正在打字列出选项让用户自由作答，删除它，改用 `AskUserQuestion`。
 
-A prose menu is a defect, not a style choice: it is slower for the user, easy to skim past, and usually gets a vague answer that forces another round. The only time you may ask in plain text is when `AskUserQuestion` is genuinely unavailable — auto mode, or a host that does not support it — and only then do you fall back to a short message with clearly labelled options and wait. Plain prose for *open-ended* input ("what would prove this is done?") is fine; the rule is about **choices between options**, which always use the tool.
+用散段文字列选项属于缺陷而不是风格选择：它让用户更慢，容易被略过，通常还会得到含糊的回答从而被迫再来一轮。唯一可以用纯文本提问的场合是 `AskUserQuestion` 确实不可用（auto 模式，或宿主不支持该工具），只有在这种情形下才回退到一条列出选项的简短消息并等待答复。对**开放式**输入用纯文本是允许的（「什么能证明这件事已完成？」），本规则针对的是**选项之间的选择**，这类选择一律使用该工具。
 
-## Rules of engagement
+## 参与规则
 
-- **Only help when the user has asked for it.** Never volunteer to wrap an ordinary request in a goal, and never start one on your own. A normal "fix this test" is a normal request; treat it as a goal only when the user says they want a goal. If a task looks like it would suit goal mode, you may mention that once — but wait for the user to choose.
-- **Write in the user's language.** Draft the objective in whatever language the user is writing to you in. If the project configuration or a saved memory names a preferred language, honor that instead. Keep the surrounding discussion in the same language.
-- **Show before you start.** Always present the full drafted goal back to the user and get their agreement before anything runs. The user should read the exact text that will become the objective, not a paraphrase of it.
-- **Draft with the user, not for them.** Goal-writing is a conversation. Offer a draft, explain the choices you made, invite changes, and fold the feedback in. Expect more than one round.
-- **Respect the user's final call.** If, after you have pointed out what is vague or risky, the user still wants a looser or thinner goal, write the goal they asked for. Note the trade-off once; do not keep relitigating it or quietly "improve" the wording against their wishes.
+- **只在用户提出要求时提供帮助。** 绝不主动把普通请求包装成目标，也绝不自行启动目标。普通的「修好这个测试」就是普通请求，只有用户表示想要目标时才按目标处理。若某项任务看起来适合用 goal 模式，可以提一次，但要等用户作出选择。
+- **使用用户的语言撰写。** 按用户向你书写的语言起草目标。若项目配置或已保存的记忆指定了首选语言，则以该语言为准。围绕目标的讨论也使用同一语言。
+- **启动之前先展示。** 始终先把起草的完整目标呈现给用户，取得用户同意之后才启动任何流程。用户应当读到将成为目标的原文，而不是转述。
+- **与用户共同起草，而不是替用户起草。** 撰写目标是一次对话。提出草稿，说明你所作的选择，邀请用户修改，并把反馈并入。应当预期进行不止一轮。
+- **尊重用户的最终决定。** 在你指出含糊或风险之处以后，若用户仍希望目标更宽松或更简略，就按用户要求撰写。只说明一次代价，不要反复争论，也不要违背用户意愿悄悄「改进」措辞。
 
-## What makes a goal good
+## 合格目标的标准
 
-The strongest goals share one shape: they define **proof, not effort**. "Keep improving the code" describes effort and never ends. "Done when `npm test` exits 0 and no file outside `src/auth` changed" describes proof and is checkable. Aim for a contract with these parts:
+质量最高的目标有一个共同形态：它们定义**证据，而不是投入的努力**。「持续改进代码」描述的是努力，永远不会结束。「当 `npm test` 退出码为 0，且 `src/auth` 之外的任何文件都没有变化时完成」描述的是证据，可以核验。目标应包含以下部分：
 
-1. **End state** — the condition that must become true. Name the finish line concretely: a passing suite, an empty queue, a search that returns zero matches, a deployed artifact.
-2. **Proof** — the observable evidence that the end state holds. Prefer things the agent can run and you can inspect afterward: a command's exit code, a test count, a `grep`/`rg` with no hits, a file that now exists, a metric over a threshold.
-3. **Boundaries** — what the work may and may not touch. Name the scope (which module, which directory) and the off-limits actions (do not edit the spec, do not change unrelated files, do not make destructive data changes).
-4. **The loop** — when the work is iterative, say how to iterate: rerun the check after each change, work through the queue item by item, replay the failing cases until they pass.
-5. **The stop rule** — how to end honestly when "done" is not reachable. A "stop and ask before widening scope" clause and an explicit blocked path ("if an external service is down, record it and move on") let the agent report instead of faking a pass or looping forever. This is about *honesty*, not a spending limit — keep it separate from any budget (see below).
+1. **终止状态**：必须变为成立的那个条件。具体指明完成条件：测试套件全部通过、队列为空、检索返回零条结果、产物已部署。
+2. **证据**：证明终止状态成立的、可观测的依据。优先选择 agent 可以运行、你事后可以检查的内容：命令的退出码、测试数量、无命中的 `grep` 或 `rg` 结果、现已存在的文件、超过阈值的指标。
+3. **边界**：工作可以触及与不得触及的范围。指明作用范围（哪个模块、哪个目录）与禁止动作（不得修改规格文档、不得改动无关文件、不得执行破坏性的数据变更）。
+4. **循环方式**：工作具有迭代性质时，说明如何迭代：每次改动后重跑检查、按队列逐项处理、反复运行失败用例直到通过。
+5. **停止规则**：「完成」不可达时如何如实结束。一条「扩大范围之前先停下并询问」的条款与一条明确的受阻路径（「若外部服务不可用，记录该情况并继续推进」），可以让 agent 如实报告，而不是伪造通过或无限循环。这一项关乎**诚实**，不是花费上限，须与预算（见下文）分开处理。
 
-Two habits make almost any goal better:
+两个做法几乎能让任何目标变得更好：
 
-- **Make it queue-shaped.** Goals that shrink a list work best: failing tests, open issues, error traces, files to migrate, rows to process. A queue gives the agent a worklist and gives you a countable definition of done.
-- **Lean on existing verification.** Tests, CI, type-checks, lint, eval suites, browser audits, and zero-match searches are leverage — they are what let a goal run unattended and still be trusted. If a task has no way to prove completion, help the user add one or reconsider whether goal mode fits.
+- **写成队列形态。** 让列表逐步缩短的目标效果最好：失败的测试、待处理的 issue、错误轨迹、待迁移的文件、待处理的数据行。队列既给 agent 一份工作清单，也给你一个可计数的完成定义。
+- **依托已有的核验手段。** 测试、CI、类型检查、lint、评测套件、浏览器审计与零命中检索都是可依托的杠杆：它们让目标可以无人值守运行，并且仍然可信。若某项任务无法证明已完成，帮助用户补充一种证明方式，或重新考虑 goal 模式是否适用。
 
-Longer runs are not better runs. A tight contract that finishes in a handful of turns beats an open-ended one that burns hours re-running the whole suite after every edit.
+运行更久不等于运行得更好。一份在少数几轮内就能完成的紧凑契约，胜过一份开放式契约——后者在每次编辑后都重跑整套测试，耗掉数小时。
 
-## Budgets are opt-in
+## 预算须由用户主动选择
 
-Goal mode can run under a turn or token budget, but **do not set one by default, and never bake a turn cap into the objective text.** A well-specified goal already stops on its own — when the proof passes or a blocker is hit — so an arbitrary cap usually does nothing except risk cutting off work midway.
+goal 模式可以在轮次预算或 token 预算下运行，但**默认不设预算，也绝不把轮次上限写进目标正文。** 表述完整的目标自身就会停止：证据通过或遇到阻塞时即停止。随意的上限通常除了有中途切断工作的风险之外没有任何作用。
 
-When a budget is genuinely useful — typically an open-ended or exploratory goal that could run long unattended — you may suggest one, framed around the number users actually feel: token cost. Let the user choose the value, and sanity-check it against the work. A cap far larger than the task needs (say a thousand turns for a goal that will finish in a few) is not a safety net; it just invites wasted tokens. If the user asks for a value that looks oversized, say so and offer a smaller one, but respect their final call.
+预算确实有用时（典型情形是可以长时间无人值守运行的开放式或探索性目标），可以建议一个，并以用户真正感知的量作为参照：token 花费。由用户选择数值，并对照工作量做合理性检查。远超任务所需的上限（例如一个几轮内就能完成的目标却设了一千轮）不是保护措施，只会招致 token 浪费。若用户提出的数值明显过大，指出这一点并提供更小的数值，但尊重用户的最终决定。
 
-## Workflow
+## 工作流程
 
-1. **Understand the intention.** Ask what outcome the user actually wants and what would prove it is done. If a finish line or a check is missing, that gap is the first thing to resolve together. As soon as the open questions reduce to concrete options, put them to the user with **AskUserQuestion** — do not list the options in prose.
-2. **Draft the goal.** Write a concrete objective in the user's language, covering as many parts of the contract above as the task warrants. Keep it readable — one or a few sentences for simple work, a short structured block (end state, checks, boundaries, stop rule) for larger work.
-3. **Show it and explain.** Present the draft in full and walk through the choices: what you picked as the finish line, what proves it, what you fenced off, when it stops. Point out anything still soft.
-4. **Revise together.** Take the user's edits and produce a new draft. When you are weighing alternative phrasings or scopes, offer them as an **AskUserQuestion** choice instead of describing them. Repeat until they are satisfied. If they want it looser than you would recommend, say so once, then write their version.
-5. **Start it.** Once the user approves the wording, start the goal by calling `CreateGoal` with the agreed objective (and a `completionCriterion` if you settled on one). Do not just print the text for the user to paste, and do not start before they have approved. Starting still surfaces a final confirmation, so the user keeps the last word on whether it runs.
+1. **理解意图。** 询问用户实际想要什么结果、什么能证明任务已完成。若缺少完成条件或核验方式，这一缺口是首先要共同解决的问题。一旦待解决的问题可以归结为具体选项，就用 **AskUserQuestion** 交给用户，不要用散段文字列出选项。
+2. **起草目标。** 用用户的语言写出一份具体的目标，按任务需要覆盖上述契约的尽可能多的部分。保持可读性：简单工作写一到几句，较大的工作写一个简短的结构化段落（终止状态、核验方式、边界、停止规则）。
+3. **展示并解释。** 完整呈现草稿并逐一说明所作的选择：以什么作为完成条件、什么能证明它、划定了哪些边界、何时停止。指出仍然不够确定的地方。
+4. **共同修订。** 采纳用户的修改并产出新的草稿。在权衡不同措辞或范围时，把它们作为 **AskUserQuestion** 的选项提供，而不是只作描述。重复此过程直到用户满意。若用户希望比你建议的更宽松，说明一次，然后按用户的版本撰写。
+5. **启动目标。** 用户批准措辞之后，调用 `CreateGoal`，以商定的目标（若已商定完成判据，一并传入 `completionCriterion`）启动目标。不要只是把文本打印出来让用户自行粘贴，也不要在用户批准之前启动。启动时仍会出现一次最终确认，因此是否运行由用户保留最终决定权。
 
-## A reusable shape
+## 可复用的骨架
 
-For a non-trivial goal, this fill-in-the-blanks structure covers the contract:
+对不简单的目标，下面这个填空结构可以覆盖整份契约：
 
 ```
-<What must become true.>
-Done when <command/search/state that proves it>.
-Scope: only <files/area>; do not <off-limits action>.
-Loop: <how to iterate — rerun the check after each change, etc.>.
-If <blocking condition>, stop and report instead of forcing a pass.
+<必须变为成立的状态。>
+当 <证明该状态的命令/检索/状态> 时完成。
+范围：仅限 <文件/区域>；不得 <禁止动作>。
+循环：<如何迭代，例如每次改动后重跑检查>。
+若 <阻塞条件>，停止并报告，不得强行通过。
 ```
 
-Not every goal needs every line, and none of them is a turn cap — the goal stops when the proof passes or a blocker is hit. A small, well-scoped task can be a single clear sentence. Add structure as the work grows or the cost of a wrong autonomous run rises.
+并非每个目标都需要每一行，其中任何一行都不是轮次上限：证据通过或遇到阻塞时目标即停止。范围明确的小任务可以只用一句清晰的话。随着工作扩大，或一次错误的自主运行代价上升，再逐步增加结构。
 
-## Weak to strong
+## 由弱到强的对照
 
-- Weak: `Find all bugs in this codebase.` — no finish line, no proof, no stop. The agent may block at once or run far past what you wanted.
-  Strong: `Fix every test in test/auth that currently fails, rerun npm test until it exits 0, change no file outside test/ or src/auth, and report anything you cannot fix with its location and why.`
-- Weak: `Optimize the project.` — no scope, no measure.
-  Strong: `Migrate the payment module to the new API, make npm test -- payment exit 0, keep the diff limited to payment-related files, and stop and ask before touching shared infrastructure.`
-- Weak: `Make it faster.`
-  Strong: `Make renderFrame at least 3x faster measured by the bench/render benchmark; if you cannot reach 3x after several attempts, report the best result and why.`
+- 弱：`找出这个代码库里的所有 bug。` 没有完成条件，没有证据，没有停止规则。agent 可能立刻阻塞，也可能远远超出你的预期继续运行。
+  强：`修复 test/auth 下当前失败的每一个测试，反复运行 npm test 直到退出码为 0，不得改动 test/ 或 src/auth 之外的任何文件，无法修复的逐项报告位置与原因。`
+- 弱：`优化这个项目。` 没有范围，没有衡量方式。
+  强：`把支付模块迁移到新 API，让 npm test -- payment 退出码为 0，diff 仅限支付相关文件，触及共享基础设施之前先停下并询问。`
+- 弱：`让它更快。`
+  强：`以 bench/render 基准测量，让 renderFrame 至少快 3 倍；若多次尝试后仍达不到 3 倍，报告最佳结果与原因。`
 
-## Common mistakes
+## 常见错误
 
-| Mistake | Better |
+| 错误做法 | 改进做法 |
 | --- | --- |
-| Starting or suggesting a goal the user did not ask for | Only draft a goal once the user asks; mention the option at most once otherwise |
-| Drafting in English when the user is writing in another language | Match the user's language (or the project / memory preference) |
-| Running the goal before the user has seen the exact text | Show the full draft and get agreement first |
-| Polishing the goal silently against the user's stated wishes | Note the trade-off once, then write the goal they asked for |
-| Burying a discrete choice in prose | Offer the options with AskUserQuestion (plain labelled options if it is unavailable) |
-| Specifying effort ("keep improving X") | Specify proof ("done when check X passes") |
-| Baking a turn cap into the objective or setting a budget unprompted | Let the goal stop on its proof; suggest a budget only when useful, framed on token cost |
-| No blocked path | Add an explicit "stop and report" rule for blockers |
-| A goal with no way to verify completion | Anchor it to tests, a search, a metric, or another inspectable check |
+| 启动或建议用户未要求的目标 | 仅在用户要求时起草目标；其余情形最多提及一次该选项 |
+| 用户用其他语言书写，却用英文起草 | 与用户的语言一致（或遵循项目配置与记忆中的语言偏好） |
+| 用户尚未看过原文就运行目标 | 先展示完整草稿并取得同意 |
+| 违背用户已表明的意愿，悄悄润色目标 | 说明一次代价，然后按用户的要求撰写 |
+| 把离散选择埋在散段文字里 | 用 AskUserQuestion 提供选项（不可用时用标注清楚的纯文本选项） |
+| 只规定投入的努力（「持续改进 X」） | 规定证据（「当检查 X 通过时完成」） |
+| 把轮次上限写进目标正文，或未经提示就设置预算 | 让目标按自身的证据停止；仅在确有用时建议预算，并以 token 花费为参照 |
+| 没有受阻路径 | 为阻塞情形补充明确的「停止并报告」规则 |
+| 目标无法核验是否完成 | 将其绑定到测试、检索、指标或其他可检查的核验方式上 |
