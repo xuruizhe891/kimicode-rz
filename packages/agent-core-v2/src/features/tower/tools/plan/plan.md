@@ -1,9 +1,9 @@
-Split the tower goal into missions. Each mission gets an id (M1, M2, …), a branch (feat/<slug>), and an isolated git worktree (.tower/worktrees/wt-N).
+把 tower 的目标拆成任务。每个任务得到一个 id(M1、M2、...)、一个分支(`feat/<slug>`)和一个独立的 git 工作树(`.tower/worktrees/wt-N`)。
 
-Write tasks as verifiable check items — the worker ticks them off, the completion report reconciles against them item by item, and the reviewer maps every one to the diff. When the user's own words carry intent your paraphrase could lose, copy the key sentences into `context` verbatim (when in doubt, include it): context supplements your paraphrase, never replaces it, and travels with the mission into the worker and reviewer briefings. Do not paste the full conversation history into it.
+把任务项写成可验证的检查项——worker 逐项核销,完成报告逐项对照,reviewer 把每一项映射到差异。使用者的措辞里带有你的转述可能丢失的意图时,把关键句子逐字抄进 `context`(拿不准就抄进去):上下文补充你的转述,永不替代它,并随任务进入 worker 与 reviewer 的任务书。不要把完整对话历史粘贴进去。
 
-Use `kind: "build"` for independently reviewed code changes, `kind: "survey"` for read-only investigation, and `kind: "artifact"` for committed deliverables such as rendered results, training outputs, or analysis reports. Artifact missions need tower-recorded acceptance of the entire committed tip rather than independent review; survey missions close zero-diff without review or a real merge.
+用 `kind: "build"` 表示需要独立评审的代码改动,用 `kind: "survey"` 表示只读调查,用 `kind: "artifact"` 表示已提交的交付物(例如渲染结果、训练输出或分析报告)。artifact 任务需要对整个已提交 tip 的 tower 记录式验收,而不是独立评审;survey 任务以零差异关闭,不需要评审或真实合并。
 
-Rules enforced by the store: scopes of build and artifact missions must be pairwise disjoint or serialized by a dependency — for overlapping build or artifact scopes, the store auto-adds merge dependencies from later missions to earlier ones; workers still spawn and edit in parallel; survey missions are read-only and reserve no scope; deps must reference existing mission ids; and mission branches must be unique — a title whose slugged branch collides with any existing mission's branch (including abandoned or merged ones) or with an unowned local git branch is rejected, so rename the title and plan again. Titles must be printable ASCII English with a unique identifier word (e.g. a business code like B010100); any non-ASCII character is rejected outright. Plan once, then spawn one worker per mission with TowerSpawn.
+由 store 强制的规则:build 与 artifact 任务的范围必须两两不重叠,或由依赖串行化——范围重叠时,store 自动给较晚的任务加上指向较早任务的合并依赖;worker 仍然并行派发与编辑;survey 任务只读,不保留范围;deps 必须引用已存在的任务 id;任务分支必须唯一——某个标题生成的分支与任何已有任务的分支(含已放弃或已合并的)或某个无主的本地 git 分支重名时会被拒绝,所以改标题后重新规划。标题可以用任何语言(中文也接受),但分支 slug 只保留 ASCII 字母与数字,所以完全没有 ASCII 词的标题(纯中文、西里尔文、韩文或全为带重音字符的文本)会压成通用词 "item",并与其他同类标题重名;在标题里放一个唯一的 ASCII 标识——像 B010100 这样的业务编号、模块名或英文技术术语。规划一次,然后用 `TowerSpawn` 为每个任务派发一个 worker。
 
-Scope globs do not capture semantic dependencies; add explicit deps when a mission requires another mission to merge first.
+范围 glob 不表达语义依赖;某个任务需要另一个任务先合并时,加显式 deps。

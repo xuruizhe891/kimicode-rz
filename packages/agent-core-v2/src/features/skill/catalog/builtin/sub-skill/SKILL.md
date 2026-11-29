@@ -1,23 +1,23 @@
 ---
 name: sub-skill
-description: Discover and reorganize the skill inventory into hierarchical sub-skill bundles. Use when the user asks to review, group, or consolidate skills into a parent bundle.
+description: 发现 skill 清单，并将其重组为分层的子技能包。当用户要求审查、分组或把若干 skill 合并进一个父级技能包时使用。
 disable-model-invocation: true
 has-sub-skill: true
 ---
 
-# Sub-skill
+# 子技能（sub-skill）
 
-Container skill for analyzing the local skill inventory and reorganizing it into hierarchical sub-skill bundles (`has-sub-skill: true` parents with children inside).
+容器技能：分析本地 skill 清单，将其重新组织为分层的子技能包（`has-sub-skill: true` 的父级技能，子技能置于其中）。
 
-## When to use
+## 何时使用
 
-- The user asks to review, reorganize, or consolidate skills.
-- There are many loosely-related skills that might benefit from hierarchical grouping.
-- The user wants to evaluate whether a new skill should be a sub-skill of an existing one.
+- 用户要求审查、重新组织或合并 skill。
+- 存在大量关联松散的 skill，分层分组可能带来好处。
+- 用户要评估一个新 skill 是否应作为既有 skill 的子技能。
 
-## Sub-skills
+## 子技能
 
-- **`sub-skill.review`** — Analyze the current inventory and propose candidate sub-skill groupings.
-- **`sub-skill.consolidate`** — Apply an approved grouping by moving skills into a parent bundle, with timestamped backups.
+- **`sub-skill.review`**：分析当前清单，提出可选的子技能分组方案。
+- **`sub-skill.consolidate`**：按已批准的分组方案把 skill 移入父级技能包，并为每个被改动的目录创建带时间戳的备份。
 
-The usual flow is `sub-skill.review` first (read-only proposal), then `sub-skill.consolidate` after the user approves a plan. Never run consolidate without an explicit go-ahead from the user.
+通常的流程是：先运行 `sub-skill.review`（只读，产出方案），用户批准方案之后再运行 `sub-skill.consolidate`。未经用户明确同意，不得运行 consolidate。
