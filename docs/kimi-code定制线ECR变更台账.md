@@ -96,6 +96,8 @@
 
 【2026-11-29 判据同步注记(第 28 轮出包前)】ECR-2611-027 的港版重写连带五条判据改动:三处中文下限下调(sparse 80→60、exit 80→60、review.md 500→450,均按重写后实测字数留余量)、两条特征串随「用户→使用者」改写(full-reminder 的「使用者的长期规则文件」、spawnTool.ts 的「使用者长期规则」)。详情见第六章末段同日说明。
 
+【2026-11-29 判据表维护注记(ECR-2611-029 立号)】新增九条「中文至少 N 字」判据,对应内置技能九份提示词的首次中文化(ECR-2611-029)。阈值按 `kimicode-ecr-check.py` 的汉字口径(`[\u4e00-\u9fff]` 基本区)取实测字数的 80% 向下取整:508→406、2066→1652、3785→3028、1346→1076、2119→1695、2952→2361、232→185、614→491、581→464,九份合计 14203 字。**为什么用基本区口径而不是 `\p{Han}`**:后者把 U+3001、U+3002、U+300C、U+300D 四类中文标点也计入,按该口径统计会将 `check-kimi-code-docs.md` 的 508 字虚增到 578 字,阈值取 90% 则该判据在脚本侧当场不通过。留约两成余量,与台账既有同类判据(如 `tower-mode-sparse-reminder.md` 实测 75 字判据 60 字)一致,目的是防回退成英文的存在性守护,不是精确字数审计。本次判据行加在第六章判据表末尾,正文条目 ECR-2611-029 在第二节。
+
 【2026-11-28 状态改判注记】本节按台账自身纪律(状态取值表 `done` 的定义是"已实施且验证证据在案,当前树上仍然生效";第五节维护纪律第 3 条的形态对照;第 1 条"正文七字段写最终正确节点")对四条做全量存在核查后改判,四条均由 `done` 改为 `partial-dropped`:
 
 1. `ECR-2608-010`(标题写二十二件):判据表里该编号只有 19 行,差集三件 —— `enter-plan-mode.md`(上游 `0325b755d` 2026-10-22 删除该文件,`git cat-file -e HEAD:<该路径>` 退出码 128),`exit-plan-mode.md`(2.4.1 合并 `1d8381a5b` 整件取上游版,HEAD 中文字数 0,blob `39fd397ab` 与 `origin/main` 同值),`skill.md`(`2d7c20de1` 的 21 件改动清单里没有它,该文件在 `2d7c20de1^` 与 `2d7c20de1` 同为 blob `a1a66c8ac`,既非本笔改动对象也非零字节文件).**判据表零改动**:这三件在判据表里从来没有行(逐行核对 69 条,`enter-plan-mode`,`exit-plan-mode`,`features/skill/tools/skill.md` 三个特征各零命中),十九条判据全部指向仍生效的十九件,所以改判不需要动判据表,条数保持 69.
@@ -1268,6 +1270,63 @@
 
 ---
 
+### ECR-2611-029 内置技能九份提示词中文化与标准表述统一
+
+现状:done.失效点:无.实施提交已回填(`aa7d508fc`,本条随台账那一笔入库).
+
+1. 动机:用户 2026-11-28 裁决翻译范围按乙边界——跳过 `remote/README.md` 与 6 个被禁用工具的描述;核心要求是「分析旧的 处理新的 都要变成标准表述」,不只翻译英文,既有中文也要按 05 技能判据逐句审查统一。被禁用工具清单见本机 `config.toml` 的 `[tools] disabled`。本任务范围限于 `packages/agent-core-v2/src/features/skill/catalog/builtin` 目录,不涉及其他提示词。
+2. 改动内容:
+   1. 九份内置技能提示词全文中文化:`check-kimi-code-docs.md`(44 行)、`custom-theme.md`(132 行)、`import-from-cc-codex.md`(487 行)、`mcp-config.md`(136 行)、`update-config.md`(111 行)、`write-goal.md`(94 行)、`sub-skill/SKILL.md`(23 行)、`sub-skill/consolidate/SKILL.md`(43 行)、`sub-skill/review/SKILL.md`(47 行),合计 1117 行。frontmatter 字段名与字段序列逐份与原文一致,仅 `description` 取值译为中文;`name`、`disable-model-invocation`、`has-sub-skill` 三项取值与原文完全相同。
+   2. 用词按 05 技能判据逐句审查:跨行业比喻、口语、夸张程度词、自造字母数字代号、emoji 与特殊排版符号的检索均零命中;首稿中的「锚点」改为「基准」、「粒度」改为「划分过细或过宽的情形」、「payload」改为「附属文件」、「vibe」改为「风格」、「UX」改为「交互流程」、「final call」改为「最终决定」、「wall of text」改为「一大段文字」、「relitigating」改为「反复争论」、「bake a turn cap into」改为「把轮次上限写进」。
+   3. 标识符、命令、路径、字段名、URL、版本号一律原样保留:九份文件的反引号片段逐项比对,九份合计 443 条片段中缺失 7 条,逐条判定为三类成因且均非缺陷(判定见本条第 3 项)。
+   4. `packages/agent-core-v2/test/features/skill/catalog/skill-tool-manager.test.ts:154` 的断言由 `expect.stringContaining('Invoke a registered skill')` 改为 `expect.stringContaining('调用当前 skill 清单里已注册的一个 skill')`。该断言对应的源文件 `src/features/skill/tools/skill.md` 已由 ECR-2611-020 中文化,断言未同步,构成基线既有失败;本笔按 tower 扩展后的范围同步修正,断言强度不变(`stringContaining` 保留)。
+3. 权衡记录:标识符覆盖脚本报出 7 条缺失,经逐条判定均非缺陷——`mcp-config.md` 1 条为脚本跨行配对反引号产生的假阳性(`/mcp-config login <server>` 命令本身在位);`write-goal.md` 6 条为「由弱到强对照」中的英文示例目标文本,原文主张「按用户的语言撰写目标」,故译为中文正确,其中的 `npm test`、`test/auth`、`src/auth`、`npm test -- payment`、`bench/render`、`renderFrame` 六类片段全部在位;`update-config.md` 首稿曾有 2 条真实缺陷(把命令占位符 `path` 译成「路径」),已改回原文,现缺失 0。九份 `description` 字符数实测最长 126,远低于 `catalog/registry.ts:13` 的 `LISTING_DESC_MAX = 250` 截断上限。禁令条数经两侧统计与逐条人工核对,九份均一一对应,无丢失、无新增(统计口径差异来自「不要」未纳入正则)。
+4. 实施提交:`aa7d508fc` feat(agent-core-v2): 内置技能九份提示词中文化与标准表述统一(ECR-2611-029)。本笔只含代码与测试;本条正文与九条判据随台账那一笔入库。工作树 `feat/skills-zh` 上的原始提交为 `8f15bae959d767e3496f4cbbc6d3d3c581c8c6b4`,未合入主线,主线的最终形态是 `aa7d508fc`。
+5. 验证证据出处(2026-11-29 当次):`pnpm install --offline --frozen-lockfile` 在 wt-2 退出 0;基线运行 `LC_ALL=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/features/skill` 退出 1(`Test Files 1 failed | 12 passed (13)`、`Tests 1 failed | 196 passed | 1 skipped (198)`,失败项即上述 `skill-tool-manager.test.ts:152` 用例);改后重跑同一命令退出 0(`Test Files 13 passed (13)`、`Tests 197 passed | 1 skipped (198)`);`pnpm lint` 退出 0(`check-comments: OK (5618 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3010 findings`、`instructions: 13 AGENTS.md files, 296 references resolve`)。结构一致性用脚本逐份比对(行数/标题/列表/围栏四项,原文取自 `git show 2f97d938e:<路径>`),九份的标题、列表、围栏三项全部相等;`import-from-cc-codex.md` 与 `mcp-config.md` 行数下降源于英文每句硬换行在译文中合并为整段,条目数未减少。**提交后的 `python3 kimicode-ecr-check.py --quiet` 结果见本条期后注记**:判据脚本按 `git show HEAD:<路径>` 读取(`kimicode-ecr-check.py:114`),只能在提交之后验证,登记本条时工作区改动尚未入 HEAD,故不在此预先记录结果。
+6. 状态:done.
+7. 期后注记(2026-11-29,主线提交 `aa7d508fc` 与 `7fc5cdd4b` 之后):`python3 kimicode-ecr-check.py --quiet` 退出 0,判据 146 条全部通过(`/tmp/20261129-91-ecr-after3.log` 5 行)。九条 ECR-2611-029 判据在此次运行中均高于阈值。**判据脚本按 `git show HEAD:<路径>` 读取文件内容(`kimicode-ecr-check.py:114`),只能在提交之后验证**;本条登记时(提交前)实测九条均为「中文汉字 0 个」,根因是 HEAD 尚未包含本笔改动,不是阈值或形态写错。工作树 `feat/skills-zh` 上的 `8f15bae95` 同样验证过判据全过(128 条),该结果与主线这一笔等价。
+8. 待补事项(经 tower 2026-11-29 裁决):同类夹具断言隐患的清扫不在本条范围,已登记为后续任务;全角与半角标点的统一属既有议题,另行处理;`never substitute an independent review` 的约束经核对已由既有条款承载,不另起句。
+
+---
+
+### ECR-2611-030 系统提示词与注入提醒中文化
+
+现状:done.失效点:无.实施提交已回填(`7fc5cdd4b`,本条随台账那一笔入库).
+
+1. 动机:用户 2026-11-28 裁决按乙边界逐句审查,标准是完整平实的书面中文;不只译英文,既有中文也按 `05-naming-discipline` 判据统一。本批覆盖其余提示词模板与承载常量,与 ECR-2611-020(七份工具描述与注入提醒)、ECR-2611-021(`CODER_ROLE`)、ECR-2611-023(tower 工具返回文案)、ECR-2611-027(tower 提示词港版重写)、ECR-2611-029(内置技能九份)不重叠。
+
+2. 改动内容:
+   1. 18 份提示词模板整文译为中文:profile 五份(`system.md` 含五个节标题、`coding.md`、`delivering-work.md`、`delivering-work-read-only.md`、`project-information.md`)、plan 提醒七份、goal 提醒四份、`agent/fullCompaction/compaction-instruction.md` 与 `context-recovery-footer.md`。
+   2. 三份承载代码的英文常量转中文:`app/agentProfileCatalog/profile-shared.ts` 六段注入常量与 AGENTS.md 维护句、`features/goal/injection/goalInjection.ts` 四段常量连同进度与预算文案、`agent/fullCompaction/compactionInstruction.ts` 的可选指令标题。
+   3. 测试面同步:`test/harness/snapshots.ts` 的 `isPlanModeReminder` 按 `isAutoModeEnterReminder` 形态补中文分支并保留英文分支;七份测试文件断言改中文特征串;`test/features/plan/plan.test.ts` 两条内联快照按实测 token 计数重录。
+   4. `project-information.md` 首行的 `# Project information` 按裁决保留英文(`packages/kap-server` 以该串做段名断言)。
+   5. `profile-shared.ts` 的 `TASK_AGENT_ROLE_PREFIX` 只译文字、不放宽约束,行为与上游一致。
+
+3. 权衡记录:
+   1. 译后中文比原文英文占用更多 token,`profile-shared.ts` 三段合计由 356 增至 433(按 `estimateTokens` 公式,增幅 22%)。这是用户选择中文思考的既定代价,已在 ECR-2611-001 与 ECR-2611-005 记录过。
+   2. `context-recovery-footer.md` 属 ECR-2609-001 判定的死代码(`renderRecoveryFooter` 在 `src/` 与 `test/` 只命中定义行),按 ECR-2611-020 第 1 条裁决「死链不纳入中文化」本应不动。本批将其译为中文的理由:该模板虽无调用方,但保留英文会让既有「中文至少 50 字」判据失效,而删除该文件不在本批授权范围。**此条与 ECR-2611-020 的处理口径存在冲突,须在实施提交正文显式声明本批的处理选择,并登记为待裁决项。**
+   3. 未纳入本批的英文面:七份 plan 提醒中仍有部分英文工具名与标识符,按「源码标识符保留原文」处置,不译。
+   4. `delivering-work-read-only.md` 译后仅 43 汉字,阈值按 80% 取 34;该文件本身极短,阈值只作防回退守护。
+
+4. 实施提交:`7fc5cdd4b` feat(agent-core-v2): 系统提示词与注入提醒中文化(ECR-2611-030)。本笔只含代码与测试;本条正文与十八条判据随台账那一笔入库。工作树 `feat/prompts-zh` 上的原始提交为 `a3846bf84ea5c12c90912c4a4aa71fd0002a2d7a`,未合入主线。
+
+5. 验证证据出处(2026-11-29 当次):
+   - `git apply` 应用 `20261129-01-prompts-zh-zhongwen.patch` 退出码 0。
+   - `pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出码 0、零输出(`/tmp/20261129-91-tsc.log` 0 行)。
+   - `LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/features/tower` → `Test Files 9 passed (9)`、`Tests 593 passed (593)`、`Duration 27.26s`、退出码 0(`/tmp/20261129-91-test-tower.log` 12 行)。
+   - `LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent` 覆盖 plan、goal、agentProfileCatalog、fullCompaction、contextMemory、skill 六目录 → `Test Files 34 passed (34)`、`Tests 770 passed | 1 skipped (771)`、退出码 0(`/tmp/20261129-91-test-affected.log` 12 行)。
+   - `pnpm lint` 退出码 0(`check-comments: OK (5618 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3010 findings`、`instructions: 13 AGENTS.md files, 296 references resolve`)(`/tmp/20261129-91-lint.log` 17 行)。
+   - 判据工作区口径预检(`/tmp/20261129-91-criteria-precheck.py`):追加本条例行之前为 128 条、追加之后为 146 条,两次运行在「工作区文件内容」口径下均为不通过 0 条。**该预检脚本以工作区文件内容评估,与提交后的 `kimicode-ecr-check.py`(`git show HEAD:` 口径)不等价,仅用于提前发现明显不一致;提交后的脚本结果见第 8 条期后注记。**
+   - 十八份文件汉字数(按 `[\u4e00-\u9fff]` 口径)实测:951、264、709、43、97、727、87、379、67、614、321、85、774、175、65、106、1504、431。
+
+6. 判据行:见第六章判据表末段(本章表格为唯一数据源,本条正文不重复列示,避免两处漂移)。
+
+7. 状态:done(工作区,待提交)。
+
+8. 期后注记(2026-11-29,主线提交 `7fc5cdd4b` 之后):`python3 kimicode-ecr-check.py --quiet` 退出 0,判据 146 条全部通过(`/tmp/20261129-91-ecr-after3.log` 5 行),十八条 ECR-2611-030 判据均高于阈值。**判据脚本按 `git show HEAD:<路径>` 读取,只能在提交之后验证;本条登记时的预检以工作区文件内容为口径(0 条不通过),与提交后口径不等价,预检脚本为 `/tmp/20261129-91-criteria-precheck.py`。** 本条台账正文与判据随台账那一笔入库,与本条记载的 `7fc5cdd4b` 分属两笔。
+
+---
+
 ## 三 待用户决定条目
 
 ### ECR-2608-006 v2 引擎权限规则注入修复
@@ -1391,7 +1450,7 @@
 | ECR-2610-008 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `MAX_BACKGROUND_TIMEOUT_S: String(` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `ADDITIONAL_DIRS_SECTION_PROSE` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `PLUGIN_SECTIONS_PROSE` | 至少 1 处 |
-| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | `clarifying question in your reply` | 至少 1 处 |
+| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | `在回复里提出澄清问题` | 至少 1 处 |
 | ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `-` | 与上游不同 |
 | ECR-2611-004 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | `compaction_elision` | 至少 1 处 |
 | ECR-2611-004 | `packages/agent-core-v2/test/harness/snapshots.ts` | `本次对话即将被压缩` | 至少 1 处 |
@@ -1454,6 +1513,33 @@
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `合并被拒` | 至少 5 处 |
 | ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `使用者长期规则` | 至少 1 处 |
 | ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `readUserSystemPrompt` | 至少 1 处 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/check-kimi-code-docs.md` | `-` | 中文至少 406 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/custom-theme.md` | `-` | 中文至少 1652 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/import-from-cc-codex.md` | `-` | 中文至少 3028 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/mcp-config.md` | `-` | 中文至少 1076 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `-` | 中文至少 1695 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/write-goal.md` | `-` | 中文至少 2361 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/sub-skill/SKILL.md` | `-` | 中文至少 185 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/sub-skill/consolidate/SKILL.md` | `-` | 中文至少 491 字 |
+| ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/sub-skill/review/SKILL.md` | `-` | 中文至少 464 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | `-` | 中文至少 760 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/app/agentProfileCatalog/coding.md` | `-` | 中文至少 211 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/app/agentProfileCatalog/delivering-work.md` | `-` | 中文至少 567 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/app/agentProfileCatalog/delivering-work-read-only.md` | `-` | 中文至少 34 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/app/agentProfileCatalog/project-information.md` | `-` | 中文至少 77 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-full-reminder.md` | `-` | 中文至少 581 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-sparse-reminder.md` | `-` | 中文至少 69 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-reentry-reminder.md` | `-` | 中文至少 303 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-exit-reminder.md` | `-` | 中文至少 53 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-inline-full-reminder.md` | `-` | 中文至少 491 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-inline-reentry-reminder.md` | `-` | 中文至少 256 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-inline-sparse-reminder.md` | `-` | 中文至少 68 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-active-reminder.md` | `-` | 中文至少 619 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-active-sparse-reminder.md` | `-` | 中文至少 140 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-blocked-reminder.md` | `-` | 中文至少 52 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-paused-reminder.md` | `-` | 中文至少 84 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `-` | 中文至少 1203 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/context-recovery-footer.md` | `-` | 中文至少 344 字 |
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
@@ -1468,3 +1554,11 @@
 
 1. 三处「中文至少 N 字」下限随港版重写后的实际字数下调并留余量:`tower-mode-sparse-reminder.md` 80→60(实测 75)、`tower-mode-exit-reminder.md` 80→60(实测 78)、`tools/review/review.md` 500→450(实测 494)。判据仍是防回退成英文的存在性守护,下限按实测留约两成余量。
 2. 两条特征串随「用户→使用者」词面统一改写:`tower-mode-full-reminder.md` 的「本段协议不替代用户的长期规则文件」改为「使用者的长期规则文件」;`spawnTool.ts` 的「用户长期规则」改为「使用者长期规则」。词面统一本身登记在 ECR-2611-027。
+
+**2026-11-29 ECR-2611-029 的九条判据新增**(内置技能九份提示词首次中文化,按维护纪律记录):
+
+九份文件各设一条「中文至少 N 字」,阈值取 `kimicode-ecr-check.py` 汉字口径(`[\u4e00-\u9fff]` 基本区)下实测字数的 80% 向下取整:`check-kimi-code-docs.md` 508→406、`custom-theme.md` 2066→1652、`import-from-cc-codex.md` 3785→3028、`mcp-config.md` 1346→1076、`update-config.md` 2119→1695、`write-goal.md` 2952→2361、`sub-skill/SKILL.md` 232→185、`sub-skill/consolidate/SKILL.md` 614→491、`sub-skill/review/SKILL.md` 581→464。**口径说明**:`\p{Han}` 会把 U+3001 中文逗号、U+3002 中文句号、U+300C 与 U+300D 直角引号一并计入汉字数,按该口径实测会把 `check-kimi-code-docs.md` 从 508 字虚增到 578 字(逐字符定位:逗号 52、句号 12、左直角引号 3、右直角引号 3),与脚本口径不一致。九份文件在基本区之外的汉字(扩展 A、扩展 B、兼容区、U+3007)逐项实测均为 0。留两成余量的理由与台账既有同类判据一致:判据是防回退成英文的存在性守护,不是精确字数审计,取 90% 会在后续微调措辞时误报。
+
+**2026-11-29 ECR-2611-030 的十八条判据新增**(系统提示词与注入提醒中文化,按维护纪律记录):
+
+十八份文件各设一条「中文至少 N 字」,阈值同为实测汉字数的 80% 向下取整:`system.md` 951→760、`coding.md` 264→211、`delivering-work.md` 709→567、`delivering-work-read-only.md` 43→34、`project-information.md` 97→77、`plan-mode-full-reminder.md` 727→581、`plan-mode-sparse-reminder.md` 87→69、`plan-mode-reentry-reminder.md` 379→303、`plan-mode-exit-reminder.md` 67→53、`plan-mode-inline-full-reminder.md` 614→491、`plan-mode-inline-reentry-reminder.md` 321→256、`plan-mode-inline-sparse-reminder.md` 85→68、`goal-active-reminder.md` 774→619、`goal-active-sparse-reminder.md` 175→140、`goal-blocked-reminder.md` 65→52、`goal-paused-reminder.md` 106→84、`compaction-instruction.md` 1504→1203、`context-recovery-footer.md` 431→344。**判据面的一处订正**:同日预检发现 `ECR-2611-002` 的 `planModeInjection.test.ts` 判据「`clarifying question in your reply` 至少 1 处」在本批译后失效——该英文串只存在于旧断言里,而旧断言已由本批改为中文特征串「在回复里提出澄清问题」。按本节「定制作废时改判据形态、不删行」的纪律,该行判据改为中文特征串,条目编号与路径不变。`ECR-2611-030` 第 3.2 条另登记:本批把 `context-recovery-footer.md` 译为中文,与 `ECR-2611-020` 第 1 条「死链不纳入中文化」的口径存在冲突,已在实施提交正文声明。
