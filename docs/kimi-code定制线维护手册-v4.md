@@ -133,6 +133,23 @@ python3 kimicode-sync.py plan
 
 8. **先看一遍待合入笔的提交标题,拿到预警信号**。`git log --oneline <上游端点>..origin/main` 逐笔看标题:含 refactor、rename、move、migrate、delete、split 这类字眼的笔,重点核对它的改动面(第 7 条的覆盖差集与第五步的位置迁移判据都要提前想到)。标题只是预警,判定一律以 `--name-status` 与 diff 为准——标题可能不提迁移(第 23 轮 `c9ab89472` 迁走整目录而标题未写),也可能字面像迁移而实际不是。
 
+9. **盘点之后、动手之前,跑只读预演**:
+
+```sh
+python3 kimicode-sync.py preview
+```
+
+`preview` 与 `apply` 第 6 段同一算法(`git merge-file` 三路合成),但全部产物写进 `tmp/kimi-sync/当前/预演/`,不碰工作区与索引。输出逐件标注 `[自动合成]` 或 `[冲突 N 段]`,末尾给出两个数字。**这一步的价值是把「有几件要人工」提前到动手之前**:2026-11-30 第 30 轮实测,交集 9 件里 8 件自动合成、1 件冲突(`AGENTS.md`),若先 apply 才发现,处置顺序与预期会脱节。预演还列出自动合成的测试件清单——它们必须过下一节的 `synthesis-check`。
+
+10. **判断每件交集的定制形态,用逐件 diff**:
+
+```sh
+python3 kimicode-sync.py custom-diff
+python3 kimicode-sync.py custom-diff <路径>   # 只看某件
+```
+
+输出每件 `merge-base..HEAD` 的本线定制 diff(增删行数与前 40 行),按手册 4.1 判形态。判据是:只有中文文案改动 → 纯表述变动或第三种形态;有行为分支、条件、默认值改动 → 纯逻辑变动;只有 token 数字或子代理名 → 测试适配。**不带路径参数时打印全部交集 M 件。**
+
 ### 2.3 第二步:判断每笔上游改动跟哪些、拒哪些
 
 这一步把每笔上游改动定性,决定同步时取哪一侧。判定顺序如下,逐件按序走、不跳步。
@@ -225,6 +242,16 @@ git diff <上游端点> HEAD -- <该件>
 输出为零,`take-upstream` 无条件正确。输出非零时分类:改动全是随引擎行为变化的数字(token 计数、事件顺序)仍可用 `take-upstream`,重录会算出新值;改动含本线形态(子代理名替换、中文特征串、工具清单断言、断言方向)就不能用 `take-upstream`,改用"只解冲突段、保留其余":从 `tmp/kimi-sync/当前/合成过程/<件>.合成结果` 取出,按段保留上游侧、丢弃本线侧,其余内容原样保留。判据是跑完 `take-upstream` 后统计本线特征串出现次数(例如 `grep -c explore <文件>`),与 `git show HEAD~:<文件>` 的值对比,不一致就是丢了形态——这条判据来自一次实际失效:`tool.test.ts` 曾被整件取上游版,`explore` 出现次数从本线的 77 涨到 102,本线形态丢失,重新从合成结果解冲突才恢复。
 
 定制内容类按四步处置:打开工作区文件找冲突段;读段上下的上下文,判断本线那处改动在上游新版里对应的位置;以上游新版内容为底,把本线那处改动写成新形态(不整份复制旧版——旧版的依赖形态可能已被上游替换,整份复制会编译失败);删掉三段冲突标记。处置完一件就跑 `python3 kimicode-sync.py status`,确认该件显示"无冲突标记,可提交"。
+
+**一整份中文重写文档的冲突(如 `AGENTS.md`)属第三种形态,不能按上面三类任选**:本线版本是整份中文重写,上游只改了其中一节。取上游版会丢掉整份中文化与本线特有的仓库性质段;整份保留本线版会让那一节描述已消失的机制。正确做法是保留本线全文结构,只把「上游改过的那一节」按新机制改写为中文。机械做法三步:(1)`git show <上游提交> -- <该文件>` 取出上游改了哪一节;(2)定位本线该节对应的中文段;(3)以本线结构为底,只替换该节正文。2026-11-30 第 30 轮实测:上游 `a731006e0` 只改「实验特性」一节(单档开关 → `beta`/`experimental` 双档),本线 `AGENTS.md` 232 行整份中文,处置后 237 行、差异 5 行全在该节内。**验证方式**:处置后与原本线版做 `difflib.unified_diff`,确认差异行全部落在该节范围内;差异跑到节外说明改错了位置。
+
+**处置完冲突件后必须跑语义校验**:
+
+```sh
+python3 kimicode-sync.py synthesis-check
+```
+
+`git merge-file` 只判「文本是否重叠」,不判「语义是否仍成立」。自动合成的件可能零冲突标记但断言已错位——2026-11-30 第 30 轮实测:`test/tool/tool.test.ts` 自动合成零冲突,跑测试仍失败 2 条,因为上游把 `WaitFor` 改成实验开关默认关闭,而本线那 53 行子代理名替换里硬写着 `WaitFor`。`synthesis-check` 从「交集 M 清单减去待人工清单」取出自动合成的测试件,一次性跑 vitest,列出失败用例。失败项按 2.8 第 5 步处理:改断言为本线实得值,不改实现。
 
 **处置决定表**写在 `tmp/kimi-sync/当前/处置决定.md`,逐件一行:路径、属于哪一类、上游这一笔是什么(hash 与标题)、处置、依据(引 2.3 的哪一步或 4.x 的哪条)。这张表在写提交说明与台账登记时逐条引用——写完不引用,等于没做。各轮的逐件处置明细记在台账对应条目,本手册不复述。
 
@@ -492,9 +519,36 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 **第二类(中文提示词长度):token 数字偏移**。上游按英文提示的 token 把断言数字写成固定值,本线中文版字符构成不同,估算值不同(例如 2026-11-27 第 23 轮:上游按英文指令估 1215,本线中文版实得 1758,差值 543 可用本仓算法精确复算——`src/session/tokenCounting/tokens.ts` 的 `ceil(ascii/4) + 非ascii`,逐字符按码位 127 分界)。处置同第一类:把数字改成本线实得值,不改实现不改文本。
 
-两类共同点:都源于本线的中文改造与常量定制,不是上游行为变更、也不是环境差异。分开写是因为判据不同(条数差一 vs token 数不符),混成一句会让执行者在见到 token 数不符时去数消息条数。**提前发现的做法**:`apply` 之后、`finish` 之前,把"上游单方面修改"清单里的 `test/` 路径跑一遍(几十件、十几秒),失败的就是这一类——不要等全量回归才发现,那时已落进 ECR 层,改起来要另起一笔提交。
+**第三类(本线中文化引起的英文断言失配):按「该串上游改动频率」分两种处置**。判据不是文件在不在定制面内,而是「改这条断言会不会让后续同步付出更多冲突处置」。机械量算:对目标路径与目标字符串各跑一次 `git log --format=%h -S'<字符串>' origin/main -- <路径>`,得该串在上游被改动过的提交数。
 
-**测试适配的机械化边界**:子代理名替换(`explore` → `coder` 六种变体)、路径解码(`new URL(...).pathname` 改 `fileURLToPath`)、中文特征串一对一映射,这三类可机械执行(判据:替换后用例数不变、零失败;替换前后统计特征串次数对照);期望值数字半机械(偏移量取决于输入历史长度,不是固定值);断言方向、内联快照、整段用例删除不能机械(方向由本线选择决定、快照只能重录、删除是判断)。可机械化的部分写脚本到 `tmp/py/<日期>/`(不入仓库——归一函数是本线形态的产物,每轮行号命中都变,维护一个必然过期的工具不如把规则表写在本手册),判据是 diff 命中清单先 dry-run 打印核对再写入,写完跑该文件零失败。
+| 该串在上游的改动次数 | 处置 | 理由 |
+|---|---|---|
+| 0 至 2 次 | 改断言为本线实得的中文串,并把「英文串 → 中文串」对照记入本节附表 | 上游几乎不动这一行,冲突概率极低;长期挂着红会让第六章根因表失去判别力——本线定制引起的失败与环境差异混在一起,新回归更难识别 |
+| 3 次及以上 | 不改,登记为已知失败(入 6.2 根因表「本线中文标题」行) | 每次上游改这一行都可能触发三路合成冲突,逐轮返工成本高于挂红 |
+
+2026-11-30 第 30 轮实测的 7 个候选文件、20 条失配,该串上游改动次数全部为 1 次(`Task requirements:` 为 2 次),文件级改动却达 22 至 97 次——**文件频繁改不代表性断言行会被改**。这条判据纠正了原「零定制包一律不改」的一刀切。
+
+**已知的例外(第三条)**:若失败由环境差异引起(`%20`、locale、jsdom 超时、Electron SUID、I/O 慢),一律不改,登记进 3.4 与 6.2。区分方法:`git stash` 前后单跑该文件,通过即环境差异;两态都失败且实得文本是中文,即本线定制。
+
+**英文串 → 中文串对照表(第三类处置的判据数据源,新增条目须对 `origin/main` 副本 `grep -c` 核零命中)**
+
+| 文件 | 英文串 | 本线串 | 采集日期 |
+|---|---|---|---|
+| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `Context compaction is complete — continue the work that was in progress when it began.` | `压缩已完成，继续压缩开始前正在进行的工作。` | 2026-11-30 |
+| `packages/agent-core-v2/src/features/notify/tools/notify-user/notify-user.md`(影响断言 `'When to use'`) | `When to use` | `何时使用` | 2026-11-30 |
+| `packages/agent-core-v2/src/features/notify/notifyUserNudge.ts`(影响断言 `'N rounds of tool calls'`) | `rounds of tool calls` | `轮工具调用` | 2026-11-30 |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-full-reminder.md` | `Plan mode is active` | `Plan 模式已生效` | 2026-11-30 |
+| `packages/agent-core-v2/src/features/plan/injection/plan-mode-exit-reminder.md` | `Plan mode is no longer active` | `Plan 模式已不再生效` | 2026-11-30 |
+| `packages/agent-core-v2/src/features/sessionInit/profile/init.md` | `Task requirements:` | `任务要求：` | 2026-11-30 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | `You are Kimi Code CLI` | `你是 ${product_name}`(其中 `DEFAULT_PRODUCT_NAME = 'Kimi Code CLI'`,见 `profile-shared.ts:109`) | 2026-11-30 |
+| `packages/agent-core-v2/src/features/skill/catalog/registry.ts` | `Available skills` | `当前可用的 skill`(另见 `profile-shared.ts` 的 `SKILLS_SECTION_PROSE`,两处同形) | 2026-11-30 |
+| `packages/agent-core-v2/src/features/tower/tower.ts`、`tools/status/statusReader.ts:152` | `Tower mode: OFF` / `the tower experiment is disabled` | `tower 模式:关闭` / `tower 实验未启用` | 2026-11-30 |
+
+**这张表怎么用**:同步后跑测试,若失败信息形如「expected '<中文>' to contain '<英文串>'」,按英文串查本表得应改成的中文串,机械替换对应断言;表里没有的英文串,查 `git log -S` 判它的上游改动次数,再按上表两档处置并补入本表。
+
+两类共同点:都源于本线的中文改造与常量定制,不是上游行为变更、也不是环境差异。分开写是因为判据不同(条数差一 vs token 数不符 vs 英文串失配),混成一句会让执行者在见到 token 数不符时去数消息条数。**提前发现的做法**:`apply` 之后、`finish` 之前,跑 `python3 kimicode-sync.py synthesis-check`(见 2.5 末),它自动框出自动合成的测试件并跑一遍,失败的就是这一类——不要等全量回归才发现,那时已落进 ECR 层,改起来要另起一笔提交。
+
+**测试适配的机械化边界**:子代理名替换(`explore` → `coder` 六种变体)、路径解码(`new URL(...).pathname` 改 `fileURLToPath`)、上表的英文串映射,这三类可机械执行(判据:替换后用例数不变、零失败;替换前后统计特征串次数对照);期望值数字半机械(偏移量取决于输入历史长度,不是固定值);断言方向、内联快照、整段用例删除不能机械(方向由本线选择决定、快照只能重录、删除是判断)。可机械化的部分**已固化为 `kimicode-sync.py` 的子命令与本节附表**,不再写一次性脚本——一次性脚本每轮行号命中都变,维护成本高于收益;固化后的形式是「规则表(不随代码演化失真的字符串对照)+ 脚本(读表执行)」,与 0802 仓 `0601` 第零节「注释只承载不变量」同源。
 
 ### 4.6 更新阻断:防止官方版覆盖本机程序
 

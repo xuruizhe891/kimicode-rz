@@ -1525,6 +1525,38 @@
 
 ---
 
+### ECR-2611-038 同步脚本新增预演与语义校验三个子命令
+
+现状:done.失效点:无.实施提交:`39ab0028f`.
+
+1. 动机:第 30 轮同步(上游 `a731006e0` 等 3 笔)实测,交集 9 件里 8 件自动合成、1 件冲突,但 `packages/agent-core-v2/test/tool/tool.test.ts` 自动合成零冲突标记、跑测试仍失败 2 条——上游把 `WaitFor` 改为实验开关默认关闭,而本线那 53 行子代理名替换里硬写着 `WaitFor`。`git merge-file` 只判文本是否重叠,不判语义是否成立,后者只能靠测试发现;原流程要等全量回归才暴露,那时已落进 ECR 层,须另起一笔提交。
+
+2. 改动内容:
+   1. `kimicode-sync.py` 新增 `preview` 子命令:与 `apply` 第 6 段同一算法只读预演三路合成,产物写 `tmp/kimi-sync/当前/预演/`,逐件标注 `[自动合成]` 或 `[冲突 N 段]`,末尾给出两个数字并列出自动合成的测试件。
+   2. 新增 `custom-diff` 子命令:逐件打印交集件的 `merge-base..HEAD` 定制 diff(增删行数与前 40 行),供按手册 4.1 判形态;不带路径参数时打印全部交集 M 件。
+   3. 新增 `synthesis-check` 子命令:从「交集 M 清单减去待人工清单」取出自动合成的测试件,一次性跑 vitest,列出失败用例,即语义错位的件。
+
+3. 权衡记录:
+   1. 不把 `preview` 并入 `apply`:预演的价值是把「有几件要人工」提前到动手之前;并入后只能在 apply 中途看到,处置顺序仍会与预期脱节。
+   2. `synthesis-check` 只跑自动合成的测试件而非全量回归:全量回归约 10 分钟,定向约 20 秒;语义错位只可能出现在被合成过的件里,不与上游交集的测试件不受影响。
+   3. 不引入 patch 机制:本仓 `apply` 第 7 段「定制件写回索引」写入的是工作区当前内容,若工作区是「HEAD 版 + patch」,patch 后的内容会立即成为定制件,patch 失去意义。规则表加脚本、不引 patch,与 0802 仓 `0601` 第零节「注释只承载不变量」同源。
+
+4. 实施提交:`39ab0028f` feat: 同步脚本新增预演与语义校验三个子命令(ECR-2611-038)。
+
+5. 验证证据出处(2026-11-30 当次):
+   - `python3 -m py_compile kimicode-sync.py` 通过,退出码 0。
+   - `python3 kimicode-sync.py preview` 输出「交集 M = 0 件,apply 不会有冲突件」,退出码 0(本轮同步已完成,交集为空是预期)。
+   - `python3 kimicode-sync.py custom-diff packages/agent-core-v2/src/features/tower/tower.ts` 输出 3 行中文化 diff,退出码 0。
+   - `pnpm lint` 退出 0(`/tmp/20261130-239-lint.log` 17 行)。
+   - 第 30 轮同步全程实测:3 笔上游、121 件改动面、168 件定制面、9 件交集、8 件自动合成、1 件冲突,`verify` 八项全过、`kimicode-ecr-check.py` 判据 154 条全过。
+
+6. 判据行:见第六章判据表末段。
+
+7. 状态:done.
+
+
+---
+
 ## 三 待用户决定条目
 
 ### ECR-2608-006 v2 引擎权限规则注入修复
@@ -1746,6 +1778,9 @@
 | ECR-2611-034 | `packages/app-client/src/client/useKimiWebClient.ts` | `notice.code !== 'compaction.failed'` | 至少 1 处 |
 | ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `shows a compaction failure of the open session in the transcript and as one toast` | 至少 1 处 |
 | ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `still hides other model errors of the open session behind the transcript` | 至少 1 处 |
+| ECR-2611-038 | `kimicode-sync.py` | `def cmd_preview` | 至少 1 处 |
+| ECR-2611-038 | `kimicode-sync.py` | `def cmd_synthesis_check` | 至少 1 处 |
+| ECR-2611-038 | `kimicode-sync.py` | `def cmd_custom_diff` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -1758,6 +1793,10 @@
 1. `ECR-2611-035` 新增一条特征串 `includes(NOTIFY_USER_GUIDANCE)`:该形态是本线独有,上游 `sessionNotify.ts` 不存在 `NOTIFY_USER_GUIDANCE` 的任何引用(`git show a6ac07d13:<路径> > /tmp/20261130-171-sn-upstream.ts` 后 `grep -c "NOTIFY_USER_GUIDANCE"` 退出码 1)。选特征串不用「与上游不同」的理由同上。
 2. `ECR-2611-036` 新增三条:continuation 中文串、`（无可用摘要）`、nudge 的 `你已经连续`。三条对上游副本逐条 `grep -c` 实测零命中(`/tmp/20261130-172-ch-upstream.ts`、`/tmp/20261130-172-nun-upstream.ts`)。continuation 与占位串同在 `compactionHandoff.ts`,故该文件两行判据;`notifyUserNudge.ts` 一行。
 3. `ECR-2611-037` **不设判据行**:本笔改的是手册正文的一句口径说明,手册不在 `kimicode-ecr-check.py` 的核对范围(判据表只覆盖源码与测试文件的定制件)。该笔的可核对性由手册 1.4 第 4 条的纪律本身保障——数字必须附采集日期与取数命令。
+
+**2026-11-30 ECR-2611-038 的三条判据新增**(同步脚本扩展,按维护纪律记录):
+
+`kimicode-sync.py` 新增三个子命令,各设一条特征串判据(`def cmd_preview`、`def cmd_synthesis_check`、`def cmd_custom_diff`)。该文件不在上游树内(`git cat-file -e origin/main:kimicode-sync.py` 退出码 128),故特征串天然是本线独有,不需对上游副本核零命中。判据条数由 154 增至 157。
 
 **判据为什么用特征串而不是"文件与上游不同"**:文件与上游不同只能说明"有差异",差异可能全是上游的单方面改动;特征串命中才说明"我们那处改动还在"。2026-11-13 首次全量跑时是 68 条判据、67 条通过(当时 `ECR-2610-002` 的判据还指向旧地址、`ECR-2611-004` 与 `ECR-2611-006` 尚未立号);现行条数以 `python3 kimicode-ecr-check.py` 打印的"判据条数"为准(2026-11-13 第 17 轮后实测 66 条),下面这句记的是那次首跑的现场: 68 条判据,67 条通过,1 条暴露了我自己写判据时的错误(`tool.test.ts` 里 `- explore:` 的 6 处命中全是"验证 Agent 工具描述里不含该行"的负向断言与夹具构造,不是遗漏),判据已改成正向的 `agent-coder-`。
 
