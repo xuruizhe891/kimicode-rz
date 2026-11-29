@@ -84,7 +84,7 @@
 
 以下约定对每一步都有效,写在这里避免逐步重复。
 
-**并发约束**:本机内存 17G、24 核。`pnpm run lint`、`pnpm build`、`pnpm -r` 系列、不带 `--maxWorkers` 的 `vitest run`、根 `pnpm run typecheck` 都会开满线程,一条就能使机器与全部会话失去响应(systemd-oomd 会按进程组整组结束进程,判据是 `journalctl` 记录 memory pressure 超过 50% 持续 20 秒以上)。纪律:测试的 `--maxWorkers` 取 4 至 8(2026-11-27 用户确定的范围;实测 8 workers 峰值 8139 MB 可接受,全量耗时从约 21 分钟降到约 9 分钟,机器 18G 内存下不触发 oomd);出包构建阶段的内存占用以不超过 4 至 6GB 为判据(2026-11-27 实测四步构建峰值 1959 MB,采样脚本形态见 5.5 的出包记录)。`oxlint` 手工调用带 `--threads=2` 或更少;全仓构建、全仓 lint、全量测试三者不并行,同一时刻只跑一项。这是执行侧的约束,不是软件缺陷。
+**并发约束**:本机内存 17G、24 核。`pnpm run lint`、`pnpm build`、`pnpm -r` 系列、不带 `--maxWorkers` 的 `vitest run`、根 `pnpm run typecheck` 都会开满线程,一条就能使机器与全部会话失去响应(systemd-oomd 会按进程组整组结束进程,判据是 `journalctl` 记录 memory pressure 超过 50% 持续 20 秒以上)。纪律:测试的 `--maxWorkers` 统一取 6(2026-11-29 用户确定的值,取代此前的「4 至 8 区间」;实测 8 workers 峰值 8139 MB 可接受,6 workers 低于该峰值,机器 18G 内存下不触发 oomd);出包构建阶段的内存占用以不超过 4 至 6GB 为判据(2026-11-27 实测四步构建峰值 1959 MB,采样脚本形态见 5.5 的出包记录)。`oxlint` 手工调用带 `--threads=2` 或更少;全仓构建、全仓 lint、全量测试三者不并行,同一时刻只跑一项。这是执行侧的约束,不是软件缺陷。
 
 **停止规则**:任何命令的实际输出与本文写明的通过标准不符,立即停止,保留原始输出,向用户报告三件事:现象(原始输出,不改写不概括)、已经做过的判断尝试(试过哪些假设、各自的结果)、候选处置方案。不得自行猜测处置后继续。
 
@@ -293,10 +293,10 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 1. **依赖**:`pnpm install --frozen-lockfile`,退出码 0。合并后 lockfile 可能变化,不可跳过。
 2. **构建与冒烟**:`pnpm build` 与 `pnpm -C apps/kimi-code run smoke`。通过标准:`build` 退出码 0 且末段输出 `Web assets OK: ... (N entries)`;`smoke` 末行 `Bundle smoke passed: <路径>`。`pnpm build` 是 `pnpm -r run build`,只为有 `build` 脚本的成员执行(2026-11-26 实测 33 个成员里 21 个),工作区并发默认 4;跑之前不要同时跑 lint 或测试。
-3. **定向测试**:`pnpm -C packages/agent-core-v2 exec vitest run test/agent/fullCompaction test/agent/contextMemory --maxWorkers=2`,零失败(用例数以当次汇总行为准)。
+3. **定向测试**:`pnpm -C packages/agent-core-v2 exec vitest run test/agent/fullCompaction test/agent/contextMemory --maxWorkers=6`,零失败(用例数以当次汇总行为准)。
 4. **类型检查(两条都跑)**:`pnpm -C packages/agent-core-v2 run typecheck` 与 `pnpm -C packages/core run typecheck`,退出码都是 0。判据是"定制落在哪些包就检查哪些包"——`packages/core` 有定制,只跑 `agent-core-v2` 覆盖不到。
 5. **快照重录(只对快照类)**:`pnpm -C packages/agent-core-v2 exec vitest run <测试文件...> -u`。`-u` 必须放在文件参数之后(vitest 4.1.4 的 `--update` 带可选参数,`-u` 在前会把文件参数当自己的可选值)。重录后必须用不更新模式重跑确认零失败,并核对 diff 只含 hash、事件顺序与快照文字。定制内容类的文件不要在 `-u` 里跑——它的期望值是本线行为,重录会把本线断言改成上游行为。
-6. **全量回归**:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2`(在仓库根目录跑根配置;去掉该变量是因为它会让更新相关用例必然失败,见 6.2 环境差异表)。通过标准不是零失败——本机环境差异与上游行为变更有固定几件失败;标准是每一件失败都能说出根因,且没有一件指向本线代码(归类做法与已登记根因表见第六章)。跑出包前那一轮时另跑两个被根配置排除的包:`pnpm -C packages/minidb exec vitest run --maxWorkers=2` 与 `pnpm -C packages/pi-tui exec node --test test/*.test.ts`。
+6. **全量回归**:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`(在仓库根目录跑根配置;去掉该变量是因为它会让更新相关用例必然失败,见 6.2 环境差异表)。通过标准不是零失败——本机环境差异与上游行为变更有固定几件失败;标准是每一件失败都能说出根因,且没有一件指向本线代码(归类做法与已登记根因表见第六章)。跑出包前那一轮时另跑两个被根配置排除的包:`pnpm -C packages/minidb exec vitest run --maxWorkers=6` 与 `pnpm -C packages/pi-tui exec node --test test/*.test.ts`。
 7. **构建副作用处置(每次 `pnpm build` 后必做,且必须在全量回归之前)**:`pnpm build` 会把 `.d.ts` 声明文件写回 `packages/agent-core-v2/src` 与 `test`(机制是 `tsdown.config.ts` 的 `dts: true` 配合包 tsconfig 的 `include`),残留的 `.d.ts` 会被 `configManifest.test.ts` 的生成器当成真实贡献点,导致该用例假红——这是环境问题表现为回归失败的典型,排查顺序是先清残留、再跑回归。做法(写脚本到 `tmp/py/<日期>/`,先 dry-run 打印清单再执行):统计 `find packages apps -name "*.d.ts" -not -path "*/node_modules/*"` 与 `git ls-files "*.d.ts"` 的差集(被跟踪的如 `env.d.ts` 不是残留);复制残留到 `tmp/构建残留-dts-<日期>/` 并生成 sha256 清单校验;分批 `gio trash` 移入回收站(不 `git add`、不直接 `rm`);复查差集归零。件数不恒定,以当次差集为准。2026-11-27 实测残留 0(第 23 轮起同值,原因未查——`dts: true` 配置仍在而残留不出现),脚本对残留 0 输出"无需处理"即该步通过;若某轮残留重新出现,按做法照常清理。上游 CI 现在也查同一件事(`ci.yml` 的 build job 用 `git status --porcelain` 判残留,非空即失败),两条独立路径证明同一件事。
 
 ### 2.9 第八步:提交说明与登记
@@ -562,7 +562,7 @@ git 时间线的判据:任何时刻用 git 打开一个文件的变更历史,每
 | 步 | 做什么 | 命令 | 通过标准 | 失败时去哪 |
 |---|---|---|---|---|
 | 1 | 清 `.d.ts` 残留 | 2.8 第 7 步的做法 | 残留 0 | 必须在第 2 步之前,否则 `configManifest.test.ts` 假红 |
-| 2 | 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=2` | 失败全部归入第六章根因表,无一指向本线代码 | 无法归因的新失败停下查清,不得继续打包 |
+| 2 | 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6` | 失败全部归入第六章根因表,无一指向本线代码 | 无法归因的新失败停下查清,不得继续打包 |
 | 3 | 补充测试五条 | minidb 测试、pi-tui 测试、压缩域定向、两条 typecheck(命令见 2.8 第 3、4、6 步) | 测试零失败;typecheck 退出码 0 | 按 3.2 分类处置 |
 | 4 | 两轮回归集合差核对 | 本轮与同步那轮按(项目、测试文件、用例标题)三元组比对 | 差额能逐条说出根因;只在本轮出现的失败为 0 | 出现只在本轮的失败,先查清是什么改动引起的再决定是否打包(纯出包轮跳过本步) |
 | 5 | 四步构建 | `node apps/kimi-code/scripts/check-web-assets.mjs`;`pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea`;`pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke`;`pnpm --filter "@moonshot-ai/kimi-code" run package:native` | 依次输出 `Web assets OK`、`==> Native build complete`、末行 `Native smoke passed: <路径>`、`Wrote native artifact:` 与 `Wrote artifact checksum:` | 包名必须逐字复制 `@moonshot-ai/kimi-code`(带连字符),漏写会得到 `No projects matched` 而误判;其余按 3.2 |
