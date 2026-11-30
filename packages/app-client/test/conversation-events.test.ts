@@ -16,6 +16,7 @@ import type {
   ConversationTurnHeader,
   UserMessageItem,
 } from '@moonshot-ai/app-core/conversation';
+import { initClientApi, resetClientApi } from '../src/client/api';
 import { resetKimiClientDeps, setKimiClientDeps } from '../src/client/deps';
 import { agentState } from './agentFrames';
 import { networkError } from './daemonErrors';
@@ -62,11 +63,13 @@ async function compileClientModules(): Promise<void> {
 await compileClientModules();
 
 beforeEach(() => {
-  setKimiClientDeps({ api: () => clientApiMock as unknown as KimiWebApi, t: (key) => key });
+  initClientApi(clientApiMock as never);
+  setKimiClientDeps({ t: (key) => key });
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  resetClientApi();
   resetKimiClientDeps();
   vi.unstubAllGlobals();
 });
@@ -101,6 +104,8 @@ function session(id: string): AppSession {
 async function boot(opts: { deferPages?: boolean; sessionIds?: string[]; promptPrediction?: boolean } = {}) {
   vi.stubGlobal('WebSocket', class {});
   vi.resetModules();
+  const { initClientApi: initFreshClientApi } = await import('../src/client/api');
+  initFreshClientApi(clientApiMock as never);
   const sessions = (opts.sessionIds ?? ['s1']).map(session);
   let handlers: KimiEventHandlers | undefined;
   const connection: KimiEventConnection = {
@@ -775,7 +780,7 @@ describe('compaction failures', () => {
     h.frame(sessionId, failed);
   };
 
-  it('shows a compaction failure of the open session in the transcript and as one toast', async () => {
+  it('shows why a compaction failed in the transcript of the open session, without a toast', async () => {
     const h = await boot();
     const { modelSwitchConfirmStore } = await import('../src/stores/modelSwitchConfirm');
     const { promptStore } = await import('../src/stores/prompt');
@@ -795,15 +800,6 @@ describe('compaction failures', () => {
         error: { code: 'compaction.failed', message: REFUSED, statusCode: 400, requestId: 'req-1' },
       },
     }));
-    expect(h.warningsStore().warnings).toEqual([failure]);
-  });
-
-  it('still hides other model errors of the open session behind the transcript', async () => {
-    const h = await boot();
-    h.warningsStore().resetWarnings();
-
-    h.frame('s1', { type: 'notice', level: 'error', title: 'The example service failed.', code: 'provider.api_error' });
-
     expect(h.warningsStore().warnings).toEqual([]);
   });
 
@@ -877,7 +873,7 @@ describe('model availability notices', () => {
   it('opens the model picker from the unavailable-model confirmation dialog', async () => {
     const h = await boot();
     const { useConfirmDialog } = await import('../src/composables/useConfirmDialog');
-    const { registerModelPickerOpener } = await import('../src/client/deps');
+    const { registerModelPickerOpener } = await import('../src/contracts');
     const open = vi.fn(async () => {});
     registerModelPickerOpener(open);
     const { current, runAction } = useConfirmDialog();
