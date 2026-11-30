@@ -43,7 +43,7 @@
 
 ## 三 分布总表
 
-按 2026-11-30 当次实测，定制面共 169 件。下表为区域与类别两个维度之交叉。
+按 2026-12-01 当次实测，定制面共 180 件。下表为区域与类别两个维度之交叉。
 
 | 区域 | 件数 | 工具描述中文化 | 压缩模板中文化 | 源码中文常量 | 提示文本改写 | 引擎行为限制 | 测试适配 | 仓库基建 | 本线文档 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -51,13 +51,15 @@
 | 提示词与工具描述 | 57 | 51 | 0 | 3 | 0 | 3 | 0 | 0 | 0 |
 | tower 域 | 64 | 17 | 0 | 37 | 0 | 4 | 6 | 0 | 0 |
 | packages/core | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| app-client | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| 其他测试文件 | 17 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 |
-| 仓库基建 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
+| app-client | 2 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
+| 其他测试文件 | 25 | 0 | 0 | 0 | 0 | 0 | 25 | 0 | 0 |
+| 仓库基建 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
 | 本线文档 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 合计 | 169 | 68 | 3 | 42 | 0 | 10 | 26 | 9 | 11 |
+| 合计 | 180 | 68 | 3 | 42 | 0 | 10 | 35 | 11 | 11 |
 
-两个维度之合计须相等。本表按区域分列合计 169，按类别分列合计 169，两者相等。若某轮之后不等，说明有用例与判据取数口径不一致，须先查清再补。
+两个维度之合计须相等。本表按区域分列合计 180，按类别分列合计 180，两者相等。若某轮之后不等，说明有用例与判据取数口径不一致，须先查清再补。
+
+**件数增长轨迹**：2026-11-30 实测 169 件（ECR-2611-042 重写时点）；ECR-2611-043 新增 `kimicode-ledger-field-check.py` 与 `kimicode-ledger-fields.json` 两件；2026-12-01 第 31 轮中文化断言适配新增 9 件测试文件，合计 180 件。
 
 ---
 
@@ -216,13 +218,14 @@
 |---|---|
 | `packages/core/src/tool/args.ts` | 引擎行为限制 |
 
-### 4.5 app-client（1 件，app-client 与 Web 端）
+### 4.5 app-client（2 件，app-client 与 Web 端）
 
 | 路径 | 类别 |
 |---|---|
 | `packages/app-client/src/client/useKimiWebClient.ts` | 引擎行为限制 |
+| `packages/app-client/test/modelSwitchConfirmGate.test.ts` | 测试适配 |
 
-### 4.6 其他测试文件（17 件，其余测试文件）
+### 4.6 其他测试文件（25 件，其余测试文件）
 
 | 路径 | 类别 |
 |---|---|
@@ -243,8 +246,16 @@
 | `packages/core/test/llm/settle.test.ts` | 测试适配 |
 | `packages/core/test/tool/args.test.ts` | 测试适配 |
 | `packages/core/test/tool/validate.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/notify/notifyUserNudge.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/notify/notifyUserNudgeService.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/notify/tools/notify-user.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/sessionInit/sessionInit.test.ts` | 测试适配 |
+| `packages/kap-server/test/sessions.test.ts` | 测试适配 |
+| `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | 测试适配 |
+| `packages/node-sdk/test/session-prompt-events.test.ts` | 测试适配 |
+| `tests/scenarios/prompt-cache.test.ts` | 测试适配 |
 
-### 4.7 仓库基建（9 件，仓库基建）
+### 4.7 仓库基建（11 件，仓库基建）
 
 | 路径 | 类别 |
 |---|---|
@@ -254,6 +265,8 @@
 | `apps/kimi-code/package.json` | 仓库基建 |
 | `kimicode-backup-repo.sh` | 仓库基建 |
 | `kimicode-ecr-check.py` | 仓库基建 |
+| `kimicode-ledger-field-check.py` | 仓库基建 |
+| `kimicode-ledger-fields.json` | 仓库基建 |
 | `kimicode-sync.py` | 仓库基建 |
 | `scripts/checks/baselines/oxlint-ratchet.json` | 仓库基建 |
 | `scripts/checks/instructions.json` | 仓库基建 |

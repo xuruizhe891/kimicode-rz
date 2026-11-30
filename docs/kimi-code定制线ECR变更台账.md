@@ -1614,13 +1614,14 @@
 
 现状:done.失效点:无.实施提交:`e5b8f130e`（ECR 层重打）与后续断言适配提交。
 
-1. 动机:上游 2026-11-30 推进 26 笔，本线基底 `c90910b77`。待合入 26 笔、486 件改动面（`--no-renames` 口径，17818 增 4912 删）。其中与 tower 相关者一笔，即 `b31ad09c4` 把模式互斥由事件订阅改为进入前显式调用，并修复 tower 进入失败不回滚，另删 worker profile 的 `NotifyUser`。其余 25 笔为桌面端与 app-client 重构、provider 显示名与 id 固定、ui-preferences 新增路由、toolSelect 压缩后目录播报、工具调用顺序恢复、占用会话只读恢复、wire 日志避免物化、kap-server SSH EPIPE 防护、feedback 上传加固与遥测、内建浏览器改 native tool、文档站重构。
+1. 动机:上游 2026-11-30 推进 26 笔，本线基底 `c90910b77`。待合入 26 笔、486 件改动面（`--no-renames` 口径，17818 增 4912 删）。其中与 tower 相关者一笔，即 `b31ad09c4` 把模式互斥由事件订阅改为进入前显式调用，并修复 tower 进入失败不回滚，另删 worker profile 的 `NotifyUser`。其余 25 笔为桌面端与 app-client 重构、provider 显示名与 id 固定、ui-preferences 新增路由、toolSelect 压缩后目录播报、工具调用顺序恢复、占用会话只读恢复、wire 日志避免物化、kap-server SSH EPIPE 防护、feedback 上传加固与遥测、内建浏览器改 native tool、文档站重构。本轮另一项实质工作为全量回归中的中文化断言失配：第 31 轮同步后全量回归实测 14 条英文断言失败，另有 `modelSwitchConfirmGate` 7 条 i18n 选中文失配，合计 21 处，须按参照手册第四节第三类判据逐串处置。
 
 2. 改动内容:
    1. 上游树提交 `288325bc0`，树 `f69af87b7` 等于 `7ed09816d` 的树；ECR 层提交 `e5b8f130e`，定制面 171 件，与同步前 `a6df78e73` 同数、零增零减。
    2. 交集 8 件全部自动合成、零冲突：`towerService.ts`、`workerProfile.ts`、`toolSelect.e2e.test.ts`、`plan.test.ts`、`tool.test.ts`、`useKimiWebClient.ts`、`conversation-events.test.ts`、`oxlint-ratchet.json`。上游单方面新增 93 件、删除 8 件、修改 377 件；定制件未碰 163 件写回索引。
-   3. 中文化断言适配 9 件：`notifyUserNudge.test.ts`、`notifyUserNudgeService.test.ts`、`notify-user.test.ts`、`sessionInit.test.ts`、`session-prompt-events.test.ts`、`sdk-rpc-client-v2.test.ts`、`kap-server/test/sessions.test.ts`、`prompt-cache.test.ts`、`modelSwitchConfirmGate.test.ts`，共 21 处英文断言改为本线中文实得串。
+   3. 中文化断言适配 9 个测试文件、21 处英文断言改为本线中文实得串：`notifyUserNudge.test.ts`、`notifyUserNudgeService.test.ts`、`notify-user.test.ts`、`sessionInit.test.ts`、`session-prompt-events.test.ts`、`sdk-rpc-client-v2.test.ts`、`kap-server/test/sessions.test.ts`、`prompt-cache.test.ts`、`modelSwitchConfirmGate.test.ts`。此 9 件因本次适配进入定制面，故定制面由 171 件升至 180 件；`docs/kimi-code定制清单.md` 分布总表与逐件清单同步更新。
    4. `docs/kimi-code-tower模式说明书.md` 两处 `modeMutexService.ts` 行号引用改为方法名与特征串，因上游 `b31ad09c4` 把该文件由 74 行改为 82 行、被引三段订阅代码整段删除。
+   5. `docs/kimi-code定制线参照手册.md` 两处更新：第二节第二条补入 `worktreeService.test.ts` 三条实得中文与 `LC_ALL=C` 单跑实证；第四节英中对照表加三行共十七串。
 
 3. 权衡记录:
    1. 8 件交集零冲突即不再逐件人工处置：三路合成结果经 `synthesis-check` 跑四个测试件 240 条用例全过，语义成立的证据在案；手工再改一次无依据，且会引入无出处之第三种内容。
@@ -1634,11 +1635,13 @@
    - `python3 kimicode-sync.py verify`：八项判据全过（上游端点唯一、HEAD 单父、上游树提交之树等于上游树、上游端点等于 merge-base、工作区零改动、定制面 171 件、本线提交数 143、四条内容级判据 1/1/5/0）。日志 `/tmp/20261201-verify.log`，214 行。
    - `python3 kimicode-sync.py synthesis-check`：4 个自动合成测试件 240 条用例全过，退出码 0。
    - `python3 kimicode-ecr-check.py --quiet`：判据 157 条全部通过，退出码 0。
-   - `python3 kimicode-ledger-field-check.py --quiet`：条目 66、冻结缺项 17、无新增，退出码 0。
+   - `python3 kimicode-ledger-field-check.py --quiet`：条目 67、冻结缺项 17、无新增，退出码 0。
    - `pnpm install --frozen-lockfile`：退出码 0，`Scope: all 34 workspace projects`、`Lockfile is up to date`。
-   - `pnpm lint`：退出码 0（`check-comments: OK (5662 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3000 findings in 843 files`、`instructions: 13 AGENTS.md files, 297 references resolve`）。
+   - `pnpm lint`：退出码 0（`check-comments: OK (5662 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3000 findings in 843 files`、`instructions: 13 AGENTS.md files, 297 references resolve`）。日志 `/tmp/20261201-lint3.log`，17 行。
    - `pnpm build`：退出码 0，`Web assets OK: ... (783 entries)` 与各包 `Build complete` 齐备。日志 `/tmp/20261201-build.log`，2511 行。
+   - 全量回归两轮：改断言前 24 文件 108 用例失败、30658 通过（`/tmp/20261201-full-regression2.log`，10221 行）；改断言后 17 文件 88 用例失败、30678 通过（`/tmp/20261201-full-regression3.log`，9087 行）。三元组比对：只在本轮出现 2 条，均为 jsdom 5000ms 超时；上一轮有本轮消失 22 条，即所改断言。
    - 单跑各适配文件：`notify` 与 `sessionInit` 5 文件 40 用例全过；`sdk-rpc-client-v2` 与 `session-prompt-events` 与 `kap-server sessions` 3 文件 358 用例全过；`prompt-cache` 18 用例全过；`modelSwitchConfirmGate` 33 用例全过；`worktreeService`（`LC_ALL=C`）85 过 1 跳。
+   - 事实核对脚本 `/tmp/20261201-ctx-verify2.py` 二十项比对，除定制面件数因断言适配由 171 升至 180 外全部一致。
 
 6. 判据行:本笔改动集中于测试断言与文档，判据表既有 157 行已覆盖对应源文件；`kimicode-ecr-check.py` 退出码 0 即证定制仍在。
 
