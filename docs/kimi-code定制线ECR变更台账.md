@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-11-30 当次 `python3 -c` 解析实测重算,口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
+本表按 2026-12-01 当次解析实测重算,口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 58 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044 |
+| `done` | 59 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 66 | — |
+| 合计 | 67 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -138,6 +138,7 @@
 | ECR-2611-042 | 定制清单按区域重写并补齐全部定制件 | 695cddd74 | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-043 | 新增台账七字段核查脚本并冻结历史缺项 | b6ed0f694 | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-044 | 参照手册待验证登记改写与台账缺项处置规定 | 814585c4f | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-001 | 第 31 轮上游同步（上游 `7ed09816d`，26 笔）与中文化断言适配 | e5b8f130e | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -1604,6 +1605,42 @@
    - `pnpm lint` 退出 0（`check-comments: OK (5621 files)`、`Found 0 warnings and 0 errors`、`instructions: 13 AGENTS.md files, 297 references resolve, 9 listed as unresolved`，日志 `/tmp/20261130-299-lint.log`）。
 
 6. 判据行:本笔只改本线文档，不在 `kimicode-ecr-check.py` 之核对范围，故不设判据行；可核对性由本节第 5 条之两条脚本退出码保障。
+
+7. 状态:done.
+
+---
+
+### ECR-2612-001 第 31 轮上游同步（上游 `7ed09816d`，26 笔）与中文化断言适配
+
+现状:done.失效点:无.实施提交:`e5b8f130e`（ECR 层重打）与后续断言适配提交。
+
+1. 动机:上游 2026-11-30 推进 26 笔，本线基底 `c90910b77`。待合入 26 笔、486 件改动面（`--no-renames` 口径，17818 增 4912 删）。其中与 tower 相关者一笔，即 `b31ad09c4` 把模式互斥由事件订阅改为进入前显式调用，并修复 tower 进入失败不回滚，另删 worker profile 的 `NotifyUser`。其余 25 笔为桌面端与 app-client 重构、provider 显示名与 id 固定、ui-preferences 新增路由、toolSelect 压缩后目录播报、工具调用顺序恢复、占用会话只读恢复、wire 日志避免物化、kap-server SSH EPIPE 防护、feedback 上传加固与遥测、内建浏览器改 native tool、文档站重构。
+
+2. 改动内容:
+   1. 上游树提交 `288325bc0`，树 `f69af87b7` 等于 `7ed09816d` 的树；ECR 层提交 `e5b8f130e`，定制面 171 件，与同步前 `a6df78e73` 同数、零增零减。
+   2. 交集 8 件全部自动合成、零冲突：`towerService.ts`、`workerProfile.ts`、`toolSelect.e2e.test.ts`、`plan.test.ts`、`tool.test.ts`、`useKimiWebClient.ts`、`conversation-events.test.ts`、`oxlint-ratchet.json`。上游单方面新增 93 件、删除 8 件、修改 377 件；定制件未碰 163 件写回索引。
+   3. 中文化断言适配 9 件：`notifyUserNudge.test.ts`、`notifyUserNudgeService.test.ts`、`notify-user.test.ts`、`sessionInit.test.ts`、`session-prompt-events.test.ts`、`sdk-rpc-client-v2.test.ts`、`kap-server/test/sessions.test.ts`、`prompt-cache.test.ts`、`modelSwitchConfirmGate.test.ts`，共 21 处英文断言改为本线中文实得串。
+   4. `docs/kimi-code-tower模式说明书.md` 两处 `modeMutexService.ts` 行号引用改为方法名与特征串，因上游 `b31ad09c4` 把该文件由 74 行改为 82 行、被引三段订阅代码整段删除。
+
+3. 权衡记录:
+   1. 8 件交集零冲突即不再逐件人工处置：三路合成结果经 `synthesis-check` 跑四个测试件 240 条用例全过，语义成立的证据在案；手工再改一次无依据，且会引入无出处之第三种内容。
+   2. 中文化断言按参照手册第四节第三类判据改：逐串以 `git log -S '<英文串>' origin/main -- <文件>` 实测上游改动次数，`Cache note.` 为 2 次、其余全部为 1 次，皆落零至二次档，故改断言为本线实得串，并将新增对照补入参照手册第四节附表。
+   3. 版本行在同期提交中递进至 `2.8.5-custom`，不回落至 `2.8.1-custom`：上游本轮未改版本号，本线现行 `2.8.4-custom` 高于 `2.8.1-custom`；若按 `<上游版本>-custom` 字面回落，semver 上反而降版，故按既有惯例在同一上游版本号下递进补丁位。
+   4. 不改 `toolSelect.e2e.test.ts` 之无关差异：本线该处 1 行改动与上游 40 行新增分处不同区块，合成后零冲突、测试通过。
+
+4. 实施提交:上游树提交 `288325bc0`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `e5b8f130e`（`feat: ECR 层重打(交集 8 件,冲突 0 件)`）；断言适配随 `ECR-2612-001` 单独提交。
+
+5. 验证证据出处（2026-12-01 当次）:
+   - `python3 kimicode-sync.py verify`：八项判据全过（上游端点唯一、HEAD 单父、上游树提交之树等于上游树、上游端点等于 merge-base、工作区零改动、定制面 171 件、本线提交数 143、四条内容级判据 1/1/5/0）。日志 `/tmp/20261201-verify.log`，214 行。
+   - `python3 kimicode-sync.py synthesis-check`：4 个自动合成测试件 240 条用例全过，退出码 0。
+   - `python3 kimicode-ecr-check.py --quiet`：判据 157 条全部通过，退出码 0。
+   - `python3 kimicode-ledger-field-check.py --quiet`：条目 66、冻结缺项 17、无新增，退出码 0。
+   - `pnpm install --frozen-lockfile`：退出码 0，`Scope: all 34 workspace projects`、`Lockfile is up to date`。
+   - `pnpm lint`：退出码 0（`check-comments: OK (5662 files)`、`Found 0 warnings and 0 errors`、`ratchet: 72 rules frozen at 3000 findings in 843 files`、`instructions: 13 AGENTS.md files, 297 references resolve`）。
+   - `pnpm build`：退出码 0，`Web assets OK: ... (783 entries)` 与各包 `Build complete` 齐备。日志 `/tmp/20261201-build.log`，2511 行。
+   - 单跑各适配文件：`notify` 与 `sessionInit` 5 文件 40 用例全过；`sdk-rpc-client-v2` 与 `session-prompt-events` 与 `kap-server sessions` 3 文件 358 用例全过；`prompt-cache` 18 用例全过；`modelSwitchConfirmGate` 33 用例全过；`worktreeService`（`LC_ALL=C`）85 过 1 跳。
+
+6. 判据行:本笔改动集中于测试断言与文档，判据表既有 157 行已覆盖对应源文件；`kimicode-ecr-check.py` 退出码 0 即证定制仍在。
 
 7. 状态:done.
 
