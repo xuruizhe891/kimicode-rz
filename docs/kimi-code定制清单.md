@@ -86,7 +86,7 @@
 
 **已从本类移除的一件**：`packages/agent-core-v2/src/agent/changeNotifier/changeNotifierService.ts`。它在 2026-11-13 之前记在本类的原因是"与上游同形态"（Skill 工具禁用时不再拦掉变更提醒）。ECR-2611-005 实施后该文件与 `origin/main` 逐字相同，已不再是定制件，见第 6 节。
 
-同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待决定项。**同目录里还有 `coding.md`（9 行）与 `project-information.md`（11 行）两份英文模板，同样是待决定对象**——这五份合起来的四档做法与代价见 `docs/kimi-code定制线维护手册-v4.md` 8.1 节（该节标题是「英文提示词模板是否中文化」，四档分别是 12、65、74、85 行）。
+同文件里还有第五段 `DELIVERING_WORK_SECTION`，它由 `delivering-work.md` 与 `delivering-work-read-only.md` 两个模板文件代入，仍是英文。把这两份也中文化是同一种改动，目前未做，属待决定项。**同目录里还有 `coding.md`（9 行）与 `project-information.md`（11 行）两份英文模板，同样是待决定对象**——这五份合起来的四档做法与代价见 `docs/kimi-code定制线参照手册.md` 7.1 节（原手册 8.1，该节标题是「英文提示词模板是否中文化」）。
 
 ---
 
@@ -185,7 +185,8 @@
 
 | 文件路径 | 是什么 |
 |---|---|
-| `docs/kimi-code定制线维护手册-v4.md` | 作业程序（本清单的上级文件） |
+| `docs/kimi-code定制线维护手册-v4.md` | 作业规程（本清单的上级文件，只载作业步骤与停止条件） |
+| `docs/kimi-code定制线参照手册.md` | 参照手册（判据、对照表、根因清单、登记与索引，与作业规程成对使用） |
 | `docs/kimi-code定制线ECR变更台账.md` | 变更登记（权威记录） |
 | `docs/kimi-code定制清单.md` | 本清单（按文件路径组织的定制面地图） |
 | `docs/kimi-code定制线演进图.md` | 给用户看的说明，不是作业程序 |

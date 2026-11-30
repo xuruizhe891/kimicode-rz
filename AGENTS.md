@@ -10,7 +10,7 @@
 
 规则文档分布于两处，须严格区分：本仓库根目录**不含** `docs/01-rules.md`、`docs/02-engineering.md` 及 `docs/03-知识文档使用指南.md`（本仓 `docs/` 仅存放上游 VitePress 文档站与定制线维护文档）；上述三份规则文档统一托管于 0802 文档保管仓（绝对路径 `/mnt/sda3/0621V2-mt798x-6.6-mtwifi-auto-20260802-230353/docs/`）。三仓分工及实际配置（分支、备份脚本、远端与 `docs/` 状态）见 0802 仓 `docs/02-engineering.md` 第 0 节。
 
-定制线权威维护文档存放于本仓 `docs/`：变更台账见 `docs/kimi-code定制线ECR变更台账.md`（为 `kimicode-ecr-check.py` 的唯一判据数据源），同步与出包规范见 `docs/kimi-code定制线维护手册-v4.md`，定制项清单见 `docs/kimi-code定制清单.md`。
+定制线权威维护文档存放于本仓 `docs/`：变更台账见 `docs/kimi-code定制线ECR变更台账.md`（为 `kimicode-ecr-check.py` 的唯一判据数据源），同步与出包规范见 `docs/kimi-code定制线维护手册-v4.md`（作业规程，只载作业步骤与停止条件），判据、对照表与索引见 `docs/kimi-code定制线参照手册.md`（与作业规程成对使用），定制项清单见 `docs/kimi-code定制清单.md`。
 
 ## 工作原则
 
