@@ -28,7 +28,7 @@
   3. 总开关 `KIMI_CODE_EXPERIMENTAL_FLAG=1`（只在没有显式配置 `[experimental] tower` 时生效，`app/flag/flagService.ts:61-62`）。
 - 即使开关打开，tower 的工具和 worker profile 也只在进程启动时装配：`TowerFeature` 的构造函数里 `if (!flags.enabled(TOWER_FLAG_ID)) return;`（`features/tower/towerFeature.ts:85`，现取：`grep -n "flags.enabled(TOWER_FLAG_ID)" packages/agent-core-v2/src/features/tower/towerFeature.ts`）。所以运行中改配置必须重启进程（上游文档 `docs/zh/guides/tower.md:42` 写法相同）。
 
-**已验证事实**：tower 与 Goal、Plan、swarm 三种模式互斥。进入 tower 会退出 Plan 和 swarm，并暂停正在跑的 goal（`packages/agent-core-v2/src/agent/modeMutex/modeMutexService.ts:43-49`）；反过来启用 goal、Plan、swarm 会退出 tower（同文件 `agent/modeMutex/modeMutexService.ts:32-41`、`:52-64`）。
+**已验证事实**：tower 与 Goal、Plan、swarm 三种模式互斥。进入 tower 会退出 Plan 和 swarm，并暂停正在跑的 goal，实现在 `packages/agent-core-v2/src/agent/modeMutex/modeMutexService.ts` 的 `beforeTowerEnter()` 方法内；反过来启用 goal、Plan、swarm 会退出 tower，实现为该文件的 `beforePlanEnter()`、`beforeSwarmEnter()` 两个方法与 `GoalUpdated` 事件订阅。上游 `b31ad09c4` 已把原先三段事件订阅改为进入前显式调用，故此处按方法名定位，不按行号。
 
 **已验证事实**：tower 一共注册 13 个工具：`TowerInit`、`TowerPlan`、`TowerSpawn`、`TowerMerge`、`TowerRebase`、`TowerTeardown`、`TowerComplete`、`TowerSend`、`TowerInbox`、`TowerFinding`、`TowerReview`、`TowerMission`、`TowerStatus`（`features/tower/towerFeature.ts:51-65` 的 `TOWER_TOOL_CONTRIBUTIONS`；`grep -rn "readonly name =" packages/agent-core-v2/src/features/tower/tools | wc -l` 当次输出 13）。其中 `TowerComplete` 走 `contributeTool`（`towerFeature.ts:93-99`），其余 12 个走 `contributeService`（`:101-103`），只有 6 个（`TowerFinding`、`TowerInbox`、`TowerMission`、`TowerReview`、`TowerSend`、`TowerStatus`）额外以 `provide(AgentToolContribution, ... when: isTowerWorkerProfile)` 提供给 worker（`:67-74`、`:104-113`）。
 
@@ -345,7 +345,7 @@ tower 的并发预算只取两个量：`budget()` 返回 `Math.max(1, Math.min(g
 
 **要真正关掉实验开关**：把 `config.toml` 的 `tower = true` 删掉或改成 `false`，然后重启进程。开关关闭时，引擎会对所有 tower 工具（含 `TowerComplete`）直接 veto，报 `tower 实验未启用——tower 工具无效。先重新启用该实验(刚打开时需要重启),再驱动 tower 协议`（`features/tower/towerService.ts:235-247`；`TOWER_FLAG_VETO_TOOLS` 在 `:75`）。工具仍挂在注册表里但调用会失败；要彻底从工具列表消失仍需重启（`features/tower/towerFeature.ts:85`）。
 
-**模式互斥也会替你关**：进入 Plan 或 swarm 会触发 tower 退出（`packages/agent-core-v2/src/agent/modeMutex/modeMutexService.ts:32-41`），退出原因是 `mode-mutex`。
+**模式互斥也会替你关**：进入 Plan 或 swarm 会触发 tower 退出，退出原因是 `mode-mutex`。实现在 `agent/modeMutex/modeMutexService.ts` 的 `beforePlanEnter()` 与 `beforeSwarmEnter()`，二者皆在 tower 生效时调 `tower.exit('mode-mutex')`。
 
 ### 5.3 怎么退（清理工作区）
 

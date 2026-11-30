@@ -95,7 +95,7 @@
 
 **第一条：测试临时 git 仓库需全局身份**。`test/features/tower/store.test.ts` 失败，报 `git commit` 作者身份未知。已设全局 `user.name` 与 `user.email`；换机重装后如再现，先查全局身份。
 
-**第二条：git 消息随系统语言本地化**。同一测试文件之断言匹配英文 `/already exists/`，本机中文环境输出「已经存在」，固定失败。官方英文环境不触发。使用者已决定登记为环境差异，不改测试。
+**第二条：git 消息随系统语言本地化**。`test/features/tower/store.test.ts` 之断言匹配英文 `/already exists/`，本机中文环境输出「致命错误：…已经存在」，固定失败。同类：`test/app/worktree/worktreeService.test.ts` 之 `locked`、`submodules` 两条，实得为「致命错误：无法删除一个锁定的工作区」与「致命错误：无法移动或删除包含子模组的工作区」；该文件 `creates a detached checkout` 一条断言 `HEAD is now at`，实得为 git 中文输出。官方英文环境不触发。使用者已决定登记为环境差异，不改测试；`worktreeService.test.ts` 以 `LC_ALL=C` 单跑 85 过 1 跳，可作该登记之实证。
 
 **第三条：oauth 测试超时**。`test/mcpCore/oauth/` 下报 `Test timed out in 15000ms`。判据三条：该文件在本线 HEAD 与 `origin/main` 之 blob 相同；纯上游目录单跑同样失败；全部为超时而非断言失败。失败条数与具体文件每次浮动，判据为全部在该目录下且均为 15000ms 超时，非固定条数。浮动幅度不得当作「已修好」或「已变坏」。
 
@@ -171,6 +171,9 @@
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | `You are Kimi Code CLI` | `你是 ${product_name}`，其中 `DEFAULT_PRODUCT_NAME = 'Kimi Code CLI'`，见 `profile-shared.ts:109` | 2026-11-30 |
 | `packages/agent-core-v2/src/features/skill/catalog/registry.ts` | `Available skills` | `当前可用的 skill`，另见 `profile-shared.ts` 之 `SKILLS_SECTION_PROSE`，两处同形 | 2026-11-30 |
 | `packages/agent-core-v2/src/features/tower/tower.ts`、`tools/status/statusReader.ts:152` | `Tower mode: OFF`、`the tower experiment is disabled` | `tower 模式:关闭`、`tower 实验未启用` | 2026-11-30 |
+| `packages/node-sdk/test/sdk-rpc-client-v2.test.ts`，影响断言 `'Tower mode: ON\nTower is not initialized.'` 与 `'Tower status — ON'`、`'Base:'`、`'Missions:'`、`'Roster:'`、`'Review gate:'`、`'Inbox:'`、`'Concurrency:'`、`'Recent activity:'` | 上述九串 | 对应中文见 `statusReader.ts` 之 `readTowerStatusSummary` | 2026-12-01 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`，影响断言 `'When \`NotifyUser\` is available'` | `When \`NotifyUser\` is available` | `` `NotifyUser` 可用时 `` | 2026-12-01 |
+| `packages/app-client/test/modelSwitchConfirmGate.test.ts`，云端规则 `zh` 字段 | `Cache note.`、`Highspeed note.`、`Old-session warning.`、`Effort hint.`、`Effort warning.` | `缓存提示。`、`高速提示。`、`旧会话警告。`、`思考强度提示。`、`思考强度警告。` | 2026-12-01 |
 
 **本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
 

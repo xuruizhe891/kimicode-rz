@@ -181,7 +181,7 @@ describe('SessionInitService', () => {
     const runArgs = run.mock.calls[0]!;
     expect(runArgs[0]).toMatchObject({ agentId: 'agent-0', generation: 1 });
     expect(runArgs[1]).toMatchObject({ kind: 'prompt' });
-    expect((runArgs[1] as { prompt: string }).prompt).toContain('Task requirements:');
+    expect((runArgs[1] as { prompt: string }).prompt).toContain('任务要求：');
 
     expect(appendReminder).toHaveBeenCalledTimes(1);
     const [content, notification] = appendReminder.mock.calls[0] as [
