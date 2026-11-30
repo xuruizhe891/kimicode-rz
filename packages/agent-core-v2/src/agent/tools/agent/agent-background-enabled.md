@@ -1,1 +1,1 @@
-With `run_in_background=true`, the subagent runs detached and its result arrives automatically in a later turn; continue with other work or respond to the user, and never fabricate or predict the result. Use it only when you have other work to do meanwhile. When your next step needs the result, run the subagent in the foreground instead of launching it in the background and waiting on it.
+设 `run_in_background=true` 时，子代理独立运行，结果会在之后的回合自动送达；你可以同时做其他工作或回应用户，但绝不要臆造或猜测该结果。只有同时还有别的活可做时才用它。下一步需要该结果时，改为在前台运行子代理，而不是在后台启动后再等待。

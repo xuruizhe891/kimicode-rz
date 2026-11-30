@@ -10,7 +10,7 @@ export class GitError extends Error {
     readonly stderr: string,
     readonly exitCode?: number,
   ) {
-    super(`git ${args.join(' ')} failed: ${stderr.trim() || 'unknown error'}`);
+    super(`git ${args.join(' ')} 执行失败：${stderr.trim() || '未知错误'}`);
     this.name = 'GitError';
   }
 }
@@ -72,7 +72,7 @@ export async function hasAnyCommit(cwd: string): Promise<boolean> {
 
 export async function currentBranch(cwd: string): Promise<string> {
   const branch = await git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']);
-  if (branch === 'HEAD') throw new Error('cannot determine base branch from a detached HEAD');
+  if (branch === 'HEAD') throw new Error('HEAD 处于游离状态,无法确定 base 分支');
   return branch;
 }
 
@@ -191,7 +191,7 @@ export async function mergeNoFf(cwd: string, revision: string, message?: string)
   if (await hasMergeHead(cwd)) {
     throw new GitError(
       ['merge', '--no-ff', revision],
-      'cannot start a tower merge while MERGE_HEAD already exists; finish or abort the existing merge first',
+      'MERGE_HEAD 已存在时不能开始 tower 合并;先完成或中止既有的合并',
     );
   }
   const headBefore = await branchTip(cwd, 'HEAD');
@@ -211,7 +211,7 @@ export async function mergeNoFf(cwd: string, revision: string, message?: string)
     } catch (inspectionError) {
       throw new GitError(
         ['merge', '--abort'],
-        `recovery-required: could not inspect MERGE_HEAD after the merge failed: ${inspectionError instanceof Error ? inspectionError.message : String(inspectionError)}`,
+        `需恢复:合并失败后无法检查 MERGE_HEAD:${inspectionError instanceof Error ? inspectionError.message : String(inspectionError)}`,
       );
     }
     if (mergeLeftBehind) {
@@ -220,21 +220,21 @@ export async function mergeNoFf(cwd: string, revision: string, message?: string)
       } catch (abortError) {
         throw new GitError(
           ['merge', '--abort'],
-          `recovery-required: ${abortError instanceof Error ? abortError.message : String(abortError)}`,
+          `需恢复:${abortError instanceof Error ? abortError.message : String(abortError)}`,
         );
       }
       const problems: string[] = [];
-      if (await hasMergeHead(cwd)) problems.push('MERGE_HEAD still exists');
+      if (await hasMergeHead(cwd)) problems.push('MERGE_HEAD 仍然存在');
       if ((await branchTip(cwd, 'HEAD')) !== headBefore) {
-        problems.push('HEAD was not restored to the pre-merge commit');
+        problems.push('HEAD 未恢复到合并前的提交');
       }
       if ((await git(cwd, ['status', '--porcelain'])) !== statusBefore) {
-        problems.push('the index or worktree differs from its pre-merge state');
+        problems.push('索引或工作树与其合并前状态不一致');
       }
       if (problems.length > 0) {
         throw new GitError(
           ['merge', '--abort'],
-          `recovery-required: merge abort did not restore the checkout (${problems.join('; ')})`,
+          `需恢复:合并中止未能恢复检出(${problems.join('; ')})`,
         );
       }
     }
