@@ -70,6 +70,7 @@
 | minidb 测试        | `pnpm --filter @moonshot-ai/minidb test`             | 未纳入根目录测试集及 CI 流程，须独立运行                                                                                                                                                                                 |
 | pi-tui 测试        | `pnpm --filter @moonshot-ai/pi-tui test`             | 基于 `node --test` 运行                                                                                                                                                                                                  |
 | 定制线台账校验     | `python3 kimicode-ecr-check.py --quiet`              | 退出码 0 表示全部判据通过；用于核验台账判据表全部行及上游引用 hash，条数以脚本当次打印的「判据条数」为准，凡修改定制面文件后均须运行                                                                                            |
+| 定制线台账字段校验 | `python3 kimicode-ledger-field-check.py --quiet`     | 退出码 0 表示无新增缺项；已知缺项冻结于 `kimicode-ledger-fields.json`，历史条目缺项属既定事实，新增条目须七字段齐全，凡新增或修改台账条目后均须运行                                                                                          |
 
 - 缺陷修复须附带“修复前可稳定复现失败”的回归测试，选取可观测目标契约的最小测试边界。模块公开接口可复现时直接测试该接口；跨层故障须自真实入口验证（KAP 行为用 `tests/scenarios`，TUI/Web/Desktop/ACP 界面行为用 `tests/e2e`），并覆盖同一缺陷的衍生触发路径。
 - 常规测试运行于 Linux；涉及桌面端特定逻辑时须同步运行 Windows 专项测试。凡改动涉及文件路径、子进程、shell 或终端输入，须在提交正文列明核验平台及验证方式。

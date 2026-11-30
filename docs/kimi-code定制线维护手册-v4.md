@@ -426,6 +426,8 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 **判据行**。判据表在台账第六章，系 `kimicode-ecr-check.py` 之数据源。表有四列：编号、路径、特征串、判据。判据形态七种，即 `至少 N 处`、`恰好 N 处`、`零处`、`中文至少 N 字`、`路径不存在`、`与上游相同`、`与上游不同`。
 
+**字段校验**。新增或修改条目后，跑 `python3 kimicode-ledger-field-check.py --quiet`。其按七字段逐条核验，已知缺项冻结于 `kimicode-ledger-fields.json`；修复历史缺项后以 `--update-baseline` 下调冻结项。退出码零方可继续。
+
 加行顺序如下。其一，定判据形态：能选特征串者不选 blob 比对，因特征串命中说明那处改动仍在，blob 不同可能全为上游之改动。其二，取本线那处改动中独有之字符串，须对上游副本 `grep -c` 得零方算独有，零命中时退出码一属正常。其三，路径须在 HEAD 中真实存在，以 `git cat-file -e` 核之。其四，于表格末尾加行，不改其他行。其五，跑 `python3 kimicode-ecr-check.py --quiet`，新行必须通过。路径随上游改名时，不删行、改路径，以 basename 于 `git ls-tree` 中找同名文件，唯一命中方改。
 
 **定制存在核查**。每次上游合并后跑 `python3 kimicode-ecr-check.py`，退出码零表示全部条目状态与树上事实一致，非零者按状态表改判。判据表之每一处维护，即改路径、改形态、加行、删行，皆须于台账文件头「本文件的历史注记」追加一段，格式照台账既有注记，当场追加，不留至下一轮。
