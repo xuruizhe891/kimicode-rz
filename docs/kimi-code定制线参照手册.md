@@ -288,19 +288,31 @@
 
 ### 7.1 英文提示词模板是否中文化，待使用者决定
 
-涉及五份文件，即 `packages/agent-core-v2/src/app/agentProfileCatalog/` 下之 `system.md`、`coding.md`、`delivering-work.md`、`delivering-work-read-only.md`、`project-information.md`，当前全为英文。本线已将 `profile-shared.ts` 之四段提示常量译为中文，同一份系统提示中中英混排。只翻正文不翻标题，会使模型读到语境不一致之提示词，故要么不翻，要么成组翻。四档做法，即只翻两份、连 `system.md`、连 `coding.md`、五份全翻，其行数与冲突面之权衡见手册备份版 7.5；建议取第二或第三档。
+涉及五份文件，均在 `packages/agent-core-v2/src/app/agentProfileCatalog/` 下，即 `system.md`、`coding.md`、`delivering-work.md`、`delivering-work-read-only.md`、`project-information.md`。此五份当前全为英文。本线已将 `profile-shared.ts` 之四段提示常量译为中文，故同一份系统提示内中英混排。
 
-后果链：每中文化一段提示，上游即可能有用例按英文特征串断言之。现状为 `session-prompt-events.test.ts` 断言 `'Available skills'`，已永红。中文化扩至 `system.md` 时，须先将此预期写入台账。验证方法：使用者决定范围后，按作业手册 2.10 立号实施。
+**何以不能下结论**：只翻正文而不翻标题，会使模型读到语境不一致之提示词；故要么不翻，要么成组翻。四档做法，即只翻两份、连 `system.md`、连 `coding.md`、五份全翻，其行数与冲突面之权衡见手册备份版 7.5。建议取第二或第三档，惟定档须由使用者决定。
+
+**后果链**：每中文化一段提示，上游即可能有用例按英文特征串断言该段。现状为 `session-prompt-events.test.ts` 断言 `'Available skills'`，已长期失败。中文化扩至 `system.md` 时，须先将此预期写入台账。
+
+**验证方法**：使用者决定范围后，按作业手册 2.10 立号并实施；实施后以 `pnpm exec vitest run --reporter=agent <相关测试目录>` 与全量回归核定。
 
 ### 7.2 `~/.kimi-code/SYSTEM.md` 与仓库内提示词之组合顺序
 
-代码层机制，2026-11-26 复核：`systemFile.ts` 读 `~/.kimi-code/SYSTEM.md` 作外层模板；`renderPromptTemplateResult` 之规则为，模板中有 `${base_prompt}` 占位符时方渲染内置结构并注入，无则整体替换。故本机为「覆盖层包住内置结构」抑或「整体替换」，取决于本机该文件之内容。
+代码层机制已于 2026-11-26 复核。`systemFile.ts` 读 `~/.kimi-code/SYSTEM.md` 作外层模板；`renderPromptTemplateResult` 之规则为，模板中有 `${base_prompt}` 占位符时方渲染内置结构并注入，无则整体替换。故本机为「覆盖层包住内置结构」抑或「整体替换」，取决于本机该文件之内容。
 
-**未查实之一项**：本机 `SYSTEM.md` 中有无 `${base_prompt}`。验证方法：`grep -c 'base_prompt' ~/.kimi-code/SYSTEM.md`。此步涉及读工作目录之外之文件，由使用者决定是否执行。不执行时，不得据本节推断本机所用为哪种组合；两种皆可正常工作，其差别在改提示词时改哪一份。
+**未查实之一项**：本机 `SYSTEM.md` 中有无 `${base_prompt}`。
+
+**验证方法**：`grep -c 'base_prompt' ~/.kimi-code/SYSTEM.md`。此步涉及读工作目录之外之文件，须由使用者决定是否执行。
+
+**不执行时之约束**：不得据本节推断本机所用为哪种组合。两种皆可正常工作，其差别只在改提示词时改哪一份。
 
 ### 7.3 `apply` 收尾提示加测试路径，待实施
 
-第四节之提前发现做法，即测试适配类失败于 `apply` 后、`finish` 前跑一遍 test/ 路径，目前靠人工。实施：改 `kimicode-sync.py` 之 `apply` 收尾段，加此提示，属仓库基建，实施前按作业手册 2.10 立号。查实后删本条。
+参照手册第四节之提前发现做法，即测试适配类失败于 `apply` 后、`finish` 前跑一遍 test/ 路径，目前靠人工执行。
+
+**实施内容**：改 `kimicode-sync.py` 之 `apply` 收尾段，加此提示。属仓库基建，实施前按作业手册 2.10 立号。
+
+**查实后处置**：本条删除，不留痕迹。
 
 ---
 
