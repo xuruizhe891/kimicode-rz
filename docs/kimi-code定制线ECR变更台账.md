@@ -1628,7 +1628,7 @@
    3. 版本行递进而不回落：同 `ECR-2612-001` 权衡记录第 3 条，字面回落构成 semver 降版。
    4. 不跟随上游新增的组织托管策略能力：该能力为 136 件新子系统，本线零定制、无需跟；其对 `externalHooks` 的改动属 `AGENTS.md` 契约高危区，本轮只接受上游实现，不改本线中文 hook 说明。
 
-4. 实施提交:上游树提交 `1b45ae1c9`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `ad6fd72c6`（`feat: ECR 层重打(交集 11 件,冲突 2 件)`）；版本行 `4d3ae293a`（`feat: 版本行递进至 2.8.6-custom(第 32 轮出包)`）；台账 `580627aae`（`docs: 台账补登 ECR-2612-002 与状态分布`）。
+4. 实施提交:上游树提交 `1b45ae1c9`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `ad6fd72c6`（`feat: ECR 层重打(交集 11 件,冲突 2 件)`）；版本行 `4d3ae293a`（`feat: 版本行递进至 2.8.6-custom(第 32 轮出包)`）；台账 `580627aae`（`docs: 台账补登 ECR-2612-002 与状态分布`）；回填 `41fae69b4`；测试适配 `f4aa78d0d`（`test: 解冲突件的 token 期望值改本线实得值`）。
 
 5. 验证证据出处（2026-12-02 当次）:
    - `python3 kimicode-sync.py plan`：上游端点 `7ed09816d`、上游新版 `8bf8ba3c8`、30 笔、617 件、交集 11 件（M 11 / A 0 / D 0）、定制面 180 件、未碰 169 件、上游单方新增 209 修改 397 删除 0。日志 `/tmp/20261202-plan.log`，55 行。
@@ -1640,6 +1640,15 @@
    - `python3 kimicode-ecr-check.py`：判据 157 条全部通过，退出码 0。上游引用已更新至 `8bf8ba3c8`。日志 `/tmp/20261202-ecr2.log`，319 行。
    - `python3 kimicode-ledger-field-check.py --quiet`：条目 67、冻结缺项 17、无新增，退出码 0。日志 `/tmp/20261202-field2.log`，5 行。
    - 同步前备份：`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`，归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261202-124129.tar`，2.9G。日志 `/tmp/20261202-backup.log`，13 行。`consistency=changed:1`（`.git`），因同轮执行 `fetch` 与只读命令所致。
+   - 测试适配提交 `f4aa78d0d`：两件解冲突件的 token 期望值 70 处改为本线实得值。首轮替换漏 `raw.prompt_tokens` 键，补 5 处；`tool.test.ts` 第三段 15 处以区间 5076-5099 补；末段用 vitest `-u` 重录（仅 1 处更新），diff 逐行核验 30 组全部仅数字不同。
+   - 定向测试：20 文件 525 用例全过、退出码 0。日志 `/tmp/20261202-targeted5.log`。
+   - 全量回归：`Test Files 18 failed | 1676 passed | 7 skipped (1701)`、`Tests 90 failed | 31586 passed | 42 skipped (31718)`，耗时 627.58 秒。失败归因七类合计 89 条唯一用例：路径含空格 77、locale 5、jsdom 3、Electron SUID 1、本机 I/O 慢 1、上游 reason 分类受 locale 影响 1、auto-compaction 既有登记 1；汇总行 90 与 89 之差为 `vis-server` 一条重复打印。无一指向本线代码。日志 `/tmp/20261202-full-regression.log`，38431 行。
+   - `pnpm lint`：退出 0（`check-comments: OK (5779 files)`、`Found 0 warnings and 0 errors`、`check-import-boundaries: OK (1483 files)`、`ratchet: 72 rules frozen at 2985 findings in 838 files`、`instructions: 14 AGENTS.md files, 298 references resolve`）。日志 `/tmp/20261202-lint.log`，17 行。
+   - 两条 typecheck（`agent-core-v2` 与 `core`）：均零输出、退出 0。
+   - `pnpm --filter @moonshot-ai/minidb test`：44 文件 553 用例过、1 跳过、零失败，日志 165 行。
+   - `pnpm --filter @moonshot-ai/pi-tui test`：1264 用例、1262 过、0 失败、2 跳过，日志 1687 行。
+   - 构建四步：`Web assets OK: ... (783 entries)`、`==> Native build complete`、`Native smoke passed`、`Wrote native artifact:` 与 `Wrote artifact checksum:` 齐备。
+   - 产物身份：`kimi-code-linux-x64.zip` 66581122 字节，sha256 `d79fb3b5aa7c7610e1711dc53214819b62af87174626e6354e2a3abf4460135d`，`sha256sum -c` 输出「成功」；`--version` 为 `2.8.6-custom`；解包二进制 190778560 字节、sha256 `fea202ba7aa6c8f22bce9992dac8f8ff12b77818b9a4f0d0f849b56ffe7fb1b2`；产物时间戳 2026-12-02 13:19:27，`git ls-files` 7308 件晚于产物者 0 件。出包记录 `tmp/ai-sessions/20261202-02-出包记录.md`。
 
 6. 判据行:本笔改动集中于上游同步、两件测试解冲突与版本行，判据表既有 157 行已覆盖对应源文件与测试件；`kimicode-ecr-check.py` 退出码 0 即证定制仍在，其中 `ECR-2611-002` 之 `plan.test.ts` blob 与上游不同、`ECR-2611-034` 之 `useKimiWebClient.ts` 特征串命中，直接证明两件冲突处置未丢本线形态。
 
