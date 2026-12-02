@@ -291,8 +291,8 @@ describe('Session.prompt events', () => {
           reason: 'completed',
         }),
       );
-      expect(systemPromptOf(model.requests()[0])).toContain('You are Kimi Code CLI');
-      expect(systemPromptOf(model.requests()[0])).toContain('Available skills');
+      expect(systemPromptOf(model.requests()[0])).toContain('你是 Kimi Code CLI');
+      expect(systemPromptOf(model.requests()[0])).toContain('当前可用的 skill');
     } finally {
       await harness.close();
     }
@@ -367,7 +367,7 @@ describe('Session.prompt events', () => {
           type: 'session.meta.updated',
         }),
       );
-      expect(historyOf(model.requests()[0])).toContain('Task requirements:');
+      expect(historyOf(model.requests()[0])).toContain('任务要求：');
     } finally {
       await harness.close();
     }
@@ -400,7 +400,7 @@ describe('Session.prompt events', () => {
           sessionId: session.id,
           agentId: spawned?.type === 'subagent.spawned' ? spawned.subagentId : undefined,
           origin: { kind: 'system_trigger', name: 'subagent' },
-          prompt: expect.stringContaining('Task requirements:'),
+          prompt: expect.stringContaining('任务要求：'),
         }),
       );
     } finally {

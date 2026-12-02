@@ -9,19 +9,19 @@ export const TowerTeardownToolInputSchema = z
       .boolean()
       .optional()
       .describe(
-        'Remove worktrees even when they contain uncommitted changes — a worktree whose roster agent is still running is kept regardless',
+        '即使工作树含未提交改动也移除工作树——名册 agent 仍在运行的工作树无论如何都保留',
       ),
     exclude: z
       .array(z.string())
       .optional()
       .describe(
-        'Worktree names to keep — they are skipped and reported, whatever their state',
+        '要保留的工作树名——无论状态如何,它们会被跳过并报告',
       ),
     dry_run: z
       .boolean()
       .optional()
       .describe(
-        'Print the would-remove / would-keep list with reasons without changing anything on disk or in state',
+        '只打印会移除/会保留的清单与理由,不改动磁盘与状态上的任何东西',
       ),
   })
   .strict();

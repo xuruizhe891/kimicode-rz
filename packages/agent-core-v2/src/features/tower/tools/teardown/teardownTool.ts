@@ -36,7 +36,7 @@ export class TowerTeardownTool implements ITowerTeardownTool {
       };
     }
     return {
-      description: `Tearing down tower workspace${args.dry_run === true ? ' (dry run)' : args.force === true ? ' (force)' : ''}`,
+      description: `正在拆除 tower 工作区${args.dry_run === true ? '(试运行)' : args.force === true ? '(强制)' : ''}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -51,7 +51,7 @@ export class TowerTeardownTool implements ITowerTeardownTool {
             this.sessions.get(priorOwner) !== undefined
           ) {
             throw new TowerProtocolError(
-              `tower workspace is owned by a live session (${priorOwner}) — tearing it down would dismantle that session's fleet. Use TowerTeardown from that session, or close it first.`,
+              `tower 工作区归一个活跃会话所有(${priorOwner})——拆除它会破坏那个会话的集群。请从该会话执行 TowerTeardown,或先关闭它`,
             );
           }
           const liveAgentIds = new Set(
@@ -71,11 +71,11 @@ export class TowerTeardownTool implements ITowerTeardownTool {
           return {
             output: [
               args.dry_run === true
-                ? 'tower teardown (dry run — nothing was changed):'
-                : 'tower teardown:',
+                ? 'tower 拆除(试运行——未改动任何东西):'
+                : 'tower 拆除:',
               ...report.map((line) => `- ${line}`),
               '',
-              'Tower mode stays active — the next objective starts with TowerInit, and the human can turn the mode off with /tower off. .tower/comms/ (state, inbox, findings, reviews, activity log) is kept as the audit trail — remove it by hand only if you are sure.',
+              'tower 模式仍然生效——下一个目标从 TowerInit 开始,使用者可以用 /tower off 关闭该模式。.tower/comms/(状态、收件箱、发现、评审、活动日志)作为审计痕迹保留——只有确有把握时才手工删除它',
             ].join('\n'),
           };
         }),

@@ -10,6 +10,7 @@ type AnyAjv = Ajv | Ajv2019 | Ajv2020;
 const ajvOptions = {
   strict: false,
   allErrors: true,
+  coerceTypes: true,
   logger: {
     log: (...args: unknown[]) => log.debug(args.map(String).join(' ')),
     warn: (...args: unknown[]) => log.warn(args.map(String).join(' ')),

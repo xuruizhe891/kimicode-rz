@@ -7,7 +7,7 @@ export const TowerRebaseToolInputSchema = z
   .object({
     mission: z
       .string()
-      .describe('Mission id (e.g. "M3") whose branch should be rebased onto the current base'),
+      .describe('要把其分支变基到当前 base 的任务 id(如 "M3")'),
   })
   .strict();
 
