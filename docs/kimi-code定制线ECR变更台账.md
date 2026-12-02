@@ -1725,6 +1725,8 @@
    - `python3 kimicode-sync.py apply`：上游树 `9393ade8b`、上游树提交 `2fc06d954`、移走 0 件、写出 61 件、覆盖 260 件、合成 5 件、写回 174 件，八段数字与 `plan` 逐项相等。日志 `/tmp/20261203-02-apply.log`，49 行。
    - `AGENTS.md` 处置验证：`/tmp/20261203-04-verify-rebuild.log`（剔除上游侧后与本地旧版差异 0 段）、`/tmp/20261203-05-verify-agents.log`（处置后差异 1 段、仅 Node 版本行、无残留冲突标记）。
    - `python3 kimicode-sync.py status`：待人工处置 1 件，`AGENTS.md` 显示「无冲突标记，可提交」。日志 `/tmp/20261203-06-status.log`，7 行。
+   - `python3 kimicode-sync.py finish`：1 件处置完、零缺失、ECR 树 `6633b8d3de`、ECR 提交 `ff1c5119af`、`update-ref` 退出码 0、刷新后 status 0 行。日志 `/tmp/20261203-24-finish.log`，19 行。
+   - `python3 kimicode-sync.py verify`（出包后复跑）：八项判据全过（上游端点唯一、HEAD 单父、上游树提交之树等于上游树、上游端点等于 merge-base、工作区零改动、定制面 180 件、本线提交数 159、四条内容级判据 1/1/5/0）。日志 `/tmp/20261203-87-verify2.log`。
    - 定向测试：`packages/agent-core-v2/test/tool/tool.test.ts`、`packages/kap-server/test/sessions.test.ts`、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts` 三文件 492 用例全过、退出码 0，耗时 105.04 秒。日志 `/tmp/20261203-13-targeted2.log`，119 行。首跑失败原因为上游新增依赖 `toml-eslint-parser` 未安装（`ERR_MODULE_NOT_FOUND`，日志 `/tmp/20261203-09-targeted.log` 第 193 行），`pnpm install --frozen-lockfile` 退出码 0 后复测通过。
    - 同步前备份：`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`、`consistency=clean`，归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261203-000946.tar`，3.0G。日志 `/tmp/20261203-01-backup.log`，12 行。
    - `pnpm install --frozen-lockfile`：退出码 0，`Scope: all 34 workspace projects`、`Lockfile is up to date`、`Packages: +3 -1`。日志 `/tmp/20261203-12-install.log`，31 行。
