@@ -7,7 +7,7 @@ export const TowerMergeToolInputSchema = z
   .object({
     branch: z
       .string()
-      .describe('要合并进 base 分支的任务分支(如 "feat/vulkan-build")'),
+      .describe('The mission branch to merge into the base branch (e.g. "feat/vulkan-build")'),
   })
   .strict();
 

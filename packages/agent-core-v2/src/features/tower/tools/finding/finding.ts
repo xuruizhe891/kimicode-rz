@@ -5,13 +5,13 @@ import { type AgentTool } from '#/tool/toolContract';
 
 export const TowerFindingToolInputSchema = z
   .object({
-    type: z.enum(['bug', 'improve', 'vuln', 'idea']).describe('发现类别'),
-    title: z.string().describe('简短的发现标题'),
+    type: z.enum(['bug', 'improve', 'vuln', 'idea']).describe('Finding category'),
+    title: z.string().describe('Short finding title'),
     severity: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-    summary: z.string().describe('发现了什么,用一两句话说明'),
-    location: z.string().optional().describe('该发现涉及的文件/符号'),
-    details: z.string().describe('完整细节:证据、复现步骤、影响'),
-    suggested_fix: z.string().describe('你会怎么处理它'),
+    summary: z.string().describe('What was found, in a sentence or two'),
+    location: z.string().optional().describe('File/symbol the finding concerns'),
+    details: z.string().describe('Full details: evidence, reproduction, impact'),
+    suggested_fix: z.string().describe('What you would do about it'),
   })
   .strict();
 

@@ -20,7 +20,7 @@ describe('builtin agent profiles', () => {
 
   it('caps the default profile delegation at non-spawning profiles', () => {
     const agent = profile('agent');
-    expect(agent.subagents).toEqual(['coder']);
+    expect(agent.subagents).toEqual(['coder', 'explore', 'plan']);
   });
 
   it('keeps plan mode entry out of every builtin profile and plan review on the default one', () => {
@@ -33,16 +33,16 @@ describe('builtin agent profiles', () => {
 
   it('uses read-only prompts for explore and plan while preserving AGENTS.md', () => {
     const coderPrompt = profile('coder').renderSystemPrompt({ agentsMd: 'AGENTS' }).text;
-    expect(coderPrompt).toContain('# 编码');
-    expect(coderPrompt).toContain('在宣布某项改动完成之前');
+    expect(coderPrompt).toContain('# Coding');
+    expect(coderPrompt).toContain('Before you call a change done');
     expect(coderPrompt).toContain('# Project information');
     expect(coderPrompt).toContain('AGENTS');
 
     for (const name of ['explore', 'plan']) {
       const prompt = profile(name).renderSystemPrompt({ agentsMd: 'AGENTS' }).text;
-      expect(prompt).not.toContain('# 编码');
-      expect(prompt).not.toContain('在宣布某项改动完成之前');
-      expect(prompt).toContain('区分已确认的发现与推测');
+      expect(prompt).not.toContain('# Coding');
+      expect(prompt).not.toContain('Before you call a change done');
+      expect(prompt).toContain('distinguish confirmed findings from hypotheses');
       expect(prompt).toContain('# Project information');
       expect(prompt).toContain('AGENTS');
     }
@@ -51,6 +51,6 @@ describe('builtin agent profiles', () => {
   it('renders the explore subagent role once', () => {
     const prompt = profile('explore').renderSystemPrompt({}).text;
 
-    expect(prompt.split('你是子代理（subagent）')).toHaveLength(2);
+    expect(prompt.split('You are a subagent;')).toHaveLength(2);
   });
 });

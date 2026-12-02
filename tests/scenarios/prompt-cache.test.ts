@@ -204,7 +204,7 @@ const CHANGES: readonly Change[] = [
   {
     name: 'turning plan mode on',
     apply: agentConfig({ plan_mode: true }),
-    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toContain('Plan 模式已生效'),
+    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toContain('Plan mode is active'),
   },
   {
     name: 'turning swarm mode on',
@@ -281,7 +281,7 @@ describe('a goal started between two turns', () => {
     await turn(kap, session.id, 'Work on the goal.');
 
     const goalTurn = model.requests('main')[1];
-    expect(goalTurn?.remindersSinceReply.join('\n')).toMatch(/生效的目标下工作[\s\S]*Write one haiku about caches\./);
+    expect(goalTurn?.remindersSinceReply.join('\n')).toMatch(/active goal[\s\S]*Write one haiku about caches\./);
     expect(model.promptCache().filter((entry) => entry.role === 'main').map(({ baseline }) => baseline)).toEqual([undefined, 0, 1]);
     expect(model.promptCacheProblems()).toEqual([]);
   });

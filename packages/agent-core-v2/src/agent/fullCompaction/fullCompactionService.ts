@@ -284,7 +284,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
   private historyRequestTokens(messages: readonly Message[]): number {
     const estimated = this.requestTokens(messages);
     const usageAnchored = this.usageAnchoredRequestTokens(messages);
-    return usageAnchored ?? estimated;
+    return usageAnchored === undefined ? estimated : Math.max(estimated, usageAnchored);
   }
 
   private usageAnchoredRequestTokens(messages: readonly Message[]): number | undefined {
@@ -652,7 +652,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
     const startedAt = Date.now();
     this.loopService.flushReminders();
     const originalRaw = [...this.loopService.rawHistory()];
-    const originalHistory = originalRaw.map((entry) => contextFromHistoryEntry(entry));
+    const originalHistory = this.loopService.previewRequestContent().messages.map((entry) => contextFromHistoryEntry(entry));
     const tokensBefore = this.historyRequestTokens(originalHistory);
     let retryCount = 0;
     let thinkingEffort = this.loopService.data().thinkingLevel;
@@ -788,8 +788,14 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const summary = await this.postProcessSummary(attempt.summary);
       const wireLines = await this.captureWireLines();
       signal.throwIfAborted();
+      const recoveryFooter = this.renderRecoveryFooter(wireLines);
       const summaryText = buildCompactionSummaryText(summary);
-      const summaryOutputTokens = attempt.summaryOutputTokens;
+      const contextSummary = recoveryFooter === undefined ? summaryText : `${summaryText}\n\n${recoveryFooter}`;
+      const summaryOutputTokens =
+        attempt.summaryOutputTokens === undefined
+          ? undefined
+          : attempt.summaryOutputTokens +
+            (recoveryFooter === undefined ? 0 : this.tokenCounting.estimateText(recoveryFooter));
       const dropped = droppedCount === 0 ? undefined : droppedCount;
       this.loopService.flushReminders();
       const currentRaw = this.loopService.rawHistory();
@@ -799,7 +805,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const currentHistory = currentRaw.map((entry) => contextFromHistoryEntry(entry));
       const compacted = buildContextCompactionShape(currentHistory, {
         summary,
-        contextSummary: summaryText,
+        contextSummary,
         compactedCount: originalHistory.length,
         tokensBefore,
         summaryOutputTokens,

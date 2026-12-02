@@ -79,6 +79,24 @@ export function eventSnapshot(
     ) {
       stableEvent = { ...event, args: { ...event.args, toolsHash: '<tools-hash>' } };
     }
+    if (event.type === '[rpc]' && event.event === 'core.loop.event') {
+      const args = event.args as {
+        readonly event: {
+          readonly type: string;
+          readonly tools?: readonly { readonly name: string }[];
+          readonly toolsHash?: string;
+          readonly taskId?: string;
+        };
+      };
+      const inner = args.event;
+      const nextInner: Record<string, unknown> = { ...inner };
+      if (inner.type === 'tools.settled' && Array.isArray(inner.tools)) {
+        nextInner['tools'] = inner.tools.map((tool) => tool.name);
+      }
+      if (typeof inner.toolsHash === 'string') nextInner['toolsHash'] = '<tools-hash>';
+      if (typeof inner.taskId === 'string') nextInner['taskId'] = '<taskId>';
+      stableEvent = { ...event, args: { ...args, event: nextInner } };
+    }
     return normalizeValue(stableEvent, labels);
   });
   (normalized as unknown as Record<symbol, true>)[IS_EVENT_ARRAY] = true;
@@ -317,7 +335,7 @@ function formatText(text: string): string {
   if (isDateReminder(text)) {
     return '<date-reminder>';
   }
-  if (text.includes('本次对话即将被压缩')) {
+  if (text.includes('You are about to run out of context.')) {
     return '<compaction-instruction>';
   }
   return JSON.stringify(normalizeWallTime(text));
@@ -441,31 +459,32 @@ function isVolatileDurationKey(key: string): boolean {
     key === 'llmServerDecodeMs' ||
     key === 'llmClientConsumeMs' ||
     key === 'llmClientBlockedMs' ||
+    key === 'firstTokenLatencyMs' ||
+    key === 'streamDurationMs' ||
+    key === 'requestBuildMs' ||
+    key === 'serverFirstTokenMs' ||
+    key === 'serverDecodeMs' ||
+    key === 'clientConsumeMs' ||
+    key === 'clientBlockedMs' ||
+    key === 'delayMs' ||
     key === 'durationMs'
   );
 }
 
 function isPlanModeReminder(value: string): boolean {
-  if (
+  return (
     value.includes('Plan mode is active') &&
     value.includes('You MUST NOT make any edits') &&
-    value.includes('Plan file:')
-  ) {
-    return true;
-  }
-  return (
-    value.includes('Plan 模式已生效') &&
-    value.includes('你不得进行任何编辑') &&
     value.includes('Plan file:')
   );
 }
 
 function isAutoModeEnterReminder(value: string): boolean {
-  return value.includes('Auto permission mode is active.') || value.includes('auto 权限模式已生效');
+  return value.includes('Auto permission mode is active.');
 }
 
 function isAutoModeExitReminder(value: string): boolean {
-  return value.includes('Auto permission mode is no longer active.') || value.includes('auto 权限模式已不再生效');
+  return value.includes('Auto permission mode is no longer active.');
 }
 
 function isDateReminder(value: string): boolean {
