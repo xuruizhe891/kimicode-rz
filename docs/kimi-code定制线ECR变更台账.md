@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-02 当次解析实测重算,口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
+本表按 2026-12-03 当次解析实测重算,口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 60 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002 |
+| `done` | 61 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 68 | — |
+| 合计 | 69 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -139,6 +139,8 @@
 | ECR-2611-043 | 新增台账七字段核查脚本并冻结历史缺项 | b6ed0f694 | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-044 | 参照手册待验证登记改写与台账缺项处置规定 | 814585c4f | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-001 | 第 31 轮上游同步（上游 `7ed09816d`，26 笔）与中文化断言适配 | e5b8f130e | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-002 | 第 32 轮上游同步（上游 `8bf8ba3c8`，30 笔）与版本行递进至 2.8.6-custom | 1b45ae1c9 | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-003 | 第 33 轮上游同步（上游 `262d0ce45`，22 笔）、Node 门槛升至 24.16.0 与版本行递进至 2.8.7-custom | 2fc06d954 | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -148,7 +150,7 @@
 | ECR-2610-007 | plan 域全会话禁用(子代理类型与 Plan 模式工具) | 1d8381a5b | partial-dropped | 已作废 |
 | ECR-2611-003 | 定制面压成单一历史 ECR 层并把基底换到 2.5.3 | 11d9fda8e | partial-dropped | 已作废 |
 
-合计 62 条。
+合计 69 条。
 
 ---
 
@@ -1695,6 +1697,48 @@
 
 ---
 
+### ECR-2612-003 第 33 轮上游同步（上游 `262d0ce45`，22 笔）、Node 门槛升至 24.16.0 与版本行递进至 2.8.7-custom
+
+现状:done.失效点:无.实施提交:见第 4 条。
+
+1. 动机:上游 2026-12-02 推进 22 笔，本线基底 `8bf8ba3c8`。待合入 22 笔、327 件改动面（`--no-renames` 口径，22654 增 2170 删）。本轮上游零删除件、零重命名（`--diff-filter=R` 零命中），交集 6 件、零 A 件、零 D 件。改动集中于七簇：业务工作区支持（`f3beb188c1` CLI 与业务工作区状态 63 件、`6c6021b89e` 桌面端账户菜单 65 件、`8f30d0648f` VSCode 同功能 23 件，配套 `packages/oauth` 新增业务成员资格与托管工作区模块 21 件 +2944）；配置写回与诊断（`83fa7566e5` 保留 `config.toml` 注释与顺序、`262d0ce45f` 各面显示无效配置节警告 45 件）；Windows 路径规范化（`59b372df00` 本地目录统一存正斜杠 47 件）；Node 门槛（`821ff4551c` 构建要求由 24.15.0 升至 24.16.0，因旧版内置 libuv 在 Windows 打开 TCP 时崩溃）；TUI 与 ACP（`099f5a8f40` 后台任务通知不计入 transcript 窗口轮次预算、`ff4cf7bad` ACP 上报模型重试进度）；桌面端界面修复五笔；测试稳定性六笔。
+
+2. 改动内容:
+   1. 上游树提交见第 4 条，其树等于 `262d0ce45` 的树；ECR 层提交见第 4 条。定制面 180 件，与同步前 `ff6930e59` 同数、零增零减。
+   2. 交集 6 件：自动合成 5 件（`packages/agent-core-v2/test/tool/tool.test.ts`、`packages/app-client/src/client/useKimiWebClient.ts`、`packages/kap-server/test/sessions.test.ts`、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts`、`scripts/checks/baselines/oxlint-ratchet.json`），人工处置 1 件（`AGENTS.md`）。上游单方面新增 61 件、删除 0 件、修改 260 件；定制件未碰 174 件写回索引。
+   3. `AGENTS.md` 处置：三路合成在上游侧与本地侧整体对撞，产生单段冲突（合成结果第 9 至 65 行）。实测剔除上游侧整片后重建结果与本地旧版逐行一致（238 行、差异 0 段），确认本线全文未被上游改动涉及；上游该笔 `821ff4551c` 对该文件仅改「环境要求」一节 Node 版本一行。故保留本线全文，只把该行 `>=24.15.0` 与 `.nvmrc` 两处版本号改为 `24.16.0`。处置后与本地旧版序列比对：差异 1 段、仅该行、无残留冲突标记、行数 238 不变。
+   4. 五件自动合成件经序列比对核实语义：`tool.test.ts` 上游仅加 `WATCH_ENV` 环境变量桩（`beforeEach` 十七行新增与 `afterEach` 的 `vi.unstubAllEnvs()`），本线 `coder` 子代理形态、工具清单断言与 `not.toContain('- explore:')` 全部位于冲突段外、逐项保留；`useKimiWebClient.ts` 上游新增工作区切换与成员资格逻辑，本线 `notice.code !== 'compaction.failed'` 判定行保留；`sessions.test.ts` 与 `sdk-rpc-client-v2.test.ts` 上游改路径断言为 `slashPathOf`，本线 `tower 实验未启用`、八处 tower 状态中文断言保留；`oxlint-ratchet.json` 上游调低两处计数并删 `serialize.ts` 一条，本线已删的 `fullCompaction.test.ts: 3` 一条按本线删除生效（三路合成结果中该条不再出现）。
+   5. 版本行由 `2.8.6-custom` 递进为 `2.8.7-custom`。上游本轮版本号仍为 `2.8.1`，未随其字面回落。
+
+3. 权衡记录:
+   1. `AGENTS.md` 不整件取上游版：本线为整份中文重写，取上游版会丢失「仓库性质」「规则文档分布」「定制线权威维护文档」三段本线特有内容。实测剔除上游侧后与本地旧版逐行一致，证明该文件本线内容零改动，只须跟随上游唯一那一行。
+   2. `tool.test.ts` 不整体 `take-upstream`：本线该件改动为子代理名替换与断言方向反转（`explore` 改 `coder` 共六类变体、`not.toContain('- explore:')`），属定制内容类，整件取上游版必致测试失败。上游该笔仅新增文件监视环境变量桩，与这些改动分处不同区块。
+   3. 版本行递进而不回落：同 `ECR-2612-001` 与 `ECR-2612-002` 权衡记录，字面回落构成 semver 降版。
+   4. 不跟随上游新增的业务工作区能力：该能力为跨六包的子系统，本线零定制、无对应使用需求；只接受上游实现。
+   5. 不跟随上游 `AGENTS.md` 的措辞：上游该文件本身即为中文（`git show origin/main:AGENTS.md` 当次实读），与本说明书 2.5 所记「上游英文、本线整份中文重写」之历史描述不同。仍按手册 2.5 处置，因本线该文件相对上游有 218 行增、196 行删的实质差异，取上游版会丢掉本线全部特有段落。
+
+4. 实施提交:上游树提交 `2fc06d954`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `ad6fd72c6` 之后的重打提交见台账状态行；版本行、台账、测试适配各随本条目单独提交。
+
+5. 验证证据出处（2026-12-03 当次）:
+   - `python3 kimicode-sync.py plan`：上游端点 `8bf8ba3c8`、上游新版 `262d0ce45`、22 笔、327 件、交集 6 件（M 6 / A 0 / D 0）、定制面 180 件、未碰 174 件、上游单方新增 61 修改 260 删除 0。日志 `/tmp/20261202-07-plan.log`，34 行。
+   - `python3 kimicode-sync.py preview`：自动合成 5 件、冲突 1 件（`AGENTS.md` 单段）。日志 `/tmp/20261202-24-preview.log`，22 行。
+   - `python3 kimicode-sync.py apply`：上游树 `9393ade8b`、上游树提交 `2fc06d954`、移走 0 件、写出 61 件、覆盖 260 件、合成 5 件、写回 174 件，八段数字与 `plan` 逐项相等。日志 `/tmp/20261203-02-apply.log`，49 行。
+   - `AGENTS.md` 处置验证：`/tmp/20261203-04-verify-rebuild.log`（剔除上游侧后与本地旧版差异 0 段）、`/tmp/20261203-05-verify-agents.log`（处置后差异 1 段、仅 Node 版本行、无残留冲突标记）。
+   - `python3 kimicode-sync.py status`：待人工处置 1 件，`AGENTS.md` 显示「无冲突标记，可提交」。日志 `/tmp/20261203-06-status.log`，7 行。
+   - 定向测试：`packages/agent-core-v2/test/tool/tool.test.ts`、`packages/kap-server/test/sessions.test.ts`、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts` 三文件 492 用例全过、退出码 0，耗时 105.04 秒。日志 `/tmp/20261203-13-targeted2.log`，119 行。首跑失败原因为上游新增依赖 `toml-eslint-parser` 未安装（`ERR_MODULE_NOT_FOUND`，日志 `/tmp/20261203-09-targeted.log` 第 193 行），`pnpm install --frozen-lockfile` 退出码 0 后复测通过。
+   - 同步前备份：`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`、`consistency=clean`，归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261203-000946.tar`，3.0G。日志 `/tmp/20261203-01-backup.log`，12 行。
+   - `pnpm install --frozen-lockfile`：退出码 0，`Scope: all 34 workspace projects`、`Lockfile is up to date`、`Packages: +3 -1`。日志 `/tmp/20261203-12-install.log`，31 行。
+   - `pnpm lint`：退出 0（`check-comments: OK (5807 files)`、`Found 0 warnings and 0 errors`、`check-import-boundaries: OK (1483 files)`、`ratchet: 72 rules frozen at 2982 findings in 838 files`、`app-boundaries` 无新增、`test-doubles` 70 文件冻结、`fixed-waits` 613 处冻结、`instructions: 14 AGENTS.md files, 299 references resolve, 9 listed as unresolved`、`e2e-boundary: 179 files`）。日志 `/tmp/20261203-39-lint.log`，17 行。
+   - 两条 typecheck（`packages/agent-core-v2` 与 `packages/core`）：均退出 0、零编译错误。日志 `/tmp/20261203-40-tsc-acv2.log`（4 行）、`/tmp/20261203-41-tsc-core.log`（4 行）。
+   - 全量回归：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`，耗时 737.13 秒，`Test Files 18 failed | 1687 passed | 7 skipped (1712)`、`Tests 90 failed | 31883 passed | 42 skipped (32015)`。日志 `/tmp/20261203-42-full-regression.log`，39108 行。FAIL 行 92 条、唯一用例 89 条，差 3 条为同一用例重复打印（`vis-server` 的 `marks a session broken_main_wire when metadata is malformed` 1 条、`scenarios` 的 `auto-compaction` 2 条）。失败归因七类：路径含空格（`%20`）72 条，全在 `vis-server`，错误体 `ENOENT ... lstat '/home/rz/Openwrt%20Developer/...'`；locale（本机 git 输出中文）5 条，含 `worktreeService` 四条与 `tower/store` 一条；jsdom 与 I/O 超时 4 条（`release-artifacts` 1、`browser-overlay-annotation-shortcut` 2、`browser-overlay-locale` 1，均 5000ms）；Electron SUID 1 条（`browser-local-file-probe`）；`kap-server` 实际行为分类 1 条（`worktreeInventory` 期望 `in_use` 实得未含 `in_use`，属上游按英文 git 错误串分类）；`vis-server` 上下文投影条数偏移 4 条（`context-projector.test.ts` 直接导入本线 `compactionHandoff.ts` 之 `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` 与 `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1`，该文件不在本线 ECR 层且与 `origin/main` 逐字相同，属参照手册第四节第一类）；`scenarios` 的 `auto-compaction` 1 条（第 29 轮已登记的既有项）。无一指向本线代码。
+   - 台账校验：`python3 kimicode-ecr-check.py --quiet` 判据 158 条全部通过、退出码 0，上游引用已更新至 `262d0ce45`；`python3 kimicode-ledger-field-check.py --quiet` 条目 69、冻结缺项 17、当前缺项 17、无新增，退出码 0。日志 `/tmp/20261203-65-ecr-check4.log`、`/tmp/20261203-37-field-check.log`。
+
+6. 判据行:本笔改动集中于上游同步、`AGENTS.md` 一行版本号与版本行递进，判据表既有 158 行（含本轮新增之 `AGENTS.md` 行）已覆盖对应源文件与测试件；`kimicode-ecr-check.py` 退出码 0 即证定制仍在。
+
+7. 状态:done.
+
+---
+
 #### 区域六 测试适配
 
 ### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
@@ -2053,6 +2097,7 @@
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_preview` | 至少 1 处 |
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_synthesis_check` | 至少 1 处 |
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_custom_diff` | 至少 1 处 |
+| ECR-2612-003 | `AGENTS.md` | `定义于根` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
