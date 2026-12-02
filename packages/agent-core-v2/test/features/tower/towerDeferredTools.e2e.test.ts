@@ -151,7 +151,7 @@ describe('tower deferred tools end-to-end', () => {
       expect(viewText(second!)).toContain('Loaded: TowerStatus');
       expect(schemaToolNames(second!)).toContain('TowerStatus');
 
-      expect(toolResultText(third!, 'call_status_1')).toContain('尚未初始化 tower');
+      expect(toolResultText(third!, 'call_status_1')).toContain('tower is not initialized');
     });
   });
 
@@ -167,7 +167,7 @@ describe('tower deferred tools end-to-end', () => {
       expect(towerNamesIn(first!.view.tools)).toEqual([...SORTED_TOWER_MODE_TOOLS]);
       expect(requestToolNames(first!)).not.toContain('select_tools');
 
-      expect(toolResultText(second!, 'call_status_1')).toContain('尚未初始化 tower');
+      expect(toolResultText(second!, 'call_status_1')).toContain('tower is not initialized');
     });
   });
 
@@ -199,7 +199,7 @@ describe('tower deferred tools end-to-end', () => {
 
       expect(viewText(loadedWire!)).toContain('Loaded: TowerStatus');
       expect(schemaToolNames(loadedWire!)).toContain('TowerStatus');
-      expect(toolResultText(calledWire!, 'call_status_1')).toContain('尚未初始化 tower');
+      expect(toolResultText(calledWire!, 'call_status_1')).toContain('tower is not initialized');
 
       await tower.exit();
       expect(agent.get(IAgentToolRegistryService).resolve('TowerStatus')).toBeUndefined();

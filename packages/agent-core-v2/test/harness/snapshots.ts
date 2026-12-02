@@ -335,7 +335,7 @@ function formatText(text: string): string {
   if (isDateReminder(text)) {
     return '<date-reminder>';
   }
-  if (text.includes('本次对话即将被压缩')) {
+  if (text.includes('You are about to run out of context.')) {
     return '<compaction-instruction>';
   }
   return JSON.stringify(normalizeWallTime(text));
@@ -472,26 +472,19 @@ function isVolatileDurationKey(key: string): boolean {
 }
 
 function isPlanModeReminder(value: string): boolean {
-  if (
+  return (
     value.includes('Plan mode is active') &&
     value.includes('You MUST NOT make any edits') &&
-    value.includes('Plan file:')
-  ) {
-    return true;
-  }
-  return (
-    value.includes('Plan 模式已生效') &&
-    value.includes('你不得进行任何编辑') &&
     value.includes('Plan file:')
   );
 }
 
 function isAutoModeEnterReminder(value: string): boolean {
-  return value.includes('Auto permission mode is active.') || value.includes('auto 权限模式已生效');
+  return value.includes('Auto permission mode is active.');
 }
 
 function isAutoModeExitReminder(value: string): boolean {
-  return value.includes('Auto permission mode is no longer active.') || value.includes('auto 权限模式已不再生效');
+  return value.includes('Auto permission mode is no longer active.');
 }
 
 function isDateReminder(value: string): boolean {
