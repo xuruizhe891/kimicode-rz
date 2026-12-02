@@ -22,7 +22,7 @@ export class TowerInboxTool implements ITowerInboxTool {
 
   resolveExecution(args: TowerInboxToolInput): ToolExecution {
     return {
-      description: 'Reading tower inbox',
+      description: '正在读取 tower 收件箱',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -35,7 +35,7 @@ export class TowerInboxTool implements ITowerInboxTool {
               ? await store.readInbox(caller, limit)
               : await store.readUnreadInbox(caller, limit);
           if (items.length === 0) {
-            return { output: `inbox empty for ${caller}; 0 unread message(s) remaining` };
+            return { output: `${caller} 的收件箱为空,剩余 0 条未读信息` };
           }
           const remaining = await store.ackInbox(
             caller,
@@ -56,11 +56,11 @@ export class TowerInboxTool implements ITowerInboxTool {
           );
           return {
             output: [
-              `${String(items.length)} message(s) for ${caller} (newest first):`,
+              `${caller} 收到 ${String(items.length)} 条信息(最新的在前):`,
               '',
               sections.join('\n\n---\n\n'),
               '',
-              `${String(remaining)} unread message(s) remaining`,
+              `剩余 ${String(remaining)} 条未读信息`,
             ].join('\n'),
           };
         }),

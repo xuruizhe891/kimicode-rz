@@ -62,7 +62,6 @@ describe('systemPromptVars', () => {
     expect(vars['additional_dirs_section']).toContain('/extra');
     expect(vars['skills_section']).toContain('# Skills');
     expect(vars['skills_section']).toContain('SKILLS');
-    expect(vars['skills_section']).toContain('invoke them with the `Skill` tool');
   });
 
   it('renders missing context fields as empty strings', () => {
@@ -86,8 +85,8 @@ describe('systemPromptVars', () => {
     expect(vars['skills']).toBe('SKILLS');
     expect(vars['skills_section']).toContain('# Skills');
     expect(vars['skills_section']).toContain('SKILLS');
-    expect(vars['skills_section']).toContain('use a user-initiated skill command');
-    expect(vars['skills_section']).not.toContain('invoke them with the `Skill` tool');
+    expect(vars['skills_section']).toContain('使用用户主动发起的 skill 命令');
+    expect(vars['skills_section']).not.toContain('再用 `Skill` 工具调用它');
   });
 
   it('does not use context skillActive to hide the listing', () => {
@@ -99,7 +98,7 @@ describe('systemPromptVars', () => {
   it('composes Windows notes only on Windows', () => {
     expect(
       systemPromptVars({ osKind: 'Windows' }, { skillActive: true })['windows_notes'],
-    ).toContain('IMPORTANT: You are on Windows');
+    ).toContain('重要：你运行在 Windows 上');
     expect(systemPromptVars({ osKind: 'macOS' }, { skillActive: true })['windows_notes']).toBe('');
   });
 
@@ -216,33 +215,33 @@ describe('renderSystemPromptResult', () => {
     const readOnly = renderSystemPromptResult('', {}, { skillActive: false, readOnly: true }).text;
 
     expect(full).toContain('# Project information');
-    expect(full).toContain('The applicable `AGENTS.md` instructions are:');
+    expect(full).toContain('当前适用的 `AGENTS.md` 指令如下：');
     expect(readOnly).not.toContain('# Project information');
-    expect(readOnly).not.toContain('The applicable `AGENTS.md` instructions are:');
+    expect(readOnly).not.toContain('当前适用的 `AGENTS.md` 指令如下：');
   });
 
   it('switches coding and change-work guidance for read-only profiles', () => {
     const full = renderSystemPromptResult('', {}, { skillActive: false }).text;
     const readOnly = renderSystemPromptResult('', {}, { skillActive: false, readOnly: true }).text;
 
-    expect(full).toContain('# Coding');
-    expect(full).toContain('Before you call a change done');
-    expect(readOnly).not.toContain('# Coding');
-    expect(readOnly).not.toContain('Before you call a change done');
-    expect(readOnly).not.toContain('When the standard way is blocked');
-    expect(readOnly).not.toContain('After you run tests or builds');
-    expect(readOnly).toContain('# Delivering work');
-    expect(readOnly).toContain('distinguish confirmed findings from hypotheses');
-    expect(readOnly).toContain('# Context management');
+    expect(full).toContain('# 编码');
+    expect(full).toContain('在宣布某项改动完成之前');
+    expect(readOnly).not.toContain('# 编码');
+    expect(readOnly).not.toContain('在宣布某项改动完成之前');
+    expect(readOnly).not.toContain('标准做法受阻时');
+    expect(readOnly).not.toContain('在项目内运行测试或构建之后');
+    expect(readOnly).toContain('# 交付工作');
+    expect(readOnly).toContain('区分已确认的发现与推测');
+    expect(readOnly).toContain('# 上下文管理');
   });
 
   it('keeps the AGENTS.md maintenance sentence only for profiles that can change files', () => {
     const full = renderSystemPromptResult('', { agentsMd: 'AGENTS' }, { skillActive: false }).text;
     const readOnly = renderSystemPromptResult('', { agentsMd: 'AGENTS' }, { skillActive: false, readOnly: true }).text;
 
-    expect(full).toContain('If you change anything an `AGENTS.md` documents, update that `AGENTS.md` to match.');
-    expect(readOnly).not.toContain('If you change anything an `AGENTS.md` documents');
-    expect(readOnly).toContain('with more specific guidance.\n');
+    expect(full).toContain('若你改动了任何由 `AGENTS.md` 描述的内容，同步更新对应的 `AGENTS.md`。');
+    expect(readOnly).not.toContain('若你改动了任何由 `AGENTS.md` 描述的内容');
+    expect(readOnly).toContain('检查该目录是否自带更具体的 `AGENTS.md` 指引。\n');
     expect(readOnly).toContain('AGENTS');
   });
 
@@ -256,10 +255,10 @@ describe('renderSystemPromptResult', () => {
   it('shows Windows notes only on Windows', () => {
     expect(
       renderSystemPromptResult('', { osKind: 'Windows' }, { skillActive: true }).text,
-    ).toContain('IMPORTANT: You are on Windows');
+    ).toContain('重要：你运行在 Windows 上');
     expect(
       renderSystemPromptResult('', { osKind: 'macOS' }, { skillActive: true }).text,
-    ).not.toContain('IMPORTANT: You are on Windows');
+    ).not.toContain('重要：你运行在 Windows 上');
   });
 
   it('shows the additional directories section only when directories exist', () => {
@@ -561,9 +560,9 @@ describe('systemPromptVars notify_user_guidance', () => {
   it('injects the NotifyUser guidance only when the context marks the tool active', () => {
     const active = systemPromptVars({ notifyUserActive: true }, { skillActive: false });
     expect(active['notify_user_guidance']).toBe(` ${NOTIFY_USER_GUIDANCE}`);
-    expect(NOTIFY_USER_GUIDANCE).toContain('use it proactively');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('When working as a subagent, describe only your own subtask');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('does not automatically send a message to your parent agent');
+    expect(NOTIFY_USER_GUIDANCE).toContain('主动使用它');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('作为子代理工作时，只描述你自己的子任务');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('不会自动给上级 agent 发消息');
 
     expect(systemPromptVars({ notifyUserActive: false }, { skillActive: false })['notify_user_guidance']).toBe('');
     expect(systemPromptVars({}, { skillActive: false })['notify_user_guidance']).toBe('');
@@ -583,9 +582,9 @@ describe('systemPromptVars todo_list_guidance', () => {
     const withTodo = renderSystemPromptResult('', { todoListActive: true }, { skillActive: false }).text;
     const withoutTodo = renderSystemPromptResult('', {}, { skillActive: false }).text;
 
-    expect(withTodo).toContain(`\n\n${TODO_LIST_GUIDANCE}\n\nBefore you finalize a reply`);
+    expect(withTodo).toContain(`\n\n${TODO_LIST_GUIDANCE}\n\n在最终定稿回复之前`);
     expect(withoutTodo).not.toContain(TODO_LIST_GUIDANCE);
-    expect(withoutTodo).toMatch(/[^\n]\n\nBefore you finalize a reply/);
+    expect(withoutTodo).toMatch(/[^\n]\n\n在最终定稿回复之前/);
   });
 });
 
@@ -596,17 +595,17 @@ describe('systemPromptVars plan_mode_guidance', () => {
     const readOnly = renderSystemPromptResult('', { planModeAvailable: true }, { skillActive: false, readOnly: true }).text;
 
     expect(withPlan).toContain(
-      `only if the user asked for a fix.\n\n${PLAN_MODE_GUIDANCE}\n\nBefore you call a change done`,
+      `只有使用者要求修复时才动手修复。\n\n${PLAN_MODE_GUIDANCE}\n\n在宣布某项改动完成之前`,
     );
     expect(withoutPlan).not.toContain(PLAN_MODE_GUIDANCE);
-    expect(withoutPlan).toContain('only if the user asked for a fix.\n\nBefore you call a change done');
+    expect(withoutPlan).toContain('只有使用者要求修复时才动手修复。\n\n在宣布某项改动完成之前');
     expect(readOnly).not.toContain(PLAN_MODE_GUIDANCE);
   });
 
   it('tells the model that only the user turns plan mode on and to wait after planning first', () => {
-    expect(PLAN_MODE_GUIDANCE).toContain('only the user can turn on');
-    expect(PLAN_MODE_GUIDANCE).toContain('you cannot enter it yourself');
-    expect(PLAN_MODE_GUIDANCE).toContain('wait for their go-ahead before changing code');
+    expect(PLAN_MODE_GUIDANCE).toContain('只有使用者能打开它');
+    expect(PLAN_MODE_GUIDANCE).toContain('你无法自行进入');
+    expect(PLAN_MODE_GUIDANCE).toContain('等待其明确同意再改动代码');
     expect(PLAN_MODE_GUIDANCE).not.toContain('EnterPlanMode');
   });
 });

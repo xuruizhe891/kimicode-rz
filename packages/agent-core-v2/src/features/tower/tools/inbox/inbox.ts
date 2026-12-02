@@ -10,11 +10,11 @@ export const TowerInboxToolInputSchema = z
       .int()
       .positive()
       .optional()
-      .describe('Max messages to return (default 20), newest first'),
+      .describe('最多返回多少条信息(默认 20),最新的在前'),
     include_read: z
       .boolean()
       .optional()
-      .describe('Include previously acknowledged messages for history lookup; only returned messages are acknowledged'),
+      .describe('把先前已确认的信息一并包含,供历史查询;只有被返回的信息才算已确认'),
   })
   .strict();
 

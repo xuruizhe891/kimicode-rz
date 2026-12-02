@@ -46,7 +46,7 @@ export class TowerInitTool implements ITowerInitTool {
       };
     }
     return {
-      description: 'Initializing tower workspace',
+      description: '正在初始化 tower 工作区',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -61,44 +61,44 @@ export class TowerInitTool implements ITowerInitTool {
             this.sessions.get(priorOwner) !== undefined
           ) {
             throw new TowerProtocolError(
-              `tower workspace is owned by a live session (${priorOwner}) — adopting it would retire that session's roster. Use the tower from that session, or close it first.`,
+              `tower 工作区归一个活跃会话所有(${priorOwner})——接管它会让那个会话的名册失效。请从该会话使用 tower,或先关闭它`,
             );
           }
           const result = await store.init(this.sessionContext.sessionId, args.base);
           return {
             output: [
               result.created
-                ? 'tower workspace initialized'
-                : 'tower workspace already initialized — existing state preserved',
-              `base branch: ${result.base}`,
+                ? 'tower 工作区已初始化'
+                : 'tower 工作区已初始化过——保留既有状态',
+              `base 分支:${result.base}`,
               ...(result.rebasedFrom !== undefined
                 ? [
-                    `base re-anchored from "${result.rebasedFrom}" to "${result.base}" — open missions now evaluate against "${result.base}"`,
+                    `base 已从 "${result.rebasedFrom}" 改设为 "${result.base}"——未完成任务现在对着 "${result.base}" 评估`,
                   ]
                 : []),
               ...(result.rebaseDigest?.missions.map(reanchorMissionLine) ?? []),
               ...(result.checkout !== result.base
                 ? [
                     result.checkout === 'HEAD'
-                      ? `note: the main checkout is in a detached HEAD state — merges stay blocked until the base is checked out (git checkout ${result.base})`
-                      : `note: the main checkout is on "${result.checkout}", not base "${result.base}" — merges stay blocked until it is switched over (git checkout ${result.base})`,
+                      ? `注意:主检出处于游离 HEAD 状态——在检出 base(git checkout ${result.base})之前,合并一直被拒`
+                      : `注意:主检出在 "${result.checkout}" 上,不是 base "${result.base}"——在切换过去(git checkout ${result.base})之前,合并一直被拒`,
                   ]
                 : []),
-              'workspace: .tower/ (comms under .tower/comms/, worktrees under .tower/worktrees/)',
+              '工作区:.tower/(comms 在 .tower/comms/ 下,工作树在 .tower/worktrees/ 下)',
               ...(result.openMissions.length > 0
                 ? [
-                    `carried-over open missions: ${result.openMissions.join(', ')} — their scopes are still reserved. Continue them (TowerSpawn fresh workers), or — when they belong to an unrelated earlier task — abandon them first (TowerMission status=abandoned) so a new plan can use those files.`,
+                    `结转的未完成任务:${result.openMissions.join(', ')}——它们的范围仍被预留。继续它们(TowerSpawn 新的 worker),或在它们属于不相关的早前任务时先放弃它们(TowerMission status=abandoned),以便新规划可以使用这些文件`,
                   ]
                 : []),
               ...(result.retiredAgents.length > 0
                 ? [
-                    `adopted from a previous session — retired its stale roster entries: ${result.retiredAgents.join(', ')}. ` +
-                      'Their agents belong to the dead session and cannot be resumed; missions and worktrees are preserved — TowerSpawn fresh workers to continue them.',
+                    `从上一个会话接管——已移除过期的名册条目:${result.retiredAgents.join(', ')}` +
+                      '。它们的 agent 属于已结束的会话,无法恢复;任务与工作树保留——TowerSpawn 新的 worker 来继续它们',
                   ]
                 : []),
               '',
-              'Tower mode is active and the tower tool set is enabled.',
-              'Next: split the work with TowerPlan (one mission per disjoint file scope), then TowerSpawn a worker per mission. Assign independent reviewers for their branches, and merge with TowerMerge only after a clean review with merge verdict "merge".',
+              'tower 模式已生效,tower 工具集已启用。',
+              '下一步:用 TowerPlan 拆分工作(每个任务一个互不相交的文件范围),然后每个任务用 TowerSpawn 派发一个 worker。为它们的分支指派独立的 reviewer,只在得到干净评审且合并结论为 "merge" 后才用 TowerMerge 合并',
             ].join('\n'),
           };
         }),
@@ -107,13 +107,13 @@ export class TowerInitTool implements ITowerInitTool {
 }
 
 function reanchorMissionLine(mission: TowerReanchorMissionDigest): string {
-  const prefix = `mission ${mission.id} (${mission.branch}): ${mission.relation}`;
+  const prefix = `任务 ${mission.id}(${mission.branch}):${mission.relation}`;
   switch (mission.relation) {
     case 'up-to-date':
-      return `${prefix} — the branch already contains the new base tip; no rebase is required by this re-anchor`;
+      return `${prefix} —— 该分支已包含新的 base tip;这次改设 base不需要变基`;
     case 'stale':
-      return `${prefix} — the new base is not an ancestor of this branch tip; run TowerRebase(mission="${mission.id}") before merging`;
+      return `${prefix} —— 新 base 不是该分支 tip 的祖先;合并前运行 TowerRebase(mission="${mission.id}")`;
     case 'no-branch':
-      return `${prefix} — no branch exists yet; spawn first, then evaluate its relation before merging`;
+      return `${prefix} —— 还没有分支;先派发,再在合并前评估它与 base 的关系`;
   }
 }
