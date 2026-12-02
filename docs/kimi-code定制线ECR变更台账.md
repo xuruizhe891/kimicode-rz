@@ -1717,7 +1717,7 @@
    4. 不跟随上游新增的业务工作区能力：该能力为跨六包的子系统，本线零定制、无对应使用需求；只接受上游实现。
    5. 不跟随上游 `AGENTS.md` 的措辞：上游该文件本身即为中文（`git show origin/main:AGENTS.md` 当次实读），与本说明书 2.5 所记「上游英文、本线整份中文重写」之历史描述不同。仍按手册 2.5 处置，因本线该文件相对上游有 218 行增、196 行删的实质差异，取上游版会丢掉本线全部特有段落。
 
-4. 实施提交:上游树提交 `2fc06d954`（`Merge origin/main into rz-custom(取上游树)`）；ECR 层提交 `ad6fd72c6` 之后的重打提交见台账状态行；版本行、台账、测试适配各随本条目单独提交。
+4. 实施提交：上游树提交 `2fc06d954`（`Merge origin/main into rz-custom(取上游树)`，树 `9393ade8b` 等于 `262d0ce45` 的树）；ECR 层提交 `ff1c5119af`（`feat: ECR 层重打(交集 6 件,冲突 1 件)`，ECR 树 `6633b8d3de`）；版本行 `b2aef05041`（`feat: 版本行递进至 2.8.7-custom(第 33 轮出包)`）；台账 `0be1fdfc34`（`docs: 台账补登 ECR-2612-003 与状态分布`）。
 
 5. 验证证据出处（2026-12-03 当次）:
    - `python3 kimicode-sync.py plan`：上游端点 `8bf8ba3c8`、上游新版 `262d0ce45`、22 笔、327 件、交集 6 件（M 6 / A 0 / D 0）、定制面 180 件、未碰 174 件、上游单方新增 61 修改 260 删除 0。日志 `/tmp/20261202-07-plan.log`，34 行。
@@ -1732,10 +1732,16 @@
    - 两条 typecheck（`packages/agent-core-v2` 与 `packages/core`）：均退出 0、零编译错误。日志 `/tmp/20261203-40-tsc-acv2.log`（4 行）、`/tmp/20261203-41-tsc-core.log`（4 行）。
    - 全量回归：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`，耗时 737.13 秒，`Test Files 18 failed | 1687 passed | 7 skipped (1712)`、`Tests 90 failed | 31883 passed | 42 skipped (32015)`。日志 `/tmp/20261203-42-full-regression.log`，39108 行。FAIL 行 92 条、唯一用例 89 条，差 3 条为同一用例重复打印（`vis-server` 的 `marks a session broken_main_wire when metadata is malformed` 1 条、`scenarios` 的 `auto-compaction` 2 条）。失败归因七类：路径含空格（`%20`）72 条，全在 `vis-server`，错误体 `ENOENT ... lstat '/home/rz/Openwrt%20Developer/...'`；locale（本机 git 输出中文）5 条，含 `worktreeService` 四条与 `tower/store` 一条；jsdom 与 I/O 超时 4 条（`release-artifacts` 1、`browser-overlay-annotation-shortcut` 2、`browser-overlay-locale` 1，均 5000ms）；Electron SUID 1 条（`browser-local-file-probe`）；`kap-server` 实际行为分类 1 条（`worktreeInventory` 期望 `in_use` 实得未含 `in_use`，属上游按英文 git 错误串分类）；`vis-server` 上下文投影条数偏移 4 条（`context-projector.test.ts` 直接导入本线 `compactionHandoff.ts` 之 `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` 与 `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1`，该文件不在本线 ECR 层且与 `origin/main` 逐字相同，属参照手册第四节第一类）；`scenarios` 的 `auto-compaction` 1 条（第 29 轮已登记的既有项）。无一指向本线代码。
    - 台账校验：`python3 kimicode-ecr-check.py --quiet` 判据 158 条全部通过、退出码 0，上游引用已更新至 `262d0ce45`；`python3 kimicode-ledger-field-check.py --quiet` 条目 69、冻结缺项 17、当前缺项 17、无新增，退出码 0。日志 `/tmp/20261203-65-ecr-check4.log`、`/tmp/20261203-37-field-check.log`。
+   - 补充测试：minidb 44 文件 553 用例过、1 跳过；pi-tui 1264 用例、1262 过、0 失败、2 跳过；压缩域与解冲突件定向 10 文件 719 用例全过。日志 `/tmp/20261203-71-minidb.log`（235 行）、`/tmp/20261203-73-pi-tui.log`（1687 行）、`/tmp/20261203-75-targeted.log`（176 行）。
+   - 构建四步：`Web assets OK: ... (783 entries)`、`==> Native build complete`、`Native smoke passed`（握手 115ms）、`Wrote native artifact:` 与 `Wrote artifact checksum:`。日志 `/tmp/20261203-76-webassets.log`、`/tmp/20261203-77-build-sea.log`（65 行）、`/tmp/20261203-78-smoke.log`（7 行）、`/tmp/20261203-79-package.log`（6 行）。
+   - 产物校验四项：`sha256sum -c` 输出「成功」；`--version` 为 `2.8.7-custom`；解包二进制 190975168 字节、sha256 `b7906e7d4a91a94c4da95a09b681289722ad388b0ccc3fc6c670cc0ac8f9ab6c`，与构建产物同值；时效复验 7369 件跟踪文件晚于产物者 0 件。zip 66641636 字节、sha256 `f463dc00177710e87f05f92cb1239751a95d790f69896274a7de5dc5c00e3c41`。出包记录 `tmp/ai-sessions/20261203-01-出包记录.md`。
+   - 出包前备份：`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`、`consistency=clean`，归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261203-005129.tar`，3.0G，HEAD `0be1fdfc34`。日志 `/tmp/20261203-70-backup2.log`，12 行。
 
 6. 判据行:本笔改动集中于上游同步、`AGENTS.md` 一行版本号与版本行递进，判据表既有 158 行（含本轮新增之 `AGENTS.md` 行）已覆盖对应源文件与测试件；`kimicode-ecr-check.py` 退出码 0 即证定制仍在。
 
 7. 状态:done.
+
+8. 期后注记(2026-12-03 出包):本轮产物 `kimi-code-linux-x64.zip` 66641636 字节，sha256 `f463dc00177710e87f05f92cb1239751a95d790f69896274a7de5dc5c00e3c41`，`--version` 为 `2.8.7-custom`，解包二进制 sha256 与构建产物同值 `b7906e7d4a91a94c4da95a09b681289722ad388b0ccc3fc6c670cc0ac8f9ab6c`，时效复验 7369 件跟踪文件晚于产物者 0 件。构建四步依次输出 `Web assets OK: ... (783 entries)`、`==> Native build complete`、`Native smoke passed`（握手 115ms）、`Wrote native artifact:` 与 `Wrote artifact checksum:`。出包记录见 `tmp/ai-sessions/20261203-01-出包记录.md`。现役程序仍为旧版，替换须由使用者亲手施行（手册 5.4）。
 
 ---
 
