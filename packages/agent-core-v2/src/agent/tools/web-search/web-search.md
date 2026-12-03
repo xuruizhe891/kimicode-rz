@@ -1,5 +1,9 @@
-Search the web for information. Use this when you need up-to-date information from the internet.
+在互联网上搜索信息。需要从网络获取最新信息时使用本工具。
 
-Each result includes its title, its URL, and a snippet, plus its source site and publication date when available. Results are short summaries, not full pages — when a result looks relevant, call the FetchURL tool on its URL to read the full page content. Fetch only the few URLs you actually need. Prefer specific queries, and refine the query if the results don't contain what you need.
+每条结果包含标题、URL 与摘要片段。来源站点与发布日期在可用时一并附上。
 
-When you rely on a result in your answer, cite its source URL so the user can verify it.
+这些结果是简短摘录，不是完整页面。某条结果看起来相关时，再对它给出的 URL 调用 FetchURL 读取完整页面。只抓取确实需要的少数几个 URL。
+
+查询词要具体。结果不含所需内容时，调整查询词再搜一次，或把查询词写得更窄。
+
+当你在回答中依赖了某条结果时，引用其来源 URL 供用户核实。

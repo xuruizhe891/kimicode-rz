@@ -31,7 +31,7 @@ export class TowerReviewTool implements ITowerReviewTool {
 
   resolveExecution(args: TowerReviewToolInput): ToolExecution {
     return {
-      description: `Submitting tower review for ${args.target}: ${args.status}`,
+      description: `正在为 ${args.target} 提交 tower 评审:${args.status}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -69,14 +69,14 @@ export class TowerReviewTool implements ITowerReviewTool {
             .join('');
           const notified = result.storedMessages.map((message) => message.item.to);
           const lines = [
-            `review submitted: ${result.review.file}`,
-            `notified: ${notified.length > 0 ? notified.join(', ') : '(none)'}`,
+            `评审已提交:${result.review.file}`,
+            `已通知:${notified.length > 0 ? notified.join(', ') : '(无)'}`,
           ];
           if (result.notificationError !== undefined) {
-            lines.push(`notification error: ${result.notificationError}`);
+            lines.push(`通知错误:${result.notificationError}`);
           }
           if (result.activityLogError !== undefined) {
-            lines.push(`activity log error: ${result.activityLogError}`);
+            lines.push(`活动日志错误:${result.activityLogError}`);
           }
           if (artifactMission !== undefined) {
             if (
@@ -86,34 +86,34 @@ export class TowerReviewTool implements ITowerReviewTool {
               result.review.mission === artifactMission.id
             ) {
               lines.push(
-                `next: artifact acceptance for ${args.target} is recorded on the exact tip — the tower can TowerMerge it in Dependency Flow order.`,
+                `下一步:${args.target} 的产物验收已在确切 tip 上记录——tower 可以按依赖流顺序 TowerMerge 它`,
               );
             } else if (args.status === 'clean' && args.merge === 'merge') {
               lines.push(
-                `next: ${args.target} is still waiting for mission-matching artifact acceptance recorded by reviewer=tower; this review alone does not make the artifact merge-ready.`,
+                `下一步:${args.target} 仍在等待 reviewer=tower 记录的、与任务匹配的产物验收;仅凭这次评审还不能让该产物可合并`,
               );
             } else if (args.status === 'clean') {
               lines.push(
-                `next: ${args.target} is not merge-approved — artifact acceptance requires status "clean" with merge verdict "merge", recorded by reviewer=tower after presenting the key artifacts.`,
+                `下一步:${args.target} 未获合并批准——产物验收要求 status 为 "clean" 且合并结论为 "merge",由 reviewer=tower 在提交关键产物之后记录`,
               );
             } else {
               lines.push(
-                `next: ${args.target} is not merge-ready — the author must rework the artifacts, then the tower must record fresh artifact acceptance on the exact tip.`,
+                `下一步:${args.target} 尚不能合并——作者必须返工产物,然后 tower 必须在确切 tip 上记录新的产物验收`,
               );
             }
           } else if (args.status === 'clean' && args.merge === 'merge') {
             lines.push(
-              `next: ${args.target} is merge-ready — the tower can TowerMerge it in Dependency Flow order.`,
+              `下一步:${args.target} 可合并——tower 可以按依赖流顺序 TowerMerge 它`,
             );
           } else if (args.status === 'clean') {
             lines.push(
               args.merge === 'hold'
-                ? `next: ${args.target} is blocked by the latest review's "hold" verdict — the merge gate rejects it; do not TowerMerge until a later clean review with merge verdict "merge" supersedes it.`
-                : `next: ${args.target} is not merge-approved — "fix-then-merge" is not approval; the merge gate requires a clean review with merge verdict "merge" before TowerMerge.`,
+                ? `下一步:${args.target} 被最新评审的 "hold" 结论阻止——合并检查拒绝它;在后续干净评审以合并结论 "merge" 取代它之前,不要 TowerMerge`
+                : `下一步:${args.target} 未获合并批准——"fix-then-merge" 不是批准;合并检查要求在 TowerMerge 之前有一份合并结论为 "merge" 的干净评审`,
             );
           } else {
             lines.push(
-              `next: ${args.target} is not merge-ready — the gate requires a clean review with merge verdict "merge" on the exact tip; the author must fix and re-review.`,
+              `下一步:${args.target} 尚不能合并——合并检查要求在确切 tip 上有一份合并结论为 "merge" 的干净评审;作者必须修复并重新送审`,
             );
           }
           if (delivery.length > 0) lines.push(delivery);

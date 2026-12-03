@@ -38,8 +38,8 @@ export class TowerMissionTool implements ITowerMissionTool {
       args.scope !== undefined;
     return {
       description: hasPatch
-        ? `Updating tower mission ${args.id}`
-        : `Reading tower mission ${args.id}`,
+        ? `正在更新 tower 任务 ${args.id}`
+        : `正在读取 tower 任务 ${args.id}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -51,7 +51,7 @@ export class TowerMissionTool implements ITowerMissionTool {
             if (mission === undefined) {
               const known = state.missions.map((m) => m.id).join(', ');
               return {
-                output: `unknown mission "${args.id}" — known missions: ${known.length > 0 ? known : '(none planned yet)'}`,
+                output: `未知任务 "${args.id}"——已知任务:${known.length > 0 ? known : '(尚无已规划任务)'}`,
                 isError: true,
               };
             }
@@ -71,7 +71,7 @@ export class TowerMissionTool implements ITowerMissionTool {
           });
           return {
             output: [
-              `mission ${mission.id} updated — status: ${mission.status}, open tasks: ${String(mission.tasks.filter((t) => !t.done && t.dropped !== true).length)}, blockers: ${String(mission.blockers.length)}`,
+              `任务 ${mission.id} 已更新,状态:${mission.status},未完成任务项:${String(mission.tasks.filter((t) => !t.done && t.dropped !== true).length)},阻塞:${String(mission.blockers.length)}`,
               '',
               await renderMission(store, mission),
             ].join('\n'),

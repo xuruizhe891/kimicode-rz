@@ -7,12 +7,12 @@ export const TowerCompleteToolInputSchema = z
   .object({
     report: z
       .string()
-      .refine((value) => value.trim().length > 0, { error: 'report must not be empty' })
-      .describe('Full completion report for the tower and the next review round'),
+      .refine((value) => value.trim().length > 0, { error: '报告不能为空' })
+      .describe('给 tower 与下一轮评审的完整完成报告'),
     key_artifacts: z
       .array(z.string())
       .optional()
-      .describe('Required for artifact missions: committed paths of the key deliverables for acceptance. Approval covers the entire completion tip, not only these paths'),
+      .describe('artifact 任务必填:关键交付物的已提交路径,用于验收。批准覆盖整个完成 tip,不只是这些路径'),
   })
   .strict();
 

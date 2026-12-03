@@ -1,11 +1,11 @@
-Tear down the tower workspace after all missions are merged (or abandoned).
+所有任务都已合并(或已放弃)之后,拆除 tower 工作区。
 
-Removes the mission worktrees and reports one line per worktree. A worktree is kept, with the reason in the report, when:
+移除任务工作树,并逐个工作树报告一行。下列情形会保留工作树,并在报告里写明原因:
 
-- its roster agent still has a running task in this session (`live agent: <name>`) — this protection cannot be overridden, not even with force;
-- it is named in exclude (`excluded`);
-- it contains uncommitted changes (`uncommitted changes`) — removed only when force is set.
+- 它的名册 agent 在本会话里仍有运行中的任务(`运行中 agent: <name>`)—— 这项保护无法被覆盖,即使带 force 也不行;
+- 它在 `exclude` 里被点名(`已排除`);
+- 它有未提交改动(`未提交的改动`)—— 只有设了 force 才移除。
 
-Worktrees git no longer knows are reported as already removed. Set dry_run to preview the exact remove/keep decisions with their reasons before committing to them; a dry run changes nothing on disk or in state.
+git 已经不认识的工作树报告为已移除。设 `dry_run` 可以先用各自的原因预览确切的移除与保留决定,再实际执行;试运行不会改动磁盘或状态。
 
-Tower mode stays active after teardown: the next objective starts with TowerInit, and the human turns the mode off explicitly with /tower off. The .tower/comms/ directory (state, inbox, findings, reviews, activity log) is always kept as the audit trail.
+teardown 之后 tower 模式仍然生效:下一个目标从 `TowerInit` 开始,使用者用 `/tower off` 显式关闭该模式。`.tower/comms/` 目录(状态、收件箱、发现、评审、活动日志)始终留作审计记录。
