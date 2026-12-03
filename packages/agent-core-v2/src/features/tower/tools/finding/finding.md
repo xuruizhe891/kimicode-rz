@@ -1,3 +1,3 @@
-把结构化发现(bug / 改进 / 漏洞 / 想法)提交到 `.tower/comms/findings/`,由 tower 转达。
+File a structured finding (bug / improve / vuln / idea) into .tower/comms/findings/ for the tower to route.
 
-任务范围之外任何值得注意的事都用这个工具提交——直接修它会让改动超出你的任务范围,导致合并被拒。写足细节,让另一个 agent 不必重新收集上下文就能直接处理。
+Use this for anything notable OUTSIDE your mission scope — fixing it directly would violate scope isolation. Include enough detail that another agent can act on it without re-discovering the context.

@@ -24,7 +24,7 @@ export class TowerFindingTool implements ITowerFindingTool {
 
   resolveExecution(args: TowerFindingToolInput): ToolExecution {
     return {
-      description: `正在提交 ${args.type} 类型的 tower 发现:${args.title}`,
+      description: `Filing tower ${args.type} finding: ${args.title}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -41,7 +41,7 @@ export class TowerFindingTool implements ITowerFindingTool {
             suggestedFix: args.suggested_fix,
           });
           return {
-            output: `发现已提交:${rel}\ntower 会转派它 —— 不要自行修复范围之外的问题。`,
+            output: `finding filed: ${rel}\nThe tower will route it — do not fix out-of-scope issues yourself.`,
           };
         }),
     };

@@ -10,7 +10,7 @@ export const TowerStatusToolInputSchema = z
       .int()
       .positive()
       .optional()
-      .describe('每个明细清单返回的最大条数(默认 20),最新的在前'),
+      .describe('Maximum entries to return in each detail list (default 20), newest first'),
   })
   .strict();
 
