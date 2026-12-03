@@ -47,10 +47,10 @@
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 61 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003 |
+| `done` | 62 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 69 | — |
+| 合计 | 70 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -141,6 +141,7 @@
 | ECR-2612-001 | 第 31 轮上游同步（上游 `7ed09816d`，26 笔）与中文化断言适配 | e5b8f130e | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-002 | 第 32 轮上游同步（上游 `8bf8ba3c8`，30 笔）与版本行递进至 2.8.6-custom | 1b45ae1c9 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-003 | 第 33 轮上游同步（上游 `262d0ce45`，22 笔）、Node 门槛升至 24.16.0 与版本行递进至 2.8.7-custom | 2fc06d954 | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-004 | 第 34 轮上游同步(上游 `20f6d829a`,66 笔) | afc679a6d | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -150,7 +151,7 @@
 | ECR-2610-007 | plan 域全会话禁用(子代理类型与 Plan 模式工具) | 1d8381a5b | partial-dropped | 已作废 |
 | ECR-2611-003 | 定制面压成单一历史 ECR 层并把基底换到 2.5.3 | 11d9fda8e | partial-dropped | 已作废 |
 
-合计 69 条。
+合计 70 条。
 
 ---
 
@@ -1744,6 +1745,56 @@
 7. 状态:done.
 
 8. 期后注记(2026-12-03 出包):本轮产物 `kimi-code-linux-x64.zip` 66641636 字节，sha256 `f463dc00177710e87f05f92cb1239751a95d790f69896274a7de5dc5c00e3c41`，`--version` 为 `2.8.7-custom`，解包二进制 sha256 与构建产物同值 `b7906e7d4a91a94c4da95a09b681289722ad388b0ccc3fc6c670cc0ac8f9ab6c`，时效复验 7369 件跟踪文件晚于产物者 0 件。构建四步依次输出 `Web assets OK: ... (783 entries)`、`==> Native build complete`、`Native smoke passed`（握手 115ms）、`Wrote native artifact:` 与 `Wrote artifact checksum:`。出包记录见 `tmp/ai-sessions/20261203-01-出包记录.md`。现役程序仍为旧版，替换须由使用者亲手施行（手册 5.4）。
+
+### ECR-2612-004 第 34 轮上游同步(上游 `20f6d829a`,66 笔)
+
+现状:done.失效点:无.实施提交:见第 4 条。
+
+1. 动机:上游 2026-12-03 由 `262d0ce45` 推进至 `20f6d829a`,共 66 笔;本线基底为 `262d0ce45`。上游本轮改动面 512 件(`--no-renames` 口径,17201 增 3650 删),交集 16 件(正文改动 M 16、上游新增 A 0、上游删除 D 0),定制面 180 件,未碰 164 件,上游单方面新增 121 件、删除 4 件、修改 371 件。上游新增标签 `@moonshot-ai/kimi-code@2.9.0` 与 `kimi-code-desktop@1.6.0`。改动集中于:core loop 事件生命周期重构 7 笔(`633d9de8e1`、`6c151acd17`、`9d9477e352`、`6b9282012c`、`7c9559a2e3`、`69509194f7`、`d219188653`);组织管理型系统提示词(`38b3655b6e` #5809);稳定更新通道(`fd4913da25` #5766);引擎与 SDK 共享权限规则 schema(`20f6d829a0` #5917);恢复后首次请求探测提示词缓存(`0b44c231c5` #5858);桌面端后代进程内存上报(`4a30fdec7a` #5815);MCP 进程清理、Bash 启动中终止、git 读状态不改写索引等修复;其余为测试基础设施(testkit preset 与共享夹具)与 e2e 稳定性改造。
+
+2. 改动内容:
+   1. 上游树提交见第 4 条,其树 `7eb96bfcbf` 等于 `20f6d829a` 的树;ECR 层提交见第 4 条。定制面 180 件,与同步前 `7934d7f35` 同数、零增零减。
+   2. `apply` 八段与 `plan` 逐项相等:移走上游删除件 4 件、写出上游新增件 121 件、覆盖上游单方修改 371 件、交集三路合成 13 件、冲突 3 件、写回未碰定制件 164 件。
+   3. 交集 16 件处置:
+      1. 冲突 3 件。`AGENTS.md` 属整份中文重写文档,保留本线全文结构,只按上游两笔(`5c3363a8c7` 的 lint 单跑语义、`701c7d6097` 的测试放置规则)改写对应中文段,与同步前 HEAD 差异 3 增 3 删,行数 237 不变。`packages/agent-core-v2/test/features/plan/plan.test.ts` 与 `packages/agent-core-v2/test/tool/tool.test.ts` 属快照与定制断言混合件,保留本线中文断言、`coder` 子代理名、`not.toContain('- explore:')` 与工具清单断言,两段冲突各取上游结构,`step.end` 的 `inputOther` 改为本线实得值(前者 965 与 961,后者 151 与 255),删去本线侧重复的 `turn.ended` 行。
+      2. 自动合成 13 件,逐件行级核对本线新增行零缺失;其中 7 件测试件经 `synthesis-check` 复跑,6 个测试文件 460 用例全过。`system.md` 保留本线 22 行中文并接纳上游第 53 行 `${organization_section}` 插槽;`profile-shared.ts` 保留本线 18 行中文常量并接纳上游组织指令渲染调用。
+   4. 同步前置检查发现本地陈旧远端跟踪引用 91 条,按手册 2.2 第六条先导出 `git remote prune origin --dry-run` 清单并核对远端 425 个 heads 无同名分支,随后逐条 `git update-ref -d` 删除,失败 0 条;复查 prune dry-run 输出为空。
+
+3. 权衡记录:
+   1. `AGENTS.md` 不整件取上游版:本线为整份中文重写,取上游版会丢失「仓库性质」「规则文档分布」「定制线权威维护文档」等本线特有段落。上游两笔对该文件仅改「结束前的验证」与「工作流要求」两节,按 2.5 只改对应中文段即可。
+   2. `plan.test.ts` 与 `tool.test.ts` 不整体 `take-upstream`:两件均含本线定制内容(`plan.test.ts` 含「Plan 模式已生效」等中文断言,`tool.test.ts` 含 `coder` 子代理名与断言方向),整件取上游必致测试失败;两段冲突只涉及快照 token 值与 `turn.ended` 事件行,按段取上游结构、token 改本线实得值即可。
+   3. 不跟随上游新增的组织管理型提示词中的英文常量:新增文件 `organizationInstructions.ts` 上游零本线定制,按纯逻辑变动跟随上游;其模型可见英文提示不在本线既定中文化范围内,本轮不扩定制面。
+   4. 版本行不随上游 `2.9.0` 立即递进:本轮任务为同步,出包另行执行;版本行留待出包轮按 `<上游版本>-custom` 处置。
+   5. 不跟随上游新增的稳定更新通道与业务侧能力:均为上游产品能力,本线零定制、无对应使用需求,只接受上游实现。
+
+4. 实施提交:上游树提交 `afc679a6d8`(`Merge origin/main into rz-custom(取上游树)`,树 `7eb96bfcbf` 等于 `20f6d829a` 的树);ECR 层提交 `6c29028663`(`feat: ECR 层重打(交集 16 件,冲突 3 件)`,ECR 树 `2b084d3112`)。
+
+5. 验证证据出处(2026-12-03 当次):
+   - `git fetch origin`:`origin/main` 由 `262d0ce45f` 推进至 `20f6d829a0`,退出码 0。
+   - `python3 kimicode-sync.py plan`:上游端点 `262d0ce45`、上游新版 `20f6d829a`、66 笔、512 件、交集 16 件(M 16 / A 0 / D 0)、定制面 180 件、未碰 164 件、上游单方新增 121 修改 371 删除 4。日志 `/tmp/20261203-92-plan.log`,66 行。
+   - `python3 kimicode-sync.py preview`:自动合成 13 件、冲突 3 件(`AGENTS.md`、`plan.test.ts`、`tool.test.ts` 各 2 段)。日志 `/tmp/20261203-98-preview.log`,41 行。
+   - 陈旧远端引用清理:prune dry-run 待删 91 条、远端 heads 425 条、同名冲突 0 条;删除 91 条、失败 0 条。日志 `/tmp/20261203-99-prune-dryrun.log`(93 行)、`/tmp/20261203-99-prune-check.log`(95 行)、`/tmp/20261203-99-prune-apply.log`(4 行)。
+   - `python3 kimicode-sync.py apply`:上游树 `7eb96bfcbf`、上游树提交 `afc679a6d8`、移走 4 件、写出 121 件、覆盖 371 件、自动合成 13 件、冲突 3 件、写回 164 件,八段数字与 `plan` 逐项相等。日志 `/tmp/20261203-103-apply.log`,59 行。
+   - `python3 kimicode-sync.py status`:待人工处置 3 件,三件均显示「无冲突标记,可提交」。日志 `/tmp/20261203-114-status.log`,9 行。
+   - `python3 kimicode-sync.py synthesis-check`:自动合成测试件 7 件,退出码 0,`Test Files 6 passed (6)`、`Tests 460 passed (460)`。日志 `/tmp/20261203-115-synthesis.log`,15 行。
+   - 交集自动合成件行级核对:13 件本线新增行工作区缺失 0 行。日志 `/tmp/20261203-116-verify-overlap.log`,13 行。
+   - `python3 kimicode-sync.py finish`:3 件处置完、零缺失、ECR 树 `2b084d3112`、ECR 提交 `6c29028663`、`update-ref` 退出码 0、刷新后 status 0 行。日志 `/tmp/20261203-117-finish.log`,19 行。
+   - `python3 kimicode-sync.py verify`:八项判据全过(上游端点唯一、HEAD 单父、上游树提交之树等于上游树 `7eb96bfcbf`、上游端点等于 merge-base、工作区零改动、定制面 180 件、本线提交数 162、四条内容级判据 1/1/5/0)。日志 `/tmp/20261203-118-verify.log`,223 行。
+   - `python3 kimicode-ecr-check.py --quiet`:判据 158 条全部通过、退出码 0,上游引用 `20f6d829a0`。日志 `/tmp/20261203-119-ecr-check.log`,5 行。
+   - 同步前备份:`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`、`consistency=clean`,归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261203-212910.tar`,3.0G。日志见后台任务输出,行 1 至 12。
+   - `pnpm install --frozen-lockfile`:退出码 0。日志 `/tmp/20261203-120-install.log`,37 行。
+   - `pnpm build`:退出码 0,`Web assets OK: ... (783 entries, built from the desktop renderer web variant)`。日志 `/tmp/20261203-121-build.log`,2525 行。
+   - `pnpm -C apps/kimi-code run smoke`:退出码 0,末行 `Bundle smoke passed: .../apps/kimi-code/dist/main.mjs`。日志 `/tmp/20261203-124-smoke.log`,5 行。
+   - 定向测试:压缩域 7 文件 229 用例全过(日志 `/tmp/20261203-125-targeted-compaction.log`,81 行);交集五件 5 文件 320 用例全过(日志 `/tmp/20261203-126-targeted-overlap.log`,237 行);`app-client` 的 `conversation-events.test.ts` 36 用例全过(日志 `/tmp/20261203-127-appclient.log`,1730 行);`kap-server` 的 `sessions.test.ts` 166 用例全过(日志 `/tmp/20261203-128-kapserver.log`,68 行)。
+   - 两条 typecheck(`packages/agent-core-v2` 与 `packages/core`):均退出 0、零编译错误。日志 `/tmp/20261203-129-tsc-acv2.log`(4 行)、`/tmp/20261203-130-tsc-core.log`(4 行)。
+   - `.d.ts` 残留扫描:find 16 件、`git ls-files` 16 件、差集 0 件,无需处理。日志 `/tmp/20261203-131-dts-scan.log`。
+   - 全量回归:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`,退出码 1,耗时 761.18 秒,`Test Files 18 failed | 1703 passed | 7 skipped (1728)`、`Tests 91 failed | 32183 passed | 42 skipped (32316)`。日志 `/tmp/20261203-132-full-regression.log`,39846 行。FAIL 行 93 条、唯一用例 91 条,差 2 条为重复打印(`session-store` 的 broken_main_wire 1 条、`auto-compaction` 2 次)。归因七类:路径含空格(`%20`)73 条,全在 `vis-server`;本线双常量致条数与下标偏移 5 条,全在 `vis-server` 的 `context-projector.test.ts`,实得文本含本线中文压缩残片;locale 与本机 git 中文输出 6 条(`worktreeService` 4、`tower/store` 1、`kap-server` 的 `worktreeInventory` 1);测试隔离屏蔽全局 git 身份 3 条(`tower/store` 2、`towerService` 1,根因为上游 testkit preset 以 `GIT_CONFIG_GLOBAL` 指向不含 user 的 fixture,临时仓库无作者身份);超时 5000ms 2 条(`release-artifacts` 1、`browser-overlay-locale` 1);Electron SUID 1 条;既有 `auto-compaction` 1 条。无一指向本线代码。
+   - `pnpm lint`:退出码 0;`check-comments: OK (5863 files)`、`oxlint: 6006 files have no findings`、`ratchet: 72 rules frozen at 2963 findings in 833 files`、`check-import-boundaries: OK (1496 files)`、`instructions: 14 AGENTS.md files, 334 references resolve`、`e2e-boundary: 187 files`。日志 `/tmp/20261203-139-lint.log`,18 行。
+   - 台账字段校验:`python3 kimicode-ledger-field-check.py --quiet` 条目 70、冻结缺项 17、当前缺项 17、无新增,退出码 0。修改前基线为条目 69、缺项 17,日志 `/tmp/20261203-140-field-before.log`。
+
+6. 判据行:本轮无新增定制件,判据表既有 158 行覆盖对应源文件与测试件;`kimicode-ecr-check.py` 退出码 0 即证定制仍在。
+
+7. 状态:done.
 
 ---
 

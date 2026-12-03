@@ -113,6 +113,8 @@
 
 **第九条：jsdom 用例超时**。报 `Test timed out in 5000ms`，位置为 `tests/renderer/browser-overlay-*`，属 jsdom 环境，单跑亦超时；`--testTimeout=30000` 下全过。用例逻辑本身通过，五秒阈值在本机 jsdom 环境下不足。2026-11-28 实测：`browser-overlay-annotation-shortcut.test.ts` 单跑三次皆超时 5003ms，放宽超时后三条全过。
 
+**第十条:测试隔离屏蔽全局 git 身份**。上游 `#5859` 与 `#5866` 引入 testkit preset,以 `GIT_CONFIG_NOSYSTEM=1` 与 `GIT_CONFIG_GLOBAL=<testkit>/fixtures/gitconfig` 隔离测试进程之 git 配置;该 fixture 仅设 `core.excludesFile` 与 `core.attributesFile`,不含 `user.name` 与 `user.email`。临时仓库无局部身份时,`git commit` 报「作者身份未知」。判据:错误为「作者身份未知」且 `git config --global user.name` 有值;单跑 `packages/agent-core-v2/test/features/tower/store.test.ts` 复现 2 条,`packages/agent-core-v2/test/features/tower/towerService.test.ts` 复现 1 条。处置:登记为环境差异,不改测试。2026-12-03 第 34 轮实测。
+
 ---
 
 ## 三 写入与编辑工具之已知行为
@@ -248,6 +250,7 @@
 | Electron SUID 沙箱 | `chrome-sandbox` 权限非 root:4755 | 登记为环境差异，见第二节第六条 |
 | minidb 读模型时序 | 启动后立即读得空列表，单跑能过 | 登记为环境差异，见第二节第八条 |
 | jsdom 用例超时 | `Test timed out in 5000ms`，位置为 `tests/renderer/browser-overlay-*` | 登记为环境差异，见第二节第九条 |
+| 测试隔离屏蔽全局 git 身份 | 错误为「作者身份未知」,全局 `user.name` 在位,testkit 以 `GIT_CONFIG_GLOBAL` 指向无 user 的 fixture | 登记为环境差异,见第二节第十条 |
 | 上游行为变更 | 上游自身之用例过时，该文件 blob 与 `origin/main` 相同 | 报告使用者 |
 
 **归类纪律三条**。其一，看完整错误块，不看首行；连续多行失败合并打印时，按其后第一个有效错误体归因。其二，同一用例打印两遍只算一条，汇总行为唯一用例数。其三，`other` 只容许在查过全部证据仍不能归因时使用，并写明所查为何；出现 `other`，即本表缺一条，查清后补入本表再算合计。
