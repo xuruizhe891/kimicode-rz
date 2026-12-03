@@ -176,6 +176,7 @@
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts`，影响断言 `'Tower mode: ON\nTower is not initialized.'` 与 `'Tower status — ON'`、`'Base:'`、`'Missions:'`、`'Roster:'`、`'Review gate:'`、`'Inbox:'`、`'Concurrency:'`、`'Recent activity:'` | 上述九串 | 对应中文见 `statusReader.ts` 之 `readTowerStatusSummary` | 2026-12-01 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`，影响断言 `'When \`NotifyUser\` is available'` | `When \`NotifyUser\` is available` | `` `NotifyUser` 可用时 `` | 2026-12-01 |
 | `packages/app-client/test/modelSwitchConfirmGate.test.ts`，云端规则 `zh` 字段 | `Cache note.`、`Highspeed note.`、`Old-session warning.`、`Effort hint.`、`Effort warning.` | `缓存提示。`、`高速提示。`、`旧会话警告。`、`思考强度提示。`、`思考强度警告。` | 2026-12-01 |
+| `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `Read a UTF-8 or UTF-16 text file` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 2026-12-04 |
 
 **本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
 

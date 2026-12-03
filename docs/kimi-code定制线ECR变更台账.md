@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-03 当次解析实测重算,口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
+本表按 2026-12-04 当次解析实测重算,口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 62 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004 |
+| `done` | 63 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 1 | 2610-005 |
-| 合计 | 70 | — |
+| 合计 | 71 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -142,6 +142,7 @@
 | ECR-2612-002 | 第 32 轮上游同步（上游 `8bf8ba3c8`，30 笔）与版本行递进至 2.8.6-custom | 1b45ae1c9 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-003 | 第 33 轮上游同步（上游 `262d0ce45`，22 笔）、Node 门槛升至 24.16.0 与版本行递进至 2.8.7-custom | 2fc06d954 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-004 | 第 34 轮上游同步(上游 `20f6d829a`,66 笔) | afc679a6d | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-005 | 第 35 轮上游同步(上游 `ca24c469b`,17 笔)与二次出包 | 74290ee1e | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -1800,6 +1801,56 @@
 
 ---
 
+### ECR-2612-005 第 35 轮上游同步(上游 `ca24c469b`,17 笔)与二次出包
+
+现状:done.失效点:无.实施提交:见第 4 条。
+
+1. 动机:上游 2026-12-04 由 `20f6d829a` 推进至 `ca24c469b`,17 笔;本线基底为 `20f6d829a`。上游改动面 724 件(`--no-renames` 口径,12432 增 3763 删),交集 13 件(正文改动 M 13、上游新增 A 0、上游删除 D 0),定制面同步前 180 件、未碰 167 件,上游单方面新增 60 件、删除 333 件、修改 318 件。333 件删除全部位于 `.changeset/`,系 `b0949f15d8`(`chore: sync release/2026-12-03 back to main` #5918)清空;同笔把 `apps/kimi-code/package.json` 的版本行由 2.8.1 改为 2.9.0。其余主要改动:oxlint 后端切换至 tsrs 并升级 1.96.0(`7e32763998` #5906、`9107619d07` #5924);`read_media_merged` 实验开关(`af183cca00` #5801);clientKind 与 visibility 记录(`10eb8aaf13` #5731);SDK 复用引擎 schema 与 `permission.dangerous_command_guard`(`8fffd0ed92` #5933、`8f88a8c5e4` #5922);恢复后提示词缓存检查(`0b7b06e33c` #5932、`ca24c469ba` #5926 等);app-client profile revision 修复(`93133b1f06` #5934、`8167ac38d8` #5929);桌面端退出修复(`b43156c0b2` #5936)。
+
+2. 改动内容:
+   1. 上游树提交与 ECR 层提交见第 4 条。`apply` 八段与 `plan` 逐项相等:移走上游删除件 333 件、写出上游新增件 60 件、覆盖上游单方修改 318 件、交集三路合成 10 件、冲突 3 件、写回未碰定制件 167 件。
+   2. 冲突 3 件:`apps/kimi-code/package.json` 保留本线 `2.9.0-custom`;`packages/agent-core-v2/src/agent/tools/os/read/read.md` 保留本线中文版,含 ReadMediaFile 交叉引用句;`packages/agent-core-v2/src/features/tower/tools/complete/complete.ts` 采用上游 `error` 键并保留本线中文文案。
+   3. 自动合成 10 件,`synthesis-check` 复跑 5 个测试文件 572 用例全过。
+   4. 测试适配 1 件:`packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` 两处 Read 描述英文断言改为本线中文首句,单跑 11 用例全过。该件纳入定制面后定制面为 181 件(`git diff --no-renames --name-status 74290ee1e8..HEAD` 输出 181 行)。
+   5. 同步前置清理陈旧远端跟踪引用 4 条(`chore/oxlint-tsrs-backend`、`feat/session-surface-tags-pr1`、`test/e2e-tui-agent-opened-turn-reply`、`test/testkit-preset-renderer-projects`)。核对 `git ls-remote --heads origin` 426 行零命中后逐条 `git update-ref -d`,退出码全 0,复查 prune dry-run 为空。
+   6. 环境清理:上游新增 `scripts/checks/test-preset.mjs` 后,根 `vitest.config.ts` 的 `projects: ['packages/*']` 把六个上游已删除包的残留目录当作 Vitest 项目,`pnpm lint` 退出码 1。经使用者批准,以 `gio trash` 将 `packages/acp-adapter`、`packages/agent-core`、`packages/kaos`、`packages/kosong`、`packages/protocol`、`packages/transcript` 六个残留目录移入回收站;复查六者不存在、`git status` 仅剩测试适配一处、`pnpm lint` 退出码 0。演进图 2.5 已追加同日补记。
+
+3. 权衡记录:
+   1. `read.md` 属上游同笔既改模型可见文本又改实现的第三种形态。`read_media_merged` 在 `src/agent/media/flag.ts` 中三端 `stages` 均为 `experimental`、`effectTiming` 为 `next-session`,默认关闭时 ReadMediaFile 仍注册并接受同一引用,本线中文该句仍成立,故沿用本线,不改写。若启用该开关,该句须改写并另行立号。
+   2. 版本行不递进:使用者当次指令明确版本号不动。上游 `b0949f15d8` 把版本行由 2.8.1 回写为 2.9.0,本线保留 `2.9.0-custom`。此与手册 5.2 前置条件 0.5「版本须高于上次出包」存在偏离,依据为使用者指令,出包记录须写明。
+   3. 测试断言改而不挂红:该英文串在测试文件的上游历史仅出现 1 次(`git log -S'Read a UTF-8 or UTF-16 text file' origin/main -- <该测试文件>` 命中 `af183cca00`),按参照手册第四节第三类零至二次档处置,改断言不改实现;该文件为上游本轮新增,纳入定制面 1 件。
+   4. 残留目录删除而非加例外:`scripts/checks/test-preset.json` 对无对应项目的例外条目报错(脚本第 40 至 42 行),在其他机器必然失败,故不采用;改根配置会把本机环境写入仓库,且每轮上游改该文件会增加交集。删除可恢复且不增定制面。
+
+4. 实施提交:上游树提交 `74290ee1e8256278cd7e62bbd4c432c8b6ab81ef`(`Merge origin/main into rz-custom(取上游树)`,树 `258bb0b126` 等于 `ca24c469ba` 的树);ECR 层提交 `24e22f25c727d0f125cb52f8bc7c987df811cb19`(`feat: ECR 层重打(交集 13 件,冲突 3 件)`,ECR 树 `c7ba18b290`);测试适配提交 `8daccad4a84b1cb2145fdd0bc4f4dc7e1faae9cb`(`test: 适配 Read 合并用例的中文描述断言(ECR-2612-005)`)。
+
+5. 验证证据出处(2026-12-04 当次):
+   - `git fetch origin`:`origin/main` 由 `20f6d829a0` 推进至 `ca24c469ba`,17 笔,退出码 0。
+   - `python3 kimicode-sync.py plan`:上游端点 `20f6d829a`、上游新版 `ca24c469ba`、17 笔、724 件、交集 13 件(M 13 / A 0 / D 0)、定制面 180 件、未碰 167 件、上游单方新增 60 修改 318 删除 333。日志 `/tmp/20261204-05-plan.log`,53 行。
+   - `preview`:自动合成 10 件、冲突 3 件(`package.json`、`read.md`、`complete.ts` 各 1 段)。日志 `/tmp/20261204-06-preview.log`,34 行。
+   - 陈旧远端引用清理:prune dry-run 待删 4 条、远端 heads 426 条、同名零命中;删除 4 条、失败 0 条,复查为空。日志 `/tmp/20261204-02-prune-dry.log`、`/tmp/20261204-03-lsremote.log`。
+   - `apply`:上游树 `258bb0b126`、上游树提交 `74290ee1e8`、移走 333、写出 60、覆盖 318、自动合成 10、冲突 3、写回 167,八段数字与 `plan` 逐项相等。日志 `/tmp/20261204-10-apply.log`,56 行。
+   - `synthesis-check`:测试件 5 文件,退出码 0,`Test Files 5 passed (5)`、`Tests 572 passed (572)`。日志 `/tmp/20261204-11-synthesis.log`,14 行。
+   - `finish`:3 件处置完、零缺失、ECR 树 `c7ba18b290`、ECR 提交 `24e22f25c7`、`update-ref` 退出码 0、刷新后 status 0 行。日志 `/tmp/20261204-12-finish.log`,19 行。
+   - `verify`:八项判据全过(上游端点唯一、HEAD 单父、上游树提交之树等于 `258bb0b126`、上游端点等于 merge-base、工作区零改动、定制面 180 件、本线提交 167、四条内容级判据 1/1/5/0)。日志 `/tmp/20261204-13-verify.log`,223 行。
+   - `python3 kimicode-ecr-check.py`:判据 158 条全部通过、退出码 0,上游引用 `ca24c469ba`。日志 `/tmp/20261204-14-ecr.log`,321 行。
+   - `pnpm install --frozen-lockfile`:退出码 0;oxlint 1.94.0 升 1.96.0,oxlint-tsgolint 换 tsrs 7.1.0-beta.tsrs9。日志 `/tmp/20261204-15-install.log`,47 行。
+   - `pnpm build`:退出码 0,`Web assets OK: ... (783 entries)`。日志 `/tmp/20261204-16-build.log`,2525 行。
+   - `pnpm -C apps/kimi-code run smoke`:退出码 0,末行 `Bundle smoke passed`。日志 `/tmp/20261204-17-smoke.log`,5 行。
+   - 压缩域定向:7 文件 229 用例全过。日志 `/tmp/20261204-18-targeted-compaction.log`,75 行。
+   - 两条 typecheck(`packages/agent-core-v2` 与 `packages/core`):均退出 0、零编译错误。日志 `/tmp/20261204-19-tsc-acv2.log`、`/tmp/20261204-20-tsc-core.log`,各 4 行。
+   - `.d.ts` 残留扫描:find 16 件、`git ls-files` 16 件、差集 0 件,无需处理(脚本 `tmp/py/20261204/dts-scan.py`)。
+   - 同步轮全量回归:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`,退出码 1,耗时 674.42 秒,`Test Files 19 failed | 1711 passed | 7 skipped (1737)`、`Tests 93 failed | 32369 passed | 42 skipped (32504)`。日志 `/tmp/20261204-21-full-regression.log`,40244 行。归因:路径含空格(`%20`)73 条,全在 `vis-server`;本线双常量致条数与下标偏移 5 条,`vis-server` 的 `context-projector.test.ts`;locale 与本机 git 中文输出 6 条;测试隔离屏蔽全局 git 身份 3 条;超时 5000ms 2 条;Electron SUID 1 条;既有 `auto-compaction` 1 条;本线中文化英文断言 2 条(`read-media-merged.test.ts`,已改断言,单跑 11 用例全过,日志 `/tmp/20261204-23-readmedia-kw.log`)。无一指向本线代码。
+   - `pnpm lint`:首次退出码 1,唯一失败项为 `test-preset` 对六个残留目录;删除后退出码 0,`check-comments: OK (5905 files)`、`oxlint: 6048 files have no findings`、`ratchet: 72 rules frozen at 2960 findings in 831 files`、`test-preset: 31 Vitest projects ... 1 listed exception(s)`。日志 `/tmp/20261204-24-lint.log`(29 行,失败态)、`/tmp/20261204-27-lint.log`(20 行,通过态)。
+   - 删除前备份:`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`、`consistency=clean`,归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261204-021903.tar`,3.1G。日志 `/tmp/20261204-26-backup.log`。
+
+6. 判据行:第六章新增一行,路径 `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts`,特征串 `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件`,判据「至少 2 处」。
+
+7. 状态:done.
+
+8. 期后注记(出包):待二次出包完成后回填产物身份、出包轮回归汇总与集合差结论。
+
+---
+
 #### 区域六 测试适配
 
 ### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
@@ -2159,6 +2210,7 @@
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_synthesis_check` | 至少 1 处 |
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_custom_diff` | 至少 1 处 |
 | ECR-2612-003 | `AGENTS.md` | `定义于根` | 至少 1 处 |
+| ECR-2612-005 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 至少 2 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -2260,3 +2312,5 @@
 【2026-11-28 判据表维护注记(tower 定制批次立号)】判据表新增 35 行(`ECR-2611-017` 至 `022` 与 `025`,编号区间连续、`023` 与 `024` 未实施故无行),条数由 69 增至 104。加行依据:七笔源码提交已入 HEAD(`80cef98ce` 删写守卫、`3a29957bb` 解除 ASCII 限制、`c86fdf407` 第一层中文化与四层优先序、`bc67033e3` 七份文案中文化、`b43ba79e3` `CODER_ROLE` 中文化、`c553f8178` 注入频率 6/10、`08e5aa10e` 遗留清理),判据核对 HEAD 方可通过。特征串选取按手册 2.10:清理类用「零处」(`may only write inside their own worktree`、`tower-worker write guard`、`hasNonAsciiCharacters`、`overflowOnlyCompactionStrategy`),本线独有新句用「至少 1 处」并对 `origin/main` 逐条实测计数为 0(`not a permission obstacle`、`add a unique ASCII identifier`、`Any language is accepted`、`本段协议不替代用户的长期规则文件`、`TOWER_MODE_DEDUP_MIN_TURNS = 6`、`TOWER_MODE_FULL_REFRESH_TURNS = 10`);整份中文化用「中文至少 N 字」25 行,取值为当次实测汉字数向下取整(脚本 `/tmp/20261128-count-cjk.py`,口径 U+4E00..U+9FFF)。加行后 `python3 kimicode-ecr-check.py --quiet` 全过、退出码 0。条目侧同步回填七笔实施提交 hash、状态行与验证段的「待回填」「待提交后加」标记改为已回填。
 
 【2026-11-30 维护文档拆分注记】维护手册拆为两份:作业规程(`docs/kimi-code定制线维护手册-v4.md`)与参照手册(`docs/kimi-code定制线参照手册.md`),登记为 `ECR-2611-040`。参照手册各节保留其在作业规程中之原编号(3.4、3.6、4.5、4.7、六、八、附录 A、B、C),原节号继续作稳定标识使用。故本文件与索引册中按节号写成之引用**不必同步改写**,读到「手册 3.4」「手册 4.5」「手册 6.2」「手册附录 A」一类引用时,按所引节号到参照手册中查。判据表位置不变,仍在本人所辖第六章,`kimicode-ecr-check.py` 之 `LEDGER` 指向不变。
+
+【2026-12-04 判据表维护注记(ECR-2612-005 立号)】判据表新增一行:`packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` 的中文描述断言,判据「至少 2 处」。该文件为上游本轮 `af183cca00` 新增,本线因 `read.md` 已整份中文化,把两处英文描述断言改为中文首句;特征串为中文,对 `origin/main` 同路径文件 `grep -c` 零命中。判据条数由 158 增至 159,加行后 `python3 kimicode-ecr-check.py --quiet` 须全过。本条同时记录:定制面由 180 件增至 181 件,新增件为测试适配;六个上游已删除包的残留目录经使用者批准以 `gio trash` 移入回收站,处置依据与复查结果见演进图 2.5 同日补记。

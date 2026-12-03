@@ -331,6 +331,8 @@ git log -n 50 --format='%h %p %s' --merges archive/rz-custom-merge-20261111
 
 2026-11-26 实测 7 个:`packages/acp-adapter`(`ae7a6dc6f`,2026-09-01)、`packages/agent-core`(`bb16383aa`,09-07)、`packages/protocol`(`9188d03c9`,09-08)、`packages/kaos`(`cbd754049`,10-12)、`packages/kosong`(`2c52fc1e2`,11-02)、`packages/transcript`(`1dd557864`,11-06)、`apps/kimi-inspect`(`1ada329b1`,10-29)。判据:`git ls-tree -r --name-only HEAD -- <路径>` 输出为空即版本库里没有(磁盘目录存在不算数);只查 `packages/` 会漏掉 `apps/` 面。处置:不处理(不进版本库、不影响构建与测试);只有 `pnpm install` 报符号链接冲突时用 `gio trash` 删那个残留目录。包内的空子目录同理(上游把子目录压平后残留);判断上游目录结构变没变只看 `git ls-tree`,不看磁盘。
 
+**2026-12-04 第 35 轮补记**:上述「不影响构建与测试」的结论自此仅适用于上游新增 `scripts/checks/test-preset.mjs` 之前。该脚本检查每个 Vitest 项目是否加载 testkit 测试进程预设,而根 `vitest.config.ts` 以 `projects: ['packages/*']` 枚举磁盘目录,六个残留目录因此被当作无 setupFiles 的项目,`pnpm lint` 退出码 1。经使用者批准,以 `gio trash` 将 `packages/acp-adapter`、`packages/agent-core`、`packages/kaos`、`packages/kosong`、`packages/protocol`、`packages/transcript` 六个残留目录移入回收站(合计约 3.5M);复查六者不存在、`git status` 仅剩本轮测试适配一处改动、`pnpm lint` 退出码 0(`test-preset: 31 Vitest projects ... 1 listed exception(s)`)。删除前整仓备份为 `kimicode-repo-auto-20261204-021903.tar`,`verify_tar=ok`,`consistency=clean`。
+
 ---
 
 ## 第三部分：每一段在干什么
