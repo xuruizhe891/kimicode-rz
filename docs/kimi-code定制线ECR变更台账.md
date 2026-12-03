@@ -1796,6 +1796,8 @@
 
 7. 状态:done.
 
+8. 期后注记(2026-12-04 出包):产物 `kimi-code-linux-x64.zip` 66704102 字节,sha256 `18b26b198d0e6e9fdb754778d865e9cc09430db9fe2e5d4c8429208ae593e43b`;解包二进制 191237312 字节,sha256 `59ab738f2355a07d92f5d6b7ac7023379c36aee3b1ccf784f5e97084ce1108c0`,与构建产物同值;`--version` 为 `2.9.0-custom`;时效复验 7486 件跟踪文件晚于产物者 0 件。出包轮全量回归 `Tests 92 failed | 32182 passed | 42 skipped`、`Test Files 19 failed | 1702 passed | 7 skipped`,与同步轮集合差仅 `useFilePicker` 偶发 1 条(单跑三次全过)。出包记录见 `tmp/ai-sessions/20261204-01-出包记录.md`。现役程序仍为旧版,替换须由使用者亲手施行(手册 5.4)。
+
 ---
 
 #### 区域六 测试适配
