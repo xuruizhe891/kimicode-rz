@@ -1,5 +1,4 @@
-import type { TowerMission, TowerRosterEntry } from '#/features/tower/protocol/index';
-import { userCancellationReason } from '#/_base/utils/abort';
+import type { TowerMission } from '#/features/tower/protocol/index';
 import { IAgentScopeContext } from '#/agent/scopeContext/scopeContext';
 import { IAgentToolExecutorService } from '#/agent/toolExecutor/toolExecutor';
 import { ITowerRateLimitService } from '#/features/tower/towerRateLimit';
@@ -7,7 +6,7 @@ import { ISessionContext } from '#/session/sessionContext/sessionContext';
 import { toInputJsonSchema } from '#/tool/input-schema';
 import type { ToolExecution } from '#/tool/toolContract';
 
-import { runTowerTool } from '../support';
+import { isStoppedByUser, runTowerTool } from '../support';
 import DESCRIPTION from './status.md?raw';
 import {
   ITowerStatusTool,
@@ -47,7 +46,7 @@ export class TowerStatusTool implements ITowerStatusTool {
   resolveExecution(args: TowerStatusToolInput): ToolExecution {
     const limit = args.limit ?? 20;
     return {
-      description: 'Reading tower status',
+      description: '正在读取 tower 状态',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -63,27 +62,27 @@ export class TowerStatusTool implements ITowerStatusTool {
               return { output: renderStateLostReport() };
             }
             return {
-              output: 'tower is not initialized in this repository — run TowerInit first',
+              output: '本仓库尚未初始化 tower——请先运行 TowerInit',
               isError: true,
             };
           }
-          if (!status.active) return { output: '# Tower status — OFF' };
+          if (!status.active) return { output: '# tower 状态——关闭' };
           const { state, caller, gate, inbox, concurrency, recentActivity } = status;
           const sections: string[] = [
-            `# Tower status — base: ${state.base} (mode: ${state.mode}), you are: ${caller}`,
+            `# tower 状态——base:${state.base}(模式:${state.mode}),你是:${caller}`,
             '',
             ...renderRecoveredAtWarning(state),
-            '## Missions',
+            '## 任务',
             '',
             ...renderMissions(state, limit),
             ...renderUnspawnedMissions(state, limit),
             ...renderDeathWarnings(state, limit),
             '',
-            '## Roster',
+            '## 名册',
             '',
             ...renderRoster(state, limit),
             '',
-            '## Review gate (unmerged branches)',
+            '## 评审检查(未合并分支)',
             '',
             ...renderReviewGate(state, gate, limit),
           ];
@@ -96,25 +95,25 @@ export class TowerStatusTool implements ITowerStatusTool {
           ) {
             sections.push(
               '',
-              '## Done',
+              '## 完成',
               '',
-              'All missions are merged or abandoned. Free the worktree checkouts now: run TowerTeardown (branches and .tower/comms/ are kept; dirty worktrees are protected).',
+              '全部任务已是已合并或已放弃。现在释放工作树检出:运行 TowerTeardown(分支与 .tower/comms/ 保留;脏工作树受保护)',
             );
           }
 
           sections.push(
             '',
-            '## Inbox',
+            '## 收件箱',
             '',
-            `${String(inbox.count)} message(s) visible to you — read with TowerInbox.`,
+            `${String(inbox.count)} 条你可见的信息——用 TowerInbox 阅读`,
             '',
-            '## Concurrency (adaptive)',
+            '## 并发(自适应)',
             '',
             renderConcurrency(concurrency),
             '',
-            '## Recent activity',
+            '## 最近活动',
             '',
-            ...(recentActivity.length > 0 ? recentActivity : ['(activity log is empty)']),
+            ...(recentActivity.length > 0 ? recentActivity : ['(活动日志为空)']),
           );
           return { output: sections.join('\n') };
         }),
@@ -124,25 +123,25 @@ export class TowerStatusTool implements ITowerStatusTool {
 
 function renderStateLostReport(): string {
   return [
-    '# Tower status — STATE LOST',
+    '# tower 状态——状态丢失',
     '',
-    '.tower/comms/state.json is missing but the .tower/ directory still exists — this tower was initialized here before, and its comms state was deleted (e.g. by git clean). All recorded mission, roster, and review history is lost.',
+    '.tower/comms/state.json 缺失但 .tower/ 目录仍在——这个 tower 此前在这里初始化过,其 comms 状态被删除了(例如被 git clean)。全部已记录的任务、名册与评审历史已丢失。',
     '',
-    'Report this history loss to the user now — continuing silently would pretend the loss never happened.',
+    '现在就把这次历史丢失报告给使用者——静默继续等于掩盖这次丢失。',
     '',
-    'What still works:',
-    '- TowerSend and TowerComplete recover a minimal state automatically (stamped recoveredAt, base taken from the current checkout branch) and keep delivering messages — worker reports are not lost.',
-    '- TowerMerge and TowerRebase refuse with an explicit state-lost error instead of silently running against an empty history.',
-    '- Mission branches and worktrees under .tower/worktrees survive on disk; re-plan from that evidence only after the user decides how to proceed.',
+    '仍然可用的部分:',
+    '- TowerSend 与 TowerComplete 会自动恢复一个最小状态(带 recoveredAt 时间戳,base 取自当前检出分支)并继续送达信息——worker 的报告不会丢失。',
+    '- TowerMerge 与 TowerRebase 会以显式的状态丢失错误拒绝,而不是在空历史上静默执行。',
+    '- .tower/worktrees 下的任务分支与工作树在磁盘上留存;只有在使用者决定如何继续之后,才依据这些痕迹重新规划。',
   ].join('\n');
 }
 
 function renderRecoveredAtWarning(state: TowerStatusState): string[] {
   if (state.recoveredAt === undefined) return [];
   return [
-    '## ⚠️ State recovered after a loss',
+    '## ⚠️ 状态在丢失后被恢复',
     '',
-    `This tower's state was reconstructed at ${state.recoveredAt} after .tower/comms/state.json was lost — every mission, roster entry, and review from before that point is gone, so the lists below are the recovered minimum, not reality. Report the history loss to the user before continuing routine orchestration.`,
+    `这个 tower 的状态在 .tower/comms/state.json 丢失后于 ${state.recoveredAt} 被重建——此前的每个任务、名册条目与评审都已消失,因此下面的清单是恢复出的最小集,不是真实全貌。在继续日常协调之前,把这次历史丢失报告给使用者。`,
     '',
   ];
 }
@@ -155,10 +154,10 @@ function renderReviewGate(
   const pending = state.missions.filter(
     (mission) => mission.status !== 'merged' && mission.status !== 'abandoned',
   );
-  if (pending.length === 0) return ['(no open missions — or none planned yet)'];
+  if (pending.length === 0) return ['(没有未完成任务——或尚无已规划任务)'];
   const visible = gate.slice(-limit).toReversed();
   const lines: string[] = [
-    `Showing ${String(visible.length)} of ${String(pending.length)} open mission(s), newest first.`,
+    `显示 ${String(pending.length)} 个未完成任务中的 ${String(visible.length)} 个,最新的在前。`,
     '',
   ];
   for (const missionGate of visible) {
@@ -166,45 +165,45 @@ function renderReviewGate(
     const reviewText =
       review === undefined
         ? ''
-        : `; review=round ${String(review.round)} by ${review.reviewer} ${review.status}/${review.merge || 'legacy'} binding=${missionGate.reviewBinding ?? 'unavailable'}`;
+        : `; 评审=第 ${String(review.round)} 轮,来自 ${review.reviewer} ${review.status}/${review.merge || 'legacy'} 绑定=${missionGate.reviewBinding ?? '不可用'}`;
     if (missionGate.ready) {
       lines.push(
-        `- ${missionGate.branch} (${missionGate.missionId}): READY reasons=none${missionGate.noop ? '; zero-diff survey no-op, review skipped' : ''}${reviewText}`,
+        `- ${missionGate.branch}(${missionGate.missionId}):READY 理由=无${missionGate.noop ? '; 零差异 survey 的 no-op,跳过评审' : ''}${reviewText}`,
       );
       continue;
     }
     const reasons = missionGate.blocks.map((block) => block.reason).join(',');
     const details = missionGate.blocks
-      .map((block) => block.message.replace(/^merge blocked: /, ''))
+      .map((block) => block.message.replace(/^合并被拒:/, ''))
       .join(' | ');
     lines.push(
-      `- ${missionGate.branch} (${missionGate.missionId}): BLOCKED reasons=${reasons}; ${details}${reviewText}`,
+      `- ${missionGate.branch}(${missionGate.missionId}):BLOCKED 理由=${reasons}; ${details}${reviewText}`,
     );
   }
   return [
     ...lines,
-    ...renderOmission(pending.length - visible.length, 'review gate entries'),
+    ...renderOmission(pending.length - visible.length, '评审检查条目'),
   ];
 }
 
 function renderConcurrency(snapshot: TowerStatusConcurrency): string {
-  const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : 'unlimited';
-  const parts = [`budget: ${budget} agent(s) · inflight: ${String(snapshot.inflight)}`];
+  const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : '无限制';
+  const parts = [`预算:${budget} 个 agent · 进行中:${String(snapshot.inflight)}`];
   if (snapshot.blockedUntil !== null) {
     const remainingMs = snapshot.blockedUntil - Date.now();
     parts.push(
       remainingMs > 0
-        ? `spawns PAUSED for ~${String(Math.ceil(remainingMs / 1000))}s (provider rate limit — successful requests lift the pause early)`
-        : 'spawn pause expired — budget probing resumes',
+        ? `派发 PAUSED 约 ${String(Math.ceil(remainingMs / 1000))} 秒(供应商速率限制——成功的请求会提前解除暂停)`
+        : '派发暂停已到期——预算探测恢复',
     );
   } else {
-    parts.push('spawns open');
+    parts.push('派发开放');
   }
   return parts.join(' · ');
 }
 
 function renderMissions(state: TowerStatusState, limit: number): string[] {
-  if (state.missions.length === 0) return ['(no missions planned — use TowerPlan)'];
+  if (state.missions.length === 0) return ['(尚无已规划任务——用 TowerPlan)'];
   const counts = new Map<TowerMission['status'], number>();
   for (const mission of state.missions) {
     counts.set(mission.status, (counts.get(mission.status) ?? 0) + 1);
@@ -214,22 +213,22 @@ function renderMissions(state: TowerStatusState, limit: number): string[] {
     .join(', ');
   const visible = state.missions.slice(-limit).toReversed();
   return [
-    `Showing ${String(visible.length)} of ${String(state.missions.length)} mission(s), newest first.`,
-    `Status totals: ${totals}.`,
+    `显示 ${String(state.missions.length)} 个任务中的 ${String(visible.length)} 个,最新的在前。`,
+    `状态统计:${totals}。`,
     '',
-    '| ID | Mission | Branch | Worktree | Status | Owner | Kind |',
+    '| 编号 | 任务 | 分支 | 工作树 | 状态 | 负责人 | 类型 |',
     '| -- | ------- | ------ | -------- | ------ | ----- | ---- |',
     ...visible.map(
       (m) =>
         `| ${m.id} | ${m.title}${m.kind === 'survey' ? ' 🔍' : ''} | ${m.branch} | ${m.worktree} | ${STATUS_EMOJI[m.status]} ${m.status} | ${m.owner ?? '—'} | ${m.kind} |`,
     ),
-    ...renderOmission(state.missions.length - visible.length, 'missions'),
+    ...renderOmission(state.missions.length - visible.length, '任务'),
   ];
 }
 
 function renderRoster(state: TowerStatusState, limit: number): string[] {
   if (state.roster.agents.length === 0) {
-    return ['(no agents registered — spawn workers/reviewers with TowerSpawn)'];
+    return ['(尚无注册的 agent——用 TowerSpawn 派发 worker/reviewer)'];
   }
   const workers = state.roster.agents.filter((agent) => agent.kind === 'worker').length;
   const reviewers = state.roster.agents.length - workers;
@@ -239,16 +238,16 @@ function renderRoster(state: TowerStatusState, limit: number): string[] {
   const lines = visible.map((a) => {
     const assignment =
       a.kind === 'worker'
-        ? `mission ${a.missionId ?? '?'} (branch ${a.branch ?? '?'}, worktree ${a.worktree ?? '?'})`
-        : `reviewing ${a.reviewTarget ?? '?'}`;
+        ? `任务 ${a.missionId ?? '?'}(分支 ${a.branch ?? '?'},工作树 ${a.worktree ?? '?'})`
+        : `正在审查 ${a.reviewTarget ?? '?'}`;
     const death = a.diedAt === undefined ? '' : ` — 💀 ${a.deathStatus ?? 'died'}`;
-    return `- ${a.name} (${a.kind}) — agent ${a.agentId}, ${assignment}${death}`;
+    return `- ${a.name}(${a.kind})——agent ${a.agentId},${assignment}${death}`;
   });
   return [
-    `Showing ${String(visible.length)} of ${String(state.roster.agents.length)} agent(s) (${String(workers)} workers, ${String(reviewers)} reviewers), newest spawned first.`,
+    `显示 ${String(state.roster.agents.length)} 个 agent 中的 ${String(visible.length)} 个(${String(workers)} 个 worker、${String(reviewers)} 个 reviewer),最新派发的在前。`,
     '',
     ...lines,
-    ...renderOmission(state.roster.agents.length - visible.length, 'roster entries'),
+    ...renderOmission(state.roster.agents.length - visible.length, '名册条目'),
   ];
 }
 
@@ -258,15 +257,15 @@ function renderUnspawnedMissions(state: TowerStatusState, limit: number): string
   const visible = pending.slice(-limit).toReversed();
   return [
     '',
-    '## Awaiting spawn',
+    '## 待派发',
     '',
-    `Showing ${String(visible.length)} of ${String(pending.length)} planned mission(s), newest first.`,
+    `显示 ${String(pending.length)} 个已规划任务中的 ${String(visible.length)} 个,最新的在前。`,
     '',
     ...visible.map(
       (m) =>
-        `- ${m.id} [${m.kind}] (${m.branch}) — planned but no worker spawned yet: launch one with TowerSpawn(kind="worker", mission_id="${m.id}", name="...")`,
+        `- ${m.id} [${m.kind}](${m.branch})——已规划但尚未派发 worker:用 TowerSpawn(kind="worker", mission_id="${m.id}", name="...") 启动一个`,
     ),
-    ...renderOmission(pending.length - visible.length, 'awaiting-spawn missions'),
+    ...renderOmission(pending.length - visible.length, '待派发任务'),
   ];
 }
 
@@ -283,22 +282,22 @@ function renderDeathWarnings(state: TowerStatusState, limit: number): string[] {
     warnings.push({
       diedAt: entry.diedAt ?? '',
       text: isStoppedByUser(entry)
-        ? `- 🛑 ${mission.id} owner ${entry.name} was stopped by the user (${entry.deathStatus ?? 'unknown'}) — dead by intent: never resume it and do not reassign the mission unless the human asks`
+        ? `- 🛑 ${mission.id} 的负责人 ${entry.name} 被使用者停止(${entry.deathStatus ?? 'unknown'})——属于有意终止：不自行恢复或改派，是否恢复或改派由使用者决定`
         : entry.kind === 'reviewer'
-          ? `- ⚠️ ${mission.id} reviewer ${entry.name} died (${entry.deathStatus ?? 'unknown'}) — diagnose first: check the death status/reason and task state. A reviewer is one-shot: do not resume it or another roster agent; after diagnosis, spawn a fresh reviewer only if the mission still needs one`
-          : `- ⚠️ ${mission.id} owner ${entry.name} died (${entry.deathStatus ?? 'unknown'}) — diagnose first: check why it died (the died entry's status/reason, its task state) before reviving anything. Resume with Agent(resume="${entry.agentId}", run_in_background=true, prompt="...") (foreground only when background task tools are unavailable) or reassign the mission only when the cause is transient (lost contact, timeout, OOM); a systematic cause (code or environment defect) is fixed or escalated to the human before any revive`,
+          ? `- ⚠️ ${mission.id} 的 reviewer ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查终止状态与原因、任务状态。reviewer 是一次性的:不要恢复它或另一个名册 agent;排查之后,只有任务仍需要时才派发一个新的 reviewer`
+          : `- ⚠️ ${mission.id} 的负责人 ${entry.name} 已终止(${entry.deathStatus ?? 'unknown'})——先排查终止原因（它的终止状态与原因、任务状态），再决定是否恢复。用 Agent(resume="${entry.agentId}", run_in_background=true, prompt="...") 恢复(只有后台任务工具不可用时才用前台),仅对瞬时原因（失联、超时、OOM）恢复或改派该任务;系统性原因(代码或环境缺陷)要先修复或上报给使用者`,
     });
   }
   if (warnings.length === 0) return [];
   const visible = warnings.toSorted((a, b) => b.diedAt.localeCompare(a.diedAt)).slice(0, limit);
   return [
     '',
-    '## Dead workers',
+    '## 已终止的 worker',
     '',
-    `Showing ${String(visible.length)} of ${String(warnings.length)} death warning(s), newest death first.`,
+    `显示 ${String(warnings.length)} 条终止警告中的 ${String(visible.length)} 条,最新终止的在前。`,
     '',
     ...visible.map((warning) => warning.text),
-    ...renderOmission(warnings.length - visible.length, 'death warnings'),
+    ...renderOmission(warnings.length - visible.length, '终止警告'),
   ];
 }
 
@@ -306,11 +305,7 @@ function renderOmission(omitted: number, noun: string): string[] {
   if (omitted === 0) return [];
   return [
     '',
-    `${String(omitted)} earlier ${noun} omitted; call TowerStatus with a larger limit to inspect them.`,
+    `省略了 ${String(omitted)} 条较早的${noun};用更大的 limit 调用 TowerStatus 查看它们。`,
   ];
-}
-
-function isStoppedByUser(entry: TowerRosterEntry): boolean {
-  return entry.deathReason?.trim() === userCancellationReason().message;
 }
 

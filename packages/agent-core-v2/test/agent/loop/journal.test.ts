@@ -473,13 +473,15 @@ describe('loop journal restore', () => {
     expect(JSON.stringify(records)).toBe(beforeSnapshot);
     expect(restored.input.nextTurnId).toBe(1);
     expect(restored.input.messages!).toMatchObject([
-      { role: 'user', content: [{ type: 'text', text: 'run checks' }] },
+      { role: 'user', content: [{ type: 'text', text: 'run ' }] },
+      { role: 'user' },
+      { role: 'user', content: [{ type: 'text', text: 'ecks' }] },
       { role: 'user', content: [{ type: 'text', text: 'compacted summary' }] },
       { role: 'user' },
       { role: 'assistant', content: [{ type: 'text', text: 'done after compaction' }] },
     ]);
     expect(Object.isFrozen(restored.input.messages![0]!.content)).toBe(true);
-    expect(Object.isFrozen(restored.input.messages![3]!.content)).toBe(true);
+    expect(Object.isFrozen(restored.input.messages![5]!.content)).toBe(true);
   });
 
   it('restores settled baseline tools verbatim and deduplicates settled writes', () => {
