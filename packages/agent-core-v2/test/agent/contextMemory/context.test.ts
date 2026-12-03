@@ -644,7 +644,7 @@ describe('Agent context', () => {
     ctx.appendUserTurn('earlier question');
     ctx.appendUserTurn('do the work');
     appendContext(context,
-      userMessage('Plan 模式已生效', {
+      userMessage('Plan mode is active', {
         kind: 'injection',
         variant: 'plan_mode',
       }),
@@ -668,13 +668,14 @@ describe('Agent context', () => {
       }),
       expect.objectContaining({
         role: 'user',
-        content: [{ type: 'text', text: 'Plan 模式已生效' }],
+        content: [{ type: 'text', text: 'Plan mode is active' }],
         origin: { kind: 'injection', variant: 'plan_mode' },
       }),
     ]);
   });
 
   it('keeps the image compression caption inline and removes it with its prompt on undo', async () => {
+    ctx.expectResumeBreak('narrowing the active tools after the loop starts changes the tools sent only after a resume');
     profile.update({ activeToolNames: [] });
     const caption = buildImageCompressionCaption({
       original: { width: 3264, height: 666, byteLength: 344 * 1024, mimeType: 'image/png' },
@@ -876,19 +877,15 @@ describe('Agent context', () => {
         tokensBefore: 0,
       });
 
-      expect(shape.messages).toHaveLength(6);
+      expect(shape.messages).toHaveLength(5);
       expect(textOf(shape.messages[0]!)).toBe('u1');
-      expect(shape.messages[1]?.origin).toEqual({
-        kind: 'injection',
-        variant: 'compaction_elision',
-      });
-      expect(textOf(shape.messages[2]!)).toBe('user');
-      expect(shape.messages[3]?.origin?.kind).toBe('compaction_summary');
-      expect(shape.messages[4]?.origin).toEqual({
+      expect(textOf(shape.messages[1]!)).toBe('new user');
+      expect(shape.messages[2]?.origin?.kind).toBe('compaction_summary');
+      expect(shape.messages[3]?.origin).toEqual({
         kind: 'injection',
         variant: 'compaction_continuation',
       });
-      expect(shape.messages[5]).toBe(history[3]);
+      expect(shape.messages[4]).toBe(history[3]);
       expect(shape.messages.map(textOf)).not.toContain('old reminder');
       expect(shape.appendedInjectionCount).toBe(1);
     });

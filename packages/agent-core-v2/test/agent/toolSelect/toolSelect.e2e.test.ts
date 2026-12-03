@@ -844,6 +844,7 @@ describe('same-turn MCP tool replacement', () => {
     });
     const manager = new McpConnectionManager({ oauthService });
     const ctx = createTestAgent(mcpServices({ manager }));
+    if (deferred) ctx.expectResumeBreak('the authenticate tool result of a deferred MCP server gains a Wall time header only after a resume');
     const authenticate = 'mcp__srv__authenticate';
     const echo = 'mcp__srv__echo';
     try {
@@ -929,7 +930,7 @@ describe('deferred tool argument correction', () => {
       await agent.rpc.setPermission({ mode: 'yolo' });
       model.script(
         call('select_tools', { names: ['deferred_weather'] }, { id: 'select-weather', invalid: true }),
-        call('deferred_weather', {}, { id: 'rejected-deferred', rawArguments: '{"query":{"nested":true}}', invalid: true }),
+        call('deferred_weather', {}, { id: 'rejected-deferred', rawArguments: '{"query":42}', invalid: true }),
         call('deferred_weather', { query: 'sf' }, { id: 'valid-deferred', invalid: true }),
         say('done'),
       );

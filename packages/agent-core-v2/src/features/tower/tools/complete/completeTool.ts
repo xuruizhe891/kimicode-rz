@@ -31,7 +31,7 @@ export class TowerCompleteTool implements ITowerCompleteTool {
 
   resolveExecution(args: TowerCompleteToolInput): ToolExecution {
     return {
-      description: '正在完成 tower 任务并存入其通知',
+      description: 'Completing tower mission and storing its notification',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -60,32 +60,32 @@ export class TowerCompleteTool implements ITowerCompleteTool {
           const lines: string[] = [];
           if (result.mission === undefined) {
             lines.push(
-              `tower 状态在 ${result.recoveredAt ?? '某个未知时刻'} 经丢失后被恢复——你的任务记录已消失,所以没有任何任务被标记为完成,也不会产生完成记录`,
+              `the tower state was recovered at ${result.recoveredAt ?? 'an unknown time'} after a loss — your mission record is gone, so no mission was marked completed and nothing pretends otherwise`,
             );
             if (result.message !== undefined) {
               lines.push(
-                `你的报告仍以 ${result.message.item.subject} 信息送达 tower:${result.message.item.file}`,
+                `your report was still delivered to the tower as a ${result.message.item.subject} message: ${result.message.item.file}`,
                 result.notificationCreated
-                  ? '通知:已存入一次'
-                  : '通知:复用了已存入的信息;没有写入重复信息',
+                  ? 'notification: stored once'
+                  : 'notification: reused the stored message; no duplicate was written',
               );
             }
           } else {
-            lines.push(`任务 ${result.mission.id} 已持久化为 ${result.mission.status}`);
+            lines.push(`mission ${result.mission.id} persisted as ${result.mission.status}`);
             if (result.message !== undefined) {
               lines.push(
-                `${result.message.item.subject} 通知:${result.message.item.file}`,
+                `${result.message.item.subject} notification: ${result.message.item.file}`,
                 result.notificationCreated
-                  ? '通知:已存入一次'
-                  : '通知:复用了已存入的信息;没有写入重复信息',
+                  ? 'notification: stored once'
+                  : 'notification: reused the stored message; no duplicate was written',
               );
             }
           }
           if (result.notificationError !== undefined) {
-            lines.push(`通知错误:${result.notificationError}`);
+            lines.push(`notification error: ${result.notificationError}`);
           }
           if (result.activityLogError !== undefined) {
-            lines.push(`活动日志错误:${result.activityLogError}`);
+            lines.push(`activity log error: ${result.activityLogError}`);
           }
           if (delivery.length > 0) lines.push(delivery);
           return {

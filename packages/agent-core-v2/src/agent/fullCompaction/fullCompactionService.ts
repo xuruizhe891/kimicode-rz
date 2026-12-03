@@ -283,7 +283,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
   private historyRequestTokens(messages: readonly Message[]): number {
     const estimated = this.requestTokens(messages);
     const usageAnchored = this.usageAnchoredRequestTokens(messages);
-    return usageAnchored ?? estimated;
+    return usageAnchored === undefined ? estimated : Math.max(estimated, usageAnchored);
   }
 
   private usageAnchoredRequestTokens(messages: readonly Message[]): number | undefined {
@@ -616,7 +616,6 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
         throw compactionCancelledReason(active);
       }
       const { contextSummary: _contextSummary, ...eventResult } = result;
-      void _contextSummary;
       void this.dispatcher.dispatch(
         new CompactionCompleted({ agentId: this.agent.agentId, result: eventResult }),
       );
@@ -787,8 +786,14 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const summary = await this.postProcessSummary(attempt.summary);
       const wireLines = await this.captureWireLines();
       signal.throwIfAborted();
+      const recoveryFooter = this.renderRecoveryFooter(wireLines);
       const summaryText = buildCompactionSummaryText(summary);
-      const summaryOutputTokens = attempt.summaryOutputTokens;
+      const contextSummary = recoveryFooter === undefined ? summaryText : `${summaryText}\n\n${recoveryFooter}`;
+      const summaryOutputTokens =
+        attempt.summaryOutputTokens === undefined
+          ? undefined
+          : attempt.summaryOutputTokens +
+            (recoveryFooter === undefined ? 0 : this.tokenCounting.estimateText(recoveryFooter));
       const dropped = droppedCount === 0 ? undefined : droppedCount;
       this.loopService.flushReminders();
       const currentRaw = this.loopService.rawHistory();
@@ -798,7 +803,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const currentHistory = currentRaw.map((entry) => contextFromHistoryEntry(entry));
       const compacted = buildContextCompactionShape(currentHistory, {
         summary,
-        contextSummary: summaryText,
+        contextSummary,
         compactedCount: originalHistory.length,
         tokensBefore,
         summaryOutputTokens,
@@ -833,7 +838,6 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
         throw new Error2(ErrorCodes.INTERNAL, 'Loop rejected compacted history');
       }
       const { messages: _messages, ...result } = compacted;
-      void _messages;
 
       const properties: CompactionFinishedEvent = {
         turn_id: active.originTurnId,
