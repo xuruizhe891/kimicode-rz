@@ -1,43 +1,43 @@
 ---
 name: consolidate
-description: Apply an approved sub-skill grouping by moving user-specified skills into a parent bundle, with timestamped backups of every modified directory.
+description: 按已批准的子技能分组方案，把用户指定的 skill 移入父级技能包，并为每个被改动的目录创建带时间戳的备份。
 disable-model-invocation: true
 ---
 
-# Consolidate sub-skills (`sub-skill.consolidate`)
+# 合并子技能（`sub-skill.consolidate`）
 
-Execute the reorganization by moving user-specified skills into a parent bundle, forming a sub-skill hierarchy.
+执行重组操作：把用户指定的 skill 移入父级技能包，形成子技能层级。
 
-## When to use
+## 何时使用
 
-- The user has approved a grouping proposal (typically from `sub-skill.review`) and wants to apply it.
-- Migrating standalone skills into a new or existing parent bundle.
+- 用户已批准一份分组方案（通常来自 `sub-skill.review`），并要求实施。
+- 需要把独立存在的 skill 迁入新建或既有的父级技能包。
 
-## Process
+## 流程
 
-1. **Confirm the plan.** Restate which skills will move and where, and ask the user to confirm **before** making any file changes.
-2. **Back up every original skill directory.** Before moving anything, create a timestamped backup of each skill directory that will be modified.
-   - For a skill at `<root>/<skill-name>/SKILL.md`, back up the entire `<skill-name>` directory:
+1. **确认方案。** 复述哪些 skill 将被移动、移动到何处，并请用户在做出任何文件改动**之前**确认。
+2. **备份每一个原始 skill 目录。** 移动任何内容之前，为每个将被改动的 skill 目录创建带时间戳的备份。
+   - 对于位于 `<root>/<skill-name>/SKILL.md` 的 skill，备份整个 `<skill-name>` 目录：
      ```bash
      cp -r <skill-name> "<skill-name>.$(date +%Y%m%d-%H%M%S).bak"
      ```
-   - Keep all backups; never overwrite an existing backup file.
-3. **Create or update the parent bundle.**
-   - If the parent does not exist, create `<parent-name>/SKILL.md` with `has-sub-skill: true` in the frontmatter.
-   - If the parent already exists, ensure its frontmatter includes `has-sub-skill: true`.
-4. **Move child skills into the parent.** Move each child skill's entire directory under the parent bundle.
-   - Example: `web-search/` → `web-research/web-search/`
-5. **Keep documentation directory alignment.** When moving documentation, references, examples, assets, or other payload directories, align them with the new skill directory layout.
-   - Preserve relative links from `SKILL.md` to files such as `references/`, `assets/`, `examples/`, or templates.
-   - If a child skill moves from `<root>/<child>/` to `<root>/<parent>/<child>/`, its documentation payload should move with that child unless the approved plan says otherwise.
-   - Do not leave documentation in the old location or merge unrelated documentation directories together.
-6. **Verify the result.** List the new directory structure and confirm each moved skill still has a valid `SKILL.md` with required frontmatter (`name` and `description`). Check documentation directory alignment and relative links after the move.
-7. **Report the change.** Summarize what was moved, the new structure, any documentation directories that moved, and where backups are located.
+   - 保留全部备份，不得覆盖已有的备份文件。
+3. **创建或更新父级技能包。**
+   - 父级技能包不存在时，创建 `<parent-name>/SKILL.md`，并在 frontmatter 中写 `has-sub-skill: true`。
+   - 父级技能包已存在时，确认其 frontmatter 含 `has-sub-skill: true`。
+4. **把子技能移入父级技能包。** 把每个子技能的整个目录移动到父级技能包之下。
+   - 示例：`web-search/` → `web-research/web-search/`
+5. **保持文档目录与技能目录对齐。** 移动文档、参考资料、示例、资源或其他附属目录时，使其与新技能目录布局保持对齐。
+   - 保留 `SKILL.md` 指向 `references/`、`assets/`、`examples/` 或模板文件的相对链接。
+   - 子技能从 `<root>/<child>/` 移动到 `<root>/<parent>/<child>/` 时，其文档附属内容随之移动，除非已批准的方案另有说明。
+   - 不得把文档留在原位置，也不得把互不相关的文档目录合并到一起。
+6. **核对结果。** 列出新的目录结构，确认每个已移动的 skill 仍有有效的 `SKILL.md`，且 frontmatter 含必需的 `name` 与 `description`。移动完成后核对文档目录对齐情况与相对链接。
+7. **报告改动。** 汇总移动了哪些内容、新的结构、哪些文档目录随之移动，以及备份所在位置。
 
-## Don'ts
+## 禁止事项
 
-- **Never move skills without backing up first.**
-- **Never overwrite an existing backup** — always use a fresh timestamped suffix.
-- **Don't drop frontmatter or payload files** during the move; the entire directory must be preserved.
-- **Don't break documentation directory alignment** — references, assets, examples, and templates must stay aligned with the skill directory that uses them.
-- **Don't create deeply nested hierarchies** (3+ levels) unless the user explicitly requests it.
+- **未经备份不得移动任何 skill。**
+- **不得覆盖已有备份**，一律使用新的时间戳后缀。
+- **移动过程中不得丢失 frontmatter 或附属文件**，整个目录必须完整保留。
+- **不得破坏文档目录对齐**，参考资料、资源、示例与模板必须与使用它们的技能目录保持对齐。
+- **不得建立过深的层级**（三层及以上），除非用户明确要求。
