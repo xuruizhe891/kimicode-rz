@@ -101,12 +101,12 @@
 | ECR-2611-029 | 内置技能九份提示词中文化与标准表述统一 | aa7d508fc | done | 提示词与工具描述中文化 |
 | ECR-2611-030 | 系统提示词与注入提醒中文化 | 7fc5cdd4b | done | 提示词与工具描述中文化 |
 | ECR-2611-035 | NotifyUser 会话恢复判定兼容本线中文提示 | 0cc71cd38 | done | 提示词与工具描述中文化 |
-| ECR-2611-017 | 删除 tower worker 写入面守卫并改写任务书描述 | — | done | tower 域 |
-| ECR-2611-018 | 解除 mission 标题的 ASCII 限制(不新增 slug 字段) | b010100 | done | tower 域 |
-| ECR-2611-019 | tower 注入提醒与工具描述中文化(17 份 markdown)并落地四层优先序 | — | done | tower 域 |
+| ECR-2611-017 | 删除 tower worker 写入面守卫并改写任务书描述 | — | partial-dropped | tower 域 |
+| ECR-2611-018 | 解除 mission 标题的 ASCII 限制(不新增 slug 字段) | b010100 | partial-dropped | tower 域 |
+| ECR-2611-019 | tower 注入提醒与工具描述中文化(17 份 markdown)并落地四层优先序 | — | partial-dropped | tower 域 |
 | ECR-2611-022 | tower 注入提醒频率由每 2/5 轮放宽到每 15/25 轮 | — | done | tower 域 |
-| ECR-2611-023 | tower 工具返回与呈现文案中文化(第二层) | eb0a57343 | done | tower 域 |
-| ECR-2611-024 | worker 任务书运行时追加用户 SYSTEM.md(基线硬编码保留) | 6f9512184 | done | tower 域 |
+| ECR-2611-023 | tower 工具返回与呈现文案中文化(第二层) | eb0a57343 | partial-dropped | tower 域 |
+| ECR-2611-024 | worker 任务书运行时追加用户 SYSTEM.md(基线硬编码保留) | 6f9512184 | dropped | tower 域 |
 | ECR-2611-027 | tower 中文化措辞审核、协议口径统一与注入频率定值 | 619d1a796 | done | tower 域 |
 | ECR-2611-031 | tower 提示词两处非交互分支补回与测试夹具会话缺口修复 | 98861e8f2 | done | tower 域 |
 | ECR-2611-032 | tower 模式说明书按当前源码逐条复核 | 2c9c2f429 | done | tower 域 |
@@ -143,6 +143,7 @@
 | ECR-2612-003 | 第 33 轮上游同步（上游 `262d0ce45`，22 笔）、Node 门槛升至 24.16.0 与版本行递进至 2.8.7-custom | 2fc06d954 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-004 | 第 34 轮上游同步(上游 `20f6d829a`,66 笔) | afc679a6d | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-005 | 第 35 轮上游同步(上游 `ca24c469b`,17 笔)与二次出包 | 74290ee1e | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-006 | 第 36 轮上游同步(上游 `de1460e71`,72 笔) | def77448b | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -230,6 +231,7 @@
 7. 状态:partial-dropped(2026-11-28 改判).**仍生效**:A 点(`compaction-instruction.md` 第 3 条移除,2026-11-28 实测 `Context Recovery`,`恢复指针`,`事件日志留存` 三串零命中),B 点(`fullCompactionService.ts` 页脚注入摘除,`contextSummary: summaryText` 在位),保留为死代码的三件(`fullCompactionService.ts` 的 `renderRecoveryFooter` 方法,`contextRecovery.ts`,`context-recovery-footer.md`),行为层的落账与行号跟踪.**已作废两处**:C 点——`readTool.ts` event log 引导消息的删除已被 ECR-2610-001 反转,该轮取上游整文并保留新版引导句,2026-11-28 实测 HEAD 仍有 `Kimi Code agent event log: read one record at a time (n_lines=1); follow Next Read ...` 一句且 blob 与 `origin/main` 同值 `35445edfe`;D 点——`read.md` 事件日志读法句随 ECR-2610-008 删除,2026-11-28 实测 HEAD 该件 `wire.jsonl` 与 `事件日志` 零命中,而 `a2652c5da` 版本各 1 次.
    【2026-10-30 期后注记(工具描述瘦身暴露): D 点所载 read.md 事件日志读法句(wire.jsonl 整行返回, grep 定位后 n_lines=1 逐条读)在 2026-10-30 工具描述瘦身(ECR-2610-008)中随上游删除; 上游 PR #4521/#4546 方法论为工具描述只写模型推不出又影响用法的事实, 该句被上游判定可省, 本线裁决跟随删除. D 点"保留"状态不再成立, 以本注记为准. 读法知识丢失面由运行时报错与 Bash grep 惯例兜底; 若后续使用中发现 wire 日志读取误用, 再裁决是否恢复读法引导. 】
    【2026-10-31 期后注记(合并上游处置): 本次合并(基点 f28c51c01, origin/main a2afdbc7d)对 fullCompaction.test.ts 取上游为基底, 本条第 4 条的测试适配形态被上游版覆盖; 已按本条登记形态重新应用(恢复指针 describe 组回置落账断言形态, 13 个定制用例块回置, 顶层 function 测试基建区保留上游版), fullCompaction 134/134 复验通过(日志 /tmp/merge-test-fullcompaction-rerun3.log). 属执行既有登记, 非新裁决; 实施细节与教训见 ECR-2610-009. 】
+   【2026-12-05 期后注记(第 36 轮上游同步): 上游 `dc4014accf`(PR #5722,tower 工具重构为单一 TowerExec 沙箱)整件删除 `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts`,本线在该文件的压缩链适配断言随文件消失. 处置按维护手册 4.4 令删除生效,ECR 层不恢复. 本条状态维持 `partial-dropped`(仍生效项为本条第 7 条所列 A、B 两点与保留为死代码的三件; `contextTranscript.test.ts` 属新增作废项). 判据表对应行改为「路径不存在」. 】
 
 ### ECR-2610-001 2.1.1 合并期恢复指针告知面与模板比例性处置
 
@@ -436,6 +438,7 @@
 4. 实施提交:`37a52ec95`(fix: 提示文本里的 AskUserQuestion 引用改写为直接提问,10 文件)。
 5. 验证证据出处(2026-11-10 当次):7 个文件 grep AskUserQuestion 命中数全部为 0。期望文本更新后,用不更新快照的模式重跑 test/agent/loop、test/features/plan、test/tool/tool.test.ts,10 个文件 339 个用例全部通过(日志 `/tmp/20261110-复跑验证-2610-005重做.log`)。更新期望文本那一轮的 1 个失败是第 3 条说的断言还没改的状态,改完就通过。
 6. 状态:done。与 ECR-2610-005 互引:原条目的状态随本条完成按维护手册 2.10 实施纪律段重新判定为 done(旧写作"手册 2.2 第 5 条",该节是旧版手册的实施纪律).
+   【2026-12-05 期后注记(第 36 轮上游同步): 本条判据行原以 `test/features/plan/plan.test.ts` 的「与上游不同」为形态. 本轮该件经 `take-upstream` 取上游全文后,其内容与上游逐字相同,判据不再成立. 核实该件在本线的实质定制仅为 token 计数快照与子代理名替换,不承载本条 `AskUserQuestion` 清理语义(清理落在 `planModeInjection.test.ts`,该件已自动合成保留). 处置:判据表该行删除,本条状态维持 `done`(清理本身在 `planModeInjection.test.ts` 仍生效). 】
 
 ### ECR-2611-005 skill 清单在 Skill 工具禁用时仍注入(跟随上游 11d9fda8e 并中文化)
 
@@ -588,6 +591,7 @@
 4. 实施提交:`80cef98ced49f13ab4eca0bde9a7dae99e34b87b` feat: 放开 tower worker 写入面限制(ECR-2611-017)。
 5. 验证证据出处(2026-11-28 当次):`LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/features/tower` → `Test Files 9 passed (9)`、`Tests 590 passed (590)`(日志 `/tmp/test-tower-c1b.log` 仅作辅助);同命令加 `test/agent/fullCompaction` 与 `test/agent/profile` → 18 文件 903 条全过(`/tmp/test-c1-related.log`);`pnpm lint` 退出 0(`/tmp/lint-c1.log`);`pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出 0、零输出。特征串核对:`grep -rn "may only write inside" packages/agent-core-v2/src packages/agent-core-v2/test` 零命中;上游 `git show origin/main:...` 同串命中 1 次作对照。判据行已随本台账笔加行(第六章).
 6. 状态:done.
+7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/spawn/spawnTool.ts`,本条判据「`不是权限障碍`」的承载文件消失。核实新结构:`sandbox/ops/spawn.ts` 第 623 行仍是上游原文 `A permission guard hard-denies any Write/Edit outside it`,本线改写的等价句未随自动合成进入新结构。**越界写守卫的删除本身仍生效**(`towerService.ts` 的 `registerLegacyStarting` 越界拦截段仍在删除状态,`grep -c "may only write inside their own worktree" towerService.ts` 返回 0),本条状态改 `partial-dropped`:守卫删除生效,任务书等价句待在新结构重建。判据行改为「路径不存在」,重建后另立新号。
 
 ### ECR-2611-018 解除 mission 标题的 ASCII 限制(不新增 slug 字段)
 
@@ -604,6 +608,7 @@
 4. 实施提交:`3a29957bbdcae4136c43d1e56a2f0255d3d9390b` feat: mission 标题允许中文(ECR-2611-018)。
 5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过(带 `LC_ALL=C LANG=C`,理由见本条期后口径);特征串核对三项在 `src` 与 `test` 范围零命中(退出 1 即零命中):`hasNonAsciiCharacters`、`contains non-ASCII`、`printable ASCII English`;`pnpm lint` 退出 0;类型检查退出 0。判据行已随本台账笔加行(第六章).
 6. 状态:done.
+7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/plan/plan.ts`,本条判据「`接受任何语言`」的承载文件消失。**解除限制本身仍生效**:`protocol/store.ts` 的 `plan()` 中 `hasNonAsciiCharacters` 校验在本轮同步后仍为删除状态(`grep -c "hasNonAsciiCharacters" protocol/store.ts` 返回 0,与判据表 2127 行「零处」一致)。本条状态改 `partial-dropped`:store.ts 的删除生效,plan.ts 的工具层 describe 与 plan.md 描述随文件删除,待在新结构重建。判据行改为「路径不存在」。同步处置细节:本轮冲突件 `test/features/tower/sandbox/ops.test.ts` 的「`rejects a non-ASCII mission title`」用例已按本线行为改写为「接受非 ASCII 标题并保留原文」。
 
 ### ECR-2611-019 tower 注入提醒与工具描述中文化(17 份 markdown)并落地四层优先序
 
@@ -620,6 +625,7 @@
 4. 实施提交:`c86fdf407ebd97ca2a8b13f1c2d5f0d880140d13` feat: tower 提示词第一层中文化与四层优先序(ECR-2611-019)。
 5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过;关联三目录 903 条全过;`pnpm lint` 退出 0;类型检查退出 0。中文字数实测(脚本 `/tmp/20261128-count-cjk.py`,口径 U+4E00..U+9FFF):`tower-mode-full-reminder.md` 1580、`tower-mode-sparse-reminder.md` 86、`tower-mode-exit-reminder.md` 82、`tower-worker-overlay.md` 286、13 份工具描述 83 至 634 不等(明细见草稿纸 10.11 表)。判据行已随本台账笔加行(第六章).
 6. 状态:done.
+7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)把 13 个独立 tower 工具重构为单一 `TowerExec` 沙箱,删除 `features/tower/tools/` 整个目录,本条 13 份工具描述 `.md` 随之消失。**仍生效部分**:三份 `injection/*.md` 与 `tower-worker-overlay.md` 已按新机制(`tower.*` API)改写并保留中文;新增的 `sandbox/exec.md`(56 行)与 `sandbox/worker-exec.md`(31 行)为上游英文原文,待重建。本条状态改 `dropped`(13 份工具描述的定制随文件消失),判据表 13 行改为「路径不存在」;三份 injection 与 overlay 的判据行维持通过。重建另立新号,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`。
 
 ### ECR-2611-022 tower 注入提醒频率由每 2/5 轮放宽到每 15/25 轮
 
@@ -645,6 +651,7 @@
 4. 实施提交:`eb0a57343` feat(tower): 第二层中文化与断言适配(ECR-2611-023)(spawnTool.ts 与 spawnTool.test.ts 含 024 的读盘实现,同文件无法拆分,随 `6f9512184` 入库)。
 5. 验证证据出处:tower 定点测试 590 条全过(`/tmp/test-c2-final6.log`);关联三目录 18 文件 903 条全过(`/tmp/test-c2-verify.log`);`pnpm lint` 退出 0(`check-comments: OK (5586 files)`、`0 warnings 0 errors`、ratchet 冻结 3011);`pnpm exec tsc` 退出 0、零输出。判据行待提交后加(按文件分组「中文至少 N 字」,取值届时实测)。
 6. 状态:done.
+7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/` 下全部 `.ts`(各 Tool.ts、`status/statusReader.ts`、`support.ts`、`delivery.ts`),本条第二层中文化的承载文件消失。**仍生效部分**:`protocol/store.ts`、`protocol/missionGate.ts`、`bashGuard.ts`、`towerRateLimitService.ts` 等留在原路径的文件,其中文化在本轮冲突处置中按新机制保留(工具名换为 `tower.*`)。**待重建部分**:新结构 `sandbox/ops/statusReader.ts`(421 行)、`sandbox/ops/spawn.ts`(784 行)、`sandbox/ops/messaging.ts` 等仍是上游英文,状态面板与任务书文案未承接。本条状态改 `dropped`,判据表中三条指向已删 `.ts` 的行改为「路径不存在」。重建另立新号。
 
 ### ECR-2611-024 worker 任务书运行时追加用户 SYSTEM.md(基线硬编码保留)
 
@@ -656,6 +663,7 @@
 4. 实施提交:`6f9512184` feat(tower): worker 任务书运行时追加用户 SYSTEM.md(ECR-2611-024)。
 5. 验证证据出处:tower 定点测试 592 条全过(590 加新增 2 条,`/tmp/test-e2.log`);关联三目录 18 文件 905 条全过(`/tmp/test-e-final.log`);`pnpm lint` 退出 0(导入边界 OK、ratchet 冻结);`pnpm exec tsc` 退出 0。判据行待提交后加。
 6. 状态:done.
+7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/spawn/spawnTool.ts`,`readUserSystemPrompt()` 的实现随文件消失。核实新结构:`grep -rn "readUserSystemPrompt" packages/agent-core-v2/src/` 返回 0 命中,`sandbox/ops/spawn.ts` 未承接该能力。**本条定制在本轮同步后不存在于树上**,状态改 `dropped`,判据表两行(`使用者长期规则`、`readUserSystemPrompt`)改为「路径不存在」。重建时须在 `sandbox/ops/spawn.ts` 的任务书拼装处重新加入读盘注入,并按第 2 条三种情形处置(ENOENT 静默、读取失败 warn、空内容退回纯基线)。
 
 ### ECR-2611-027 tower 中文化措辞审核、协议口径统一与注入频率定值
 
@@ -1088,7 +1096,8 @@
     5. **产物身份**：`apps/kimi-code/dist-native/artifacts/kimi-code-linux-x64.zip`，**66160244 字节**（13:19:28），sha256 **`32f05535cfacc8ed47eac35117b6fcac4eb24b87e6d905f7e000081bfc9c219b`**；`sha256sum -c` 输出「成功」；解包到 `/tmp/kimi-new` 后 `--version` 输出 **`2.7.4-custom`**；解包出的二进制 sha256 `e26758ae3978c6e3ca0d7fffcad36893293017f3f4aa0d77bbae35fb68f79391` 与构建产物 `dist-native/bin/linux-x64/kimi` 相同。
     6. **时效复验**（`/tmp/sync19-freshness.py`，输出 `/tmp/sync19-freshness.log`）：**6612 个被跟踪文件里 0 件晚于产物、0 件磁盘缺失**。
     7. **交付物与副产物**：交付物只认 `kimi-code-linux-x64.zip`（13:19:28）与它的 `.sha256`（13:19:29）。同目录的 `kimi-code-linux-x64.tar.gz`（12:30:47）与 `.zst`（11-21 23:20）都不是本次 `package:native` 写出的——前者时间戳落在第 2 轮全量回归窗口内，后者是更早一轮的遗留。三者的 sha256 各自自洽，**所以 sha256 校验不能用来分辨，只能靠时间戳**。
-    8. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做；前置是重跑 `bash kimicode-backup-repo.sh` 拿到 300 秒内的新鲜归档。（原记"现有最新两份 `20261125-020231` 与 `20261125-042500` 都已远超该窗口"——**用户已说明 `20261125-042500.tar` 是本人删除的**，2026-11-25 实测盘上当天只有 `20261125-020231.tar` 与 `20261125-132322.tar` 两份。原文保留作历史，引用归档文件名前必须当次 `ls`。）
+    8. **这是给用户替换现役程序用的包**。替换步骤见手册 5.4，只能用户亲手做；前置是重跑 `bash kimicode-repo-backup.sh` 拿到 300 秒内的新鲜归档。（原记"现有最新两份 `20261125-020231` 与 `20261125-042500` 都已远超该窗口"——**用户已说明 `20261125-042500.tar` 是本人删除的**，2026-11-25 实测盘上当天只有 `20261125-020231.tar` 与 `20261125-132322.tar` 两份。原文保留作历史，引用归档文件名前必须当次 `ls`。）
+    9. 【2026-12-05 期后注记（第 36 轮上游同步）】本条判据表两行失配：其一 `test/agent/toolSelect/toolSelect.e2e.test.ts` 的 `{"query":{"nested":true}}`，该件经 `take-upstream` 后本线定制消失（上游 `5475c4647c` 把非法参数改为普通 tool-result，`coerceTypes` 机制已从上游移除，本线旧适配失去依据）；其二 `packages/core/test/llm/settle.test.ts` 的 `{"city":{"nested":true}}`，同样经 `take-upstream` 取上游版。两件处置依据：上游 #5970 行为变更后，本线原「数字转字符串再判非法」的适配不再成立，断言与上游一致即正确。本条状态维持 `done`（同步本身的处置结论不变），判据表两行删除。该轮新增的 `toolSelect.e2e.test.ts` 失败（断言 `Invalid args for tool` 实得 `mcp ok`）已登记为上游 #5970 行为变更与上游用例不一致，见本轮同步条目。】
 
 ### ECR-2611-009 第 20 轮上游同步(2.7.3 到 2.8.0, 51 笔, 上游 `90c3ca6b0`)
 
@@ -1849,6 +1858,55 @@
 
 8. 期后注记(2026-12-04 出包):产物 `kimi-code-linux-x64.zip` 66720568 字节,sha256 `d1e832ea092f0638136063942586f112e921b4e01984b5f731337f1fb4ef006a`;解包二进制 191302848 字节,sha256 `398896b1ec030d6771fe2e0051ba2273753309b5b1170799b4c6fc481ab29ab5`,与构建产物同值;`--version` 为 `2.9.0-custom`;时效复验 7213 件跟踪文件晚于产物者 0 件。出包轮全量回归 `Tests 91 failed | 32371 passed | 42 skipped`、`Test Files 18 failed | 1712 passed | 7 skipped`,与同步轮集合差为零(两轮 FAIL 条目各 90 条、共有 90 条)。出包记录见 `tmp/ai-sessions/20261204-03-出包记录.md`。版本行未递进,与手册 5.2 前置条件 0.5 存在偏离,依据使用者当次指令,已在出包记录第一节登记。现役程序仍为旧版,替换须由使用者亲手施行(手册 5.4)。
 
+### ECR-2612-006 第 36 轮上游同步(上游 `de1460e71`,72 笔)
+
+现状:done.失效点:无(同步本身完成).实施提交:见第 4 条。
+
+1. 动机:上游 2026-12-04 至 12-05 由 `ca24c469b` 推进至 `de1460e71`,72 笔;本线基底为 `ca24c469b`。上游改动面 1647 件(`--no-renames` 口径,61761 增 93507 删),交集 42 件(正文改动 M 42、上游新增 A 0、上游删除 D 46),定制面同步前 181 件、未碰 93 件,上游单方面新增 230 件、删除 319 件、修改 1056 件。本轮为近几轮规模最大的一次,含多处结构性重构:其一 `dc4014accf`(PR #5722)把 13 个独立 tower 工具重构为单一 `TowerExec` 沙箱,工具 schema 开销由约 7200 token 降至约 1840(官方称降约 75%);其二 `827dc5f507`(PR #4845)删除整个 `packages/minidb`(约 5 万行),会话索引换 `node:sqlite`,并下线全局搜索 `POST /api/v1/search`;其三 `aa25c2e99c`(PR #5984)把自动标题、动态工具选择、worktree 管理与会话导出等 161 件收敛进 `src/features/`;其四 `refact-477` 事件驱动重构栈 6 笔(`#5825` 至 `#5831`),改写回合边界、取消与子代理生命周期的驱动方式。其余为测试基建改造(约 25 笔,核心是 `process.env` 直写改 `vi.stubEnv` 并新增 `scripts/checks/process-env-writes.mjs` 检查)、死代码清理 6 笔、客户端可见性矩阵(`583a20875e` #5743)、遥测审计事件(`e9237048c9` #5897)、非法工具参数改走 tool-result(`5475c4647c` #5970)、OpenHarmony rg/fd 引导(`e9a080e3d2` #5689)、hooks 热重载(`d0a3461cab` #5992)、blobref 媒体水合(`30fcc5ea0b` #5986)、append-log 线性扫描(`2d5b605640` #5977)、compaction 输出预算(`b5169dda67` #5913)等。
+
+2. 改动内容:
+   1. 上游树提交与 ECR 层提交见第 4 条。`apply` 八段与 `plan` 逐项相等:移走上游删除件 319 件、写出上游新增件 230 件、覆盖上游单方修改 1056 件、交集三路合成 25 件、冲突 17 件、写回未碰定制件 93 件。
+   2. 冲突 17 件逐件处置:`AGENTS.md` 属整份中文重写文档,以本线旧版为底,删除 minidb 项目地图行与 minidb 测试表格行,测试规范增补 `process.env` 条款,235 行 16 章无重名;`tower/injection/` 三份 reminder 与 `tower-worker-overlay.md` 保留本线中文,把工具名由 `Tower*` 改为 `tower.*` API;`protocol/missionGate.ts` 9 段、`protocol/store.ts` 26 段、`towerService.ts` 5 段、`workerProfile.ts` 1 段均为纯中文化,保留中文并按新机制替换工具名;`test/agent/fullCompaction/fullCompaction.test.ts` 保留本线中文压缩断言,import 路径取上游;`test/features/plan/plan.test.ts`、`test/features/tower/towerDeferredTools.e2e.test.ts`、`packages/core/test/llm/settle.test.ts` 经 `take-upstream` 取上游版;`test/features/tower/store.test.ts` 5 段、`towerService.test.ts` 3 段、`test/tool/tool.test.ts` 6 段、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts` 1 段保留本线断言并按实得值调整。
+   3. 三处行为定制全部保留:`towerService.ts` 的越界写守卫删除(`grep -c "may only write inside their own worktree"` 返回 0)、`protocol/store.ts` 的 ASCII 标题校验删除(`hasNonAsciiCharacters` 零命中)、`towerService.test.ts` 的 write guard 测试块整块删除(150 行)。
+   4. 自动合成 25 件,`synthesis-check` 复跑 15 个测试件零失败。
+   5. 同步前置清理陈旧远端跟踪引用 25 条(含 `refact-477` 系列 7 条多级子引用)。核对 `git ls-remote --heads origin` 429 行零命中后逐条 `git update-ref -d`,退出码全 0,复查 prune dry-run 为空(0 行)。
+   6. 环境清理:上游删除 `packages/minidb` 后,磁盘残留空壳(`src`/`test`/`bench` 已空,剩 `dist` 与 `node_modules` 构建产物 528K)被 `projects: ['packages/*']` 枚举,`pnpm lint` 的 `test-preset` 退出码 1。备份后以 `gio trash` 移入回收站,`pnpm lint` 退出码 0(`test-preset: 29 Vitest projects ... 1 listed exception(s)`)。
+   7. 测试适配:24 条判据因上游删除或行为变化失配,其中 21 条改为「路径不存在」(上游删除承载文件),`ECR-2611-002` 与 `ECR-2611-008` 的两条改为「与上游相同」(`take-upstream` 后定制消失但文件仍在),`ECR-2611-008` 的 `toolSelect.e2e.test.ts` 改路径为 `test/features/toolSelect/`。5 个条目状态改判:`ECR-2611-017`/`018`/`019`/`023` 改 `partial-dropped`,`ECR-2611-024` 改 `dropped`。定制面由 181 件降至 132 件。
+
+3. 权衡记录:
+   1. tower 区的定制不只是中文化,另有三处行为改动:`towerService.ts` 删除「worker 只能在自己工作树内写文件」的硬拦截(ECR-2611-017),`spawnTool.ts` 新增读取 `~/.kimi-code/SYSTEM.md` 注入 worker 任务书(ECR-2611-024),被使用者停止的 worker/reviewer 改为「先问使用者,不自行恢复/改派/替换」。上游 `dc4014accf` 把这三处承载文件整体删除,新结构 `sandbox/ops/spawn.ts` 第 623 行仍是上游英文原文 `A permission guard hard-denies any Write/Edit outside it`,`readUserSystemPrompt` 零命中。处置:按维护手册 4.4 令删除生效,ECR 层不恢复;三处定制的等价实现待在新结构重建,另立新号,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`。**这是本轮最重要的未完成事项,须在出包前完成,否则客户端 tower 界面与三处行为改动均回退为上游英文形态。**
+   2. 版本行不动:上游仍为 `2.9.0`,本线保持 `2.9.0-custom`。依据为使用者当次指令(「版本号不动」),与手册 5.2 前置条件 0.5 存在偏离,出包记录须写明。
+   3. 上游删除 minidb 属官方已确认的产品决策(PR #4845 原文),本线零定制,跟随上游。全局搜索下线影响外部脚本与客户端,官方 changeset 已声明,本线不额外处置。
+   4. 两条失败登记为「上游行为变更与上游用例不一致」,不修改测试与实现:`toolSelect.e2e.test.ts` 断言 `Invalid args for tool` 实得 `mcp ok`(上游 #5970 把非法参数改为普通 tool-result,该串已从源码删除;该用例的 `StubMcpTool` schema 为 `query: string`,`query: 42` 应非法但被执行);`loopEventFold.test.ts` 长度期望 6 实得 7(本线双常量 `COMPACT_USER_MESSAGE_MAX_TOKENS=2`、`HEAD_TOKENS=1` 致压缩后消息数偏移,该文件不在定制面)。
+
+4. 实施提交:上游树提交 `def77448b4e21313ed9266a69814bf045fea23fb`(`Merge origin/main into rz-custom(取上游树)`,树 `863aa644ed` 等于 `de1460e71` 的树);ECR 层提交 `5844664d67ba27500ad828e58525f65de56c0a34`(`feat: ECR 层重打(交集 42 件,冲突 17 件)`,ECR 树 `2878c0db9b`)。
+
+5. 验证证据出处(2026-12-05 当次):
+   - `git fetch origin`:`origin/main` 由 `ca24c469b` 推进至 `de1460e71`,72 笔,退出码 0。
+   - `python3 kimicode-sync.py plan`:上游端点 `ca24c469b`、上游新版 `de1460e71`、72 笔、1647 件、交集 42 件(M 42 / A 0 / D 46)、定制面 181 件、未碰 93 件、上游单方新增 230 修改 1056 删除 319。日志 `/tmp/20261205-07-plan.log`,161 行。
+   - `preview`:自动合成 25 件、冲突 17 件。日志 `/tmp/20261205-11-preview.log`,148 行。
+   - 72 个 PR 正文全部拉取通读,合计 448578 字符(`/tmp/20261205-42-all-prs.json`)。
+   - 陈旧远端引用清理:prune dry-run 待删 25 条、远端 heads 429 条、同名零命中;删除 25 条、失败 0 条,复查为空。日志 `/tmp/20261205-04-prune-dry.log`、`/tmp/20261205-01-lsremote.log`。
+   - `apply`:上游树 `863aa644ed`、上游树提交 `def77448b4`、移走 319、写出 230、覆盖 1056、自动合成 25、冲突 17、写回 93,八段数字与 `plan` 逐项相等。日志 `/tmp/20261205-54-apply.log`,87 行。
+   - `synthesis-check`:测试件 15 文件,零失败。日志 `/tmp/20261205-81-synthesis.log`,21 行。
+   - `finish`:17 件处置完、零缺失、ECR 树 `2878c0db9b`、ECR 提交 `5844664d67`、`update-ref` 退出码 0、刷新后 status 1 行(未跟踪的说明文档)。日志 `/tmp/20261205-98-finish.log`,20 行。
+   - `verify`:八项判据全过(上游端点唯一、HEAD 单父、上游树提交之树等于 `863aa644ed`、上游端点等于 merge-base、工作区仅 1 件未跟踪、定制面 132 件、四条内容级判据 1/1/5/0)。日志 `/tmp/20261205-99-verify.log`,176 行。
+   - `python3 kimicode-ecr-check.py --quiet`:判据 159 条全部通过、退出码 0,上游引用 `de1460e71`。日志 `/tmp/20261205-160-ecr3.log`。
+   - `python3 kimicode-ledger-field-check.py --quiet`:条目 71、冻结缺项 17、无新增缺项、退出码 0。日志 `/tmp/20261205-161-field.log`。
+   - `pnpm install --frozen-lockfile`:退出码 0,33 个 workspace project,2.6 秒。日志 `/tmp/20261205-85-install.log`,33 行。
+   - 两条 typecheck(`packages/agent-core-v2` 与 `packages/core`):均退出 0、零编译错误。日志 `/tmp/20261205-151-tsc.log`、`/tmp/20261205-89-tsc-core.log`。
+   - `pnpm lint`:首次退出码 1(`test-preset` 报 minidb 残留目录);`gio trash` 后退出码 0,`check-comments: OK (5775 files)`、`oxlint: 5918 files have no findings`、`ratchet: 72 rules frozen at 2678 findings in 750 files`、`test-preset: 29 Vitest projects ... 1 listed exception(s)`。日志 `/tmp/20261205-90-lint.log`(失败态)、`/tmp/20261205-152-lint.log`(通过态)。
+   - 同步轮全量回归:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`,退出码 1,耗时 613.65 秒,`Test Files 27 failed | 1709 passed | 7 skipped (1743)`、`Tests 137 failed | 32395 passed | 1 expected fail | 42 skipped (32575)`。日志 `/tmp/20261205-105-regression.log`,33927 行。归因见 `tmp/ai-sessions/20261205-06-回归失败归因表.md`。
+   - 定向复跑:`tower` 与 `plan` 目录 18 文件 751 用例全过(`/tmp/20261205-131-final-tower.log`);`sdk-rpc-client-v2.test.ts` 191 用例全过(`/tmp/20261205-138-sdk2.log`);`prompt-cache.test.ts` 18 用例全过(`/tmp/20261205-134-pc.log`);`worktreeService.test.ts` 带 `LC_ALL=C` 92 过 1 跳(`/tmp/20261205-140-wt.log`)。
+   - 删除残留目录前备份:`bash kimicode-backup-repo.sh` 输出 `verify_tar=ok`、`consistency=clean`,归档 `/media/rz/284A-3698/kimicode-repo-backups/kimicode-repo-auto-20261205-050634.tar`,3.1G。日志 `/tmp/20261205-96-backup2.log`。
+   - 定制 patch 备份:`tmp/ai-sessions/20261205-02-tower定制patch/`,含 D 件 46 全文、M 件 42 diff、tower 全目录 diff,91 文件 1.5M(使用者当次指令要求)。
+
+6. 判据行:24 行改判据,条数仍 159。明细见文件头「2026-12-05 判据表维护注记」。
+
+7. 状态:done.
+
+8. 期后注记(2026-12-05 待办):tower 中文化与三处行为定制的新结构重建未完成,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`,共 7 项(exec.md 与 worker-exec.md 中文化、statusReader.ts 状态面板中文化、spawn.ts 的 `readUserSystemPrompt` 与越界写等价句、messaging.ts 等返回文案中文化)。重建须另立新号、单独一笔提交,并在重建后重跑 `tower` 与 `plan` 定向测试与全量回归。现役程序仍为旧版,替换须由使用者亲手施行(手册 5.4)。
+
 ---
 
 #### 区域六 测试适配
@@ -2089,7 +2147,7 @@
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `单行不要超过 1500 字符` | 至少 1 处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `一次只读取一个文件` | 至少 1 处 |
 | ECR-2609-001 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
-| ECR-2609-001 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | `foldedLength).toBe(3)` | 至少 1 处 |
+| ECR-2609-001 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | `-` | 路径不存在 |
 | ECR-2609-001 | `packages/agent-core-v2/test/tool/tool.test.ts` | `agent-coder-` | 至少 1 处 |
 | ECR-2609-001 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | `subagents).toEqual(['coder']);` | 至少 1 处 |
 | ECR-2608-008 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | `subagents).toEqual(['coder` | 至少 1 处 |
@@ -2109,7 +2167,7 @@
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `ADDITIONAL_DIRS_SECTION_PROSE` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `PLUGIN_SECTIONS_PROSE` | 至少 1 处 |
 | ECR-2611-002 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | `在回复里提出澄清问题` | 至少 1 处 |
-| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `-` | 与上游不同 |
+| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `-` | 与上游相同 |
 | ECR-2611-004 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | `compaction_elision` | 至少 1 处 |
 | ECR-2611-004 | `packages/agent-core-v2/test/harness/snapshots.ts` | `本次对话即将被压缩` | 至少 1 处 |
 | ECR-2611-005 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `SKILLS_SECTION_INACTIVE_PROSE` | 至少 1 处 |
@@ -2118,32 +2176,32 @@
 | ECR-2611-005 | `packages/agent-core-v2/test/project/projectAgentProfileLoader/agentFile.test.ts` | `-` | 与上游相同 |
 | ECR-2611-005 | `packages/agent-core-v2/test/project/projectAgentProfileLoader/systemFile.test.ts` | `-` | 与上游相同 |
 | ECR-2611-005 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | `使用用户主动发起的 skill 命令` | 至少 1 处 |
-| ECR-2611-008 | `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts` | `{"query":{"nested":true}}` | 至少 1 处 |
-| ECR-2611-008 | `packages/core/test/llm/settle.test.ts` | `{"city":{"nested":true}}` | 至少 1 处 |
+| ECR-2611-008 | `packages/agent-core-v2/test/features/toolSelect/toolSelect.e2e.test.ts` | `-` | 与上游相同 |
+| ECR-2611-008 | `packages/core/test/llm/settle.test.ts` | `-` | 与上游相同 |
 | ECR-2611-013 | `kimicode-sync.py` | `feat: ECR 层重打(交集` | 至少 1 处 |
 | ECR-2611-017 | `packages/agent-core-v2/src/features/tower/towerService.ts` | `may only write inside their own worktree` | 零处 |
-| ECR-2611-017 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `不是权限障碍` | 至少 1 处 |
+| ECR-2611-017 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 路径不存在 |
 | ECR-2611-017 | `packages/agent-core-v2/test/features/tower/towerService.test.ts` | `tower-worker write guard` | 零处 |
 | ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `hasNonAsciiCharacters` | 零处 |
 | ECR-2611-018 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `唯一的 ASCII 标识` | 至少 1 处 |
-| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | `接受任何语言` | 至少 1 处 |
+| ECR-2611-018 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | `-` | 路径不存在 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `-` | 中文至少 1500 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-sparse-reminder.md` | `-` | 中文至少 60 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-exit-reminder.md` | `-` | 中文至少 60 字 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tower-worker-overlay.md` | `-` | 中文至少 280 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/complete/complete.md` | `-` | 中文至少 450 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/finding/finding.md` | `-` | 中文至少 80 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/inbox/inbox.md` | `-` | 中文至少 150 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/init/init.md` | `-` | 中文至少 400 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/merge/merge.md` | `-` | 中文至少 550 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/mission/mission.md` | `-` | 中文至少 450 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` | `-` | 中文至少 500 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | `-` | 中文至少 280 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/review/review.md` | `-` | 中文至少 450 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/send/send.md` | `-` | 中文至少 250 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.md` | `-` | 中文至少 600 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/status/status.md` | `-` | 中文至少 180 字 |
-| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/teardown/teardown.md` | `-` | 中文至少 200 字 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/complete/complete.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/finding/finding.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/inbox/inbox.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/init/init.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/merge/merge.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/mission/mission.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/review/review.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/send/send.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/status/status.md` | `-` | 路径不存在 |
+| ECR-2611-019 | `packages/agent-core-v2/src/features/tower/tools/teardown/teardown.md` | `-` | 路径不存在 |
 | ECR-2611-019 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `本段协议不替代使用者的长期规则文件` | 至少 1 处 |
 | ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `-` | 中文至少 90 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | `-` | 中文至少 50 字 |
@@ -2164,13 +2222,13 @@
 | ECR-2611-026 | `.github/workflows/custom-native-bundle.yml` | `kimi-code-custom` | 至少 1 处 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `-` | 中文至少 2500 字 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `-` | 中文至少 1000 字 |
-| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 中文至少 1800 字 |
-| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusTool.ts` | `-` | 中文至少 700 字 |
-| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusReader.ts` | `-` | 中文至少 200 字 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 路径不存在 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusTool.ts` | `-` | 路径不存在 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/tools/status/statusReader.ts` | `-` | 路径不存在 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/bashGuard.ts` | `-` | 中文至少 200 字 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | `合并被拒` | 至少 5 处 |
-| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `使用者长期规则` | 至少 1 处 |
-| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `readUserSystemPrompt` | 至少 1 处 |
+| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 路径不存在 |
+| ECR-2611-024 | `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | `-` | 路径不存在 |
 | ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/check-kimi-code-docs.md` | `-` | 中文至少 406 字 |
 | ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/custom-theme.md` | `-` | 中文至少 1652 字 |
 | ECR-2611-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/import-from-cc-codex.md` | `-` | 中文至少 3028 字 |
@@ -2314,3 +2372,5 @@
 【2026-11-30 维护文档拆分注记】维护手册拆为两份:作业规程(`docs/kimi-code定制线维护手册-v4.md`)与参照手册(`docs/kimi-code定制线参照手册.md`),登记为 `ECR-2611-040`。参照手册各节保留其在作业规程中之原编号(3.4、3.6、4.5、4.7、六、八、附录 A、B、C),原节号继续作稳定标识使用。故本文件与索引册中按节号写成之引用**不必同步改写**,读到「手册 3.4」「手册 4.5」「手册 6.2」「手册附录 A」一类引用时,按所引节号到参照手册中查。判据表位置不变,仍在本人所辖第六章,`kimicode-ecr-check.py` 之 `LEDGER` 指向不变。
 
 【2026-12-04 判据表维护注记(ECR-2612-005 立号)】判据表新增一行:`packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` 的中文描述断言,判据「至少 2 处」。该文件为上游本轮 `af183cca00` 新增,本线因 `read.md` 已整份中文化,把两处英文描述断言改为中文首句;特征串为中文,对 `origin/main` 同路径文件 `grep -c` 零命中。判据条数由 158 增至 159,加行后 `python3 kimicode-ecr-check.py --quiet` 须全过。本条同时记录:定制面由 180 件增至 181 件,新增件为测试适配;六个上游已删除包的残留目录经使用者批准以 `gio trash` 移入回收站,处置依据与复查结果见演进图 2.5 同日补记。
+
+【2026-12-05 判据表维护注记(ECR-2612-006 立号)】判据表 24 行改判据,条数仍 159,无需加行。改判依据:上游 `dc4014accf`(PR #5722)把 13 个独立 tower 工具重构为单一 `TowerExec` 沙箱,删除 `features/tower/tools/` 整个目录;`827dc5f507`(PR #4845)删除 `packages/minidb`;`aa25c2e99c`(PR #5984)把 `test/agent/toolSelect/` 迁至 `test/features/toolSelect/`。逐条处置:一、23 行改为「路径不存在」——`ECR-2609-001` 的 `contextTranscript.test.ts`,`ECR-2611-017` 的 `spawnTool.ts`,`ECR-2611-018` 的 `plan.ts`,`ECR-2611-019` 的 13 份 `tools/*.md`,`ECR-2611-023` 的 `spawnTool.ts`/`statusTool.ts`/`statusReader.ts`,`ECR-2611-024` 的两行 `spawnTool.ts`。二、`ECR-2611-002` 的 `plan.test.ts` 与 `ECR-2611-008` 的 `settle.test.ts` 改为「与上游相同」(两件经 `take-upstream` 取上游版,定制消失但文件仍在)。三、`ECR-2611-008` 的 `toolSelect.e2e.test.ts` 改路径为 `test/features/toolSelect/` 并改判据为「与上游相同」。五条总表状态同步:`ECR-2611-017`/`018`/`019`/`023` 改 `partial-dropped`,`ECR-2611-024` 改 `dropped`。改判后 `python3 kimicode-ecr-check.py --quiet` 判据 159 条全过、退出码 0。定制面由 181 件降至 132 件(上游删除 46 件定制件、本线新增 0 件)。tower 中文化与三处行为定制的重建另立新号,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`。
