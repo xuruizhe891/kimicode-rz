@@ -3309,10 +3309,10 @@ export class TowerStore {
     const recentClosed = closed.slice(-MISSIONS_INDEX_CLOSED_PREVIEW).toReversed();
     const closedSummary =
       closed.length === 0
-        ? 'Closed: (none)'
-        : `Closed: ${String(closed.length)} mission(s) omitted from this index (latest: ${recentClosed
+        ? '已关闭:(无)'
+        : `已关闭:${String(closed.length)} 个任务已从本索引省略(最近:${recentClosed
             .map((m) => `${m.id} ${STATUS_EMOJI[m.status]} ${m.status}`)
-            .join(', ')}${closed.length > recentClosed.length ? ', …' : ''}) — full history stays in state.json and .tower/comms/missions/ (or tower.missions({ include_closed: true }))`;
+            .join(', ')}${closed.length > recentClosed.length ? ', …' : ''})——完整历史保存在 state.json 与 .tower/comms/missions/ 中(或用 tower.missions({ include_closed: true }) 读取)`;
     const content = [
       '# 任务清单',
       '',
