@@ -1080,7 +1080,7 @@ describe('TowerSpawnOp', () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('not owned by any tower mission');
+    expect(result.output).toContain('不归任何 tower 任务所有');
     expect(result.output).not.toContain('worktree setup warning');
     expect(createAgent).not.toHaveBeenCalled();
     expect(lastHandler?.snapshot().fields.task).toBeUndefined();
@@ -1159,7 +1159,7 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain("## Context — the user's own words, verbatim");
+    expect(prompt).toContain('## 上下文 —— 使用者原话,逐字抄录');
     expect(prompt).toContain('Keep the tone friendly. Do not document internals.');
     expect(prompt).toContain('Ambiguity is escalated, not guessed');
     expect(prompt).toContain('subject: "clarify-request"');
@@ -1277,7 +1277,7 @@ describe('TowerSpawnOp', () => {
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
     expect(prompt).toContain('# Mission under review');
-    expect(prompt).toContain('# Mission M2: Docs polish');
+    expect(prompt).toContain('# 任务 M2:Docs polish');
     expect(prompt).toContain('- [ ] rewrite the intro');
     expect(prompt).toContain('Keep the tone friendly. Do not document internals.');
     expect(prompt).toContain("# The author's own account");
@@ -1331,7 +1331,7 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# Mission M2: Build gemm respin');
+    expect(prompt).toContain('# 任务 M2:Build gemm respin');
     expect(prompt).toContain('- [ ] redo the kernel');
     expect(prompt).not.toContain('# Mission M1: Build gemm');
   });

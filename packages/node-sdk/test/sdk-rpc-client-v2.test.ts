@@ -3523,16 +3523,16 @@ key = "${titleOAuthRef.key}"
       const session = await harness.createSession({ workDir });
       expect((await session.getStatus()).towerMode).toBe(false);
       expect(await session.getTowerStatus()).toBe(
-        'tower 模式:关闭',
+        'Tower mode: OFF',
       );
 
       await expect(session.setTowerMode(true)).resolves.toBeUndefined();
       expect(typeof (await session.getStatus()).towerMode).toBe('boolean');
-      expect(await session.getTowerStatus()).toBe('tower 模式:开启\ntower 尚未初始化。');
+      expect(await session.getTowerStatus()).toBe('Tower mode: ON\nTower is not initialized.');
 
       await expect(session.setTowerMode(false)).resolves.toBeUndefined();
       expect((await session.getStatus()).towerMode).toBe(false);
-      expect(await session.getTowerStatus()).toBe('tower 模式:关闭');
+      expect(await session.getTowerStatus()).toBe('Tower mode: OFF');
 
       await expect(session.setTowerMode('yes' as unknown as boolean)).rejects.toMatchObject({
         code: ErrorCodes.REQUEST_INVALID,
@@ -3574,7 +3574,7 @@ key = "${titleOAuthRef.key}"
       const status = await session.getTowerStatus();
 
       const [headline, ...bodyLines] = status.split('\n');
-      expect(headline).toBe('tower 状态——开启');
+      expect(headline).toBe('Tower status — ON');
       const body = bodyLines.join('\n');
 expect(body).toContain('Base: main (mode: branch) · You are: tower');
       expect(body).toContain('Missions:\n  M1 Build engine — planned · owner — · feat/build-engine');
@@ -3588,7 +3588,7 @@ expect(body).toContain('Base: main (mode: branch) · You are: tower');
       await session.setTowerMode(false);
       const inactiveStatus = await session.getTowerStatus();
       const [inactiveHeadline, ...inactiveBodyLines] = inactiveStatus.split('\n');
-      expect(inactiveHeadline).toBe('tower 模式:关闭');
+      expect(inactiveHeadline).toBe('Tower mode: OFF');
       const inactiveBody = inactiveBodyLines.join('\n');
       expect(inactiveBody).toContain(body);
       expect(inactiveBody).toContain(' tower release session=ses_tower_status');

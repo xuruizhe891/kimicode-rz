@@ -807,7 +807,7 @@ describe('plan', () => {
     }
 
     const index = await readFile(join(repo, '.tower/comms/MISSIONS.md'), 'utf8');
-    expect(index).toContain('Open: 1 · Closed: 6 mission(s) omitted');
+    expect(index).toContain('未关闭:1 · 已关闭:6 个任务已从本索引省略');
     expect(index).toContain('| M7 | Open tail |');
     expect(index).not.toContain('| M1 |');
     expect(index).not.toContain('| M6 |');
@@ -1664,7 +1664,7 @@ describe('merge gate', () => {
       new RegExp(`验收请求覆盖的是 ${completionTip!.slice(0, 7)}`),
     );
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /ask the worker to run tower\.complete \(inside TowerExec\) at the current tip/,
+      /让 worker 在当前 tip 通过 TowerExec 运行 tower\.complete 并给出 key_artifacts/,
     );
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).toBe(
       'completed',
@@ -1852,7 +1852,7 @@ describe('merge gate', () => {
         findings: 'none',
         decision: 'missing request identity',
       }),
-    ).rejects.toThrow(/需要来自最近一次 TowerComplete 验收请求的 acceptance_tip/);
+    ).rejects.toThrow(/需要来自最近一次 tower.complete 验收请求的 acceptance_tip/);
     await cleanReview('tower', mission.branch);
     await store.merge(mission.branch, { activeAgentIds: new Set() });
     expect(await readFile(join(repo, 'reports/revised.html'), 'utf8')).toBe('<h1>Revised</h1>\n');
@@ -2618,7 +2618,7 @@ describe('rebaseMission', () => {
     expect(first.status).toBe('rebased');
 
     await commitFile(repo, 'docs/second.md', 'two\n', 'base moves twice');
-    await expect(store.merge(mission.branch)).rejects.toThrow(/behind base "main"/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/落后于 base "main"/);
     const second = await store.rebaseMission('tower', mission.id);
     expect(second.status).toBe('rebased');
     expect(second.fromCommit).toBe(first.toCommit);
