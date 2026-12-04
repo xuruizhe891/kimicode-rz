@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { say, withResponseId, withUsage } from '@moonshot-ai/testkit/model';
+import { modelFixtures, type ModelFixtures } from '@moonshot-ai/testkit/vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createScopedTestHost } from '#/_base/di/test';
 import { isErrorCode } from '#/_base/errors/codes';
@@ -19,7 +21,6 @@ import {
   toProtocolModelFallback,
   toProtocolProvider,
 } from '#/provider-catalog/model/catalog';
-import { createMockProvider, withMockProvider } from '../../harness/scripted-generate';
 import '#/provider-catalog/model/errors';
 import { IHostRequestHeaders } from '#/provider-catalog/model/host-request-headers';
 import { type ModelRecord, type ModelsSection } from '#/provider-catalog/model/model';
@@ -95,17 +96,8 @@ function silentModelWrite(models: IProviderCatalogService, records: Record<strin
   (models as unknown as { modelStore: { records: Record<string, ModelRecord> } }).modelStore.records = records;
 }
 
-let savedCustomHeaders: string | undefined;
-
 beforeEach(() => {
-  savedCustomHeaders = process.env['KIMI_CODE_CUSTOM_HEADERS'];
-  delete process.env['KIMI_CODE_CUSTOM_HEADERS'];
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  if (savedCustomHeaders === undefined) delete process.env['KIMI_CODE_CUSTOM_HEADERS'];
-  else process.env['KIMI_CODE_CUSTOM_HEADERS'] = savedCustomHeaders;
+  vi.stubEnv('KIMI_CODE_CUSTOM_HEADERS', undefined);
 });
 
 describe('Model assembly (pure data)', () => {
@@ -632,22 +624,17 @@ describe('headers merge order', () => {
   });
 });
 
+const itWithModel = it.extend<ModelFixtures>(modelFixtures());
+
 describe('direct generate', () => {
-  it('returns the streamed text and usage on a live success', async () => {
+  itWithModel('returns the streamed text and usage on a live success', async ({ model: fakeModel }) => {
     const { host, catalog } = createHost(kimiSections, stubModelOAuthTokens());
     try {
-      const fakeRequester = createMockProvider(async () => ({
-        id: 'msg-1',
-        message: { role: 'assistant', content: [{ type: 'text', text: 'pong' }], toolCalls: [] },
-        usage: emptyUsage(),
-        finishReason: 'completed',
-        rawFinishReason: 'stop',
-      }));
+      fakeModel.lane('side').script(withResponseId('msg-1', withUsage({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, say('pong'))));
       const model = catalog.get('k1');
-      const requester = withMockProvider(
-        new ProviderCatalogService().createRequester(model, { model: { maxOutputTokens: 512 } }),
-        fakeRequester,
-      );
+      const requester = new ProviderCatalogService()
+        .createRequester(model, { model: { maxOutputTokens: 512 } })
+        .with({ endpoint: { fetch: fakeModel.fetch } });
       const events = [];
       for await (const event of streamLlmRequest(
         requester.request({

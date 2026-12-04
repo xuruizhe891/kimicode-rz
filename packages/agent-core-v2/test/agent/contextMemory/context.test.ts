@@ -1,15 +1,15 @@
 import type { Message, ToolCall } from '@moonshot-ai/core/llm/message';
 import { appendContext } from './stubs';
+import { say } from '@moonshot-ai/testkit/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { estimateTokens, estimateTokensForMessages } from '#/session/tokenCounting/tokens';
+import { estimateTokens, estimateTokensForMessages } from '#/features/tokenCounting/session/tokens';
 import { buildImageCompressionCaption } from '#/agent/media/image-compress';
 import {
   buildContextCompactionShape,
   COMPACT_USER_MESSAGE_HEAD_TOKENS,
   COMPACT_USER_MESSAGE_MAX_TOKENS,
   selectCompactionUserMessages,
-  selectRecentUserMessages,
   type TokenEstimate,
 } from '#/agent/contextMemory/compactionHandoff';
 import { type ContextMessage } from '#/agent/contextMemory/types';
@@ -20,7 +20,7 @@ import {
 import { IWireService } from '#/wire/wire';
 import { IAgentLoopService } from '#/index';
 
-import { createTestAgent, type TestAgentContext } from '../../harness';
+import { createTestAgent, lastModelInput, useTestkitModel, type TestAgentContext } from '../../harness';
 
 describe('Agent context', () => {
   let ctx: TestAgentContext;
@@ -29,8 +29,10 @@ describe('Agent context', () => {
   let profile: IAgentLoopService;
   let wire: IWireService;
 
+  const model = useTestkitModel();
+
   beforeEach(async () => {
-    ctx = createTestAgent();
+    ctx = createTestAgent({ model: model() });
     context = ctx.get(IAgentLoopService);
     tokenCounting = ctx.tokenCounting;
     profile = ctx.get(IAgentLoopService);
@@ -327,11 +329,11 @@ describe('Agent context', () => {
     ctx.appendAssistantText(1, 'earlier assistant');
     ctx.appendToolExchange();
 
-    ctx.mockNextResponse({ type: 'text', text: 'done' });
+    model().script(say('done'));
     await ctx.rpc.prompt({ input: [{ type: 'text', text: 'continue' }] });
 
     await ctx.untilTurnEnd();
-    expect(ctx.lastLlmInput()).toMatchInlineSnapshot(`
+    expect(lastModelInput(model())).toMatchInlineSnapshot(`
       system: <system-prompt>
       tools: Agent, AgentSwarm, AskUserQuestion, Bash, CreateGoal, CronCreate, CronDelete, CronList, Edit, ExitPlanMode, FetchURL, GetGoal, Glob, Grep, Read, SetGoalBudget, Skill, TaskList, TaskOutput, TaskStop, TodoList, UpdateGoal, Write
       messages:
@@ -355,11 +357,11 @@ describe('Agent context', () => {
       variant: 'environment_binding',
     });
 
-    ctx.mockNextResponse({ type: 'text', text: 'noted' });
+    model().script(say('noted'));
     await ctx.rpc.prompt({ input: [{ type: 'text', text: 'Real user prompt' }] });
 
     await ctx.untilTurnEnd();
-    expect(ctx.lastLlmInput()).toMatchInlineSnapshot(`
+    expect(lastModelInput(model())).toMatchInlineSnapshot(`
       system: <system-prompt>
       tools: Agent, AgentSwarm, AskUserQuestion, Bash, CreateGoal, CronCreate, CronDelete, CronList, Edit, ExitPlanMode, FetchURL, GetGoal, Glob, Grep, Read, SetGoalBudget, Skill, TaskList, TaskOutput, TaskStop, TodoList, UpdateGoal, Write
       messages:
@@ -456,11 +458,11 @@ describe('Agent context', () => {
     }
     await ctx.expectResumeMatches();
 
-    ctx.mockNextResponse({ type: 'text', text: 'fresh' });
+    model().script(say('fresh'));
     await ctx.rpc.prompt({ input: [{ type: 'text', text: 'fresh prompt' }] });
 
     await ctx.untilTurnEnd();
-    expect(ctx.lastLlmInput()).toMatchInlineSnapshot(`
+    expect(lastModelInput(model())).toMatchInlineSnapshot(`
       system: <system-prompt>
       tools: Agent, AgentSwarm, AskUserQuestion, Bash, CreateGoal, CronCreate, CronDelete, CronList, Edit, ExitPlanMode, FetchURL, GetGoal, Glob, Grep, Read, SetGoalBudget, Skill, TaskList, TaskOutput, TaskStop, TodoList, UpdateGoal, Write
       messages:
@@ -644,7 +646,7 @@ describe('Agent context', () => {
     ctx.appendUserTurn('earlier question');
     ctx.appendUserTurn('do the work');
     appendContext(context,
-      userMessage('Plan 模式已生效', {
+      userMessage('Plan mode is active', {
         kind: 'injection',
         variant: 'plan_mode',
       }),
@@ -668,7 +670,7 @@ describe('Agent context', () => {
       }),
       expect.objectContaining({
         role: 'user',
-        content: [{ type: 'text', text: 'Plan 模式已生效' }],
+        content: [{ type: 'text', text: 'Plan mode is active' }],
         origin: { kind: 'injection', variant: 'plan_mode' },
       }),
     ]);
@@ -682,7 +684,7 @@ describe('Agent context', () => {
       final: { width: 2000, height: 408, byteLength: 282 * 1024, mimeType: 'image/png' },
       originalPath: '/tmp/originals/shot.png',
     });
-    ctx.mockNextResponse({ type: 'text', text: 'done' });
+    model().script(say('done'));
     await ctx.rpc.prompt({
       input: [{ type: 'text', text: `inspect this image ${caption}` }],
     });
@@ -783,7 +785,7 @@ describe('Agent context', () => {
           { type: 'text', text: 'x'.repeat(4000) },
         ],
       };
-      const truncated = selectRecentUserMessages([hooked], 10);
+      const truncated = selectCompactionUserMessages([hooked], 10, 10).head;
       expect(truncated[0]?.content[0]).toMatchObject({
         type: 'text',
         text: '<hook_result hook_event="UserPromptSubmit">\nhook note\n</hook_result>',
@@ -877,19 +879,15 @@ describe('Agent context', () => {
         tokensBefore: 0,
       });
 
-      expect(shape.messages).toHaveLength(6);
+      expect(shape.messages).toHaveLength(5);
       expect(textOf(shape.messages[0]!)).toBe('u1');
-      expect(shape.messages[1]?.origin).toEqual({
-        kind: 'injection',
-        variant: 'compaction_elision',
-      });
-      expect(textOf(shape.messages[2]!)).toBe('user');
-      expect(shape.messages[3]?.origin?.kind).toBe('compaction_summary');
-      expect(shape.messages[4]?.origin).toEqual({
+      expect(textOf(shape.messages[1]!)).toBe('new user');
+      expect(shape.messages[2]?.origin?.kind).toBe('compaction_summary');
+      expect(shape.messages[3]?.origin).toEqual({
         kind: 'injection',
         variant: 'compaction_continuation',
       });
-      expect(shape.messages[5]).toBe(history[3]);
+      expect(shape.messages[4]).toBe(history[3]);
       expect(shape.messages.map(textOf)).not.toContain('old reminder');
       expect(shape.appendedInjectionCount).toBe(1);
     });

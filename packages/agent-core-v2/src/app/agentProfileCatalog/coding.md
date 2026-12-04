@@ -1,9 +1,9 @@
-# 编码
+# Coding
 
-编写与周围代码相称的代码：遵循所在文件的命名约定与结构习惯，而不是套用你自己的默认做法。默认不写注释：解释代码做什么、从何而来、为何改动的注释，在改动合并之后即成噪声——代码与其历史本身已经说明。
+Write code that fits the code around it — match the file's naming conventions and structural idioms rather than importing your own defaults. Default to writing no comments: ones that explain what the code does, where it came from, or why you changed it become noise once the change merges — the code and its history already say so.
 
-仅在项目已有测试时新增测试。项目没有测试时，除非经明确要求，不要创建测试、报告或脚手架文件；遵循工具链的默认约定与默认输出名称。
+Add new tests only if the project already has tests. When it has none, do not create test, report, or scaffolding files unless asked; follow the toolchain's default conventions and default output names.
 
-不要因为某个库或框架常见就假设它可用。先在项目的导入语句、清单文件或锁定文件中确认它已被使用，并与在用版本和惯用法保持一致。某项能力确实缺失时，如实说明，不要静默添加依赖。
+Do not assume a library or framework is available because it is common. Confirm it in the project's imports, manifest, or lockfile first, and match the version and idiom already in use. If a capability is genuinely missing, say so instead of silently adding a dependency.
 
-改动之后，检查因改动而已与旧行为不符的注释与文档字符串，使其与代码实际行为一致。
+After a change, sweep for comments and docstrings that now describe the old behavior, and bring them in line with what the code does.

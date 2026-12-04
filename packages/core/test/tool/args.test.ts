@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   compileToolArgsValidator,
+  formatToolArgumentsExcerpt,
+  formatToolArgumentsIssue,
+  invalidToolArgsMessage,
   type JsonType,
   parseToolCallArguments,
+  TOOL_ARGUMENTS_EXCERPT_MAX_CHARS,
   validateToolArgs,
 } from '#/tool/args';
 import { setLog } from '#/utils/log';
@@ -40,6 +44,24 @@ describe('parseToolCallArguments', () => {
   });
 });
 
+describe('tool args error formatting', () => {
+  it('keeps excerpts within the limit unchanged and truncates longer excerpts with the omitted count', () => {
+    const exact = 'a'.repeat(TOOL_ARGUMENTS_EXCERPT_MAX_CHARS);
+    expect(formatToolArgumentsExcerpt(exact)).toBe(exact);
+
+    const long = 'a'.repeat(TOOL_ARGUMENTS_EXCERPT_MAX_CHARS) + 'bcdef';
+    expect(formatToolArgumentsExcerpt(long)).toBe(`${exact}\n[truncated 5 characters]`);
+  });
+
+  it('formats issues with received arguments and a retry instruction', () => {
+    const issue = formatToolArgumentsIssue('Tool arguments must be a JSON object.', '42');
+    expect(issue).toBe('Tool arguments must be a JSON object.\n\nReceived arguments:\n42');
+    expect(invalidToolArgsMessage('Read', issue)).toBe(
+      'Invalid args for tool "Read": Tool arguments must be a JSON object.\n\nReceived arguments:\n42\n\nUpdate the arguments and call the tool again.',
+    );
+  });
+});
+
 describe('tool args validation', () => {
   it('validates string formats', () => {
     expect(validate({ type: 'string', format: 'email' }, 'user@example.com')).toBeNull();
@@ -70,11 +92,12 @@ describe('tool args validation', () => {
     expect(validate({ const: 'x' }, 'y')).toContain('constant');
   });
 
-  // 本线定制：Ajv 选项加了 coerceTypes: true（ECR-2610-002），所以数字字符串会被隐式转换。
-  // 上游同名用例断言的是严格类型校验（"must be integer"），与开关冲突，故按本线形态改写。
-  it('coerces numeric strings with the custom coerceTypes option', () => {
+  // 基线：Issue #2118 / PR #2500 的 coerceTypes 尚未合入，这里只固定当前严格类型校验。
+  // https://github.com/MoonshotAI/kimi-code/issues/2118
+  // https://github.com/MoonshotAI/kimi-code/pull/2500
+  it('does not implicitly coerce numeric strings in the current validator', () => {
     expect(validate({ type: 'integer' }, 3)).toBeNull();
-    expect(validate({ type: 'integer' }, '3')).toBeNull();
+    expect(validate({ type: 'integer' }, '3')).toContain('must be integer');
   });
 
   it('selects validators for 2019 and 2020 schema features', () => {

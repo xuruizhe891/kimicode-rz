@@ -2,20 +2,20 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
 import { existsSync, realpathSync } from 'node:fs';
-import { chmod, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { crc32, inflateSync } from 'node:zlib';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { WaitTimeoutError } from '#/errors';
 import { CLI_BUILD_ENV, KIMI_SERVICE_URL, kimiCliBuild, kimiCliCommand, kimiCliEnv, kimiServiceStubs } from '#/fixtures/cli';
@@ -41,8 +41,10 @@ import { killProcessTree, readNetworkViolations, TestProcess, type StartTestProc
 import { repoPath } from '#/fixtures/repo';
 import { contentDigest, directoryChanges, snapshotDirectory } from '#/fixtures/snapshot';
 import { deferred, gate, until, waitForEvent } from '#/fixtures/wait';
+import { zipArchive } from '#/fixtures/zip';
 import { fakeModelConfig } from '#/model/provider-config';
 import { useKimiServices } from '#/vitest/index';
+import { holdTimeout, nextTimeout } from '#/vitest/timers';
 
 const BLOCKED_CONNECTION = `await new Promise((resolve) => {
   connect({ host: 'blocked.example.test', port: 443, lookup: (_host, _options, callback) => callback(new Error('lookup disabled')) }).once('error', resolve);
@@ -500,7 +502,7 @@ describe('testEnv', () => {
   });
 
   it('isolates process.env and restores it exactly', () => {
-    process.env['KIMI_TESTKIT_PROBE'] = 'outer';
+    vi.stubEnv('KIMI_TESTKIT_PROBE', 'outer');
     const before = { ...process.env };
     const restore = isolateProcessEnv({ set: { TESTKIT_ADDED: 'yes' } });
     try {
@@ -511,7 +513,6 @@ describe('testEnv', () => {
       restore();
     }
     expect({ ...process.env }).toEqual(before);
-    delete process.env['KIMI_TESTKIT_PROBE'];
   });
 });
 
@@ -530,6 +531,27 @@ describe('useKimiServices', () => {
     expect(response.status).toBe(404);
     expect(services().requests().map((request) => request.endpoint)).toEqual(['client-configs']);
   });
+
+  it('answers a scripted reply inside the test that scripted it', async () => {
+    services().pluginMarketplace({ plugins: [] });
+
+    const response = await fetch(`${process.env['KIMI_CODE_BASE_URL']}/plugins/marketplace`);
+
+    expect(response.status).toBe(200);
+  });
+
+  it.fails('fails the test that leaves a scripted reply unused', () => {
+    services().pluginMarketplace({ plugins: [] });
+
+    expect(services().problems()).toEqual([]);
+  });
+
+  it('starts every test with no scripted replies and no recorded requests', async () => {
+    const response = await fetch(`${process.env['KIMI_CODE_BASE_URL']}/plugins/marketplace`);
+
+    expect(response.status).toBe(404);
+    expect(services().requests().map((request) => request.endpoint)).toEqual(['plugin-marketplace']);
+  });
 });
 
 describe('useIsolatedTestProcess', () => {
@@ -538,10 +560,33 @@ describe('useIsolatedTestProcess', () => {
     expect(home).toBeDefined();
     expect(homedir()).toBe(home);
     expect(home).not.toBe(userInfo().homedir);
-    expect(dirname(home ?? '')).toBe(realpathSync(tmpdir()));
+    expect(dirname(home ?? '')).toBe(realpathSync(dirname(tmpdir())));
     expect(basename(home ?? '')).toMatch(/^testkit-process-/);
     expect(process.env['USERPROFILE']).toBe(home);
     expect(process.env['XDG_CONFIG_HOME']).toBe(join(home ?? '', '.config'));
+  });
+
+  it('points TMPDIR, TMP and TEMP at a temp folder of the test file\'s own, next to its home', () => {
+    const temp = tmpdir();
+    expect(basename(temp)).toMatch(/^tk-/);
+    expect(realpathSync(dirname(temp))).toBe(dirname(process.env['HOME'] ?? ''));
+    for (const key of ['TMPDIR', 'TMP', 'TEMP']) expect(process.env[key]).toBe(temp);
+  });
+
+  it('removes what the test file and its child processes leave in the temp folder', async () => {
+    const systemTemp = await mkdtemp(join(tmpdir(), 'system-temp-'));
+    try {
+      const { code, stderr } = await runFixtureFile('temp-dir.test.ts', [], { ...process.env, TMPDIR: systemTemp, TMP: systemTemp, TEMP: systemTemp });
+      expect(code, stderr).toBe(0);
+      expect(await readdir(systemTemp)).toEqual([]);
+    } finally {
+      await rm(systemTemp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a Unix socket in a folder made in the temp folder under the 104-byte macOS path limit', async () => {
+    const socketPath = join(await mkdtemp(join(tmpdir(), 'kimi-host-remote-')), 'daemon.sock');
+    expect(Buffer.byteLength(socketPath)).toBeLessThan(104);
   });
 
   it('creates the AppData folders Windows resolves from USERPROFILE, so Electron can start under the isolated home', () => {
@@ -557,6 +602,46 @@ describe('useIsolatedTestProcess', () => {
     expect(process.env['KIMI_CODE_HOME']).toBeUndefined();
     expect(process.env['GIT_CONFIG_NOSYSTEM']).toBe('1');
     for (const [key, value] of Object.entries(TEST_ENV_DEFAULTS)) expect(process.env[key]).toBe(value);
+  });
+});
+
+describe('useIsolatedTestProcess stubs', () => {
+  const isolatedHome = process.env['HOME'];
+  const nativeFetch = globalThis.fetch;
+  const seen: { byOwnAfterEach?: string; byLaterBeforeAll?: string } = {};
+
+  describe('a test that stubs', () => {
+    afterEach(() => {
+      seen.byOwnAfterEach = process.env['TESTKIT_STUB_PROBE'];
+    });
+
+    it('stubs environment variables and globals for itself', () => {
+      vi.stubEnv('TESTKIT_STUB_PROBE', 'stubbed');
+      vi.stubEnv('HOME', join(isolatedHome ?? '', 'stubbed'));
+      vi.stubGlobal('testkitStubProbe', 'stubbed');
+      vi.stubGlobal('fetch', () => Promise.reject(new Error('stubbed fetch')));
+      expect(process.env['TESTKIT_STUB_PROBE']).toBe('stubbed');
+    });
+  });
+
+  describe('what runs after it', () => {
+    beforeAll(() => {
+      seen.byLaterBeforeAll = process.env['TESTKIT_STUB_PROBE'];
+      vi.stubEnv('TESTKIT_STUB_FROM_BEFORE_ALL', 'stubbed');
+    });
+
+    it('restores a stub made in beforeAll before the first test starts', () => {
+      expect(process.env['TESTKIT_STUB_FROM_BEFORE_ALL']).toBeUndefined();
+    });
+
+    it('keeps a test\'s stubs through its own afterEach and restores them before anything else runs', () => {
+      expect(seen.byOwnAfterEach).toBe('stubbed');
+      expect(seen.byLaterBeforeAll).toBeUndefined();
+      expect(process.env['TESTKIT_STUB_PROBE']).toBeUndefined();
+      expect(process.env['HOME']).toBe(isolatedHome);
+      expect('testkitStubProbe' in globalThis).toBe(false);
+      expect(globalThis.fetch).toBe(nativeFetch);
+    });
   });
 });
 
@@ -850,6 +935,23 @@ describe('media fixtures', () => {
   });
 });
 
+describe('zipArchive', () => {
+  it('stores each entry uncompressed with its CRC and lists them in the central directory', () => {
+    const archive = Buffer.from(zipArchive({ 'plugin.json': '{"name":"demo"}', 'skills/demo/SKILL.md': new Uint8Array([104, 105]) }));
+
+    expect(archive.readUInt32LE(0)).toBe(0x04034b50);
+    expect(archive.readUInt16LE(8)).toBe(0);
+    expect(archive.readUInt32LE(14)).toBe(crc32('{"name":"demo"}'));
+    expect(archive.subarray(30, 30 + 'plugin.json'.length).toString('utf8')).toBe('plugin.json');
+    const end = archive.length - 22;
+    expect(archive.readUInt32LE(end)).toBe(0x06054b50);
+    expect(archive.readUInt16LE(end + 10)).toBe(2);
+    const central = archive.readUInt32LE(end + 16);
+    expect(archive.readUInt32LE(central)).toBe(0x02014b50);
+    expect(archive.includes(Buffer.from('skills/demo/SKILL.md'))).toBe(true);
+  });
+});
+
 describe('normalize', () => {
   it('numbers each distinct id by first appearance and keeps relations', () => {
     const value = normalize({
@@ -936,6 +1038,81 @@ describe('wait helpers', () => {
     await door.wait();
     expect(door.isOpen).toBe(true);
   });
+
+  it('nextTimeout settles once a timer of exactly that delay is scheduled, without moving the fake clock', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const fakeSetTimeout = globalThis.setTimeout;
+      const fired: number[] = [];
+      let settled = false;
+      const armed = nextTimeout(300).then(() => {
+        settled = true;
+      });
+      setTimeout(() => fired.push(100), 100);
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      setTimeout(() => fired.push(300), 300);
+      await armed;
+      expect(fired).toEqual([]);
+      expect(globalThis.setTimeout).toBe(fakeSetTimeout);
+      await vi.advanceTimersByTimeAsync(299);
+      expect(fired).toEqual([100]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fired).toEqual([100, 300]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('holdTimeout keeps the timer of that delay until the test fires it and schedules other delays normally', async () => {
+    const realSetTimeout = globalThis.setTimeout;
+    const fired: string[] = [];
+    let scheduled = false;
+    const held = holdTimeout(60_000);
+    void held.scheduled.then(() => {
+      scheduled = true;
+    });
+    const other = setTimeout(() => fired.push('other'), 30_000);
+    await Promise.resolve();
+    expect(scheduled).toBe(false);
+    clearTimeout(other);
+    setTimeout((label: string) => fired.push(label), 60_000, 'held');
+    await held.scheduled;
+    expect(globalThis.setTimeout).toBe(realSetTimeout);
+    expect(fired).toEqual([]);
+    held.fire();
+    expect(fired).toEqual(['held']);
+    expect(() => held.fire()).toThrow('no setTimeout of 60000ms has been scheduled');
+  });
+
+  it('nextTimeout leaves the real setTimeout in place when fake timers are torn down before mocks are restored', async () => {
+    const realSetTimeout = globalThis.setTimeout;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const armed = nextTimeout(5);
+      setTimeout(() => undefined, 5);
+      await armed;
+    } finally {
+      vi.useRealTimers();
+    }
+    vi.restoreAllMocks();
+    expect(globalThis.setTimeout).toBe(realSetTimeout);
+  });
+
+  it('holdTimeout puts setTimeout back when the test ends before the code under test schedules that delay', () => {
+    const realSetTimeout = globalThis.setTimeout;
+    onTestFinished(() => {
+      expect(globalThis.setTimeout).toBe(realSetTimeout);
+    });
+    void holdTimeout(7);
+    expect(globalThis.setTimeout).not.toBe(realSetTimeout);
+  });
+
+  it('refuses a second timer wait while the first is still waiting', () => {
+    void nextTimeout(5);
+    expect(() => holdTimeout(6)).toThrow('another nextTimeout or holdTimeout is still waiting for its timer');
+    expect(() => nextTimeout(5)).toThrow('another nextTimeout or holdTimeout is still waiting for its timer');
+  });
 });
 
 describe('network guard', () => {
@@ -973,7 +1150,7 @@ describe('network guard', () => {
   });
 
   it('fails a test that handled a blocked connection and clears the violation for the next test', async () => {
-    const { code, report, stderr } = await runFixtureFile('network-guard.test.ts', '--disableConsoleIntercept');
+    const { code, report, stderr } = await runFixtureFile('network-guard.test.ts', ['--disableConsoleIntercept']);
     expect(code).toBe(1);
     const violation = expect.stringContaining('The test tried to reach 1 non-loopback address(es); tests must stay offline:\n- blocked.example.test:443');
     expect(report.testResults[0]?.assertionResults).toMatchObject([
@@ -1245,10 +1422,10 @@ interface FixtureRun {
   readonly stderr: string;
 }
 
-async function runFixtureFile(file: string, ...extraArgs: string[]): Promise<FixtureRun> {
+async function runFixtureFile(file: string, extraArgs: readonly string[] = [], env: NodeJS.ProcessEnv = process.env): Promise<FixtureRun> {
   const vitest = fileURLToPath(new URL('vitest.mjs', import.meta.resolve('vitest/package.json')));
   const args = [vitest, 'run', file, '--dir', 'test-fixtures', '--reporter=json', ...extraArgs];
-  const probe = spawn(process.execPath, args, { cwd: resolve(import.meta.dirname, '..') });
+  const probe = spawn(process.execPath, args, { cwd: resolve(import.meta.dirname, '..'), env });
   const [stdout, stderr, [code]] = await Promise.all([text(probe.stdout), text(probe.stderr), once(probe, 'close')]);
   return { code: code as number | null, report: JSON.parse(stdout) as FixtureRun['report'], stderr };
 }
@@ -1305,17 +1482,17 @@ describe('expectGolden', () => {
 
   it('writes only when the matching refresh is requested and never in CI', async () => {
     const home = await createTestHome('testkit-golden');
-    const restore = isolateProcessEnv({ set: { [REFRESH_ENV]: 'probe', CI: undefined } });
+    vi.stubEnv(REFRESH_ENV, 'probe');
+    vi.stubEnv('CI', undefined);
     try {
       const path = join(home.root, 'nested', 'golden.json');
       await expectGolden(path, { z: 1, a: 2 }, options);
       await expect(readFile(path, 'utf8')).resolves.toBe('{\n  "a": 2,\n  "z": 1\n}\n');
-      process.env['CI'] = 'true';
+      vi.stubEnv('CI', 'true');
       await expect(expectGolden(path, { z: 3 }, options)).rejects.toThrow(/CI only verifies committed goldens/);
-      process.env[REFRESH_ENV] = 'other';
+      vi.stubEnv(REFRESH_ENV, 'other');
       await expect(expectGolden(path, { z: 1, a: 2 }, options)).resolves.toBeUndefined();
     } finally {
-      restore();
       await home.remove();
     }
   });

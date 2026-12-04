@@ -10,7 +10,6 @@ type AnyAjv = Ajv | Ajv2019 | Ajv2020;
 const ajvOptions = {
   strict: false,
   allErrors: true,
-  coerceTypes: true,
   logger: {
     log: (...args: unknown[]) => log.debug(args.map(String).join(' ')),
     warn: (...args: unknown[]) => log.warn(args.map(String).join(' ')),
@@ -83,6 +82,22 @@ export interface JsonArray extends Array<JsonType> {}
 export interface JsonObject extends Record<string, JsonType> {}
 
 export type ToolArgsValidator = ValidateFunction<JsonType>;
+
+export const TOOL_ARGUMENTS_EXCERPT_MAX_CHARS = 2000;
+
+export function formatToolArgumentsExcerpt(raw: string): string {
+  if (raw.length <= TOOL_ARGUMENTS_EXCERPT_MAX_CHARS) return raw;
+  const omitted = raw.length - TOOL_ARGUMENTS_EXCERPT_MAX_CHARS;
+  return `${raw.slice(0, TOOL_ARGUMENTS_EXCERPT_MAX_CHARS)}\n[truncated ${omitted} characters]`;
+}
+
+export function formatToolArgumentsIssue(issue: string, received: string): string {
+  return `${issue}\n\nReceived arguments:\n${formatToolArgumentsExcerpt(received)}`;
+}
+
+export function invalidToolArgsMessage(toolName: string, issue: string): string {
+  return `Invalid args for tool "${toolName}": ${issue}\n\nUpdate the arguments and call the tool again.`;
+}
 
 function formatValidationError(error: ErrorObject): string {
   if (error.keyword === 'required' && 'missingProperty' in error.params) {

@@ -1,5 +1,5 @@
+import { call, reply, say, type ReplyStep } from '@moonshot-ai/testkit/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ToolCall } from '#human/message';
 
 import { IAgentLoopService } from '#/agent/loop/loop';
 import { compactContext } from '../../../agent/contextMemory/stubs';
@@ -11,6 +11,7 @@ import {
   InMemoryWireRecordPersistence,
   agentService,
   createTestAgent,
+  useTestkitModel,
   wireRecordPersistenceServices,
   type TestAgentContext,
 } from '../../../harness';
@@ -41,13 +42,8 @@ async function registerLookupTool(
   });
 }
 
-function lookupCall(): ToolCall {
-  return {
-    type: 'function',
-    id: 'call_lookup',
-    name: 'Lookup',
-    arguments: JSON.stringify({ query: 'moon' }),
-  };
+function lookupCall(): ReplyStep {
+  return call('Lookup', { query: 'moon' }, { id: 'call_lookup', invalid: true });
 }
 
 describe('GoalInjection content', () => {
@@ -168,9 +164,9 @@ describe('GoalInjection content', () => {
       await goals.createGoal({ objective: 'work' });
       await goals.setBudgetLimits({ budgetLimits: { tokenBudget: 100, turnBudget: 5 } }, 'model');
     }))!;
-    expect(text).toContain('预算：');
-    expect(text).toContain('token 0/100');
-    expect(text).toContain('轮次 0/5');
+    expect(text).toContain('Budgets:');
+    expect(text).toContain('tokens 0/100');
+    expect(text).toContain('turns 0/5');
   });
 
   it('uses the within-budget band below 75 percent', async () => {
@@ -178,7 +174,7 @@ describe('GoalInjection content', () => {
       await goals.createGoal({ objective: 'work' });
       await goals.setBudgetLimits({ budgetLimits: { turnBudget: 10 } }, 'model');
     }))!;
-    expect(text).toContain('预算仍在范围内');
+    expect(text).toContain('within budget');
   });
 
   it('uses the convergence band at or above 75 percent', async () => {
@@ -189,8 +185,8 @@ describe('GoalInjection content', () => {
       await goals.incrementTurn();
       await goals.incrementTurn();
     }))!;
-    expect(text).toContain('预算接近用尽');
-    expect(text).toContain('不要开始新的自选工作');
+    expect(text).toContain('nearing a budget');
+    expect(text).toContain('avoid starting new discretionary work');
   });
 
   it('shows a blocked note once a budget is reached', async () => {
@@ -202,7 +198,7 @@ describe('GoalInjection content', () => {
       await goals.setBudgetLimits({ budgetLimits: { turnBudget: 2 } }, 'model');
     }))!;
     expect(text).toContain('Blocked after goal budget reached: turn budget 2');
-    expect(text).not.toContain('预算提示');
+    expect(text).not.toContain('Budget guidance');
   });
 
   it('references the UpdateGoal tool', async () => {
@@ -226,9 +222,9 @@ describe('GoalInjection content', () => {
     }))!;
     expect(text).not.toContain('\n\n\n');
     expect(text).toContain('</untrusted_objective>\n<untrusted_completion_criterion>');
-    expect(text).toContain('</untrusted_completion_criterion>\n\n状态：active');
-    expect(text).toMatch(/进度：[^\n]*。\n预算：/);
-    expect(text).toMatch(/预算：[^\n]*。\n预算提示：/);
+    expect(text).toContain('</untrusted_completion_criterion>\n\nStatus: active');
+    expect(text).toMatch(/Progress: [^\n]*\.\nBudgets: /);
+    expect(text).toMatch(/Budgets: [^\n]*\.\nBudget guidance: /);
   });
 
   it('uses a sparse reminder for an unchanged active goal', async () => {
@@ -241,13 +237,13 @@ describe('GoalInjection content', () => {
     await injectDynamic(ctx, true);
 
     expect(lastGoalReminder(context)).toBe(sparse);
-    expect(full).toContain('阻塞性自审：');
-    expect(sparse).toContain('完整自审见此前的 goal 提醒。');
+    expect(full).toContain('Blocked audit:');
+    expect(sparse).toContain('The full audit is in the earlier goal reminder.');
     expect(sparse).toContain('<untrusted_objective>\nShip feature X\n</untrusted_objective>');
     expect(sparse).toContain(
       '<untrusted_completion_criterion>\ntests pass\n</untrusted_completion_criterion>',
     );
-    expect(sparse).toContain('状态：active');
+    expect(sparse).toContain('Status: active');
     expect(sparse.length).toBeLessThan(full.length);
   });
 
@@ -256,7 +252,7 @@ describe('GoalInjection content', () => {
     await injectDynamic(ctx, true);
     await injectDynamic(ctx, true);
     const sparse = lastGoalReminder(context)!;
-    expect(sparse).toContain('完整自审见此前的 goal 提醒。');
+    expect(sparse).toContain('The full audit is in the earlier goal reminder.');
 
     await goals.editGoalObjective({ objective: 'new task' });
     await injectDynamic(ctx, false);
@@ -265,7 +261,7 @@ describe('GoalInjection content', () => {
     await injectDynamic(ctx, true);
     const refreshed = lastGoalReminder(context)!;
     expect(refreshed).toContain('<untrusted_objective>\nnew task\n</untrusted_objective>');
-    expect(refreshed).toContain('阻塞性自审：');
+    expect(refreshed).toContain('Blocked audit:');
   });
 
   it('refreshes the full reminder when the goal resumes after being paused', async () => {
@@ -279,8 +275,8 @@ describe('GoalInjection content', () => {
     const resumed = lastGoalReminder(context)!;
     await injectDynamic(ctx, true);
 
-    expect(resumed).toContain('阻塞性自审：');
-    expect(lastGoalReminder(context)).toContain('完整自审见此前的 goal 提醒。');
+    expect(resumed).toContain('Blocked audit:');
+    expect(lastGoalReminder(context)).toContain('The full audit is in the earlier goal reminder.');
   });
 
   it('refreshes the full reminder when the goal enters the nearing-budget band', async () => {
@@ -293,15 +289,15 @@ describe('GoalInjection content', () => {
 
     await injectDynamic(ctx, true);
 
-    expect(lastGoalReminder(context)).toContain('阻塞性自审：');
-    expect(lastGoalReminder(context)).toContain('预算接近用尽');
+    expect(lastGoalReminder(context)).toContain('Blocked audit:');
+    expect(lastGoalReminder(context)).toContain('nearing a budget');
   });
 
   it('refreshes the full reminder after compaction removes the previous reminders', async () => {
     await goals.createGoal({ objective: 'work' });
     await injectDynamic(ctx, true);
     await injectDynamic(ctx, true);
-    expect(lastGoalReminder(context)).toContain('完整自审见此前的 goal 提醒。');
+    expect(lastGoalReminder(context)).toContain('The full audit is in the earlier goal reminder.');
     compactContext(context, {
       summary: 'Earlier goal work.',
       compactedCount: context.history().length,
@@ -310,7 +306,7 @@ describe('GoalInjection content', () => {
 
     await injectDynamic(ctx, true);
 
-    expect(lastGoalReminder(context)).toContain('阻塞性自审：');
+    expect(lastGoalReminder(context)).toContain('Blocked audit:');
   });
 });
 
@@ -340,6 +336,7 @@ function lastGoalReminder(context: IAgentLoopService): string | undefined {
 
 describe('GoalInjection integration', () => {
   describe('enabled goal injection', () => {
+    const model = useTestkitModel();
     let ctx: TestAgentContext;
     let goals: GoalServiceTestManager;
     let profile: IAgentLoopService;
@@ -350,6 +347,7 @@ describe('GoalInjection integration', () => {
       ctx = createTestAgent(
         wireRecordPersistenceServices(persistence),
         agentService(IAgentSwarmService, stubAgentSwarm()),
+        { model: model() },
       );
       goals = ctx.get(IAgentGoalService);
       profile = ctx.get(IAgentLoopService);
@@ -389,24 +387,18 @@ describe('GoalInjection integration', () => {
       profile.update({ activeToolNames: ['Lookup', 'UpdateGoal'] });
       await goals.createGoal({ objective: 'Ship feature X' });
 
-      ctx.mockNextResponse({ type: 'text', text: 'I will look it up.' }, lookupCall());
+      model().script(reply(say('I will look it up.'), lookupCall()));
       await ctx.rpc.prompt({ input: [{ type: 'text', text: 'Look up moon' }] });
       await ctx.untilApproval(true);
       const toolCallEvents = ctx.untilToolCall({
         content: 'lookup-result',
         output: 'lookup-result',
       });
-      ctx.mockNextResponse({ type: 'text', text: 'The lookup result is lookup-result.' });
-      ctx.mockNextResponse(
-        { type: 'text', text: 'Wrapping up.' },
-        {
-          type: 'function',
-          id: 'call_update_goal',
-          name: 'UpdateGoal',
-          arguments: JSON.stringify({ status: 'complete' }),
-        },
+      model().script(
+        say('The lookup result is lookup-result.'),
+        reply(say('Wrapping up.'), call('UpdateGoal', { status: 'complete' }, { id: 'call_update_goal' })),
+        say('Goal complete.'),
       );
-      ctx.mockNextResponse({ type: 'text', text: 'Goal complete.' });
       await toolCallEvents;
       await ctx.untilTurnEnd();
 
@@ -421,21 +413,18 @@ describe('GoalInjection integration', () => {
       profile.update({ activeToolNames: ['UpdateGoal'] });
       await goals.createGoal({ objective: 'Finish the task' });
 
-      ctx.mockNextResponse({ type: 'text', text: 'Working on it.' });
-      ctx.mockNextResponse({
-        type: 'function',
-        id: 'call_complete_goal',
-        name: 'UpdateGoal',
-        arguments: JSON.stringify({ status: 'complete' }),
-      });
-      ctx.mockNextResponse({ type: 'text', text: 'Finished and verified.' });
+      model().script(
+        say('Working on it.'),
+        call('UpdateGoal', { status: 'complete' }, { id: 'call_complete_goal' }),
+        say('Finished and verified.'),
+      );
 
       await ctx.rpc.prompt({ input: [{ type: 'text', text: 'Start.' }] });
       await ctx.untilTurnEnd();
       await ctx.untilTurnEnd();
       await profile.settled();
 
-      expect(ctx.llmCalls).toHaveLength(3);
+      expect(model().requests()).toHaveLength(3);
     });
 
     it('writes no goal record when there is no active goal', async () => {

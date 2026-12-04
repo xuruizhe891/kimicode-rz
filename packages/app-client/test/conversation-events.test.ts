@@ -17,6 +17,7 @@ import type {
   UserMessageItem,
 } from '@moonshot-ai/app-core/conversation';
 import { initClientApi, resetClientApi } from '../src/client/api';
+import { createFakeKimiWebApi } from '../src/testing/fakeKimiWebApi';
 import { resetKimiClientDeps, setKimiClientDeps } from '../src/client/deps';
 import { agentState } from './agentFrames';
 import { networkError } from './daemonErrors';
@@ -63,7 +64,7 @@ async function compileClientModules(): Promise<void> {
 await compileClientModules();
 
 beforeEach(() => {
-  initClientApi(clientApiMock as never);
+  initClientApi(createFakeKimiWebApi(clientApiMock as never));
   setKimiClientDeps({ t: (key) => key });
 });
 
@@ -71,7 +72,6 @@ afterEach(() => {
   vi.useRealTimers();
   resetClientApi();
   resetKimiClientDeps();
-  vi.unstubAllGlobals();
 });
 
 function session(id: string): AppSession {
@@ -105,7 +105,7 @@ async function boot(opts: { deferPages?: boolean; sessionIds?: string[]; promptP
   vi.stubGlobal('WebSocket', class {});
   vi.resetModules();
   const { initClientApi: initFreshClientApi } = await import('../src/client/api');
-  initFreshClientApi(clientApiMock as never);
+  initFreshClientApi(createFakeKimiWebApi(clientApiMock as never));
   const sessions = (opts.sessionIds ?? ['s1']).map(session);
   let handlers: KimiEventHandlers | undefined;
   const connection: KimiEventConnection = {
@@ -496,6 +496,7 @@ describe('conversation events in the client', () => {
       title: '',
     });
     const h = await boot({ promptPrediction: true });
+    clientApiMock['updateSession'] = vi.fn(async () => ({ id: 's1' }));
     const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
     const predict = clientApiMock['predictNextPrompt'] as ReturnType<typeof vi.fn>;
     const cancel = clientApiMock['cancelPromptPrediction'] as ReturnType<typeof vi.fn>;
@@ -851,7 +852,7 @@ describe('compaction failures', () => {
     h.frame(sessionId, failed);
   };
 
-  it('shows a compaction failure of the open session in the transcript and as one toast', async () => {
+  it('shows why a compaction failed in the transcript of the open session, without a toast', async () => {
     const h = await boot();
     const { modelSwitchConfirmStore } = await import('../src/stores/modelSwitchConfirm');
     const { promptStore } = await import('../src/stores/prompt');
@@ -871,15 +872,6 @@ describe('compaction failures', () => {
         error: { code: 'compaction.failed', message: REFUSED, statusCode: 400, requestId: 'req-1' },
       },
     }));
-    expect(h.warningsStore().warnings).toEqual([failure]);
-  });
-
-  it('still hides other model errors of the open session behind the transcript', async () => {
-    const h = await boot();
-    h.warningsStore().resetWarnings();
-
-    h.frame('s1', { type: 'notice', level: 'error', title: 'The example service failed.', code: 'provider.api_error' });
-
     expect(h.warningsStore().warnings).toEqual([]);
   });
 
@@ -988,6 +980,7 @@ describe('model availability notices', () => {
     const h = await boot();
     h.frame('s1', { type: 'notice', level: 'warning', code: 'model.not_configured', title: 'old-model' });
     clientApiMock['updateSession'] = vi.fn(async () => ({ id: 's1' }));
+    clientApiMock['setConfig'] = vi.fn(async (patch) => patch);
     await h.client.selectModel('stub');
     expect(h.client.unavailableModelBySession.value['s1']).toBeUndefined();
 

@@ -3,6 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
 const GIT_TIMEOUT_MS = 60_000;
+export const GIT_SLOW_TIMEOUT_MS = 300_000;
 
 export class GitError extends Error {
   constructor(
@@ -10,7 +11,7 @@ export class GitError extends Error {
     readonly stderr: string,
     readonly exitCode?: number,
   ) {
-    super(`git ${args.join(' ')} 执行失败：${stderr.trim() || '未知错误'}`);
+    super(`git ${args.join(' ')} failed: ${stderr.trim() || 'unknown error'}`);
     this.name = 'GitError';
   }
 }
@@ -19,6 +20,15 @@ export interface GitOptions {
   readonly env?: Readonly<Record<string, string>>;
   readonly input?: string;
   readonly trimEnd?: boolean;
+  readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
+}
+
+function signalReason(signal: AbortSignal): string {
+  const reason: unknown = signal.reason;
+  if (reason instanceof Error) return reason.message;
+  if (typeof reason === 'string') return reason;
+  return 'git operation aborted';
 }
 
 export async function git(
@@ -26,22 +36,30 @@ export async function git(
   args: readonly string[],
   options: GitOptions = {},
 ): Promise<string> {
+  if (options.signal?.aborted === true) {
+    throw new GitError(args, signalReason(options.signal));
+  }
   return new Promise((resolve, reject) => {
     const child = execFile(
       'git',
       [...args],
       {
         cwd,
-        timeout: GIT_TIMEOUT_MS,
+        timeout: options.timeoutMs ?? GIT_TIMEOUT_MS,
         maxBuffer: 16 * 1024 * 1024,
         env: options.env === undefined ? process.env : { ...process.env, ...options.env },
+        ...(options.signal === undefined ? {} : { signal: options.signal }),
       },
       (error, stdout, stderr) => {
         if (error !== null) {
+          const message =
+            options.signal?.aborted === true
+              ? signalReason(options.signal)
+              : stderr || error.message;
           reject(
             new GitError(
               args,
-              stderr || error.message,
+              message,
               typeof error.code === 'number' ? error.code : undefined,
             ),
           );
@@ -54,9 +72,13 @@ export async function git(
   });
 }
 
-export async function tryGit(cwd: string, args: readonly string[]): Promise<string | null> {
+export async function tryGit(
+  cwd: string,
+  args: readonly string[],
+  options: GitOptions = {},
+): Promise<string | null> {
   try {
-    return await git(cwd, args);
+    return await git(cwd, args, options);
   } catch {
     return null;
   }
@@ -72,7 +94,7 @@ export async function hasAnyCommit(cwd: string): Promise<boolean> {
 
 export async function currentBranch(cwd: string): Promise<string> {
   const branch = await git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']);
-  if (branch === 'HEAD') throw new Error('HEAD 处于游离状态,无法确定 base 分支');
+  if (branch === 'HEAD') throw new Error('cannot determine base branch from a detached HEAD');
   return branch;
 }
 
@@ -142,8 +164,16 @@ export async function isAncestor(cwd: string, ancestor: string, ref: string): Pr
   }
 }
 
-export async function worktreeAdd(cwd: string, path: string, branch: string): Promise<void> {
-  await git(cwd, ['worktree', 'add', path, branch]);
+export async function worktreeAdd(
+  cwd: string,
+  path: string,
+  branch: string,
+  options: GitOptions = {},
+): Promise<void> {
+  await git(cwd, ['worktree', 'add', path, branch], {
+    timeoutMs: GIT_SLOW_TIMEOUT_MS,
+    ...options,
+  });
 }
 
 export async function worktreeAddNewBranch(
@@ -151,12 +181,23 @@ export async function worktreeAddNewBranch(
   path: string,
   branch: string,
   base: string,
+  options: GitOptions = {},
 ): Promise<void> {
-  await git(cwd, ['worktree', 'add', path, '-b', branch, base]);
+  await git(cwd, ['worktree', 'add', path, '-b', branch, base], {
+    timeoutMs: GIT_SLOW_TIMEOUT_MS,
+    ...options,
+  });
 }
 
-export async function worktreeRemove(cwd: string, path: string): Promise<void> {
-  await git(cwd, ['worktree', 'remove', '--force', path]);
+export async function worktreeRemove(
+  cwd: string,
+  path: string,
+  options: GitOptions = {},
+): Promise<void> {
+  await git(cwd, ['worktree', 'remove', '--force', path], {
+    timeoutMs: GIT_SLOW_TIMEOUT_MS,
+    ...options,
+  });
 }
 
 export async function isRegisteredWorktree(repoRoot: string, path: string): Promise<boolean> {
@@ -191,7 +232,7 @@ export async function mergeNoFf(cwd: string, revision: string, message?: string)
   if (await hasMergeHead(cwd)) {
     throw new GitError(
       ['merge', '--no-ff', revision],
-      'MERGE_HEAD 已存在时不能开始 tower 合并;先完成或中止既有的合并',
+      'cannot start a tower merge while MERGE_HEAD already exists; finish or abort the existing merge first',
     );
   }
   const headBefore = await branchTip(cwd, 'HEAD');
@@ -211,7 +252,7 @@ export async function mergeNoFf(cwd: string, revision: string, message?: string)
     } catch (inspectionError) {
       throw new GitError(
         ['merge', '--abort'],
-        `需恢复:合并失败后无法检查 MERGE_HEAD:${inspectionError instanceof Error ? inspectionError.message : String(inspectionError)}`,
+        `recovery-required: could not inspect MERGE_HEAD after the merge failed: ${inspectionError instanceof Error ? inspectionError.message : String(inspectionError)}`,
       );
     }
     if (mergeLeftBehind) {
@@ -220,21 +261,21 @@ export async function mergeNoFf(cwd: string, revision: string, message?: string)
       } catch (abortError) {
         throw new GitError(
           ['merge', '--abort'],
-          `需恢复:${abortError instanceof Error ? abortError.message : String(abortError)}`,
+          `recovery-required: ${abortError instanceof Error ? abortError.message : String(abortError)}`,
         );
       }
       const problems: string[] = [];
-      if (await hasMergeHead(cwd)) problems.push('MERGE_HEAD 仍然存在');
+      if (await hasMergeHead(cwd)) problems.push('MERGE_HEAD still exists');
       if ((await branchTip(cwd, 'HEAD')) !== headBefore) {
-        problems.push('HEAD 未恢复到合并前的提交');
+        problems.push('HEAD was not restored to the pre-merge commit');
       }
       if ((await git(cwd, ['status', '--porcelain'])) !== statusBefore) {
-        problems.push('索引或工作树与其合并前状态不一致');
+        problems.push('the index or worktree differs from its pre-merge state');
       }
       if (problems.length > 0) {
         throw new GitError(
           ['merge', '--abort'],
-          `需恢复:合并中止未能恢复检出(${problems.join('; ')})`,
+          `recovery-required: merge abort did not restore the checkout (${problems.join('; ')})`,
         );
       }
     }
