@@ -531,7 +531,7 @@ describe('TowerTeardownOp', () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('tower teardown:');
-    expect(result.output).toContain('Tower mode stays active');
+    expect(result.output).toContain('tower 模式保持开启');
     expect(towerActive).toBe(true);
   });
 
@@ -904,9 +904,9 @@ describe('tower status', () => {
     const summary = await readStatusSummary();
     const status = await readStatus();
 
-    expect(summary).toContain('Base: main (mode: branch) · You are: tower');
-    expect(summary).toContain('Missions:\n  (none)');
-    expect(summary).toContain('budget: 2 agent(s) · inflight: 0 · spawns open');
+    expect(summary).toContain('base:main(模式:branch)· 你是:tower');
+    expect(summary).toContain('任务:\n  (无)');
+    expect(summary).toContain('预算:2 个 agent · 进行中:0 · 可派发');
     expect(status).toMatchObject({
       active: true,
       initialized: true,
@@ -964,7 +964,7 @@ describe('tower status', () => {
     if (!after.initialized) throw new Error('expected initialized status');
     expect(after.inbox).toEqual({ unread: 0, total: 1 });
     expect(await store.readUnreadInbox('tower', 10)).toEqual([]);
-    expect(await readStatusSummary()).toContain('Inbox: 0 unread / 1 total message(s)');
+    expect(await readStatusSummary()).toContain('收件箱:0 条未读 / 共 1 条信息');
   });
 
   it('surfaces the artifact kind in the dashboard, summary, and mission view', async () => {
@@ -978,7 +978,7 @@ describe('tower status', () => {
 
     const summary = await readStatusSummary();
     expect(summary).toContain(
-      'M1 Artifact engine — planned · owner — · feat/artifact-engine · kind artifact',
+      'M1 Artifact engine — planned · 负责人 — · feat/artifact-engine · 类型 artifact',
     );
 
     const mission = await run(ix.createInstance(TowerMissionOp), { id: 'M1' });
@@ -994,7 +994,7 @@ describe('tower status', () => {
 
     const summary = await readStatusSummary();
 
-    expect(summary).toContain('Concurrency: budget: unlimited agent(s) · inflight: 0 · spawns open');
+    expect(summary).toContain('并发:预算:不限 个 agent · 进行中:0 · 可派发');
     expect(summary).not.toContain('Infinity agent(s)');
   });
 
@@ -1056,7 +1056,7 @@ describe('tower status', () => {
     expect(warning.message).toContain('diagnose first: check why it died');
     expect(warning.message).toContain('lost contact, timeout, OOM');
     expect(warning.message).toContain('Agent(resume="agent-w1", run_in_background=true');
-    expect(await readStatusSummary()).toContain('Dead workers (1):');
+    expect(await readStatusSummary()).toContain('已终止的 worker(1):');
   });
 
   it('returns open missions and live or relevant roster by default, with include_closed exposing full history', async () => {
@@ -1109,8 +1109,8 @@ describe('tower status', () => {
     expect(fullStatus.roster.agents.map((a) => a.name)).toEqual(['live-w1', 'old-w1']);
 
     const summary = await readStatusSummary();
-    expect(summary).toContain('1 closed mission(s) omitted');
-    expect(summary).toContain('1 historical dead roster entr(ies) omitted');
+    expect(summary).toContain('已省略 1 个已关闭任务');
+    expect(summary).toContain('已省略 1 条历史死亡名册记录');
   });
 
   it('warns when a reviewer on an open mission dies instead of only checking mission owners', async () => {
@@ -1180,9 +1180,9 @@ describe('tower status', () => {
     expect(status.deathWarnings[20]!.missionId).toBe('M21');
 
     const summary = await readStatusSummary();
-    expect(summary).toContain('Dead workers (21):');
+    expect(summary).toContain('已终止的 worker(21):');
     expect(summary).toContain('M1 owner w-m1 died');
-    expect(summary).toContain('(11 more death warning(s))');
+    expect(summary).toContain('(还有 11 条终止警告)');
   });
 
   it('advises fixing or escalating a systematic death cause before any revive', async () => {
@@ -1249,13 +1249,13 @@ describe('tower status', () => {
     await store.updateMission('tower', 'M2', { status: 'active', owner: 'w-ui' }, { silent: true });
 
     const summary = await readStatusSummary();
-    expect(summary).toContain('Awaiting spawn:');
-    expect(summary).toContain('M1 [build] (feat/build-engine) — planned, no worker yet');
-    expect(summary).not.toContain('M2 [build] (feat/build-ui) — planned, no worker yet');
+    expect(summary).toContain('待派发:');
+    expect(summary).toContain('M1 [build] (feat/build-engine) — planned,尚无 worker');
+    expect(summary).not.toContain('M2 [build] (feat/build-ui) — planned,尚无 worker');
 
     await store.updateMission('tower', 'M1', { status: 'active', owner: 'w-engine' }, { silent: true });
     const settled = await readStatusSummary();
-    expect(settled).not.toContain('Awaiting spawn:');
+    expect(settled).not.toContain('待派发:');
   });
 
   it('uses the merge evaluator for clean-rebase waivers and marks worker runtime unknown off-main', async () => {
@@ -1459,10 +1459,10 @@ describe('tower status', () => {
 
     const summary = await readStatusSummary();
     expect(
-      summary.split('\n').filter((line) => /^ {2}M\d+ Mission \d+ — planned · owner /.test(line)),
+      summary.split('\n').filter((line) => /^ {2}M\d+ Mission \d+ — planned · 负责人 /.test(line)),
     ).toHaveLength(22);
     expect(summary).toContain('worker-01 (worker)');
-    expect(summary).toContain('Awaiting spawn:');
+    expect(summary).toContain('待派发:');
   });
 });
 
@@ -1603,10 +1603,10 @@ describe('readTowerWorkerTranscript', () => {
 
 describe('readTowerStatusSummary', () => {
   it('renders the uninitialized states as one- and two-line text', async () => {
-    expect(await readStatusSummary()).toBe('Tower mode: OFF');
+    expect(await readStatusSummary()).toBe('tower 模式:关闭');
 
     towerActive = true;
-    expect(await readStatusSummary()).toBe('Tower mode: ON\nTower is not initialized.');
+    expect(await readStatusSummary()).toBe('tower 模式:开启\ntower 尚未初始化。');
   });
 
   it('renders the initialized dashboard as compact text with a state headline', async () => {
@@ -1629,21 +1629,21 @@ describe('readTowerStatusSummary', () => {
     const summary = await readStatusSummary();
 
     const [headline, ...bodyLines] = summary.split('\n');
-    expect(headline).toBe('Tower status — ON');
+    expect(headline).toBe('tower 状态——开启');
     const body = bodyLines.join('\n');
-    expect(body).toContain('Base: main (mode: branch) · You are: tower');
-    expect(body).toContain('Missions:\n  M1 Build engine — active · owner w1 · feat/build-engine');
-    expect(body).toContain('Roster:\n  w1 (worker) — mission M1 · agent-w1');
-    expect(body).toContain('Review gate:\n  M1 feat/build-engine — BLOCKED: not-completed');
-    expect(body).toContain('Inbox: 0 unread / 0 total message(s)');
-    expect(body).toContain('Concurrency: budget: 2 agent(s) · inflight: 0 · spawns open');
-    expect(body).toContain('Recent activity:');
+    expect(body).toContain('base:main(模式:branch)· 你是:tower');
+    expect(body).toContain('任务:\n  M1 Build engine — active · 负责人 w1 · feat/build-engine');
+    expect(body).toContain('名册:\n  w1 (worker) — 任务 M1 · agent-w1');
+    expect(body).toContain('评审检查:\n  M1 feat/build-engine — 被拒:not-completed');
+    expect(body).toContain('收件箱:0 条未读 / 共 0 条信息');
+    expect(body).toContain('并发:预算:2 个 agent · 进行中:0 · 可派发');
+    expect(body).toContain('最近活动:');
     expect(body).toContain(' tower init');
 
     towerActive = false;
     const inactiveSummary = await readStatusSummary();
     const [inactiveHeadline, ...inactiveBodyLines] = inactiveSummary.split('\n');
-    expect(inactiveHeadline).toBe('Tower mode: OFF');
+    expect(inactiveHeadline).toBe('tower 模式:关闭');
     expect(inactiveBodyLines.join('\n')).toBe(body);
   });
 });
@@ -2216,8 +2216,8 @@ describe('TowerMergeOp', () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('merged feat/build-engine');
-    expect(result.output).toContain('ready for tower.teardown()');
-    expect(result.output).not.toContain('Continue with the remaining missions');
+    expect(result.output).toContain('可以执行 tower.teardown()');
+    expect(result.output).not.toContain('按依赖流顺序继续处理剩余任务');
   });
 
   it('points at the remaining missions while others are still open', async () => {
@@ -2229,8 +2229,8 @@ describe('TowerMergeOp', () => {
     const result = await run(ix.createInstance(TowerMergeOp), { branch: 'feat/build-engine' });
 
     expect(result.isError).toBeFalsy();
-    expect(result.output).toContain('Continue with the remaining missions in Dependency Flow order');
-    expect(result.output).not.toContain('ready for tower.teardown()');
+    expect(result.output).toContain('按依赖流顺序继续处理剩余任务');
+    expect(result.output).not.toContain('可以执行 tower.teardown()');
   });
 
   it('waits for artifact acceptance and reacceptance before reporting a real merge', async () => {
@@ -2320,7 +2320,7 @@ describe('TowerMergeOp', () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.output).toContain('read-only survey');
-    expect(result.output).toContain('ready for tower.teardown()');
+    expect(result.output).toContain('可以执行 tower.teardown()');
   });
 });
 
@@ -2405,9 +2405,9 @@ describe('tower state loss degradation', () => {
     expect(await readStatus()).toEqual({ active: true, initialized: false, stateLost: true });
 
     const summary = await readStatusSummary();
-    expect(summary).toContain('Tower mode: ON');
-    expect(summary).toContain('Tower state was lost');
-    expect(summary).toContain('Report this history loss to the user');
+    expect(summary).toContain('tower 模式:开启');
+    expect(summary).toContain('tower 状态已丢失');
+    expect(summary).toContain('请把这次历史丢失报告给使用者');
   });
 
   it('TowerSend recovers a minimal state stamped recoveredAt and delivers normally', async () => {
@@ -2500,8 +2500,8 @@ describe('tower state loss degradation', () => {
     expect(status.recoveredAt).toBeTruthy();
 
     const summary = await readStatusSummary();
-    expect(summary).toContain('⚠️ State recovered at');
-    expect(summary).toContain('report this history loss to the user');
+    expect(summary).toContain('⚠️ 状态在');
+    expect(summary).toContain('请把这次历史丢失报告给使用者');
   });
 
   it('TowerMerge and TowerRebase fail with an explicit state-lost error instead of a not-initialized one', async () => {
@@ -2541,7 +2541,7 @@ describe('tool registration', () => {
     for (const [op, args] of cases) {
       const result = await run(op, args as never);
       expect(result.isError).toBe(true);
-      expect(result.output).toBe('Tower orchestration tools are only supported by the main agent.');
+      expect(result.output).toBe('tower 编排工具只支持主 agent 使用。');
     }
     expect(towerActive).toBe(false);
     expect((await stat(join(repo, '.tower')).catch(() => undefined))).toBeUndefined();

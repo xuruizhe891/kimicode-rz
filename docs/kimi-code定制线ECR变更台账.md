@@ -144,6 +144,7 @@
 | ECR-2612-004 | 第 34 轮上游同步(上游 `20f6d829a`,66 笔) | afc679a6d | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-005 | 第 35 轮上游同步(上游 `ca24c469b`,17 笔)与二次出包 | 74290ee1e | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-006 | 第 36 轮上游同步(上游 `de1460e71`,72 笔) | def77448b | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-007 | tower 中文化与三处行为定制在 sandbox 新结构重建 | 待回填 | done | tower 域 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -1906,6 +1907,47 @@
 7. 状态:done.
 
 8. 期后注记(2026-12-05 待办):tower 中文化与三处行为定制的新结构重建未完成,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`,共 7 项(exec.md 与 worker-exec.md 中文化、statusReader.ts 状态面板中文化、spawn.ts 的 `readUserSystemPrompt` 与越界写等价句、messaging.ts 等返回文案中文化)。重建须另立新号、单独一笔提交,并在重建后重跑 `tower` 与 `plan` 定向测试与全量回归。现役程序仍为旧版,替换须由使用者亲手施行(手册 5.4)。
+   【2026-12-05 期后注记(本条待办已完成)】tower 重建已于同日完成,另立 `ECR-2612-007`,12 文件 300 增 273 删。`sandbox/exec.md`、`worker-exec.md`、`ops/statusReader.ts`、`ops/spawn.ts`、`ops/messaging.ts`、`ops/tracking.ts`、`ops/integration.ts`、`ops/workspace.ts`、`ops/support.ts` 九件源码与三个测试件全部中文化;`readUserSystemPrompt`、越界写放宽句、被停止者处置规则三处行为定制已在新结构恢复。tower 目录 646 用例全过,重建后全量回归 97 失败,全部归入已登记项。
+
+### ECR-2612-007 tower 中文化与三处行为定制在 sandbox 新结构重建
+
+现状:done.失效点:无.实施提交:见第 4 条。
+
+1. 动机:上游 `dc4014accf`(PR #5722)把 13 个独立 tower 工具重构为单一 `TowerExec` 沙箱,删除 `features/tower/tools/` 整个目录。本线在该目录的中文化与三处行为定制随文件消失,新结构 `features/tower/sandbox/` 为上游英文原文。同步阶段(`ECR-2612-006`)按维护手册 4.4 令删除生效、ECR 层不恢复,重建另立本条。使用者当次指令要求「先同步 然后再中文化」,故分两笔,使结构适配与新增中文化各自可独立验证与回退。
+
+2. 改动内容(12 文件,300 增 273 删):
+   1. `sandbox/exec.md`(88 行 diff):整份中文化。含 `tower.*` 读取 API 6 项(`status`、`missions`、`gate`、`worker.transcript`、`inbox.list`、`inbox.ack`)与动作 API 10 项(`init`、`plan`、`spawn`、`review`、`merge`、`rebase`、`mission`、`send`、`finding`、`teardown`)全部说明。`title` 字段按 `ECR-2611-018` 行为改写为「标题可用任何语言(含中文),但分支 slug 只保留 ASCII 字母与数字……」。
+   2. `sandbox/worker-exec.md`(44 行 diff):整份中文化。
+   3. `sandbox/ops/statusReader.ts`(70 行 diff):29 处文案中文化,含状态标题(`tower 状态——开启`/`tower 模式:关闭`)、base 行、任务、名册、评审检查、收件箱、并发、最近活动、待派发、已终止 worker、自动唤醒、恢复提示、就绪与被拒。
+   4. `sandbox/ops/spawn.ts`(139 行 diff):任务书四段全文中文化(workplace、survey、worker、reviewer);新增 `readUserSystemPrompt()` 与 `ILogService` 注入(`ECR-2611-024` 重建);「不是权限障碍」越界放宽句恢复(`ECR-2611-017` 重建);「被使用者停止先问使用者」处置规则保留(`ECR-2611-024` 同批);历史段与附加指令段中文化。
+   5. `sandbox/ops/messaging.ts`(12 行 diff):6 处工具 description 与执行描述中文化。
+   6. `sandbox/ops/tracking.ts`(10 行 diff):4 处中文化。
+   7. `sandbox/ops/integration.ts`(24 行 diff):12 处中文化(merge/rebase 的 description 与结果提示)。
+   8. `sandbox/ops/workspace.ts`(18 行 diff):9 处中文化(init/plan/teardown)。
+   9. `sandbox/ops/support.ts`(4 行 diff):2 处中文化(主 agent 专用与打开 tower 模式的提示)。
+   10. 测试适配 3 件:`execTool.test.ts` 2 处、`ops.test.ts` 约 40 处(含「rejects a non-ASCII mission title」用例按 `ECR-2611-018` 行为改写为「接受非 ASCII 标题并保留原文」)、`spawnOp.test.ts` 约 30 处,断言由英文串改为本线实得中文串。
+
+3. 权衡记录:
+   1. 分成两笔而非一笔:同步(`ECR-2612-006`)与重建(本条)分开,使结构适配与新增中文化各自可独立验证与回退。使用者当次指令明确此顺序。
+   2. 越界写守卫删除与 ASCII 校验删除在同步后仍然生效(`towerService.ts` 与 `store.ts` 的删除未回退),本条只重建随文件删除而丢失的三处:任务书等价句、`readUserSystemPrompt`、被停止者处置规则。
+   3. 中文化会改变模型可见文本,进而改变 tower 模式主会话、worker、reviewer 三类角色的行为表述。按仓库 `AGENTS.md`「提示词文本即核心行为」,本条受影响面为:全量 tower 会话(三份 `injection/*.md` 已在同步阶段改写)、worker 与 reviewer 任务书(`spawn.ts`)、全部 tower 工具描述(`exec.md`、`worker-exec.md` 与 `ops/*.ts` 的 description)。
+   4. 上游后续若再改 `sandbox/` 结构,本轮中文化会再次冲突。代价已知,与 `ECR-2611-019`、`ECR-2611-023` 的历史权衡一致。
+
+4. 实施提交:(待回填,重建提交 hash)
+
+5. 验证证据出处(2026-12-05 当次):
+   - `pnpm -C packages/agent-core-v2 run typecheck`:退出 0、零编译错误(`/tmp/20261205-235-tsc.log`)。
+   - `pnpm lint`:退出 0、零失败项(`/tmp/20261205-253-lint.log`)。
+   - tower 定向测试:`LC_ALL=C LANG=C pnpm exec vitest run --maxWorkers=4 packages/agent-core-v2/test/features/tower`,11 文件 646 用例全过(`/tmp/20261205-239-tower17.log`)。
+   - `sdk-rpc-client-v2.test.ts` 191 用例全过(`/tmp/20261205-251-sdk2.log`)。
+   - 全量回归:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`,586.92 秒,`Test Files 22 failed | 1714 passed | 7 skipped (1743)`、`Tests 97 failed | 32435 passed | 1 expected fail | 42 skipped (32575)`(`/tmp/20261205-241-regression2.log`,32754 行)。97 条失败全部归入已登记项:`vis-server` 79 条(`%20` 路径)、locale 与 testkit 隔离 8 条、I/O 慢 1 条、jsdom 与 Electron 2 条、既有 `auto-compaction` 3 条、上游 #5970 行为变更 1 条(零定制包)、本线双常量 1 条(`loopEventFold`)、`fsService` 1 条(本机安装 fd 二进制致自签名引导路径被绕过)。无一指向本条代码。
+   - `python3 kimicode-ecr-check.py --quiet`:判据 159 条全过、退出码 0(`/tmp/20261205-256-ecr2.log`)。
+
+6. 判据行:新增 9 行,条数由 159 增至 168。
+
+7. 状态:done.
+
+8. 期后注记(无)。
 
 ---
 
@@ -2167,7 +2209,7 @@
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `ADDITIONAL_DIRS_SECTION_PROSE` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `PLUGIN_SECTIONS_PROSE` | 至少 1 处 |
 | ECR-2611-002 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | `在回复里提出澄清问题` | 至少 1 处 |
-| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `-` | 与上游相同 |
+| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `Plan 模式已生效` | 至少 1 处 |
 | ECR-2611-004 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | `compaction_elision` | 至少 1 处 |
 | ECR-2611-004 | `packages/agent-core-v2/test/harness/snapshots.ts` | `本次对话即将被压缩` | 至少 1 处 |
 | ECR-2611-005 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `SKILLS_SECTION_INACTIVE_PROSE` | 至少 1 处 |
@@ -2269,6 +2311,15 @@
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_custom_diff` | 至少 1 处 |
 | ECR-2612-003 | `AGENTS.md` | `定义于根` | 至少 1 处 |
 | ECR-2612-005 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 至少 2 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/exec.md` | `这是唯一的 tower 工具` | 至少 1 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/worker-exec.md` | `这是唯一的 tower 协议工具` | 至少 1 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` | `评审检查` | 至少 1 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` | `收件箱` | 至少 2 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | `使用者长期规则` | 至少 1 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | `readUserSystemPrompt` | 至少 2 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | `不是权限障碍` | 至少 1 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `属于有意终止` | 至少 1 处 |
+| ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/messaging.ts` | `发送一条 tower 收件箱信息` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 

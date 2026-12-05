@@ -22,7 +22,7 @@ import {
 
 export class TowerMergeOp implements ExecutableTool<TowerMergeInput> {
   readonly name = 'TowerMerge' as const;
-  readonly description = 'Merge a tower mission branch into the base branch';
+  readonly description = '把一个 tower 任务分支合并进 base 分支';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerMergeInputSchema);
 
   constructor(
@@ -40,7 +40,7 @@ export class TowerMergeOp implements ExecutableTool<TowerMergeInput> {
       };
     }
     return {
-      description: `Merging tower branch: ${args.branch}`,
+      description: `正在合并 tower 分支:${args.branch}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -67,7 +67,7 @@ export class TowerMergeOp implements ExecutableTool<TowerMergeInput> {
               output: [
                 `PARTIAL MERGE: only the evaluated commit ${evaluatedBranchTip} of ${args.branch} was merged (merge commit ${mergeCommit}).`,
                 `${args.branch} advanced during the merge to ${currentBranchTip}; that newer tip and any commits after ${evaluatedBranchTip} were NOT merged.`,
-                'The mission was not marked merged. Review the new exact tip, then retry tower.merge; an artifact mission instead needs fresh artifact acceptance on that tip. Do not treat the partial merge as a completed mission merge.',
+                '该任务没有被标记为 merged。审阅新的确切 tip 后重试 tower.merge;artifact 任务则需要在该 tip 上重新做产物验收。不要把这次部分合并当作已完成任务的合并。',
               ].join('\n'),
             };
           }
@@ -78,14 +78,14 @@ export class TowerMergeOp implements ExecutableTool<TowerMergeInput> {
               (mission) => mission.status === 'merged' || mission.status === 'abandoned',
             );
           const teardownHint =
-            'Every mission is now merged or abandoned — ready for tower.teardown() (branches and .tower/comms/ are kept; dirty worktrees are protected).';
+            '所有任务现已合并或放弃——可以执行 tower.teardown() 了(分支与 .tower/comms/ 会保留;有未提交改动的工作树受保护)。';
           if (status === 'noop') {
             return {
               output: [
                 `${args.branch} is a read-only survey with a zero-diff branch — mission marked merged, no git merge needed.`,
                 allClosed
                   ? teardownHint
-                  : 'Continue with the remaining missions in Dependency Flow order.',
+                  : '按依赖流顺序继续处理剩余任务。',
               ].join('\n'),
             };
           }
@@ -96,16 +96,16 @@ export class TowerMergeOp implements ExecutableTool<TowerMergeInput> {
           if (conflictsWith.length > 0) {
             lines.push(
               '',
-              'These unmerged branches changed the same files and now likely conflict with the base:',
+              '这些未合并的分支改动了相同的文件,现在很可能与 base 冲突:',
               ...conflictsWith.map(
                 (conflict) => `- ${conflict.branch}: ${conflict.files.join(', ')}`,
               ),
-              'For each affected mission, follow the next structured refusal: tower.rebase while its worker is idle (or ask the worker to rebase mid-turn). Conflict-free rebase preserves build review binding; artifact missions instead require fresh artifact acceptance after the tip moves. Real conflicts must be resolved before another merge.',
+              '对每个受影响的任务,按随后的结构化拒绝处理:在其 worker 空闲时执行 tower.rebase(或请 worker 在回合中进行变基)。无冲突的变基保留 build 评审绑定;artifact 任务在 tip 移动后则需要重新做产物验收。真正的冲突必须先解决才能再次合并。',
             );
           } else if (allClosed) {
-            lines.push(`The mission is now marked merged. ${teardownHint}`);
+            lines.push(`该任务现已标记为 merged。${teardownHint}`);
           } else {
-            lines.push('The mission is now marked merged. Continue with the remaining missions in Dependency Flow order.');
+            lines.push('该任务现已标记为 merged。按依赖流顺序继续处理剩余任务。');
           }
           return { output: lines.join('\n') };
         }),
@@ -115,7 +115,7 @@ export class TowerMergeOp implements ExecutableTool<TowerMergeInput> {
 
 export class TowerRebaseOp implements ExecutableTool<TowerRebaseInput> {
   readonly name = 'TowerRebase' as const;
-  readonly description = 'Rebase a tower mission branch onto the base branch';
+  readonly description = '把一个 tower 任务分支变基到 base 分支上';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerRebaseInputSchema);
 
   constructor(
@@ -133,7 +133,7 @@ export class TowerRebaseOp implements ExecutableTool<TowerRebaseInput> {
       };
     }
     return {
-      description: `Rebasing tower mission onto base: ${args.mission}`,
+      description: `正在把 tower 任务变基到 base:${args.mission}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -171,7 +171,7 @@ export class TowerRebaseOp implements ExecutableTool<TowerRebaseInput> {
             output: [
               `rebased mission ${mission.id} (${mission.branch}) onto "${state.base}": ${result.fromCommit!.slice(0, 7)} → ${result.toCommit!.slice(0, 7)}.`,
               mission.kind === 'artifact'
-                ? 'The pre-rebase acceptance does not carry over — have the worker run tower.complete with the current report and key_artifacts at the rebased tip, present that new request for fresh artifact acceptance of the entire tip, record it with tower.review, then retry tower.merge.'
+                ? '变基前的验收不会延续——让 worker 在变基后的 tip 上用当前报告与 key_artifacts 运行 tower.complete,把该新请求作为整个 tip 的重新产物验收提出,用 tower.review 记录,然后重试 tower.merge。'
                 : 'A pre-rebase clean review with merge verdict "merge" keeps its approval through the clean-rebase waiver, including chained conflict-free rebases — retry tower.merge.',
             ].join('\n'),
           };

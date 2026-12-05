@@ -168,9 +168,9 @@ describe('TowerExecTool', () => {
       const description = agent.get(ITowerExecTool).description;
       expect(description).toContain('findings: string');
       expect(description).toContain('checks?: string[]');
-      expect(description).toContain('NOT an array');
+      expect(description).toContain('是字符串,不是数组');
       expect(description).toContain('severity?: "low" | "medium" | "high" | "critical"');
-      expect(description).toContain('`suggested_fix` is required');
+      expect(description).toContain('`suggested_fix` 必填');
       expect(description).not.toContain('## Examples');
 
       const store = new TowerStore(repo);
