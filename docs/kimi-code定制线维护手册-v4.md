@@ -379,7 +379,7 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 五、**快照重录，只对快照类**。`pnpm -C packages/agent-core-v2 exec vitest run <测试文件...> -u`。`-u` 须置于文件参数之后，因 vitest 4.1.4 之 `--update` 带可选参数，`-u` 在前会将文件参数当作自身可选值。重录后须以不更新模式重跑，确认零失败，并核对 diff 只含 hash、事件顺序与快照文字。定制内容类之文件不得在 `-u` 中跑，其期望值系本线行为，重录会将本线断言改为上游行为。
 
-六、**全量回归**。`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`，于仓库根目录跑根配置。去掉该变量，因其会使更新相关用例必然失败，见参照手册第二节第四条。通过标准非零失败——本机环境差异与上游行为变更有固定几件失败；标准为每一件失败皆能说出根因，且无一指向本线代码，归类做法与已登记根因表见参照手册第六节。出包前那一轮另跑两个被根配置排除之包：`pnpm -C packages/minidb exec vitest run --maxWorkers=6` 与 `pnpm -C packages/pi-tui exec node --test test/*.test.ts`。
+六、**全量回归**。`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`，于仓库根目录跑根配置。去掉该变量，因其会使更新相关用例必然失败，见参照手册第二节第四条。通过标准非零失败——本机环境差异与上游行为变更有固定几件失败；标准为每一件失败皆能说出根因，且无一指向本线代码，归类做法与已登记根因表见参照手册第六节。出包前那一轮另跑被根配置排除之 `packages/pi-tui`：`pnpm -C packages/pi-tui exec node --test test/*.test.ts`。
 
 七、**构建副作用处置**。每次 `pnpm build` 后必做，且须在全量回归之前。`pnpm build` 会将 `.d.ts` 声明文件写回 `packages/agent-core-v2/src` 与 `test`，机制为 `tsdown.config.ts` 之 `dts: true` 配合包 tsconfig 之 `include`。残留之 `.d.ts` 会被 `configManifest.test.ts` 之生成器当作真实贡献点，致该用例假红——此乃环境问题表现为回归失败之典型，排查顺序为先清残留、再跑回归。
 
@@ -497,7 +497,6 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 - 仓库路径含空格致 `URL.pathname` 返回 `%20`；
 - Electron SUID 沙箱权限；
 - 本机 I/O 慢致压缩用例超时；
-- minidb 读模型时序；
 - jsdom 环境下五秒超时阈值不足。
 
 ### 3.5 替换现役程序后异常
@@ -656,7 +655,7 @@ git 时间线之判据：任何时刻以 git 打开一个文件之变更历史�
 |---|---|---|---|---|
 | 一 | 清 `.d.ts` 残留 | 2.8 第七步之做法 | 残留零 | 须在第二步之前，否则 `configManifest.test.ts` 假红 |
 | 二 | 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6` | 失败全部归入参照手册第六节根因表，无一指向本线代码 | 无法归因之新失败，停止查清，不得继续打包 |
-| 三 | 补充测试五条 | minidb 测试、pi-tui 测试、压缩域定向、两条 typecheck，命令见 2.8 第三、四、六步 | 测试零失败；typecheck 退出码零 | 按 3.2 分类处置 |
+| 三 | 补充测试四项 | pi-tui 测试、压缩域定向、两条 typecheck，命令见 2.8 第三、四、六步 | 测试零失败；typecheck 退出码零；已登记之零定制包失败除外 | 按 3.2 分类处置 |
 | 四 | 两轮回归集合差核对 | 本轮与同步那轮按项目、测试文件、用例标题三元组比对 | 差额能逐条说出根因；只在本轮出现之失败为零 | 出现只在本轮之失败，先查清何改动所致，再决定是否打包；纯出包轮跳过此步 |
 | 五 | 四步构建 | `node apps/kimi-code/scripts/check-web-assets.mjs`；`pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea`；`pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke`；`pnpm --filter "@moonshot-ai/kimi-code" run package:native` | 依次输出 `Web assets OK`、`==> Native build complete`、末行 `Native smoke passed: <路径>`、`Wrote native artifact:` 与 `Wrote artifact checksum:` | 包名须逐字复制 `@moonshot-ai/kimi-code`，带连字符，漏写会得 `No projects matched` 而误判；其余按 3.2 |
 | 六 | 产物校验四项 | 5.3 | 见 5.3 | 见 5.3 |
@@ -739,7 +738,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 
 其三，判定。标准非零失败，而是每件失败皆能说出根因，且无一指向本线代码。出现无法归因之新失败，停止查清，不得继续打包。
 
-出包前另跑两个被根配置排除之包，即 `packages/minidb` 与 `packages/pi-tui`，命令见 2.8 第六步。
+出包前另跑被根配置排除之 `packages/pi-tui`，命令见 2.8 第六步。
 
 ---
 

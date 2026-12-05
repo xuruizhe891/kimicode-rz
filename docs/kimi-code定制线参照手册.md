@@ -109,7 +109,7 @@
 
 **第七条：本机 I/O 慢**。`release-artifacts.test.ts` 之压缩用例在 `dist-native/bin/linux-x64` 下创建 48MB 假二进制再压缩，超时 5000ms。不影响真产物。
 
-**第八条：minidb 读模型时序**。启动后立即读取得到空列表，单跑能过。
+**第八条：minidb 读模型时序（已不适用）**。`packages/minidb` 于 2026-12-05 随上游 `#4845`（`827dc5f507`）删除，本条不再出现，编号保留以免既有引用断链。
 
 **第九条：jsdom 用例超时**。报 `Test timed out in 5000ms`，位置为 `tests/renderer/browser-overlay-*`，属 jsdom 环境，单跑亦超时；`--testTimeout=30000` 下全过。用例逻辑本身通过，五秒阈值在本机 jsdom 环境下不足。2026-11-28 实测：`browser-overlay-annotation-shortcut.test.ts` 单跑三次皆超时 5003ms，放宽超时后三条全过。
 
@@ -223,11 +223,10 @@
 | 逐包 typecheck | 部分覆盖 | 只跑 `agent-core-v2` 与 `packages/core`，即定制所在包；其余零定制区域漏检无实际影响 |
 | build 与 smoke | 覆盖 | 见作业手册 2.8 第二步 |
 | Desktop E2E，Playwright | 不覆盖 | 需图形环境，本线不跑 |
-| minidb | 不覆盖，根配置显式排除 | 出包前单独跑 |
 | 两个脚本测试，`node --test` | 不覆盖 | 上游 CI 独立任务 |
-| Windows 测试 | 不适用 | 上游该任务已停用 |
+| Windows 测试 | 不适用 | 通用 Windows 测试任务已停用；另有 `desktop-windows-bash.yml` 桌面端 Windows Bash 专项，本线不跑，见 6.4 |
 
-**做法**。每轮同步后必跑根配置全量回归，此为最低要求；出包前另跑 minidb 与 pi-tui；不跑 lint，不跑逐包全量 typecheck，不跑 legacy。漏检面只覆盖零定制区域，定制所在包之判据为「定制落在哪些包即检查哪些包」。上游 CI 于 PR 上已改为只跑 diff 波及之包，按依赖闭包计算；本线若欲缩范围，亦须先算闭包，不能按包名挑。本线判据依赖全量回归发现「上游普通测试被本线定制打破」一类，砍范围会漏。
+**做法**。每轮同步后必跑根配置全量回归，此为最低要求；出包前另跑 pi-tui；不跑 lint，不跑逐包全量 typecheck，不跑 legacy。漏检面只覆盖零定制区域，定制所在包之判据为「定制落在哪些包即检查哪些包」。上游 CI 于 PR 上已改为只跑 diff 波及之包，按依赖闭包计算；本线若欲缩范围，亦须先算闭包，不能按包名挑。本线判据依赖全量回归发现「上游普通测试被本线定制打破」一类，砍范围会漏。
 
 测试面逐轮变化，件数、用例数、耗时一律读当次回归日志之 `Test Files`、`Tests`、`Duration` 三行，不引用旧数字。
 
@@ -249,7 +248,6 @@
 | oauth 超时 | `Test timed out in 15000ms`，全落于 oauth 凭据事件用例 | 登记为环境差异，见第二节第三条 |
 | 本机 I/O 慢 | `Test timed out in 5000ms`，位置为 `release-artifacts.test.ts` 之压缩用例 | 不影响真产物，见第二节第七条 |
 | Electron SUID 沙箱 | `chrome-sandbox` 权限非 root:4755 | 登记为环境差异，见第二节第六条 |
-| minidb 读模型时序 | 启动后立即读得空列表，单跑能过 | 登记为环境差异，见第二节第八条 |
 | jsdom 用例超时 | `Test timed out in 5000ms`，位置为 `tests/renderer/browser-overlay-*` | 登记为环境差异，见第二节第九条 |
 | 测试隔离屏蔽全局 git 身份 | 错误为「作者身份未知」,全局 `user.name` 在位,testkit 以 `GIT_CONFIG_GLOBAL` 指向无 user 的 fixture | 登记为环境差异,见第二节第十条 |
 | 上游行为变更 | 上游自身之用例过时，该文件 blob 与 `origin/main` 相同 | 报告使用者 |
@@ -262,13 +260,13 @@
 
 ### 6.3 上游测试之组织方式
 
-其组织分四层：根配置各项目之 `test/`，为主体，本线测试适配皆在此层；`packages/pi-tui/test`，用 `node:test`，vitest 跑不了；`packages/minidb/test`，根配置显式排除；`scripts/*.test.mjs`，属上游 CI 独立任务。
+其组织分三层：根配置各项目之 `test/`，为主体，本线测试适配皆在此层；`packages/pi-tui/test`，用 `node:test`，vitest 跑不了；`scripts/*.test.mjs`，属上游 CI 独立任务。
 
 根配置实际跑之项目名与目录对照，2026-11-26 自回归日志 `|project|` 前缀去重实测 29 个：`agent-core-v2` 对应 `packages/agent-core-v2`；`@moonshot-ai/core` 对应 `packages/core`；九个 `@moonshot-ai/app-*`、`vite-preset`、`testkit` 对应同名 `packages/` 目录；`acp-server`、`kap-server`、`kimi-sdk` 即 `packages/node-sdk`；`kimi-oauth`、`kimi-telemetry`、`klient`、`migration-legacy`、`product`、`remote-control`、`session-import`、`tree-sitter-bash` 对应同名 `packages/` 目录；`cli` 对应 `apps/kimi-code`；`kimi-code-app` 对应 `apps/desktop`；`vis-server` 对应 `apps/vis/server`；`vis-web` 对应 `apps/vis/web`；`extension` 与 `webview` 对应 `apps/vscode`；`scenarios` 对应 `tests/scenarios`。看测试日志时，`|cli|` 前缀指 `apps/kimi-code`，非 `packages/cli`，后者不存在。
 
 ### 6.4 上游 CI 之 workflow 清单
 
-`.github/workflows/` 下十六个文件，2026-11-27 实测；此前十七个，上游 `488dbc119` 删除 `e2e-smoke.yml` 等七件后重新点数。本线不合入上游发版流程，然理解此等文件，方能判断一次上游改动是否会带来新检查项。
+`.github/workflows/` 下十八个文件，2026-12-05 以 `ls .github/workflows` 实测（上游十七个，另有本线新增之 `custom-native-bundle.yml`）；此前 2026-11-27 为十六个，其后上游 `1f5ed30558` 加入 `desktop-windows-bash.yml`，本线另加入 `custom-native-bundle.yml`。2026-11-27 之前曾为十七个，上游 `488dbc119` 删除 `e2e-smoke.yml` 等七件后重新点数。本线不合入上游发版流程，然理解此等文件，方能判断一次上游改动是否会带来新检查项。
 
 | workflow | 所为何事 | 与本线之关系 |
 |---|---|---|
@@ -278,9 +276,11 @@
 | `canary-release.yml` | canary 版本发布 | 本线不做；`-custom` 后缀版本低于同号官方版，无更新阻断会被覆盖 |
 | `e2e.yml` | Playwright 跨面场景，含 tui、acp、desktop、web | 本线不跑，无图形环境 |
 | `desktop-build.yml`、`desktop-ci.yml`、`desktop-e2e.yml` | 桌面端构建与测试 | 本线不做 |
+| `desktop-windows-bash.yml` | Windows 桌面端 Bash 运行时构建与验证，`windows-2025` runner | 本线不跑，需 Windows 环境 |
 | `e2e-smoke.yml`，已删 | 原 L0 smoke 门 | 上游 `488dbc119` 已删，此行留作历史对照 |
 | `layered-qa.yml`、`mutation.yml` | 分层 QA 门、变异测试 | 本线不做，均手动触发 |
 | `manual-native-bundle.yml` | 手动签名构建 | 本线相当于其非签名 linux-x64 版 |
+| `custom-native-bundle.yml` | 本线私有仓出包通道 | 归档证据通道，见作业手册 5.5 |
 | `nix-build.yml` | Nix 构建校验 | 本线不跑 Nix |
 | `docs-deploy.yml` | 文档站部署 | 本地可跑 `pnpm -C docs run build`，提前发现解析错误 |
 | `vscode-publish.yml`、`pkg-pr-new.yml`、`pr-title-checker.yml` | 扩展发布、预览包、PR 标题校验 | 本线不发版；提交标题纪律与其同源 |

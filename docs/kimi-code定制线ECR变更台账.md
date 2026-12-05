@@ -1912,6 +1912,7 @@
 
 8. 期后注记(2026-12-05 待办):tower 中文化与三处行为定制的新结构重建未完成,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`,共 7 项(exec.md 与 worker-exec.md 中文化、statusReader.ts 状态面板中文化、spawn.ts 的 `readUserSystemPrompt` 与越界写等价句、messaging.ts 等返回文案中文化)。重建须另立新号、单独一笔提交,并在重建后重跑 `tower` 与 `plan` 定向测试与全量回归。现役程序仍为旧版,替换须由使用者亲手施行(手册 5.4)。
    【2026-12-05 期后注记(本条待办已完成)】tower 重建已于同日完成,另立 `ECR-2612-007`,12 文件 300 增 273 删。`sandbox/exec.md`、`worker-exec.md`、`ops/statusReader.ts`、`ops/spawn.ts`、`ops/messaging.ts`、`ops/tracking.ts`、`ops/integration.ts`、`ops/workspace.ts`、`ops/support.ts` 九件源码与三个测试件全部中文化;`readUserSystemPrompt`、越界写放宽句、被停止者处置规则三处行为定制已在新结构恢复。tower 目录 646 用例全过,重建后全量回归 97 失败,全部归入已登记项。
+   【2026-12-05 期后注记（出包与版本行递进）】使用者当次指令要求出包并将版本行递进至 `2.9.1-custom`，第 3 条第 2 款「版本行不动」自本条起失效，以本注记为准。产物 `kimi-code-linux-x64.zip` 66371359 字节，sha256 `82c237a17a0f7e1e68139b1b9c832716fe22e0d762d5925a8927f32e1d555b91`；解包二进制 190188736 字节，sha256 `4ec6e58434f537d6e789dc4f6a762182040bbd3ffde0015a7a0e3173efdcf326`，与构建产物同值；`--version` 为 `2.9.1-custom`；时效复验 7124 件跟踪文件晚于产物者 0 件。出包轮全量回归 `Tests 97 failed | 32435 passed | 1 expected fail | 42 skipped`、`Test Files 23 failed | 1713 passed | 7 skipped (1743)`，与同步轮集合差为：只在出包轮 2 条（`kap-server` 的 `sessions.test.ts` 与 `worktrees.test.ts`），只在同步轮 2 条（`kimi-sdk` 的 `sdk-rpc-client-v2.test.ts`），三文件单跑 396 用例全过，判为时序浮动。维护手册 4 处、参照手册 9 处，合计 13 处 minidb 相关过期表述与 workflow 清单同日修正。出包记录见 `tmp/ai-sessions/20261205-10-出包记录.md`。现役程序仍为 `2.9.0-custom`，替换须由使用者亲手施行（手册 5.4）。
 
 ### ECR-2612-007 tower 中文化与三处行为定制在 sandbox 新结构重建
 
