@@ -144,7 +144,7 @@
 | ECR-2612-004 | 第 34 轮上游同步(上游 `20f6d829a`,66 笔) | afc679a6d | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-005 | 第 35 轮上游同步(上游 `ca24c469b`,17 笔)与二次出包 | 74290ee1e | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-006 | 第 36 轮上游同步(上游 `de1460e71`,72 笔) | def77448b | done | 同步流程、脚本与仓库基建 |
-| ECR-2612-007 | tower 中文化与三处行为定制在 sandbox 新结构重建 | 待回填 | done | tower 域 |
+| ECR-2612-007 | tower 中文化与三处行为定制在 sandbox 新结构重建 | ab5e72121 | done | tower 域 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -592,7 +592,8 @@
 4. 实施提交:`80cef98ced49f13ab4eca0bde9a7dae99e34b87b` feat: 放开 tower worker 写入面限制(ECR-2611-017)。
 5. 验证证据出处(2026-11-28 当次):`LC_ALL=C LANG=C pnpm exec vitest run --reporter=agent packages/agent-core-v2/test/features/tower` → `Test Files 9 passed (9)`、`Tests 590 passed (590)`(日志 `/tmp/test-tower-c1b.log` 仅作辅助);同命令加 `test/agent/fullCompaction` 与 `test/agent/profile` → 18 文件 903 条全过(`/tmp/test-c1-related.log`);`pnpm lint` 退出 0(`/tmp/lint-c1.log`);`pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出 0、零输出。特征串核对:`grep -rn "may only write inside" packages/agent-core-v2/src packages/agent-core-v2/test` 零命中;上游 `git show origin/main:...` 同串命中 1 次作对照。判据行已随本台账笔加行(第六章).
 6. 状态:done.
-7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/spawn/spawnTool.ts`,本条判据「`不是权限障碍`」的承载文件消失。核实新结构:`sandbox/ops/spawn.ts` 第 623 行仍是上游原文 `A permission guard hard-denies any Write/Edit outside it`,本线改写的等价句未随自动合成进入新结构。**越界写守卫的删除本身仍生效**(`towerService.ts` 的 `registerLegacyStarting` 越界拦截段仍在删除状态,`grep -c "may only write inside their own worktree" towerService.ts` 返回 0),本条状态改 `partial-dropped`:守卫删除生效,任务书等价句待在新结构重建。判据行改为「路径不存在」,重建后另立新号。
+7. 【2026-12-05 期后注记(第 36 轮上游同步 + 重建)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/spawn/spawnTool.ts`,本条判据「`不是权限障碍`」的承载文件消失。核实新结构:`sandbox/ops/spawn.ts` 当时仍是上游原文 `A permission guard hard-denies any Write/Edit outside it`,本线改写的等价句未随自动合成进入新结构。**越界写守卫的删除本身仍生效**(`towerService.ts` 的 `registerLegacyStarting` 越界拦截段仍在删除状态,`grep -c "may only write inside their own worktree" towerService.ts` 返回 0),本条状态改 `partial-dropped`:守卫删除生效,任务书等价句待在新结构重建。判据行改「路径不存在」。
+   【2026-12-05 期后注记二(重建完成)】等价句已在 `ECR-2612-007` 中重建:`sandbox/ops/spawn.ts` 的 workplace 段写入「若某个任务确实需要写到它之外,那是 tower 需要判断的范围问题,不是权限障碍」,判据行由「路径不存在」改为指向 `sandbox/ops/spawn.ts` 的「不是权限障碍」。本条状态维持 `partial-dropped`(守卫删除与任务书等价句均生效,原 `spawnTool.ts` 路径不复存在)。
 
 ### ECR-2611-018 解除 mission 标题的 ASCII 限制(不新增 slug 字段)
 
@@ -627,6 +628,7 @@
 5. 验证证据出处(2026-11-28 当次):tower 定点测试 590 条全过;关联三目录 903 条全过;`pnpm lint` 退出 0;类型检查退出 0。中文字数实测(脚本 `/tmp/20261128-count-cjk.py`,口径 U+4E00..U+9FFF):`tower-mode-full-reminder.md` 1580、`tower-mode-sparse-reminder.md` 86、`tower-mode-exit-reminder.md` 82、`tower-worker-overlay.md` 286、13 份工具描述 83 至 634 不等(明细见草稿纸 10.11 表)。判据行已随本台账笔加行(第六章).
 6. 状态:done.
 7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)把 13 个独立 tower 工具重构为单一 `TowerExec` 沙箱,删除 `features/tower/tools/` 整个目录,本条 13 份工具描述 `.md` 随之消失。**仍生效部分**:三份 `injection/*.md` 与 `tower-worker-overlay.md` 已按新机制(`tower.*` API)改写并保留中文;新增的 `sandbox/exec.md`(56 行)与 `sandbox/worker-exec.md`(31 行)为上游英文原文,待重建。本条状态改 `dropped`(13 份工具描述的定制随文件消失),判据表 13 行改为「路径不存在」;三份 injection 与 overlay 的判据行维持通过。重建另立新号,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`。
+   【2026-12-05 期后注记二(重建完成)】13 份工具描述的等价中文化已在 `ECR-2612-007` 中重建:`sandbox/exec.md` 与 `sandbox/worker-exec.md` 整份中文化,另 `ops/messaging.ts`、`tracking.ts`、`integration.ts`、`workspace.ts`、`support.ts` 的工具 description 与结果提示中文化。判据行新增两条指向 `exec.md` 与 `worker-exec.md` 的中文特征串。
 
 ### ECR-2611-022 tower 注入提醒频率由每 2/5 轮放宽到每 15/25 轮
 
@@ -653,6 +655,7 @@
 5. 验证证据出处:tower 定点测试 590 条全过(`/tmp/test-c2-final6.log`);关联三目录 18 文件 903 条全过(`/tmp/test-c2-verify.log`);`pnpm lint` 退出 0(`check-comments: OK (5586 files)`、`0 warnings 0 errors`、ratchet 冻结 3011);`pnpm exec tsc` 退出 0、零输出。判据行待提交后加(按文件分组「中文至少 N 字」,取值届时实测)。
 6. 状态:done.
 7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/` 下全部 `.ts`(各 Tool.ts、`status/statusReader.ts`、`support.ts`、`delivery.ts`),本条第二层中文化的承载文件消失。**仍生效部分**:`protocol/store.ts`、`protocol/missionGate.ts`、`bashGuard.ts`、`towerRateLimitService.ts` 等留在原路径的文件,其中文化在本轮冲突处置中按新机制保留(工具名换为 `tower.*`)。**待重建部分**:新结构 `sandbox/ops/statusReader.ts`(421 行)、`sandbox/ops/spawn.ts`(784 行)、`sandbox/ops/messaging.ts` 等仍是上游英文,状态面板与任务书文案未承接。本条状态改 `dropped`,判据表中三条指向已删 `.ts` 的行改为「路径不存在」。重建另立新号。
+   【2026-12-05 期后注记二(重建完成)】第二层中文化已在 `ECR-2612-007` 中重建:`sandbox/ops/statusReader.ts` 29 处、`spawn.ts` 任务书四段与历史段、`messaging.ts` 6 处、`tracking.ts` 4 处、`integration.ts` 12 处、`workspace.ts` 9 处、`support.ts` 2 处。判据行新增四条指向 `statusReader.ts`(评审检查、收件箱)与 `spawn.ts`(使用者长期规则、readUserSystemPrompt)的中文特征串。
 
 ### ECR-2611-024 worker 任务书运行时追加用户 SYSTEM.md(基线硬编码保留)
 
@@ -665,6 +668,7 @@
 5. 验证证据出处:tower 定点测试 592 条全过(590 加新增 2 条,`/tmp/test-e2.log`);关联三目录 18 文件 905 条全过(`/tmp/test-e-final.log`);`pnpm lint` 退出 0(导入边界 OK、ratchet 冻结);`pnpm exec tsc` 退出 0。判据行待提交后加。
 6. 状态:done.
 7. 【2026-12-05 期后注记(第 36 轮上游同步)】上游 `dc4014accf`(PR #5722)删除 `features/tower/tools/spawn/spawnTool.ts`,`readUserSystemPrompt()` 的实现随文件消失。核实新结构:`grep -rn "readUserSystemPrompt" packages/agent-core-v2/src/` 返回 0 命中,`sandbox/ops/spawn.ts` 未承接该能力。**本条定制在本轮同步后不存在于树上**,状态改 `dropped`,判据表两行(`使用者长期规则`、`readUserSystemPrompt`)改为「路径不存在」。重建时须在 `sandbox/ops/spawn.ts` 的任务书拼装处重新加入读盘注入,并按第 2 条三种情形处置(ENOENT 静默、读取失败 warn、空内容退回纯基线)。
+   【2026-12-05 期后注记二(重建完成)】读盘注入已在 `ECR-2612-007` 中重建:`sandbox/ops/spawn.ts` 新增 `readUserSystemPrompt()` 与 `ILogService` 注入,三种情形处置与第 2 条一致(ENOENT 静默、读取失败 `log.warn` 后退回纯基线、空内容 `log.warn` 后退回纯基线);任务书 survey 与 build/artifact 两分支的「你的任务」段之后均注入「# 使用者长期规则」段。同批的「被使用者停止先问使用者」处置规则已在 `injection/tower-mode-full-reminder.md` 与任务书中保留。判据行两行改指 `sandbox/ops/spawn.ts` 的「使用者长期规则」与「readUserSystemPrompt」。
 
 ### ECR-2611-027 tower 中文化措辞审核、协议口径统一与注入频率定值
 
@@ -1933,7 +1937,7 @@
    3. 中文化会改变模型可见文本,进而改变 tower 模式主会话、worker、reviewer 三类角色的行为表述。按仓库 `AGENTS.md`「提示词文本即核心行为」,本条受影响面为:全量 tower 会话(三份 `injection/*.md` 已在同步阶段改写)、worker 与 reviewer 任务书(`spawn.ts`)、全部 tower 工具描述(`exec.md`、`worker-exec.md` 与 `ops/*.ts` 的 description)。
    4. 上游后续若再改 `sandbox/` 结构,本轮中文化会再次冲突。代价已知,与 `ECR-2611-019`、`ECR-2611-023` 的历史权衡一致。
 
-4. 实施提交:(待回填,重建提交 hash)
+4. 实施提交:`ab5e721214` feat(tower): 中文化与三处行为定制在 sandbox 新结构重建(ECR-2612-007)。
 
 5. 验证证据出处(2026-12-05 当次):
    - `pnpm -C packages/agent-core-v2 run typecheck`:退出 0、零编译错误(`/tmp/20261205-235-tsc.log`)。
