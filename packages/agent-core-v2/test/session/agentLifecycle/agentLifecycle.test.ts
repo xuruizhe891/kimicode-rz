@@ -25,7 +25,7 @@ import { SessionMediaStoreService } from '#/agent/media/sessionMediaStoreService
 import { McpConnectionManager } from '#/mcpCore/connection-manager';
 import { IAgentPermissionModeService } from '#/agent/permissionMode/permissionMode';
 import { IManagedPolicyService } from '#/app/managedPolicy/managedPolicy';
-import { IKosongConfigService } from '#/app/kosongConfig/kosongConfig';
+import { IKosongConfigService } from '#/features/providerCatalog/config/kosongConfig';
 import { stubManagedPolicyService } from '../../app/managedPolicy/stubs';
 import '#/agent/permissionMode/permissionModeService';
 import { IAgentPermissionRulesService } from '#/agent/permissionRules/permissionRules';
@@ -48,7 +48,7 @@ import { agentContextOf, IAgentScopeContext } from '#/agent/scopeContext/scopeCo
 import { IAgentIdentity } from '#/app/agentIdentity/agentIdentity';
 import { IBuiltinAgentProfileLoader } from '#/app/agentProfileCatalog/builtinAgentProfileLoader';
 import { DEFAULT_AGENT_PROFILE_NAME } from '#/app/agentProfileCatalog/agentProfileCatalog';
-import { UNKNOWN_CAPABILITY } from '#/provider-catalog/capability';
+import { UNKNOWN_CAPABILITY } from '#/features/providerCatalog/catalog/capability';
 import type { ToolCall } from '#human/message';
 import { IHostClock } from '#/os/interface/hostClock';
 import { ISessionStateService } from '#/session/state/sessionState';
@@ -61,7 +61,7 @@ import { AgentLifecycleService } from '#/session/agentLifecycle/agentLifecycleSe
 import {
   cancelInteractionsForTurn,
   detachInteractionAgent,
-} from '#/agent/interaction/interactionWiring';
+} from '#/features/interaction/interactionWiring';
 import { interactions } from '#/human/interaction/facade';
 import { ensureMainAgent } from '#/session/agentLifecycle/mainAgent';
 import { getOrRestoreAgent } from '#/session/agentLifecycle/getOrRestoreAgent';
@@ -84,7 +84,6 @@ import { ICronDeleteTool } from '#/features/cron/tools/cron-delete/cron-delete';
 import { ICronListTool } from '#/features/cron/tools/cron-list/cron-list';
 import { CRON_SECTION } from '#/features/cron/configSection';
 import { Ledger } from '#/_base/lifecycle/ledger';
-import { BugIndicatingError } from '#/_base/errors/errors';
 import { AgentTodoService, IAgentTodoService } from '#/features/todo/todoService';
 import '#/agent/toolDedupe/toolDedupeService';
 import { IBootstrapService } from '#/app/bootstrap/bootstrap';
@@ -94,11 +93,10 @@ import { ISessionNotify } from '#/features/notify/sessionNotify';
 import { ISessionEventBus } from '#/app/event/eventBus';
 import { EventBusService } from '#/app/event/eventBusService';
 import { CoreLoopEvent } from '#/agent/loop/coreLoopEvent';
-import '#/agent/loop/turnOps';
 import { IAgentPluginService } from '#/agent/plugin/agentPlugin';
 import { ILogService } from '#/_base/log/log';
 import { IPluginService } from '#/app/plugin/plugin';
-import { IProviderDiscoveryService } from '#/app/kosongConfig/discovery';
+import { IProviderDiscoveryService } from '#/features/providerCatalog/config/discovery';
 import { IAppendLogStore } from '#/persistence/interface/appendLogStore';
 import { InMemoryStorageService } from '#/persistence/backends/memory/inMemoryStorageService';
 import { BlobStoreService } from '#/persistence/backends/node-fs/blobStoreService';
@@ -139,7 +137,7 @@ import type { OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { recordingTelemetry, type TelemetryRecord } from '../../app/telemetry/stubs';
 import { stubAgentContext } from '../../agent/agentContext/stubs';
 import { stubProviderDiscovery } from '../../stubs';
-import { IProviderCatalogService } from '#/provider-catalog/providerCatalogService';
+import { IProviderCatalogService } from '#/features/providerCatalog/catalog/providerCatalogService';
 
 const noopLog = {
   _serviceBrand: undefined,
@@ -704,16 +702,20 @@ describe('AgentLifecycleService', () => {
 
     const svc = ix.get(IAgentLifecycleService);
     const creating = svc.create({ agentId: 'main' });
-    await Promise.resolve();
-    await Promise.resolve();
+    try {
+      await vi.waitFor(() => {
+        expect(svc.handleOf('main')?.accessor.get(IEventDispatcher).restorePhase).toBe('new');
+      });
+      expect(loopStart).not.toHaveBeenCalled();
 
-    expect(svc.handleOf('main')?.accessor.get(IEventDispatcher).restorePhase).toBe('new');
-    expect(loopStart).not.toHaveBeenCalled();
-
-    release();
-    const main = await creating;
-    expect(main.agentId).toBe('main');
-    expect(svc.handleOf('main')?.accessor.get(IEventDispatcher).restorePhase).toBe('ready');
+      release();
+      const main = await creating;
+      expect(main.agentId).toBe('main');
+      expect(svc.handleOf('main')?.accessor.get(IEventDispatcher).restorePhase).toBe('ready');
+    } finally {
+      release();
+      await creating.catch(() => {});
+    }
   });
 
   it('remove flushes the agent wire journal before disposal', async () => {
@@ -2067,21 +2069,21 @@ describe('AgentLifecycleService', () => {
     expect(svc.handleOf('main')).toBeUndefined();
   });
 
-  it('rejects a durable participant attached after restore started', async () => {
+  it('accepts a durable participant attached after restore completed', async () => {
     const svc = ix.get(IAgentLifecycleService);
     await svc.create({ agentId: 'main' });
     const dispatcher = svc.handleOf('main')!.accessor.get(IEventDispatcher);
 
-    expect(() =>
-      dispatcher.attach({
-        id: 'late-environment',
-        events: [],
-        undoable: false,
-        transition: () => undefined,
-        getState: () => ({}),
-        commit: () => {},
-      }),
-    ).toThrow(BugIndicatingError);
+    const attachment = dispatcher.attach({
+      id: 'late-environment',
+      events: [],
+      undoable: false,
+      transition: () => undefined,
+      getState: () => ({}),
+      commit: () => {},
+    });
+    expect(attachment).toBeDefined();
+    attachment.dispose();
   });
 
   it('de-dupes concurrent create calls for the same agent id', async () => {

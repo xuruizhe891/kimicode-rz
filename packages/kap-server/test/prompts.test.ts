@@ -35,19 +35,20 @@ import {
   readFile,
   readdir,
   realpath,
-  rename,
   rm,
   symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
 import type { PromptOrigin } from '@moonshot-ai/agent-core-v2/agent/contextMemory/types';
+import { replaceFile } from '@moonshot-ai/core/utils/fs';
 import { HostFileSystem } from '@moonshot-ai/agent-core-v2/os/backends/node-local/hostFsService';
 import { HostProcessService } from '@moonshot-ai/agent-core-v2/os/backends/node-local/hostProcessService';
 import { FakeEnvironment } from '@moonshot-ai/agent-core-v2/environment/fakeEnvironment';
+import { removeDirectory } from '@moonshot-ai/testkit/fixtures';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type RunningServer, startServer } from '../src/start';
@@ -232,7 +233,7 @@ async function writeConfigToml(dir: string, content: string): Promise<void> {
   configTomlSeq += 1;
   const tmpPath = join(dir, `config.toml.${process.pid}.${configTomlSeq}.tmp`);
   await writeFile(tmpPath, content, 'utf-8');
-  await rename(tmpPath, join(dir, 'config.toml'));
+  await replaceFile(tmpPath, join(dir, 'config.toml'));
 }
 
 describe('server-v2 /api/v1 prompts', () => {
@@ -259,7 +260,7 @@ describe('server-v2 /api/v1 prompts', () => {
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     if (home !== undefined) {
-      await rm(home, { recursive: true, force: true, maxRetries: 3, retryDelay: 25 } as never);
+      await removeDirectory(home);
       home = undefined;
     }
   });
@@ -1046,7 +1047,7 @@ describe('server-v2 /api/v1 prompts', () => {
     expect(caption.text).toContain('3600x1800');
     const pathMatch = /saved at "([^"]+)"/.exec(caption.text);
     expect(pathMatch).not.toBeNull();
-    expect(pathMatch![1]!).toContain('/media-originals/');
+    expect(pathMatch![1]!).toContain(`${sep}media-originals${sep}`);
     expect(await readFile(pathMatch![1]!)).toEqual(bigPng);
 
     const image = content[1] as { type: string; source: { kind: string; file_id: string } };
@@ -1254,7 +1255,7 @@ describe('server-v2 /api/v1 prompts', () => {
     if (caption?.type !== 'text') throw new Error('expected compression caption');
     const pathMatch = /saved at "([^"]+)"/.exec(caption.text);
     expect(pathMatch).not.toBeNull();
-    expect(pathMatch![1]!).toContain('/media-originals/');
+    expect(pathMatch![1]!).toContain(`${sep}media-originals${sep}`);
     expect((await realpath(pathMatch![1]!)).startsWith(await realpath(home as string))).toBe(true);
     expect(await readFile(pathMatch![1]!)).toEqual(bigPng);
 
@@ -1503,7 +1504,7 @@ describe('server-v2 /api/v1 prompts', () => {
     expect(notice?.text).toContain('application/pdf');
     expect(notice?.text).toContain(`${pdfBytes.length} bytes`);
     const attachedPath = attachedPathFrom(notice?.text ?? '');
-    expect(attachedPath).toContain('/attachments/');
+    expect(attachedPath).toContain(`${sep}attachments${sep}`);
     expect(attachedPath.endsWith(`${uploaded.id}-report.pdf`)).toBe(true);
     expect((await realpath(attachedPath)).startsWith(await realpath(home as string))).toBe(true);
     expect(await readFile(attachedPath)).toEqual(pdfBytes);
@@ -1528,7 +1529,7 @@ describe('server-v2 /api/v1 prompts', () => {
     expect(notice?.text).toContain('"vector.svg"');
     expect(notice?.text).toContain('image/svg+xml');
     const attachedPath = attachedPathFrom(notice?.text ?? '');
-    expect(attachedPath).toContain('/attachments/');
+    expect(attachedPath).toContain(`${sep}attachments${sep}`);
     expect(attachedPath.endsWith(`${uploaded.id}-vector.svg`)).toBe(true);
     expect(await readFile(attachedPath)).toEqual(svgBytes);
   });
@@ -1561,7 +1562,7 @@ describe('server-v2 /api/v1 prompts', () => {
     expect(notice?.text).toContain('"scan.avif"');
     expect(notice?.text).toContain('image/avif');
     const attachedPath = attachedPathFrom(notice?.text ?? '');
-    expect(attachedPath).toContain('/attachments/');
+    expect(attachedPath).toContain(`${sep}attachments${sep}`);
     expect(attachedPath.endsWith('-scan.avif')).toBe(true);
     expect(await readFile(attachedPath)).toEqual(data);
   });
@@ -1582,7 +1583,7 @@ describe('server-v2 /api/v1 prompts', () => {
     const content = submitted.body.data.content as Array<{ type: string; text?: string }>;
     expect(content).toHaveLength(1);
     const attachedPath = attachedPathFrom(content[0]?.text ?? '');
-    expect(dirname(attachedPath).endsWith('/attachments')).toBe(true);
+    expect(dirname(attachedPath).endsWith(`${sep}attachments`)).toBe(true);
     expect((await realpath(attachedPath)).startsWith(await realpath(home as string))).toBe(true);
     expect(await readFile(attachedPath)).toEqual(scriptBytes);
   });
@@ -1708,7 +1709,7 @@ describe('server-v2 /api/v1 prompts', () => {
       const instance = server!.core.accessor.get(IProjectInstanceManager).get(workspaceId);
       const fake = new FakeEnvironment(
         { environmentId: 'fake-remote', generation: 'fake-generation' },
-        { capabilities: ['fs'] },
+        { capabilities: ['fs'], pathClass: process.platform === 'win32' ? 'win32' : 'posix' },
       );
       server!.core.accessor.get(IEnvironmentService).register(Object.assign(fake, {
         fs: new HostFileSystem(),
@@ -1746,7 +1747,7 @@ describe('server-v2 /api/v1 prompts', () => {
       attach: async (host) => {
         const fake = new FakeEnvironment(
           { environmentId: 'remote-test', generation: 'remote-generation' },
-          { capabilities: ['fs', 'process'] },
+          { capabilities: ['fs', 'process'], pathClass: process.platform === 'win32' ? 'win32' : 'posix' },
         );
         const environment = Object.assign(fake, {
           fs: new HostFileSystem(),

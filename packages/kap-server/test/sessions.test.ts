@@ -10,7 +10,7 @@ import { mcpResultToExecutableOutput } from '@moonshot-ai/agent-core-v2/agent/mc
 import { renderToolResultForModel } from '@moonshot-ai/agent-core-v2/agent/contextMemory/toolResultRender';
 import { IReadTool, ReadInputSchema, type ReadInput } from '@moonshot-ai/agent-core-v2/agent/tools/os/read/read';
 
-import { bashPathOf, createGitWorktree, deferred, FAKE_MCP_SERVER, fakeMcpServer, slashPathOf } from '@moonshot-ai/testkit/fixtures';
+import { bashPathOf, createGitWorktree, deferred, FAKE_MCP_SERVER, fakeMcpServer, removeDirectory, slashPathOf } from '@moonshot-ai/testkit/fixtures';
 import type { KapFrame, KapHarness, KapItem } from '@moonshot-ai/testkit/kap';
 import { startKimiServices } from '@moonshot-ai/testkit/services';
 import {
@@ -69,6 +69,7 @@ import {
   IProjectInstanceManager,
   IProjectService,
   MAIN_AGENT_ID,
+  SESSION_INDEX_STORE_FILE,
   closeSessionById,
   getLiveSessionById,
   resumeSessionById,
@@ -95,10 +96,10 @@ import { ConversationFeed } from '../src/services/conversation/conversationFeed'
 import { type RunningServer, startServer } from '../src/start';
 import { TEST_HOST_IDENTITY } from './helpers/hostIdentity';
 import { authHeaders } from './helpers/auth';
-import { PRODUCT_DEFAULT_READ_MODEL } from './helpers/readModel';
+import { PRODUCT_DEFAULT_READ_MODEL, settleSessionIndexReadModel } from './helpers/readModel';
 import { ensureMainAgent } from '../src/transport/mainAgent';
 import { readAgentState, readContextState, readGoalState } from '../src/transport/ws/v1/agentState';
-import { IProviderCatalogService } from '@moonshot-ai/agent-core-v2/provider-catalog/providerCatalogService';
+import { IProviderCatalogService } from '@moonshot-ai/agent-core-v2/features/providerCatalog/catalog/providerCatalogService';
 
 function historyEntries(messages: readonly ContextMessage[]) {
   return messages.map(historyEntryFromContext);
@@ -190,7 +191,7 @@ describe('server-v2 /api/v1/sessions', () => {
     }
     if (home !== undefined) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as never);
+      await removeDirectory(home);
       home = undefined;
     }
   });
@@ -202,7 +203,7 @@ describe('server-v2 /api/v1/sessions', () => {
     }
     if (home !== undefined) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as never);
+      await removeDirectory(home);
     }
     home = await mkdtemp(join(tmpdir(), 'kimi-server-v2-sessions-'));
     await seed?.(home);
@@ -2000,7 +2001,7 @@ describe('server-v2 /api/v1/sessions', () => {
       agent_config: { tower_mode: true },
     });
     expect(on.body.code).toBe(40935);
-    expect(on.body.msg).toContain('tower 实验未启用');
+    expect(on.body.msg).toContain('the tower experiment is disabled');
     expect(on.body.msg).toContain('KIMI_CODE_EXPERIMENTAL_TOWER=1');
     expect(readAgentState(await mainAgentOf(id), false).tower_mode).toBe(false);
 
@@ -2277,6 +2278,7 @@ describe('server-v2 /api/v1/sessions', () => {
 
     afterEach(async () => {
       for (const id of opened) await closeSessionById((server as RunningServer).core.accessor, id);
+      await Promise.all(spawned.map((child) => child.wait()));
       await rm(root, { recursive: true, force: true });
     });
 
@@ -2341,6 +2343,8 @@ describe('server-v2 /api/v1/sessions', () => {
         expect(inMain[0]!.statuses()).toEqual({ home: 'connected' });
         expect(spawned[1]!.exitCode).toBeNull();
       } finally {
+        for (const id of opened) await closeSessionById((server as RunningServer).core.accessor, id);
+        await Promise.all(spawned.map((child) => child.wait()));
         await rm(lab, { recursive: true, force: true });
       }
     }, 30_000);
@@ -2379,6 +2383,7 @@ describe('server-v2 /api/v1/sessions', () => {
 
     const resumed = await resumeSessionById((server as RunningServer).core.accessor, id);
     expect(resumed?.id).toBe(id);
+    await settleSessionIndexReadModel(server as RunningServer);
 
     const archived = await postJson<{ archived: boolean }>(`/api/v1/sessions/${id}:archive`);
     expect(archived.body.code).toBe(0);
@@ -4328,7 +4333,7 @@ describe('server-v2 /api/v1/sessions status context window', () => {
     }
     if (home !== undefined) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as never);
+      await removeDirectory(home);
       home = undefined;
     }
   });
@@ -4441,7 +4446,7 @@ describe('server-v2 /api/v1/sessions (node:sqlite read model)', () => {
     }
     if (home !== undefined) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as never);
+      await removeDirectory(home);
       home = undefined;
     }
   });
@@ -4553,8 +4558,8 @@ describe('server-v2 /api/v1/sessions (node:sqlite read model)', () => {
   it('serves session routes from the authoritative store when the read model cannot open', async () => {
     await (server as RunningServer).close();
     server = undefined;
-    await rm(join(home as string, 'cache', 'session-index-v1.sqlite'), { recursive: true, force: true });
-    await mkdir(join(home as string, 'cache', 'session-index-v1.sqlite'), { recursive: true });
+    await rm(join(home as string, 'database', SESSION_INDEX_STORE_FILE), { recursive: true, force: true });
+    await mkdir(join(home as string, 'database', SESSION_INDEX_STORE_FILE), { recursive: true });
 
     server = await startServer({
       hostIdentity: TEST_HOST_IDENTITY,
@@ -4643,7 +4648,7 @@ describe('server-v2 /api/v1/sessions:btw', () => {
     await model.close();
     if (home !== undefined) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as never);
+      await removeDirectory(home);
       home = undefined;
     }
   });
@@ -4806,7 +4811,7 @@ describe('POST /api/v1/sessions/{id}:wait and live turns buffer flush', () => {
     await model.close();
     if (home !== undefined) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as never);
+      await removeDirectory(home);
       home = undefined;
     }
   });

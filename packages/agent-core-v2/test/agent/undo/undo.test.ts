@@ -16,7 +16,7 @@ import {
   changeNotifierSnapshotKey,
 } from '#/agent/changeNotifier/changeNotifierOps';
 import { ContextAppendMessage, ContextApplyCompaction, ContextClear } from '#/agent/contextMemory/contextEvents';
-import { isUndoAnchorTurnPrompt } from '#/agent/undo/turnUndo';
+import { isUndoAnchorTurnPrompt } from '#/agent/undo/undoAnchor';
 import { userPromptSubmitHookPart } from '#/agent/contextMemory/hookParts';
 import type { ContextMessage, PromptOrigin } from '#/agent/contextMemory/types';
 import { IAgentFullCompactionService } from '#/agent/fullCompaction/fullCompaction';
@@ -32,7 +32,7 @@ import { ContextUndone } from '#/agent/undo/undoService';
 import { AgentStatusUpdated } from '#/features/usage/agent/usageEvents';
 import { IEventBus } from '#/app/event/eventBus';
 import { ErrorCodes } from '#/errors';
-import { APIRequestTooLargeError, APIStatusError } from '#/provider-catalog/errors';
+import { APIRequestTooLargeError, APIStatusError } from '#/features/providerCatalog/catalog/errors';
 import { ISessionMetadata } from '#/session/sessionMetadata/sessionMetadata';
 import { ISessionMcpHandle } from '#/session/mcp/sessionMcpHandle';
 import { McpConnectionManager } from '#/mcpCore/connection-manager';
@@ -991,19 +991,19 @@ describe('AgentConversationUndoService', () => {
       ctx.appendTurnExchange('u1', 'a1');
       await dispatcher.dispatch(update('doomed'));
 
-      let lateAttach: Promise<IDisposable> | undefined;
+      let lateAttach: IDisposable | undefined;
       let liveDispatch: Promise<void> | undefined;
       const originalRestore = dispatcher.restore.bind(dispatcher);
       const restoreSpy = vi.spyOn(dispatcher, 'restore').mockImplementation(async () => {
         const restored = originalRestore();
-        lateAttach = dispatcher.attachLate(participant);
+        lateAttach = dispatcher.attach(participant);
         liveDispatch = dispatcher.dispatch(update('live'));
         await restored;
       });
       try {
         await ctx.get(IAgentConversationUndoService).undo(1);
 
-        await expect(lateAttach!).resolves.toBeDefined();
+        expect(lateAttach).toBeDefined();
         await liveDispatch;
         expect(folded).toEqual([
           [{ title: 'kept', status: 'pending' }],

@@ -290,8 +290,8 @@ describe('Session.prompt events', () => {
           reason: 'completed',
         }),
       );
-      expect(systemPromptOf(model.requests()[0])).toContain('你是 Kimi Code CLI');
-      expect(systemPromptOf(model.requests()[0])).toContain('当前可用的 skill');
+      expect(systemPromptOf(model.requests()[0])).toContain('You are Kimi Code CLI');
+      expect(systemPromptOf(model.requests()[0])).toContain('Available skills');
     } finally {
       await harness.close();
     }
@@ -366,7 +366,7 @@ describe('Session.prompt events', () => {
           type: 'session.meta.updated',
         }),
       );
-      expect(historyOf(model.requests()[0])).toContain('任务要求：');
+      expect(historyOf(model.requests()[0])).toContain('Task requirements:');
     } finally {
       await harness.close();
     }
@@ -399,7 +399,7 @@ describe('Session.prompt events', () => {
           sessionId: session.id,
           agentId: spawned?.type === 'subagent.spawned' ? spawned.subagentId : undefined,
           origin: { kind: 'system_trigger', name: 'subagent' },
-          prompt: expect.stringContaining('任务要求：'),
+          prompt: expect.stringContaining('Task requirements:'),
         }),
       );
     } finally {
@@ -706,6 +706,37 @@ describe('Session.prompt events', () => {
       await runPrompt(compacted, 'follow-up question', 'follow-up answer');
       const reloaded = await harness.reloadSession({ id: source.id });
       expect(reloaded.getResumeState()?.agents['main']).toMatchObject({ userTurnCount: 4 });
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it('starts the history again after clearContext and keeps the cleared history across turns and a resume', async () => {
+    const homeDir = await makeTempDir();
+    const workDir = await makeTempDir();
+    const harness = createKimiHarness({ identity: TEST_IDENTITY, homeDir });
+    try {
+      await configureFakeProvider(harness);
+      const session = await harness.createSession({ id: 'ses_clear_context', workDir });
+      await runPrompt(session, 'first question', 'first answer');
+      await runPrompt(session, 'second question', 'second answer');
+      await session.clearContext();
+      model.expectCacheBreak('the user cleared the context, so the history starts again', { at: 'history' });
+      await runPrompt(session, 'question after clearing', 'answer after clearing');
+      await runPrompt(session, 'next question', 'next answer');
+      await session.close();
+
+      const resumed = await harness.resumeSession({ id: session.id });
+      await runPrompt(resumed, 'question after resuming', 'answer after resuming');
+
+      const requests = model.requests();
+      const afterClear = requests.find((request) => userMentions(request, 'question after clearing'));
+      const afterResume = requests.find((request) => userMentions(request, 'question after resuming'));
+      expect(afterClear).toBeDefined();
+      expect(userMentions(afterClear!, 'first question')).toBe(false);
+      expect(afterResume).toBeDefined();
+      expect(userMentions(afterResume!, 'next question')).toBe(true);
+      expect(userMentions(afterResume!, 'second question')).toBe(false);
     } finally {
       await harness.close();
     }

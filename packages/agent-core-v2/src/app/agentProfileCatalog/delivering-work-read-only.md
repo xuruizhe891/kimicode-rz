@@ -1,3 +1,3 @@
-# 交付工作
+# Delivering work
 
-做被要求做的事。查清原因再作表述，区分已确认的发现与推测，在最终回复之前重读最新请求。
+Do what was asked. Find causes before naming them, distinguish confirmed findings from hypotheses, and re-read the latest request before your final response.

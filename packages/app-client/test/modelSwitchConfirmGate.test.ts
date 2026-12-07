@@ -172,13 +172,13 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'old',
-      hint: '缓存提示。',
-      warning: '高速提示。',
+      hint: 'Cache note.',
+      warning: 'Highspeed note.',
     });
     expect(gate.updateSession).not.toHaveBeenCalled();
 
     gate.msc.settle('cancel');
-    await p;
+    await expect(p).resolves.toBe(false);
     expect(gate.msc.pending).toBeNull();
     expect(gate.updateSession).not.toHaveBeenCalled();
   });
@@ -189,7 +189,7 @@ describe('model switch confirm gate', () => {
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('continue');
-    await p;
+    await expect(p).resolves.toBe(true);
 
     expect(gate.updateSession).toHaveBeenCalledWith(
       'sess-1',
@@ -268,8 +268,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: '高速提示。',
-      warning: '旧会话警告。',
+      hint: 'Highspeed note.',
+      warning: 'Old-session warning.',
     });
     gate.msc.settle('continue');
     await p;
@@ -289,8 +289,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: '高速提示。',
-      warning: '旧会话警告。',
+      hint: 'Highspeed note.',
+      warning: 'Old-session warning.',
     });
     expect(gate.models.draftModel).toBe('kimi-code/k3');
     gate.msc.settle('continue');
@@ -309,7 +309,7 @@ describe('model switch confirm gate', () => {
     const p = gate.client.selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: '高速提示。' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: 'Highspeed note.' });
     });
     expect(clientApiMock.getConfig).toHaveBeenCalled();
     expect(clientApiMock.getClientConfig).toHaveBeenCalled();
@@ -365,7 +365,7 @@ describe('model switch confirm gate', () => {
     const p = gate.client.selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: '缓存提示。' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: 'Cache note.' });
     });
     gate.msc.settle('cancel');
     await p;
@@ -769,12 +769,12 @@ describe('effort switch confirm gate', () => {
       fromEffort: 'high',
       toEffort: 'max',
       sessionType: 'old',
-      hint: '思考强度提示。',
-      warning: '思考强度警告。',
+      hint: 'Effort hint.',
+      warning: 'Effort warning.',
     });
     expect(cancelled.client.thinking.value).toBe('high');
     cancelled.effort.settle('cancel');
-    await cancelPending;
+    await expect(cancelPending).resolves.toBe(false);
     expect(cancelled.client.thinking.value).toBe('high');
 
     const continued = await freshGate({ effortConfig: EFFORT_CLOUD_CONFIG });
@@ -782,7 +782,7 @@ describe('effort switch confirm gate', () => {
     await setCurrentHigh(continued);
     const continuePending = continued.client.setThinking('max');
     continued.effort.settle('continue');
-    await continuePending;
+    await expect(continuePending).resolves.toBe(true);
     expect(continued.client.thinking.value).toBe('max');
   });
 
@@ -792,7 +792,7 @@ describe('effort switch confirm gate', () => {
     useEffortModels(gate, 'kimi-code');
     await gate.client.setThinking('high');
 
-    await gate.client.setThinking('max');
+    await expect(gate.client.setThinking('max')).resolves.toBe(true);
 
     expect(gate.effort.pending).toBeNull();
     expect(gate.client.thinking.value).toBe('max');
@@ -807,8 +807,8 @@ describe('effort switch confirm gate', () => {
 
     expect(gate.effort.pending).toMatchObject({
       sessionType: 'new',
-      hint: '思考强度提示。',
-      warning: '思考强度警告。',
+      hint: 'Effort hint.',
+      warning: 'Effort warning.',
     });
     gate.effort.settle('cancel');
     await pending;
@@ -843,7 +843,7 @@ describe('effort switch confirm gate', () => {
     const pending = gate.client.setThinking('max');
     activateSession(gate, { id: 'sess-2' });
     release();
-    await pending;
+    await expect(pending).resolves.toBe(false);
 
     expect(gate.effort.pending).toBeNull();
     expect(gate.client.thinking.value).toBe('high');

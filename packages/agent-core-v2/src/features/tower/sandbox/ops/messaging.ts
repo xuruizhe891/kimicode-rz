@@ -1,9 +1,10 @@
 import type { PromptOrigin } from '#/agent/contextMemory/types';
 import { IAgentLoopService } from '#/agent/loop/loop';
 import { IAgentScopeContext } from '#/agent/scopeContext/scopeContext';
+import { agentTaskInfo } from '#/agent/task/handler';
 import { IAgentToolExecutorService } from '#/agent/toolExecutor/toolExecutor';
 import { ISessionEventBus } from '#/app/event/eventBus';
-import { BROADCAST_NAME, TOWER_NAME } from '#/features/tower/protocol/index';
+import { BROADCAST_NAME, TOWER_NAME, TowerProtocolError } from '#/features/tower/protocol/index';
 import type { TowerSendResult, TowerState } from '#/features/tower/protocol/index';
 import { TowerInboxSent } from '#/features/tower/towerOps';
 import { IAgentLifecycleService } from '#/session/agentLifecycle/agentLifecycle';
@@ -104,7 +105,7 @@ function steerIntoRunningAgent(
 
 export class TowerSendOp implements ExecutableTool<TowerSendInput> {
   readonly name = 'TowerSend' as const;
-  readonly description = '发送一条 tower 收件箱信息';
+  readonly description = 'Send a tower inbox message';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerSendInputSchema);
 
   constructor(
@@ -117,7 +118,7 @@ export class TowerSendOp implements ExecutableTool<TowerSendInput> {
 
   resolveExecution(args: TowerSendInput): ToolExecution {
     return {
-      description: `正在向 ${args.to} 发送 tower 信息:${args.subject}`,
+      description: `Sending tower message to ${args.to}: ${args.subject}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -165,7 +166,7 @@ export class TowerSendOp implements ExecutableTool<TowerSendInput> {
 
 export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
   readonly name = 'TowerReview' as const;
-  readonly description = '提交 tower 分支评审或产物验收';
+  readonly description = 'Submit a tower branch review or artifact acceptance';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerReviewInputSchema);
 
   constructor(
@@ -178,13 +179,31 @@ export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
 
   resolveExecution(args: TowerReviewInput): ToolExecution {
     return {
-      description: `正在为 ${args.target} 提交 tower 评审:${args.status}`,
+      description: `Submitting tower review for ${args.target}: ${args.status}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
           const store = newTowerStore(this.sessionContext);
           const state = await store.load();
           const caller = callerName(this.scopeContext.agentId, store, state);
+          if (caller !== TOWER_NAME && args.status === 'clean') {
+            const pending = this.tasks.handlers().flatMap((handler) => {
+              const snapshot = handler.snapshot();
+              if (snapshot.status !== 'running' && snapshot.status !== 'stopping') return [];
+              if (snapshot.fields.task === undefined) return [];
+              const info = agentTaskInfo(handler);
+              if (info.kind !== 'process' && info.kind !== 'agent') return [];
+              const detail = (info.kind === 'process' ? info.command : info.description)
+                .replaceAll(/\s+/g, ' ')
+                .slice(0, 120);
+              return [`${info.taskId}: ${detail}`];
+            });
+            if (pending.length > 0) {
+              throw new TowerProtocolError(
+                `cannot submit a clean review for "${args.target}" while ${String(pending.length)} background task(s) are still running (${pending.join('; ')}) — wait for verification tasks to finish (WaitFor / TaskOutput) and confirm their exit codes, or stop tasks you no longer need (TaskStop), then retry tower.review`,
+              );
+            }
+          }
           const artifactMission = state.missions.find(
             (mission) =>
               mission.branch === args.target &&
@@ -194,6 +213,7 @@ export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
           );
           const result = await store.submitReview(caller, {
             target: args.target,
+            reviewedTip: args.reviewed_tip,
             status: args.status,
             merge: args.merge,
             findings: args.findings,
@@ -278,7 +298,7 @@ export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
 
 export class TowerCompleteOp implements ExecutableTool<TowerCompleteInput> {
   readonly name = 'TowerComplete' as const;
-  readonly description = '完成一个 tower 任务并存入其通知';
+  readonly description = 'Complete a tower mission and store its notification';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerCompleteInputSchema);
 
   constructor(
@@ -291,7 +311,7 @@ export class TowerCompleteOp implements ExecutableTool<TowerCompleteInput> {
 
   resolveExecution(args: TowerCompleteInput): ToolExecution {
     return {
-      description: '正在完成 tower 任务并存入其通知',
+      description: 'Completing tower mission and storing its notification',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {

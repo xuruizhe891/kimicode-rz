@@ -1,8 +1,9 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'pathe';
 
 import { call, reply, say } from '@moonshot-ai/testkit/model';
+import { removeDirectory } from '@moonshot-ai/testkit/fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IAgentLoopService } from '#/agent/loop/loop';
@@ -152,7 +153,7 @@ describe('ToolManager SkillTool registration with inline skills', () => {
     expect(skillInfo).toMatchObject({ name: 'Skill', active: true, source: 'builtin' });
     expect(skillTool).toMatchObject({
       name: 'Skill',
-      description: expect.stringContaining('调用当前 skill 清单里已注册的一个 skill'),
+      description: expect.stringContaining('Invoke a registered skill'),
     });
   });
 });
@@ -588,7 +589,7 @@ describe('ToolManager SkillTool workspace refresh', () => {
       try {
         await ctx.dispose();
       } finally {
-        await rm(tmp, { recursive: true, force: true, maxRetries: 3, retryDelay: 10 });
+        await removeDirectory(tmp);
       }
     }
   });

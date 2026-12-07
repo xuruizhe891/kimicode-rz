@@ -1,7 +1,9 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { resolve as resolveHostPath } from 'node:path';
 import { join, normalize } from 'pathe';
 
+import { say } from '@moonshot-ai/testkit/model';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Emitter, Event } from '#/_base/event';
@@ -48,6 +50,7 @@ import type { ExecutableTool, ToolExecution, ToolResult, ToolSource } from '#/to
 import { IAgentIdentity } from '#/app/agentIdentity/agentIdentity';
 
 import { deferredAgentIdentityStub } from '../../app/agentIdentity/stubs';
+import { hostPathClass } from '../../mcpCore/stubs';
 import {
   InMemoryWireRecordPersistence,
   agentService,
@@ -55,6 +58,7 @@ import {
   createTestAgent,
   hostEnvironmentServices,
   sessionService,
+  useTestkitModel,
   type TestAgentContext,
 } from '../../harness';
 
@@ -233,7 +237,7 @@ describe('AgentProfileService.bind', () => {
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
   });
 
   it('recomputes the bound subagent allowlist when the catalog gains a profile after bind', async () => {
@@ -264,7 +268,7 @@ describe('AgentProfileService.bind', () => {
 
     await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
     await svc.applyBindingSnapshot({ ...svc.bindingSnapshot(), thinkingLevel: 'off' });
-    expect(svc.data().subagents).toEqual(['coder']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -285,7 +289,7 @@ describe('AgentProfileService.bind', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await ctx.get(IWireService).flush();
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -359,7 +363,7 @@ describe('AgentProfileService.bind', () => {
   });
 
   it('binds an environment disclosure snapshot with only the session cwd', async () => {
-    ctx = createTestAgent(hostEnvironmentServices(homeDir));
+    ctx = createTestAgent(hostEnvironmentServices(homeDir, hostPathClass));
     const svc = ctx.get(IAgentLoopService);
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
@@ -687,6 +691,7 @@ describe('AgentProfileService.bind', () => {
 });
 
 describe('AgentToolPolicyService tool denylist', () => {
+  const model = useTestkitModel();
   beforeAll(() => {
     registerAgentProfile({
       name: 'deny-builtin',
@@ -844,7 +849,7 @@ describe('AgentToolPolicyService tool denylist', () => {
       reload: async () => {},
     } as unknown as ISessionAgentProfileCatalog;
     ctx = createTestAgent(
-      { persistence },
+      { persistence, model: model() },
       hostEnvironmentServices(homeDir),
       sessionService(ISessionAgentProfileCatalog, emptyCatalog),
     );
@@ -883,10 +888,10 @@ describe('AgentToolPolicyService tool denylist', () => {
       activeToolNames: ['Grep'],
     });
 
-    ctx.mockNextResponse({ type: 'text', text: 'ok' });
+    model().script(say('ok'));
     await ctx.rpc.prompt({ input: [{ type: 'text', text: 'hello' }] });
     await ctx.untilTurnEnd();
-    expect(ctx.lastLlmInput().input.systemPrompt).toBe('persisted-effective-SP');
+    expect(model().request(0).view.system).toBe('persisted-effective-SP');
     await ctx.get(IAgentConversationUndoService).undo(1);
     expect(resumed.profile.data()).toMatchObject({
       modelAlias: MOCK_MODEL,
@@ -1609,7 +1614,7 @@ describe('agentsMdReminder seeding', () => {
   ): IAgentLoopService {
     ctx = createTestAgent(
       { cwd: workDir },
-      hostEnvironmentServices(homeDir),
+      hostEnvironmentServices(homeDir, hostPathClass),
       agentService(IAgentAgentsMdReminderService, {
         _serviceBrand: undefined,
         seedInjected,
@@ -1626,7 +1631,7 @@ describe('agentsMdReminder seeding', () => {
     seedInjected.mockClear();
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(seedInjected).toHaveBeenCalledWith([normalize(join(workDir, 'AGENTS.md'))], workDir);
+    expect(seedInjected).toHaveBeenCalledWith([normalize(join(workDir, 'AGENTS.md'))], resolveHostPath(workDir));
     expect(profile.data().agentsMdPaths).toEqual([normalize(join(workDir, 'AGENTS.md'))]);
   });
 

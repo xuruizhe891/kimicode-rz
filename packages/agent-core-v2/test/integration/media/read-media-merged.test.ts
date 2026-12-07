@@ -76,7 +76,7 @@ mergedTest('keeps Read text-only in wire tools when ReadMediaFile is disabled by
   expect(request.tools).not.toContain('ReadMediaFile');
   expect(request.tools).toContain('Read');
   expect(request.view.tools.find((tool) => tool.name === 'Read')?.description)
-    .toContain('从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件');
+    .toContain('Read a UTF-8 or UTF-16 text file');
   expect(JSON.stringify(request.view.tools.find((tool) => tool.name === 'Read')?.parameters))
     .toContain('Path to a text file');
   expect(request.remindersSinceReply).toEqual([]);
@@ -154,7 +154,7 @@ flippingTest('keeps frozen split tools executable on an OFF to ON flip', async (
     const first = model.requests('main')[0]!;
     expect(first.tools).toContain('ReadMediaFile');
     expect(first.view.tools.find((tool) => tool.name === 'Read')?.description)
-      .toContain('从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件');
+      .toContain('Read a UTF-8 or UTF-16 text file');
 
     mergedFlag = true;
     mergedFlagChanges.fire();

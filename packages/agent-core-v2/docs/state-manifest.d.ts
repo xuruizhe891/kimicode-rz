@@ -64,7 +64,7 @@
 //     fullCompaction.lastCompactedTokenCount          src/agent/fullCompaction/fullCompactionService.ts
 //     fullCompaction.observedMaxContextTokensByModel  src/agent/fullCompaction/fullCompactionService.ts
 //     fullCompaction.wireRanges                       src/agent/fullCompaction/compactionOps.ts
-//     interruptionReminder                            src/agent/interruptionReminder/interruptionReminderOps.ts
+//     interruptionReminder                            src/features/interruptionReminder/interruptionReminderOps.ts
 //     llm.requestTrace                                src/agent/loop/llmRequestOps.ts
 //     llmRequester.emittedThinkingEffortWarnings      src/agent/loop/requestObservation.ts
 //     llmRequester.lastConfigLogSignature             src/agent/loop/requestObservation.ts
@@ -946,15 +946,6 @@ export interface AgentStateSnapshot {
   'fullCompaction.consecutiveOverflowCompactions': number;
   'fullCompaction.lastCompactedTokenCount': number | null;
   'fullCompaction.observedMaxContextTokensByModel': Map<string, number>;
-  // src/agent/interruptionReminder/interruptionReminderOps.ts
-  // replayable · durable · undoable — folds: InterruptionCancellationRequested, InterruptionReminderRecorded
-  'interruptionReminder': /* InterruptionReminderState — packages/agent-core-v2/src/agent/interruptionReminder/interruptionReminderOps.ts */ {
-    readonly pending: /* InterruptionReminderPending — packages/agent-core-v2/src/agent/interruptionReminder/interruptionReminderOps.ts */ {
-      readonly turnId: number;
-      readonly ownerPromptId?: string;
-    } | undefined;
-    readonly consumedTurnIds: readonly number[];
-  };
   // src/agent/loop/llmRequestOps.ts
   // replayable · durable — folds: LlmToolsSnapshot, LlmRequest
   'llm.requestTrace': /* LlmRequestTraceState — packages/agent-core-v2/src/agent/loop/llmRequestOps.ts */ {
@@ -1026,6 +1017,9 @@ export interface AgentStateSnapshot {
       readonly kind?: string;
       [key: string]: unknown;
     };
+    passthrough?: /* PassthroughFields — packages/core/src/llm/message.ts */ {
+      [key: string]: Record<string, unknown>;
+    };
   } | /* ThinkPart — packages/core/src/llm/message.ts */ {
     type: 'think';
     think: string;
@@ -1037,6 +1031,9 @@ export interface AgentStateSnapshot {
     meta?: /* ContentPartMeta — packages/core/src/llm/message.ts */ {
       readonly kind?: string;
       [key: string]: unknown;
+    };
+    passthrough?: /* PassthroughFields — packages/core/src/llm/message.ts */ {
+      [key: string]: Record<string, unknown>;
     };
   } | /* ImageURLPart — packages/core/src/llm/message.ts */ {
     type: 'image_url';
@@ -1196,6 +1193,15 @@ export interface AgentStateSnapshot {
       }>>;
     }[];
     readonly tracked: readonly string[];
+  };
+  // src/features/interruptionReminder/interruptionReminderOps.ts
+  // replayable · durable · undoable — folds: InterruptionCancellationRequested, InterruptionReminderRecorded
+  'interruptionReminder': /* InterruptionReminderState — packages/agent-core-v2/src/features/interruptionReminder/interruptionReminderOps.ts */ {
+    readonly pending: /* InterruptionReminderPending — packages/agent-core-v2/src/features/interruptionReminder/interruptionReminderOps.ts */ {
+      readonly turnId: number;
+      readonly ownerPromptId?: string;
+    } | undefined;
+    readonly consumedTurnIds: readonly number[];
   };
   // src/features/plan/injection/planModeInjection.ts
   'plan.wasActive': boolean;
