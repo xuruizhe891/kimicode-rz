@@ -1935,7 +1935,7 @@
    4. 版本行取 `2.9.2-custom` 而非上游 `2.9.1`:本线第 37 轮已出 `2.9.1-custom`,手册 5.2 前置 0.5 要求高于上次出包。
    5. 上游迁移的旧路径引用覆盖差集为零:按 `#/`、`src/`、包名子路径三种前缀检索 HEAD 树命中 69 行,所涉文件全部落在上游改动面;按相对路径形态补检,两处命中属 `apps/desktop` 自身 `debug` 目录,与引擎迁移无关。
 
-4. 实施提交:`8024dab0f0`(上游树提交,取上游树 `6644618601`)与 `813454c3d1`(ECR 层提交);`spawn.ts` 语法修正另立一笔 `fix:` 提交 `74ce6b3c50`。
+4. 实施提交:`8024dab0f0`(上游树提交,取上游树 `6644618601`)与 `813454c3d1`(ECR 层提交);`spawn.ts` 语法修正一笔 `fix:` 提交 `74ce6b3c50`;压缩恢复脚注补回与测试适配一笔 `fix(agent-core-v2):` 提交 `79b1ddde4b`。
 
 5. 验证证据出处(2026-12-08 当次):
    - `python3 kimicode-sync.py plan`:上游端点 `de1460e71`、上游新版 `f82928e44c`、57 笔、1148 件(54419 增 33656 删)、定制面 146 件、交集 M 31 / A 0 / D 2、未碰 113 件、上游单方新增 355 删除 151 修改 611。日志 `/tmp/20261208-04-plan.log`,120 行。
@@ -1947,7 +1947,13 @@
    - `verify`:八项全过(上游端点唯一、HEAD 单父、上游树提交之树等于 `6644618601`、上游端点等于 merge-base、工作区干净、定制面 145 件、`origin/main..HEAD` 180 笔、内容级判据 1/1/5/0)。日志 `/tmp/20261208-26-verify.log`,188 行。
    - `.d.ts` 残留:find 16 件、`git ls-files` 16 件、差集 0。日志 `/tmp/20261208-27-dts.log`。
    - `spawnOp.test.ts`:68 用例全过,6.44 秒。日志 `/tmp/20261208-29-spawnop.log`,12 行。
-   - 全量回归、lint、判据校验与字段校验的实测结果待本轮后续步骤完成时补记。
+   - 同步轮全量回归:首次启动即因 `spawn.ts` 语法错误失败(日志 `/tmp/20261208-28-regression-sync.log`);修正后重跑,退出码 1,耗时 634.55 秒,`Test Files 22 failed | 1733 passed | 7 skipped (1762)`、`Tests 74 failed | 32885 passed | 1 expected fail | 48 skipped (33008)`(日志 `/tmp/20261208-34-regression-sync.log`,30154 行)。FAIL 行 76 条、唯一用例 74 条,清单 `/tmp/20261208-43-failures.txt`。
+   - 74 条归因:`randomSequences` 32 条(上游 `faad444599` 新增用例,本线压缩摘要前缀中文致 fake model 脚本失配)、`released-sessions` 6 条(上游 `a59c079c50` 新增录制夹具,本线压缩模板、bash 输出 `Wall time` 前缀与工具顺序不同)、`vis-server` 6 条与 `loopEventFold` 1 条(本线压缩双常量致条数偏移)、`resume-twin` 1 条与 `auto-compaction` 1 条(压缩域既有)、`store` 4 条与 `towerService` 1 条与 `worktreeService` 4 条(本机 git 无全局身份与中文 locale)、`fsService` 1 条(本机 fd)、`toolSelect` 1 条(上游 #5970)、`kap-server` 1 条(`worktreeInventory` 分类)、`cli` 1 条(超时)、`kimi-code-app` 2 条(Electron SUID 与超时)。其中 `fullCompaction` 6 条与 `execTool` 2 条经修复后复跑全过,已从失败集合移除。
+   - 修复复跑:`fullCompaction.test.ts` 133 用例全过(`/tmp/20261208-50-fc-retest2.log`);`execTool.test.ts` 14 用例全过(`/tmp/20261208-52-exectool.log`)。
+   - 判据校验:`python3 kimicode-ecr-check.py --quiet` 判据 168 条全过、退出码 0,上游引用 `f82928e44c`(`/tmp/20261208-30-ecr-check.log`)。
+   - 字段校验:`python3 kimicode-ledger-field-check.py --quiet` 条目 73、冻结缺项 17、无新增缺项(`/tmp/20261208-31-field-check.log`)。
+   - `pnpm install --frozen-lockfile`:见前条。
+   - 全量回归第二轮与 lint 的实测结果待本轮后续步骤完成时补记。
 
 6. 判据行:判据表两行改路径,条数不变。`ECR-2608-010` 的 `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` 与 `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` 改为 `packages/agent-core-v2/src/features/web/tools/{fetch-url/fetch-url.md,web-search/web-search.md}`,判据形态「中文至少 50 字」不变。
 
