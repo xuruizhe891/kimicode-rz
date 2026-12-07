@@ -301,70 +301,70 @@ export async function readTowerStatusSummary(input: ReadTowerStatusInput): Promi
   if (!status.initialized) {
     if (status.stateLost) {
       return status.active
-        ? 'Tower mode: ON\nTower state was lost: .tower/comms/state.json is missing but the .tower/ directory still exists — all recorded mission, roster, and review history is gone. Report this history loss to the user; tower.send/tower.complete recover a minimal state (stamped recoveredAt) automatically.'
-        : 'Tower mode: OFF';
+        ? 'tower 模式:开启\ntower 状态已丢失:.tower/comms/state.json 缺失但 .tower/ 目录仍在 —— 此前记录的全部任务、名册与评审历史已丢失。请把这次历史丢失报告给使用者;tower.send/tower.complete 会自动恢复一个最小状态(带 recoveredAt 时间戳)'
+        : 'tower 模式:关闭';
     }
-    return status.active ? 'Tower mode: ON\nTower is not initialized.' : 'Tower mode: OFF';
+    return status.active ? 'tower 模式:开启\ntower 尚未初始化。' : 'tower 模式:关闭';
   }
   return [
-    status.active ? 'Tower status — ON' : 'Tower mode: OFF',
-    `Base: ${status.base} (mode: ${status.mode}) · You are: ${status.caller}`,
+    status.active ? 'tower 状态——开启' : 'tower 模式:关闭',
+    `base:${status.base}(模式:${status.mode})· 你是:${status.caller}`,
     ...summaryRecoveredAt(status),
-    'Missions:',
+    '任务:',
     ...summaryMissions(status),
     ...(status.missions.length < status.missionCounts.total
       ? [
-          `  (${String(status.missionCounts.closed)} closed mission(s) omitted — pass include_closed: true for full history)`,
+          `  (已省略 ${String(status.missionCounts.closed)} 个已关闭任务 —— 传 include_closed: true 可取得完整历史)`,
         ]
       : []),
     ...summaryAwaitingSpawn(status),
     ...summaryDeathWarnings(status.deathWarnings),
-    'Roster:',
+    '名册:',
     ...summaryRoster(status),
     ...(status.rosterCounts.shown < status.rosterCounts.total
       ? [
-          `  (${String(status.rosterCounts.total - status.rosterCounts.shown)} historical dead roster entr(ies) omitted — pass include_closed: true for full history)`,
+          `  (已省略 ${String(status.rosterCounts.total - status.rosterCounts.shown)} 条历史死亡名册记录 —— 传 include_closed: true 可取得完整历史)`,
         ]
       : []),
-    'Review gate:',
+    '评审检查:',
     ...summaryGate(status.gate),
-    `Inbox: ${String(status.inbox.unread)} unread / ${String(status.inbox.total)} total message(s)`,
-    `Concurrency: ${summaryConcurrency(status.concurrency)}`,
+    `收件箱:${String(status.inbox.unread)} 条未读 / 共 ${String(status.inbox.total)} 条信息`,
+    `并发:${summaryConcurrency(status.concurrency)}`,
     ...(status.autoWakes?.paused === true
       ? [
-          `Auto-wake: cooling down after ${String(status.autoWakes.limit)} wake turns without progress — retries automatically${status.autoWakes.resumeAt === undefined ? ' after cooldown' : ` around ${status.autoWakes.resumeAt}`}; acknowledging or advancing missions resumes immediately, and any user message resets immediately`,
+          `自动唤醒:在连续 ${String(status.autoWakes.limit)} 个无进展的唤醒回合后进入冷却 —— 将自动重试${status.autoWakes.resumeAt === undefined ? '（冷却结束后）' : `（大约 ${status.autoWakes.resumeAt} 前后）`};确认收件箱或推进任务会立即恢复,任何使用者消息也会立即重置`,
         ]
       : []),
-    'Recent activity:',
+    '最近活动:',
     ...(status.recentActivity.length > 0
       ? status.recentActivity.map((line) => `  ${line}`)
-      : ['  (empty)']),
+      : ['  (空)']),
   ].join('\n');
 }
 
 function summaryMissions(state: TowerStateView): string[] {
-  if (state.missions.length === 0) return ['  (none)'];
+  if (state.missions.length === 0) return ['  (无)'];
   return state.missions.map(
     (mission) =>
-      `  ${mission.id} ${mission.title} — ${mission.status} · owner ${mission.owner ?? '—'} · ${mission.branch} · kind ${mission.kind}`,
+      `  ${mission.id} ${mission.title} — ${mission.status} · 负责人 ${mission.owner ?? '—'} · ${mission.branch} · 类型 ${mission.kind}`,
   );
 }
 
 function summaryRecoveredAt(state: TowerStateView): string[] {
   if (state.recoveredAt === undefined) return [];
   return [
-    `⚠️ State recovered at ${state.recoveredAt} after a state loss — all mission, roster, and review history from before that point is gone; report this history loss to the user instead of continuing as if nothing happened.`,
+    `⚠️ 状态在 ${state.recoveredAt} 经历丢失后被恢复 —— 此前的全部任务、名册与评审历史已不存在;请把这次历史丢失报告给使用者,不要当作无事发生继续。`,
   ];
 }
 
 function summaryRoster(state: TowerStateView): string[] {
-  if (state.roster.agents.length === 0) return ['  (none)'];
+  if (state.roster.agents.length === 0) return ['  (无)'];
   return state.roster.agents.map((agent) => {
     const assignment =
       agent.kind === 'worker'
-        ? `mission ${agent.missionId ?? '?'}`
-        : `reviewing ${agent.reviewTarget ?? '?'}`;
-    const death = agent.diedAt === undefined ? '' : ` · died ${agent.deathStatus ?? 'unknown'}`;
+        ? `任务 ${agent.missionId ?? '?'}`
+        : `审查 ${agent.reviewTarget ?? '?'}`;
+    const death = agent.diedAt === undefined ? '' : ` · 已终止 ${agent.deathStatus ?? 'unknown'}`;
     return `  ${agent.name} (${agent.kind}) — ${assignment} · ${agent.agentId}${death}`;
   });
 }
@@ -375,9 +375,9 @@ function summaryAwaitingSpawn(state: TowerStateView): string[] {
   );
   if (awaiting.length === 0) return [];
   return [
-    'Awaiting spawn:',
+    '待派发:',
     ...awaiting.map(
-      (mission) => `  ${mission.id} [${mission.kind}] (${mission.branch}) — planned, no worker yet`,
+      (mission) => `  ${mission.id} [${mission.kind}] (${mission.branch}) — planned,尚无 worker`,
     ),
   ];
 }
@@ -386,36 +386,36 @@ function summaryDeathWarnings(warnings: readonly TowerDeathWarning[]): string[] 
   if (warnings.length === 0) return [];
   const visible = warnings.slice(0, SUMMARY_DEATH_WARNING_LIMIT);
   return [
-    `Dead workers (${String(warnings.length)}):`,
+    `已终止的 worker(${String(warnings.length)}):`,
     ...visible.map((warning) => `  ${warning.stoppedByUser ? '🛑' : '⚠️'} ${warning.message}`),
     ...(warnings.length > visible.length
-      ? [`  (${String(warnings.length - visible.length)} more death warning(s))`]
+      ? [`  (还有 ${String(warnings.length - visible.length)} 条终止警告)`]
       : []),
   ];
 }
 
 function summaryGate(gate: readonly TowerStatusGate[]): string[] {
-  if (gate.length === 0) return ['  (no open missions)'];
+  if (gate.length === 0) return ['  (无未关闭任务)'];
   return gate.map((missionGate) => {
     const review = missionGate.selectedReview;
     const reviewText =
       review === undefined
         ? ''
-        : ` · review round ${String(review.round)} by ${review.reviewer} ${review.status}/${review.merge || 'legacy'} · binding ${missionGate.reviewBinding ?? 'unavailable'}`;
+        : ` · 评审轮次 ${String(review.round)} 来自 ${review.reviewer} ${review.status}/${review.merge || 'legacy'} · 绑定 ${missionGate.reviewBinding ?? 'unavailable'}`;
     if (missionGate.ready) {
-      return `  ${missionGate.missionId} ${missionGate.branch} — READY${missionGate.noop ? ' (zero-diff no-op)' : ''}${reviewText}`;
+      return `  ${missionGate.missionId} ${missionGate.branch} — 就绪${missionGate.noop ? '(零差异空操作)' : ''}${reviewText}`;
     }
     const reasons = missionGate.blocks.map((block) => block.reason).join(', ');
-    return `  ${missionGate.missionId} ${missionGate.branch} — BLOCKED: ${reasons}${reviewText}`;
+    return `  ${missionGate.missionId} ${missionGate.branch} — 被拒:${reasons}${reviewText}`;
   });
 }
 
 function summaryConcurrency(snapshot: TowerStatusConcurrency): string {
-  const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : 'unlimited';
-  const base = `budget: ${budget} agent(s) · inflight: ${String(snapshot.inflight)}`;
-  if (snapshot.blockedUntil === null) return `${base} · spawns open`;
+  const budget = Number.isFinite(snapshot.budget) ? String(snapshot.budget) : '不限';
+  const base = `预算:${budget} 个 agent · 进行中:${String(snapshot.inflight)}`;
+  if (snapshot.blockedUntil === null) return `${base} · 可派发`;
   const remainingMs = snapshot.blockedUntil - Date.now();
   return remainingMs > 0
-    ? `${base} · spawns paused for ~${String(Math.ceil(remainingMs / 1000))}s`
-    : `${base} · spawn pause expired`;
+    ? `${base} · 派发暂停约 ${String(Math.ceil(remainingMs / 1000))}s`
+    : `${base} · 派发暂停已过期`;
 }

@@ -83,10 +83,10 @@ export function selectMissionReview(
   const candidates =
     stamped.length > 0
       ? reviews.filter(
-          (review) =>
-            review.mission === mission.id ||
-            (review.mission === undefined && siblingMissions.length === 0),
-        )
+        (review) =>
+          review.mission === mission.id ||
+          (review.mission === undefined && siblingMissions.length === 0),
+      )
       : reviews.filter((review) => review.mission === undefined);
   return candidates.at(-1);
 }
@@ -105,40 +105,40 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     observations,
   });
   const block = (reason: TowerMissionGateReason, message: string): TowerMissionGateResult =>
-    result([{ reason, message: `merge blocked: ${message}` }]);
+    result([{ reason, message: `合并被拒:${message}` }]);
 
   const commonBlocks: TowerMissionGateBlock[] = [];
   if (mission.status !== 'completed') {
     commonBlocks.push({
       reason: 'not-completed',
-      message: `merge blocked: mission ${mission.id} is ${mission.status} — only a completed mission can merge`,
+      message: `合并被拒:任务 ${mission.id} 是 ${mission.status} —— 只有已完成的任务能合并`,
     });
   }
   const openTasks = mission.tasks.filter((task) => !task.done && task.dropped !== true);
   if (openTasks.length > 0) {
     commonBlocks.push({
       reason: 'open-tasks',
-      message: `merge blocked: mission ${mission.id} has ${String(openTasks.length)} open task(s): ${openTasks.map((task) => `"${task.text}"`).join(', ')}`,
+      message: `合并被拒:任务 ${mission.id} 还有 ${String(openTasks.length)} 个未完成任务项:${openTasks.map((task) => `"${task.text}"`).join(', ')}`,
     });
   }
   if (mission.blockers.length > 0) {
     commonBlocks.push({
       reason: 'blockers',
-      message: `merge blocked: mission ${mission.id} has ${String(mission.blockers.length)} blocker(s): ${mission.blockers.join(' | ')}`,
+      message: `合并被拒:任务 ${mission.id} 有 ${String(mission.blockers.length)} 个阻塞项:${mission.blockers.join(' | ')}`,
     });
   }
   const busyWorkers = workers.filter((worker) => worker.status === 'busy');
   if (busyWorkers.length > 0) {
     commonBlocks.push({
       reason: 'worker-busy',
-      message: `merge blocked: worker(s) ${busyWorkers.map((worker) => worker.name).join(', ')} are mid-turn — a completed mission's worker may simply be finishing its final summary; retry shortly once every mission worker is idle`,
+      message: `合并被拒:worker ${busyWorkers.map((worker) => worker.name).join(', ')} 正在轮次中 —— 已完成任务的 worker 可能只是在写最终总结;稍等片刻,待每个任务的 worker 都空闲后重试`,
     });
   }
   const unknownWorkers = workers.filter((worker) => worker.status === 'unknown');
   if (unknownWorkers.length > 0) {
     commonBlocks.push({
       reason: 'worker-unknown',
-      message: `merge blocked: worker runtime for ${unknownWorkers.map((worker) => worker.name).join(', ')} cannot be observed authoritatively — unknown is not idle; retry from the main tower agent`,
+      message: `合并被拒:${unknownWorkers.map((worker) => worker.name).join(', ')} 的 worker 运行状态无法权威观测 —— 未知不等于空闲;请由 tower 主会话重试`,
     });
   }
   if (commonBlocks.length > 0) return result(commonBlocks);
@@ -147,7 +147,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (branch === undefined) {
     return block(
       'branch-missing',
-      `mission ${mission.id} branch "${mission.branch}" does not exist — spawn a worker and complete the mission before merging`,
+      `任务 ${mission.id} 的分支 "${mission.branch}" 不存在 —— 先派发一个 worker 完成该任务再合并`,
     );
   }
 
@@ -158,7 +158,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (unmergedDeps.length > 0) {
     return block(
       'deps-unmerged',
-      `dependencies not merged yet (${unmergedDeps.join(', ')}) — merge in Dependency Flow order`,
+      `依赖尚未合并(${unmergedDeps.join(', ')})—— 按依赖流顺序合并`,
     );
   }
 
@@ -166,7 +166,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     if (branch.changedFiles.length > 0) {
       return block(
         'read-only-survey',
-        `survey mission ${mission.id} is read-only but ${mission.branch} has ${String(branch.changedFiles.length)} changed file(s): ${branch.changedFiles.slice(0, 5).join(', ')} — investigate the worker; if the changes are worth keeping, move them onto a build mission's branch`,
+        `survey 任务 ${mission.id} 是只读的,但 ${mission.branch} 有 ${String(branch.changedFiles.length)} 个改动文件:${branch.changedFiles.slice(0, 5).join(', ')} —— 向该 worker查证;若改动值得保留将它们移到 build 任务的分支上`,
       );
     }
     return result([]);
@@ -176,16 +176,16 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     return block(
       'stale-base',
       mission.kind === 'artifact'
-        ? `${mission.branch} is behind base "${state.base}" — the base moved after this branch spawned, so merging now could land artifacts that were never produced or accepted against the current base; run tower.rebase({ mission: "${mission.id}" }) first (it rebases in the mission worktree and refuses while the worker is mid-turn or the worktree is dirty), then have the worker run tower.complete with the current report and key_artifacts at the rebased tip, present that new request and record fresh artifact acceptance of the entire tip immediately when the user has asked for the merge, otherwise only after explicit user approval — and retry the merge`
-        : `${mission.branch} is behind base "${state.base}" — the base moved after this branch spawned, so merging now could land code that was never built or reviewed against the current base; run tower.rebase({ mission: "${mission.id}" }) first (it rebases in the mission worktree, refuses while the worker is mid-turn or the worktree is dirty, and conflict-free rebases waive the re-review, including chained rebases), then retry the merge`,
+        ? `${mission.branch} 落后于 base "${state.base}" —— 该分支派发后 base 移动了,现在合并可能把从未针对当前 base 产出或验收过的产物合进去;先运行 tower.rebase({ mission: "${mission.id}" })(它在任务工作树里变基,worker 在轮次中或工作树脏时会拒绝),然后让 worker 在变基后的 tip 上用当前报告与 key_artifacts 运行 tower.complete,把该新请求作为整个 tip 的重新产物验收提出;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录——然后重试合并`
+        : `${mission.branch} 落后于 base "${state.base}" —— 该分支派发后 base 移动了,现在合并可能把从未针对当前 base 构建或评审过的代码合进去;先运行 tower.rebase({ mission: "${mission.id}" })(它在任务工作树里变基,worker 在轮次中或工作树脏时会拒绝,无冲突的变基免除重新评审,包括连续变基),然后重试合并`,
     );
   }
   if (selectedReview === undefined) {
     return block(
       'no-review',
       mission.kind === 'artifact'
-        ? `${mission.branch} is waiting for artifact acceptance — present the key artifacts and explain that approval covers the entire committed tip, then record acceptance with tower.review({ status: "clean", merge: "merge", ... }) immediately when the user has asked for the merge, otherwise only after explicit user approval; an independent reviewer is not required`
-        : `${mission.branch} has no review — assign a reviewer first`,
+        ? `${mission.branch} 在等待产物验收 —— 提交关键产物并说明批准覆盖整个已提交 tip,然后用 tower.review({ status: "clean", merge: "merge", ... }) 记录验收;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录;不需要独立 reviewer`
+        : `${mission.branch} 没有评审 —— 先指派一个 reviewer`,
     );
   }
   if (
@@ -194,23 +194,23 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   ) {
     return block(
       'no-review',
-      `${mission.branch} is still waiting for mission-matching artifact acceptance recorded by reviewer=tower — the latest applicable review by ${selectedReview.reviewer} cannot substitute for it; present the key artifacts and the whole-tip approval scope, and record tower.review immediately when the user has asked for the merge, otherwise only after explicit user approval`,
+      `${mission.branch} 仍在等待 reviewer=tower 记录的、与任务匹配的产物验收 —— ${selectedReview.reviewer} 最近的适用评审不能替代它;提交关键产物与整个 tip 的批准范围,然后记录 tower.review;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录`,
     );
   }
   if (selectedReview.merge === 'hold') {
     return block(
       'review-hold',
       mission.kind === 'artifact'
-        ? `latest artifact acceptance record (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) says hold — do not merge until later clean artifact acceptance with merge approval supersedes it`
-        : `latest applicable review (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) says hold — do not merge until a later clean review with merge approval supersedes it`,
+        ? `最近的产物验收记录(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})是 hold —— 在后续干净的、带合并批准的产物验收取代它之前不要合并`
+        : `最近的适用评审(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})是 hold —— 在后续带合并批准的干净评审取代它之前不要合并`,
     );
   }
   if (selectedReview.status !== 'clean') {
     return block(
       'not-clean',
       mission.kind === 'artifact'
-        ? `latest artifact feedback (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) is "${selectedReview.status}" — rework and fresh clean artifact acceptance are required`
-        : `latest review (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) is "${selectedReview.status}" — a clean round is required`,
+        ? `最近的产物反馈(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})是 "${selectedReview.status}" —— 需要返工并重新做干净的产物验收`
+        : `最近的评审(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})是 "${selectedReview.status}" —— 需要一轮干净评审`,
     );
   }
   const mergeVerdict = selectedReview.merge || '';
@@ -218,29 +218,29 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
     return block(
       'review-not-approved',
       mission.kind === 'artifact'
-        ? `latest clean artifact acceptance (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) has merge verdict "${mergeVerdict || '(missing)'}" — only artifact acceptance with merge verdict "merge" can pass`
-        : `latest clean review (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) has merge verdict "${mergeVerdict}" — fix-then-merge is not approval; only a clean review with merge verdict "merge" can pass`,
+        ? `最近的干净产物验收(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})的合并结论是 "${mergeVerdict || '(缺失)'}" —— 只有合并结论为 "merge" 的产物验收能通过`
+        : `最近的干净评审(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})的合并结论是 "${mergeVerdict}" —— fix-then-merge 不是批准;只有合并结论为 "merge" 的干净评审能通过`,
     );
   }
   if (reviewBinding === 'stale-tip') {
     return block(
       'tip-moved',
       mission.kind === 'artifact'
-        ? `${mission.branch} moved since the artifact acceptance (accepted ${selectedReview.reviewedCommit.slice(0, 7)}, tip ${branch.tip.slice(0, 7)}) — have the worker run tower.complete with the current report and key_artifacts at the moved tip, present that new request and record fresh artifact acceptance of the entire tip immediately when the user has asked for the merge, otherwise only after explicit user approval — and retry the merge; rebase never waives artifact acceptance`
-        : `${mission.branch} moved since the clean review (reviewed ${selectedReview.reviewedCommit.slice(0, 7)}, tip ${branch.tip.slice(0, 7)}) — re-review required`,
+        ? `${mission.branch} 在产物验收之后移动了(验收于 ${selectedReview.reviewedCommit.slice(0, 7)},tip ${branch.tip.slice(0, 7)}) —— 让 worker 在移动后的 tip 上用当前报告与 key_artifacts 运行 tower.complete,把该新请求作为整个 tip 的重新产物验收提出;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录——然后重试合并;变基不免除产物验收`
+        : `${mission.branch} 在干净评审之后移动了(评审于 ${selectedReview.reviewedCommit.slice(0, 7)},tip ${branch.tip.slice(0, 7)}) —— 需要重新评审`,
     );
   }
   if (mission.kind === 'artifact') {
     if (mission.completionTip === undefined) {
       return block(
         'completion-tip-mismatch',
-        `${mission.branch} has artifact acceptance but no recorded completion tip — the acceptance cannot be tied to a recorded delivery; ask the worker to run tower.complete (inside TowerExec) at the current tip with key_artifacts, present those key artifacts and the whole-tip approval scope, then record fresh acceptance immediately when the user has asked for the merge, otherwise only after explicit user approval`,
+        `${mission.branch} 有产物验收但没有记录完成 tip —— 该验收无法绑定到一次记录的交付;让 worker 在当前 tip 通过 TowerExec 运行 tower.complete 并给出 key_artifacts,提交那些关键产物与整个 tip 的批准范围,然后记录新的验收;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录`,
       );
     }
     if (selectedReview.reviewedCommit !== mission.completionTip) {
       return block(
         'completion-tip-mismatch',
-        `${mission.branch} was accepted at ${selectedReview.reviewedCommit.slice(0, 7)} but its acceptance-request covered ${mission.completionTip.slice(0, 7)} — the recorded acceptance covered a different tip; ask the worker to run tower.complete (inside TowerExec) at the current tip with key_artifacts, present those key artifacts and the whole-tip approval scope, then record fresh acceptance immediately when the user has asked for the merge, otherwise only after explicit user approval`,
+        `${mission.branch} 在 ${selectedReview.reviewedCommit.slice(0, 7)} 处被验收,但其验收请求覆盖的是 ${mission.completionTip.slice(0, 7)} —— 记录的验收覆盖的是另一个 tip;让 worker 在当前 tip 通过 TowerExec 运行 tower.complete 并给出 key_artifacts,提交那些关键产物与整个 tip 的批准范围,然后记录新的验收;使用者提出合并请求时立刻记录,否则只在使用者明确批准后记录`,
       );
     }
   }
@@ -250,7 +250,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (selectedReview.mission === undefined && siblingMissions.length > 0) {
     return block(
       'review-mission-mismatch',
-      `"${mission.branch}" is shared with other mission record(s) ${siblingMissions.map((sibling) => `${sibling.id} (${sibling.status})`).join(', ')}, and the latest clean review (round ${String(selectedReview.round)} by ${selectedReview.reviewer}) predates mission-stamped reviews — re-review ${mission.id} so the gate can tell which mission was audited`,
+      `"${mission.branch}" 与其他任务记录 ${siblingMissions.map((sibling) => `${sibling.id} (${sibling.status})`).join(', ')} 共享,而最近的干净评审(第 ${String(selectedReview.round)} 轮,来自 ${selectedReview.reviewer})早于与任务关联的评审 —— 请对 ${mission.id} 重新评审,以便合并检查能分辨审的是哪个任务`,
     );
   }
   const outOfScope = branch.changedFiles.filter(
@@ -259,15 +259,15 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (outOfScope.length > 0) {
     return block(
       'out-of-scope',
-      `${mission.branch} changed files outside mission ${mission.id} scope (${mission.scope.join(', ')}): ${outOfScope.join(', ')} — the tower must widen the mission scope (tower.mission scope patch) or revert those changes`,
+      `${mission.branch} 改动了任务 ${mission.id} 范围(${mission.scope.join(', ')})之外的文件:${outOfScope.join(', ')} —— tower 必须放宽任务范围(tower.mission 的 scope 补丁)或恢复这些改动`,
     );
   }
   if (observations.checkedOutBranch !== state.base) {
     return block(
       'base-mismatch',
       observations.checkedOutBranch === undefined
-        ? `the main checkout is in a detached HEAD state — check out the recorded base branch "${state.base}" before merging; nothing was merged`
-        : `the main checkout is on "${observations.checkedOutBranch}", not the recorded base "${state.base}" — switch it back (\`git checkout ${state.base}\`) and retry, or when development has moved to "${observations.checkedOutBranch}", re-anchor the workspace to it first (/tower ${observations.checkedOutBranch}, or tower.init({ base: "${observations.checkedOutBranch}" })); nothing was merged`,
+        ? `主检出处于游离 HEAD 状态 —— 合并前检出记录的 base 分支 "${state.base}";未合并任何东西`
+        : `主检出在 "${observations.checkedOutBranch}" 上,不是记录的 base "${state.base}" —— 切回去(\`git checkout ${state.base}\`)再重试;若开发已移到 "${observations.checkedOutBranch}",先把工作区改设到它(/tower ${observations.checkedOutBranch},或 tower.init({ base: "${observations.checkedOutBranch}" }));未合并任何东西`,
     );
   }
   const dirty = new Set(observations.baseDirtyFiles);
@@ -275,7 +275,7 @@ export function evaluateMissionGate(input: TowerMissionGateInput): TowerMissionG
   if (blockedDirty.length > 0) {
     return block(
       'base-dirty',
-      `the main checkout has uncommitted changes in file(s) this merge would overwrite: ${blockedDirty.slice(0, 5).join(', ')} — commit or stash them first, then retry; nothing was merged`,
+      `主检出在本次合并会覆盖的文件上有未提交改动:${blockedDirty.slice(0, 5).join(', ')} —— 先提交或贮藏它们再重试;未合并任何东西`,
     );
   }
   return result([]);

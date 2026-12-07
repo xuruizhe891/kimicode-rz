@@ -142,7 +142,7 @@ async function completeMission(mission: TowerMission): Promise<void> {
     const base = (await store.load()).base;
     const changed = await git(repo, 'diff', '--name-only', `${base}...${mission.branch}`);
     const keyArtifacts = changed.split('\n').filter((path) => path.length > 0);
-    await store.complete(`worker-${mission.id}`, `Key artifacts:\n${changed}`, keyArtifacts);
+    await store.complete(`worker-${mission.id}`, `关键产物:\n${changed}`, keyArtifacts);
     return;
   }
   await store.updateMission('tower', mission.id, { status: 'completed' }, { silent: true });
@@ -174,7 +174,7 @@ describe('init in a non-git directory', () => {
     try {
       const result = await new TowerStore(dir).init('session-a');
       const branch = await git(dir, 'symbolic-ref', '--short', 'HEAD');
-      expect(result).toMatchObject({ base: branch, created: true, checkout: branch });
+      expect(result).toMatchObject({ base:branch, created: true, checkout: branch });
       expect(await git(dir, 'rev-list', '--count', 'HEAD')).toBe('1');
       expect(await git(dir, 'log', '-1', '--format=%s')).toBe('tower: init');
       expect(await git(dir, 'status', '--porcelain')).toBe('');
@@ -190,9 +190,9 @@ describe('init in a non-git directory', () => {
       await writeFile(join(dir, 'src', 'app.ts'), 'export {}\n');
       await writeFile(join(dir, 'README.md'), '# scratch\n');
       const result = await new TowerStore(dir).init('session-a', 'tower-base');
-      expect(result).toMatchObject({ base: 'tower-base', created: true, checkout: 'tower-base' });
+      expect(result).toMatchObject({ base:'tower-base', created: true, checkout: 'tower-base' });
       expect(await git(dir, 'log', '-1', '--format=%s')).toBe(
-        'tower: snapshot of uncommitted base checkout changes (base tower-base)',
+        'tower: 未提交的 base 检出改动快照 (base tower-base)',
       );
       expect(await git(dir, 'ls-files')).toContain('src/app.ts');
       expect(await git(dir, 'status', '--porcelain')).toBe('');
@@ -206,7 +206,7 @@ describe('init', () => {
   it('creates the directory skeleton, state.json, and the git exclude entry', async () => {
     const result = await store.init();
     expect(result).toEqual({
-      base: 'main',
+      base:'main',
       created: true,
       retiredAgents: [],
       checkout: 'main',
@@ -238,7 +238,7 @@ describe('init', () => {
 
     const second = await store.init();
     expect(second).toEqual({
-      base: 'main',
+      base:'main',
       created: false,
       retiredAgents: [],
       checkout: 'main',
@@ -255,7 +255,7 @@ describe('init', () => {
     const second = await store.init('session-a');
 
     expect(second).toEqual({
-      base: 'main',
+      base:'main',
       created: false,
       retiredAgents: [],
       checkout: 'main',
@@ -274,7 +274,7 @@ describe('init', () => {
     const second = await store.init('session-b');
 
     expect(second).toEqual({
-      base: 'main',
+      base:'main',
       created: false,
       retiredAgents: ['agent-build', 'reviewer-a'],
       checkout: 'main',
@@ -293,10 +293,10 @@ describe('init', () => {
 
     await expect(
       store.registerAgent(rosterEntry({ name: 'tower', kind: 'worker', sessionId: 'session-a' })),
-    ).rejects.toThrow(/name "tower" is reserved/);
+    ).rejects.toThrow(/名称 "tower" 被 tower 协议保留/);
     await expect(
       store.registerAgent(rosterEntry({ name: 'all', kind: 'reviewer', sessionId: 'session-a' })),
-    ).rejects.toThrow(/name "all" is reserved/);
+    ).rejects.toThrow(/名称 "all" 被 tower 协议保留/);
     expect((await store.load()).roster.agents).toEqual([]);
   });
 
@@ -305,10 +305,10 @@ describe('init', () => {
 
     await expect(
       store.registerAgent(rosterEntry({ name: ' tower ', kind: 'worker', sessionId: 'session-a' })),
-    ).rejects.toThrow(/whitespace/);
+    ).rejects.toThrow(/首尾空白/);
     await expect(
       store.registerAgent(rosterEntry({ name: 'w1 ', kind: 'worker', sessionId: 'session-a' })),
-    ).rejects.toThrow(/whitespace/);
+    ).rejects.toThrow(/首尾空白/);
     expect((await store.load()).roster.agents).toEqual([]);
   });
 
@@ -318,7 +318,7 @@ describe('init', () => {
     const result = await store.init(undefined, 'develop');
 
     expect(result).toEqual({
-      base: 'develop',
+      base:'develop',
       created: true,
       retiredAgents: [],
       checkout: 'main',
@@ -330,10 +330,10 @@ describe('init', () => {
 
   it('rejects a base that is not a local branch and stays uninitialized', async () => {
     await expect(store.init(undefined, 'origin/main')).rejects.toThrow(
-      /base branch "origin\/main" does not exist as a local branch/,
+      /base 分支 "origin\/main" 不是本地分支/,
     );
     await expect(store.init(undefined, 'no-such-branch')).rejects.toThrow(
-      /base branch "no-such-branch" does not exist as a local branch/,
+      /base 分支 "no-such-branch" 不是本地分支/,
     );
 
     expect(await store.isInitialized()).toBe(false);
@@ -345,7 +345,7 @@ describe('init', () => {
     const result = await store.init(undefined, 'main');
 
     expect(result).toEqual({
-      base: 'main',
+      base:'main',
       created: true,
       retiredAgents: [],
       checkout: 'HEAD',
@@ -356,7 +356,7 @@ describe('init', () => {
   it('refuses a detached HEAD without an explicit base', async () => {
     await git(repo, 'checkout', '--detach', 'HEAD');
 
-    await expect(store.init()).rejects.toThrow(/detached HEAD/);
+    await expect(store.init()).rejects.toThrow(/游离/);
     expect(await store.isInitialized()).toBe(false);
   });
 
@@ -367,7 +367,7 @@ describe('init', () => {
     const second = await store.init(undefined, 'develop');
 
     expect(second).toEqual({
-      base: 'develop',
+      base:'develop',
       created: false,
       retiredAgents: [],
       checkout: 'main',
@@ -446,13 +446,13 @@ describe('state loss degradation', () => {
     expect(await store.isInitialized()).toBe(false);
     expect(await store.isStateLost()).toBe(false);
     await expect(store.load()).rejects.toThrow(
-      'tower is not initialized in this repository — run tower.init() first',
+'本仓库尚未初始化 tower——请先运行 tower.init()',
     );
     await expect(store.loadOrRecover()).rejects.toThrow(
-      'tower is not initialized in this repository — run tower.init() first',
+      '本仓库尚未初始化 tower——请先运行 tower.init()',
     );
     await expect(store.merge('feat/x')).rejects.toThrow(
-      'tower is not initialized in this repository — run tower.init() first',
+      '本仓库尚未初始化 tower——请先运行 tower.init()',
     );
   });
 
@@ -462,7 +462,7 @@ describe('state loss degradation', () => {
 
     expect(await store.isInitialized()).toBe(false);
     expect(await store.isStateLost()).toBe(true);
-    await expect(store.load()).rejects.toThrow('tower state was lost');
+    await expect(store.load()).rejects.toThrow('tower 状态已丢失');
     await expect(store.load()).rejects.not.toThrow('not initialized');
   });
 
@@ -480,9 +480,9 @@ describe('state loss degradation', () => {
     await cleanReview('rev', mission.branch);
     await destroyComms();
 
-    await expect(store.merge(mission.branch)).rejects.toThrow('tower state was lost');
+    await expect(store.merge(mission.branch)).rejects.toThrow('tower 状态已丢失');
     await expect(store.merge(mission.branch)).rejects.not.toThrow('not initialized');
-    await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow('tower state was lost');
+    await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow('tower 状态已丢失');
 
     expect(await store.isInitialized()).toBe(false);
     expect(await git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
@@ -556,7 +556,7 @@ describe('state loss degradation', () => {
     await store.init();
 
     await expect(store.resolveMessagingCaller(await store.load(), 'agent-99')).rejects.toThrow(
-      'not a tower participant',
+      '不是 tower 参与者',
     );
   });
 
@@ -755,7 +755,7 @@ describe('rebase', () => {
   it('rejects a base that is not a local branch', async () => {
     await store.init('session-a', 'main');
 
-    await expect(store.rebase('develop')).rejects.toThrow('does not exist as a local branch');
+    await expect(store.rebase('develop')).rejects.toThrow('不是本地分支');
     expect((await store.load()).base).toBe('main');
   });
 });
@@ -789,7 +789,7 @@ describe('plan', () => {
       join(repo, '.tower/comms/missions/M1-build-engine.md'),
       'utf8',
     );
-    expect(missionFile).toContain('# Mission M1: Build engine');
+    expect(missionFile).toContain('# 任务 M1:Build engine');
     expect(missionFile).toContain('- [ ] scaffold');
     expect(missionFile).toContain('- [ ] implement');
   });
@@ -808,7 +808,7 @@ describe('plan', () => {
     }
 
     const index = await readFile(join(repo, '.tower/comms/MISSIONS.md'), 'utf8');
-    expect(index).toContain('Open: 1 · Closed: 6 mission(s) omitted');
+    expect(index).toContain('未关闭:1 · 已关闭:6 个任务已从本索引省略');
     expect(index).toContain('| M7 | Open tail |');
     expect(index).not.toContain('| M1 |');
     expect(index).not.toContain('| M6 |');
@@ -827,7 +827,7 @@ describe('plan', () => {
     ]);
 
     const index = await readFile(join(repo, '.tower/comms/MISSIONS.md'), 'utf8');
-    expect(index).toContain('| ID | Mission | Branch | Worktree | Status | Owner | Kind |');
+    expect(index).toContain('| 编号 | 任务 | 分支 | 工作树 | 状态 | 负责人 | 类型 |');
     expect(index).toContain(
       '| M1 | Artifact engine | feat/artifact-engine | wt-1 | 🟡 | — | artifact |',
     );
@@ -836,7 +836,7 @@ describe('plan', () => {
       join(repo, '.tower/comms/missions/M1-artifact-engine.md'),
       'utf8',
     );
-    expect(missionFile).toContain('| Branch | Worktree | Status | Scope | Owner | Kind |');
+    expect(missionFile).toContain('| 分支 | 工作树 | 状态 | 范围 | 负责人 | 类型 |');
     expect(missionFile).toContain(
       '| feat/artifact-engine | wt-1 | 🟡 | artifacts/** | — | artifact |',
     );
@@ -860,7 +860,7 @@ describe('plan', () => {
       join(repo, '.tower/comms/missions/M1-build-engine.md'),
       'utf8',
     );
-    expect(missionFile).toContain("## Context — the user's own words, verbatim");
+    expect(missionFile).toContain("## 上下文 —— 使用者原话,逐字抄录");
     expect(missionFile).toContain('Make it fast, not fancy. The CLI must stay a single binary.');
   });
 
@@ -872,7 +872,7 @@ describe('plan', () => {
       join(repo, '.tower/comms/missions/M1-build-engine.md'),
       'utf8',
     );
-    expect(missionFile).not.toContain('## Context');
+    expect(missionFile).not.toContain('## 上下文');
   });
 
   it('serializes overlapping scopes with an auto dependency instead of rejecting them', async () => {
@@ -882,7 +882,7 @@ describe('plan', () => {
     ]);
     expect(missions.map((m) => m.id)).toEqual(['M1', 'M2']);
     expect(missions[1]!.deps).toEqual(['M1']);
-    expect(missions[1]!.notes.join('\n')).toContain('auto dependency on M1');
+    expect(missions[1]!.notes.join('\n')).toContain('自动依赖 M1');
 
     const index = await readFile(join(repo, '.tower/comms/MISSIONS.md'), 'utf8');
     expect(index).toContain('M1 → M2');
@@ -892,7 +892,7 @@ describe('plan', () => {
     const patterns = ['**', '**/', '**/*', '*'];
     for (const [i, raw] of patterns.entries()) {
       await expect(store.plan([{ title: `everything ${i}`, scope: [raw] }])).rejects.toThrow(
-        /covers the whole repo/,
+        /覆盖了整个仓库/,
       );
     }
   });
@@ -917,14 +917,14 @@ describe('plan', () => {
     );
     await cleanReview('rev-2', second.branch);
     await expect(store.merge(second.branch)).rejects.toThrow(
-      new RegExp(`dependencies not merged yet \\(${first.id}\\)`),
+      new RegExp(`依赖尚未合并\\(${first.id}\\)`),
     );
   });
 
-  it('rejects deps referencing unknown missions', async () => {
+  it('rejects deps referencing 未知任务s', async () => {
     await expect(
       store.plan([{ title: 'a', scope: ['src/a/**'], deps: ['M9'] }]),
-    ).rejects.toThrow(/depends on unknown mission "M9"/);
+    ).rejects.toThrow(/依赖了未知任务 "M9"/);
   });
 
   it('lets new missions reuse the scope of an already-merged mission', async () => {
@@ -961,7 +961,7 @@ describe('plan', () => {
     await store.updateMission('tower', 'M1', { status: 'abandoned' });
 
     await expect(store.plan([{ title: 'Feature X', scope: ['src/y/**'] }])).rejects.toThrow(
-      /branch "feat\/feature-x" is already used by M1.*change the title/,
+      /分支 "feat\/feature-x" 已被 M1.*请改动标题/,
     );
     expect((await store.load()).missions).toHaveLength(1);
   });
@@ -972,7 +972,7 @@ describe('plan', () => {
         { title: 'feature x', scope: ['src/x/**'] },
         { title: 'Feature X!', scope: ['src/y/**'] },
       ]),
-    ).rejects.toThrow(/branch "feat\/feature-x" is already used by M1/);
+    ).rejects.toThrow(/分支 "feat\/feature-x" 已被 M1/);
     expect((await store.load()).missions).toHaveLength(0);
   });
 
@@ -980,36 +980,34 @@ describe('plan', () => {
     await git(repo, 'branch', 'feat/feature-x');
 
     await expect(store.plan([{ title: 'feature x', scope: ['src/x/**'] }])).rejects.toThrow(
-      /branch "feat\/feature-x" already exists in git.*not owned by any tower mission/s,
+      /分支 "feat\/feature-x" 已存在于 git.*不归任何 tower 任务所有/s,
     );
     expect((await store.load()).missions).toHaveLength(0);
   });
 
-  it('rejects titles containing non-ASCII characters and names the first offender', async () => {
-    await expect(
-      store.plan([{ title: '航运市场B010100迁移', scope: ['src/x/**'] }]),
-    ).rejects.toThrow(/contains non-ASCII characters \(first: "航"\)/);
-    expect((await store.load()).missions).toHaveLength(0);
+  it('accepts a Chinese title mixed with an ASCII business code and keeps the title verbatim', async () => {
+    const missions = await store.plan([{ title: '航运市场B010100迁移', scope: ['src/x/**'] }]);
+
+    expect(missions[0]?.title).toBe('航运市场B010100迁移');
+    expect(missions[0]?.branch).toBe('feat/b010100');
   });
 
-  it('rejects a batch when any title contains non-ASCII characters, even mixed with ASCII ones', async () => {
-    await expect(
-      store.plan([
-        { title: 'Build engine', scope: ['src/engine/**'] },
-        { title: '金融市场B010400迁移', scope: ['src/finance/**'] },
-      ]),
-    ).rejects.toThrow(/contains non-ASCII characters/);
-    expect((await store.load()).missions).toHaveLength(0);
+  it('accepts a batch mixing Chinese and ASCII titles as long as their slugs differ', async () => {
+    const missions = await store.plan([
+      { title: 'Build engine', scope: ['src/engine/**'] },
+      { title: '金融市场B010400迁移', scope: ['src/finance/**'] },
+    ]);
+
+    expect(missions.map((m) => m.branch)).toEqual(['feat/build-engine', 'feat/b010400']);
   });
 
-  it('rejects Russian and Korean titles — they slug to the same generic word as CJK', async () => {
-    await expect(
-      store.plan([{ title: 'Исправить ошибку входа', scope: ['src/x/**'] }]),
-    ).rejects.toThrow(/contains non-ASCII characters \(first: "И"\)/);
-    await expect(
-      store.plan([{ title: '한글 제목', scope: ['src/x/**'] }]),
-    ).rejects.toThrow(/contains non-ASCII characters \(first: "한"\)/);
-    expect((await store.load()).missions).toHaveLength(0);
+  it('rejects a title with no ASCII word once the generic item slug is taken, naming the collision', async () => {
+    await store.plan([{ title: '中文标题测试', scope: ['src/x/**'] }]);
+
+    await expect(store.plan([{ title: '한글 제목', scope: ['src/y/**'] }])).rejects.toThrow(
+      /分支 "feat\/item" 已被 M1.*唯一的 ASCII 标识/,
+    );
+    expect((await store.load()).missions).toHaveLength(1);
   });
 
   it('accepts titles with printable ASCII punctuation — dashes, underscores, spaces, plus signs', async () => {
@@ -1030,16 +1028,16 @@ describe('inbox send', () => {
 
   it('rejects unknown recipients and lists the known names', async () => {
     await expect(store.send('tower', { to: 'ghost', subject: 'hi', body: 'x' })).rejects.toThrow(
-      /known: tower, all, w1/,
+      /已知:tower, all, w1/,
     );
   });
 
   it('rejects messages addressed to yourself', async () => {
     await expect(store.send('tower', { to: 'tower', subject: 'hi', body: 'x' })).rejects.toThrow(
-      /yourself/,
+      /不能给自己发/,
     );
     await expect(store.send('w1', { to: 'w1', subject: 'hi', body: 'x' })).rejects.toThrow(
-      /yourself/,
+      /不能给自己发/,
     );
   });
 
@@ -1148,7 +1146,7 @@ describe('inbox read tracking', () => {
     );
   });
 
-  it('refreshes cached inbox items when a message file is rewritten or removed', async () => {
+it('refreshes cached inbox items when a message file is rewritten or removed', async () => {
     const file = await store.send('w1', { to: 'tower', subject: 'first', body: 'one' });
     expect((await store.readInbox('tower', 10)).map((item) => item.subject)).toEqual(['first']);
 
@@ -1190,7 +1188,7 @@ describe('inbox read tracking', () => {
     await store.send('tower', { to: 'w2', subject: 'not for w1', body: 'ignore me' });
 
     await expect(store.updateMission('w1', mission.id, { status: 'completed' })).rejects.toThrow(
-      /cannot transition to completed — 2 unread inbox message\(s\) for w1.*call tower.inbox.list\(\) and tower.inbox.ack\(\)/s,
+      /不能转为 completed —— w1 还有 2 条未读收件箱信息.*反复调用 tower\.inbox\.list\(\) 与 tower\.inbox\.ack\(\)/s,
     );
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).toBe('planned');
   });
@@ -1200,7 +1198,7 @@ describe('inbox read tracking', () => {
     await store.send('tower', { to: 'w1', subject: 'requirement change', body: 'add a poem' });
 
     await expect(store.updateMission('w1', mission.id, { status: 'completed' })).rejects.toThrow(
-      /unread inbox message/,
+      /未读收件箱信息/,
     );
 
     const items = await store.readUnreadInbox('w1', 20);
@@ -1215,7 +1213,7 @@ describe('inbox read tracking', () => {
     await store.send('tower', { to: 'all', subject: 'policy update', body: 'new rule' });
 
     await expect(store.updateMission('w1', mission.id, { status: 'completed' })).rejects.toThrow(
-      /1 unread inbox message\(s\) for w1/,
+      /w1 还有 1 条未读收件箱信息/,
     );
   });
 
@@ -1349,7 +1347,7 @@ describe('merge gate', () => {
       rosterEntry({ name: 'rev', kind: 'reviewer', reviewTarget: mission.branch }),
     );
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/no review/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/没有评审/);
 
     await store.submitReview('rev', {
       target: mission.branch,
@@ -1359,7 +1357,7 @@ describe('merge gate', () => {
       decision: 'fix first',
     });
     await store.updateMission('tower', mission.id, { status: 'completed' }, { silent: true });
-    await expect(store.merge(mission.branch)).rejects.toThrow(/clean round is required/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/需要一轮干净评审/);
 
     await cleanReview('rev', mission.branch);
     const reviewed = await store.latestReview(mission.branch);
@@ -1367,7 +1365,7 @@ describe('merge gate', () => {
     expect(reviewed?.reviewedCommit).toBe(await git(repo, 'rev-parse', mission.branch));
 
     await commitFile(worktreeOf(mission), 'src/x/more.ts', 'export const more = 2;\n', 'more work');
-    await expect(store.merge(mission.branch)).rejects.toThrow(/moved since the clean review/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/在干净评审之后移动了/);
 
     await cleanReview('rev', mission.branch);
     const reReviewed = await store.latestReview(mission.branch);
@@ -1397,7 +1395,7 @@ describe('merge gate', () => {
     await git(repo, 'checkout', '-b', 'hotfix');
     const hotfixTip = await git(repo, 'rev-parse', 'HEAD');
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/not the recorded base/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/不是记录的 base/);
 
     const state = await store.load();
     expect(state.missions.find((m) => m.id === mission.id)?.status).not.toBe('merged');
@@ -1425,7 +1423,7 @@ describe('merge gate', () => {
     await cleanReview('rev', mission.branch);
 
     await git(repo, 'checkout', '--detach', 'HEAD');
-    await expect(store.merge(mission.branch)).rejects.toThrow(/detached HEAD/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/游离/);
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).not.toBe(
       'merged',
     );
@@ -1452,10 +1450,10 @@ describe('merge gate', () => {
       findings: 'none',
       decision: 'ok',
     };
-    await expect(store.submitReview('w1', input)).rejects.toThrow(/not an assigned reviewer/);
-    await expect(store.submitReview('ghost', input)).rejects.toThrow(/not an assigned reviewer/);
+    await expect(store.submitReview('w1', input)).rejects.toThrow(/指派的 reviewer/);
+    await expect(store.submitReview('ghost', input)).rejects.toThrow(/指派的 reviewer/);
     await expect(store.submitReview('rev', { ...input, target: 'feat/other' })).rejects.toThrow(
-      /not an assigned reviewer/,
+      /指派的 reviewer/,
     );
   });
 
@@ -1481,12 +1479,12 @@ describe('merge gate', () => {
     );
     await cleanReview('rev-app', consumer.branch);
     await expect(store.merge(consumer.branch)).rejects.toThrow(
-      new RegExp(`dependencies not merged yet \\(${base.id}\\)`),
+      new RegExp(`依赖尚未合并\\(${base.id}\\)`),
     );
 
     await cleanReview('rev-base', base.branch);
     await store.merge(base.branch);
-    await expect(store.merge(consumer.branch)).rejects.toThrow(/behind base "main"/);
+    await expect(store.merge(consumer.branch)).rejects.toThrow(/落后于 base "main"/);
     const rebased = await store.rebaseMission('tower', consumer.id);
     expect(rebased.status).toBe('rebased');
     await store.merge(consumer.branch);
@@ -1547,18 +1545,18 @@ describe('merge gate', () => {
 
     await expect(
       store.merge(mission.branch, { activeAgentIds: new Set() }),
-    ).rejects.toThrow(/outside mission M1 scope/);
+    ).rejects.toThrow(/任务 M1 范围/);
 
     await store.plan([{ title: 'other', scope: ['src/other/**'] }]);
     await expect(
       store.updateMission('w1', mission.id, { scope: ['src/x/**', 'src/outside.ts'] }),
-    ).rejects.toThrow(/cannot change mission scope/);
+    ).rejects.toThrow(/不能修改任务范围/);
 
     const widened = await store.updateMission('tower', mission.id, {
       scope: ['src/x/**', 'src/other/**'],
     });
     expect(widened.deps).toEqual(['M2']);
-    expect(widened.notes.join('\n')).toContain('auto dependency on M2');
+    expect(widened.notes.join('\n')).toContain('自动依赖 M2');
 
     await store.updateMission('tower', 'M2', { status: 'abandoned' });
     await store.updateMission('tower', mission.id, { scope: ['src/x/**', 'src/outside.ts'] });
@@ -1592,7 +1590,7 @@ describe('merge gate', () => {
 
     await commitFile(worktreeOf(second), 'src/a/shared.ts', 'tampered\n', 'stray edit');
     await cleanReview('rev-2', second.branch);
-    await expect(store.merge(second.branch)).rejects.toThrow(/outside mission M2 scope/);
+    await expect(store.merge(second.branch)).rejects.toThrow(/任务 M2 范围/);
 
     const { conflictsWith } = await store.merge(first.branch);
     expect(conflictsWith).toEqual([
@@ -1610,7 +1608,7 @@ describe('merge gate', () => {
     });
 
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /waiting for artifact acceptance/,
+      /在等待产物验收/,
     );
 
     await store.registerAgent(
@@ -1623,7 +1621,7 @@ describe('merge gate', () => {
     );
     await cleanReview('rev', mission.branch);
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /recorded by reviewer=tower/,
+      /reviewer=tower 记录的/,
     );
 
     await store.submitReview('tower', {
@@ -1634,7 +1632,7 @@ describe('merge gate', () => {
       decision: 'not merge acceptance',
     });
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /merge verdict "fix-then-merge"/,
+      /合并结论是 "fix-then-merge"/,
     );
 
     await cleanReview('tower', mission.branch);
@@ -1664,7 +1662,7 @@ describe('merge gate', () => {
     await writeFile(store.abs(review.file), raw.replace(/^mission:.*\r?\n/m, ''));
 
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /mission-matching artifact acceptance/,
+      /与任务匹配的产物验收/,
     );
 
     await store.submitReview('tower', {
@@ -1700,10 +1698,10 @@ describe('merge gate', () => {
     );
 
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      new RegExp(`acceptance-request covered ${completionTip!.slice(0, 7)}`),
+      new RegExp(`验收请求覆盖的是 ${completionTip!.slice(0, 7)}`),
     );
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /ask the worker to run tower\.complete \(inside TowerExec\) at the current tip/,
+      /让 worker 在当前 tip 通过 TowerExec 运行 tower\.complete 并给出 key_artifacts/,
     );
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).toBe(
       'completed',
@@ -1722,10 +1720,10 @@ describe('merge gate', () => {
 
     await commitFile(worktreeOf(mission), 'reports/extra.csv', 'name,value\na,1\n', 'add data');
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /fresh artifact acceptance/,
+      /重新产物验收/,
     );
     await expect(cleanReview('tower', mission.branch)).rejects.toThrow(
-      /advanced after the artifact acceptance-request.*tower\.complete \(inside TowerExec\) at the current tip/,
+      /在发出验收请求后又向前推进/,
     );
     expect(await store.reviewsFor(mission.branch)).toHaveLength(1);
 
@@ -1735,7 +1733,7 @@ describe('merge gate', () => {
       .completionTip;
     await commitFile(repo, 'docs/base.md', 'base moves\n', 'base moves on');
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /behind base "main"/,
+      /落后于 base "main"/,
     );
     const rebased = await store.rebaseMission('tower', mission.id, {
       activeAgentIds: new Set(),
@@ -1743,7 +1741,7 @@ describe('merge gate', () => {
     expect(rebased.status).toBe('rebased');
 
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /rebase never waives artifact acceptance/,
+      /变基不免除产物验收/,
     );
     const state = await store.load();
     const current = state.missions.find((m) => m.id === mission.id)!;
@@ -1752,7 +1750,7 @@ describe('merge gate', () => {
     const gate = await store.missionGate(state, current);
     expect(gate.reviewBinding).toBe('stale-tip');
     await expect(cleanReview('tower', mission.branch)).rejects.toThrow(
-      /advanced after the artifact acceptance-request/,
+      /在发出验收请求后又向前推进/,
     );
 
     await completeMission(mission);
@@ -1776,19 +1774,19 @@ describe('merge gate', () => {
     await cleanReview('tower', mission.branch);
 
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /outside mission M1 scope/,
+      /任务 M1 范围/,
     );
     await store.updateMission('tower', mission.id, { scope: ['reports/**', 'README.md'] });
 
     await git(repo, 'checkout', '-b', 'hotfix');
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /not the recorded base/,
+      /不是记录的 base/,
     );
     await git(repo, 'checkout', 'main');
 
     await writeFile(join(repo, 'README.md'), 'local wip\n');
     await expect(store.merge(mission.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      /uncommitted changes in file\(s\)/,
+      /在本次合并会覆盖的文件上有未提交改动/,
     );
     await git(repo, 'checkout', '--', 'README.md');
 
@@ -1815,7 +1813,7 @@ describe('merge gate', () => {
     await cleanReview('tower', consumer.branch);
 
     await expect(store.merge(consumer.branch, { activeAgentIds: new Set() })).rejects.toThrow(
-      new RegExp(`dependencies not merged yet \\(${dependency.id}\\)`),
+      new RegExp(`依赖尚未合并\\(${dependency.id}\\)`),
     );
 
     await store.updateMission('tower', dependency.id, { status: 'abandoned' });
@@ -1834,7 +1832,7 @@ describe('merge gate', () => {
     const completed = await store.updateMission('tower', mission!.id, { status: 'completed' });
     expect(completed.completionTip).toBeUndefined();
     await expect(cleanReview('tower', mission!.branch)).rejects.toThrow(
-      /has no completion tip recorded/,
+      /没有记录完成 tip/,
     );
 
     await store.registerAgent(
@@ -1871,7 +1869,7 @@ describe('merge gate', () => {
 
     expect(completed.notificationCreated).toBe(true);
     expect(completed.mission?.completionTip).toBe(currentTip);
-    expect(completed.message?.item.body).toContain(`Completion tip: ${currentTip}`);
+    expect(completed.message?.item.body).toContain(`完成 tip:${currentTip}`);
     expect(completed.message?.item.body).not.toBe(initialRequest?.body);
     await expect(
       store.submitReview('tower', {
@@ -1882,7 +1880,7 @@ describe('merge gate', () => {
         decision: 'stale approval',
         acceptanceTip: initialTip,
       }),
-    ).rejects.toThrow(/acceptance references.*latest acceptance-request/s);
+    ).rejects.toThrow(/产物验收引用了.*最新的验收请求/s);
     await expect(
       store.submitReview('tower', {
         target: mission.branch,
@@ -1891,7 +1889,7 @@ describe('merge gate', () => {
         findings: 'none',
         decision: 'missing request identity',
       }),
-    ).rejects.toThrow(/requires acceptance_tip/);
+    ).rejects.toThrow(/需要来自最近一次 tower.complete 验收请求的 acceptance_tip/);
     await cleanReview('tower', mission.branch);
     await store.merge(mission.branch, { activeAgentIds: new Set() });
     expect(await readFile(join(repo, 'reports/revised.html'), 'utf8')).toBe('<h1>Revised</h1>\n');
@@ -1913,7 +1911,7 @@ describe('merge gate', () => {
     const updated = (await store.load()).missions.find((m) => m.id === mission.id)!;
     expect(updated.completionTip).toBe(recorded);
     await expect(cleanReview('tower', mission.branch)).rejects.toThrow(
-      /advanced after the artifact acceptance-request/,
+      /在发出验收请求后又向前推进/,
     );
   });
 
@@ -1944,7 +1942,7 @@ describe('merge gate', () => {
     await completeMission(survey!);
 
     await expect(store.merge(survey!.branch)).rejects.toThrow(
-      /dependencies not merged yet \(M1\)/,
+      /依赖尚未合并\(M1\)/,
     );
     expect((await store.load()).missions.find((mission) => mission.id === survey!.id)?.status).toBe('completed');
 
@@ -1964,7 +1962,7 @@ describe('merge gate', () => {
     completed.missions[0]!.status = 'completed';
     await writeFile(store.abs(STATE_FILE), `${JSON.stringify(completed, null, 2)}\n`);
 
-    await expect(store.merge(mission!.branch)).rejects.toThrow(/read-only/);
+    await expect(store.merge(mission!.branch)).rejects.toThrow(/只读的/);
     expect((await store.load()).missions[0]?.status).not.toBe('merged');
   });
 
@@ -1986,7 +1984,7 @@ describe('merge gate', () => {
     );
     await cleanReview('rev', build.branch);
 
-    await expect(store.merge(build.branch)).rejects.toThrow(/dependencies not merged yet/);
+    await expect(store.merge(build.branch)).rejects.toThrow(/依赖尚未合并/);
     await completeMission(survey!);
     await store.merge(survey!.branch);
     await store.merge(build.branch);
@@ -2006,7 +2004,7 @@ describe('merge gate', () => {
       rosterEntry({ name: 'rev', kind: 'reviewer', reviewTarget: followUp!.branch }),
     );
 
-    await expect(store.merge(followUp!.branch)).rejects.toThrow(/dependencies not merged yet/);
+    await expect(store.merge(followUp!.branch)).rejects.toThrow(/依赖尚未合并/);
 
     await store.updateMission('tower', 'M1', { status: 'abandoned' });
     await cleanReview('rev', followUp!.branch);
@@ -2115,7 +2113,7 @@ describe('merge gate', () => {
     await cleanReview('rev', first!.branch);
 
     expect((await store.latestReview(first!.branch))?.mission).toBe('M2');
-    await expect(store.merge(first!.branch)).rejects.toThrow(/no review/);
+    await expect(store.merge(first!.branch)).rejects.toThrow(/没有评审/);
     expect((await store.load()).missions.find((m) => m.id === first!.id)?.status).not.toBe(
       'merged',
     );
@@ -2144,7 +2142,7 @@ describe('merge gate', () => {
     };
     await spliceMissionIntoState(live);
 
-    await expect(store.merge(stale!.branch)).rejects.toThrow(/predates mission-stamped reviews/);
+    await expect(store.merge(stale!.branch)).rejects.toThrow(/早于与任务关联的评审/);
     const after = await store.load();
     expect(after.missions.find((m) => m.id === live.id)?.status).toBe('completed');
   });
@@ -2188,7 +2186,7 @@ describe('merge gate', () => {
     await cleanReview('rev', stale!.branch);
 
     expect((await store.latestReview(stale!.branch))?.mission).toBeUndefined();
-    await expect(store.merge(stale!.branch)).rejects.toThrow(/predates mission-stamped reviews/);
+    await expect(store.merge(stale!.branch)).rejects.toThrow(/早于与任务关联的评审/);
     expect((await store.load()).missions.find((m) => m.id === live.id)?.status).toBe('completed');
   });
 
@@ -2215,7 +2213,7 @@ describe('merge gate', () => {
     };
     await spliceMissionIntoState(live);
 
-    await expect(store.merge(stale!.branch)).rejects.toThrow(/no review/);
+    await expect(store.merge(stale!.branch)).rejects.toThrow(/没有评审/);
     const after = await store.load();
     expect(after.missions.find((m) => m.id === live.id)?.status).toBe('completed');
   });
@@ -2308,7 +2306,7 @@ describe('merge gate', () => {
     });
     await completeMission(mission);
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/says hold/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/是 hold/);
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).not.toBe(
       'merged',
     );
@@ -2372,7 +2370,7 @@ describe('merge gate', () => {
     await utimes(store.abs(later.file), new Date(now.getTime() - 60_000), new Date(now.getTime() - 60_000));
     await completeMission(mission);
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/says hold/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/是 hold/);
   });
 
   it('stamps a monotonically increasing submission sequence on reviews', async () => {
@@ -2409,7 +2407,7 @@ describe('merge gate', () => {
     await cleanReview('rev', stale!.branch);
     await store.updateMission('tower', stale!.id, { status: 'abandoned' });
 
-    await expect(store.merge(stale!.branch)).rejects.toThrow(/closed mission/);
+    await expect(store.merge(stale!.branch)).rejects.toThrow(/已关闭的任务/);
 
     const after = await store.load();
     expect(after.missions.find((m) => m.id === stale!.id)?.status).toBe('abandoned');
@@ -2430,7 +2428,7 @@ describe('merge gate', () => {
     );
     await cleanReview('rev', mission.branch);
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/only a completed mission/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/只有已完成的任务/);
   });
 
   it('refuses a completed mission that still has an open task', async () => {
@@ -2451,7 +2449,7 @@ describe('merge gate', () => {
     });
     await writeFile(store.abs(STATE_FILE), `${JSON.stringify(state, null, 2)}\n`);
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/1 open task.*unfinished/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/1 个未完成任务项.*unfinished/);
   });
 
   it('refuses a completed mission that still has blockers', async () => {
@@ -2469,7 +2467,7 @@ describe('merge gate', () => {
     state.missions.find((candidate) => candidate.id === mission.id)!.blockers.push('still blocked');
     await writeFile(store.abs(STATE_FILE), `${JSON.stringify(state, null, 2)}\n`);
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/1 blocker.*still blocked/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/1 个阻塞项.*still blocked/);
   });
 
   it('fails closed for unknown worker runtime and refuses busy workers before accepting idle workers', async () => {
@@ -2486,10 +2484,10 @@ describe('merge gate', () => {
     );
     await cleanReview('rev', mission.branch);
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/unknown is not idle/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/未知不等于空闲/);
     await expect(
       store.merge(mission.branch, { activeAgentIds: new Set([worker.agentId]) }),
-    ).rejects.toThrow(/mid-turn/);
+    ).rejects.toThrow(/轮次中/);
     await store.merge(mission.branch, { activeAgentIds: new Set() });
 
     expect((await store.load()).missions.find((candidate) => candidate.id === mission.id)?.status).toBe('merged');
@@ -2512,7 +2510,7 @@ describe('merge gate', () => {
       findings: 'none',
       decision: 'wait',
     });
-    await expect(store.merge(mission.branch)).rejects.toThrow(/says hold/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/是 hold/);
 
     await store.submitReview('rev', {
       target: mission.branch,
@@ -2521,7 +2519,7 @@ describe('merge gate', () => {
       findings: 'none',
       decision: 'fix first',
     });
-    await expect(store.merge(mission.branch)).rejects.toThrow(/fix-then-merge is not approval/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/fix-then-merge 不是批准/);
 
     await cleanReview('rev', mission.branch);
     await store.merge(mission.branch);
@@ -2582,7 +2580,7 @@ describe('merge gate', () => {
     expect(result.currentBranchTip).toBe(advanced);
     expect(advanced).not.toBe(evaluated);
     expect(await git(repo, 'rev-parse', 'HEAD^2')).toBe(evaluated);
-    expect(await git(repo, 'log', '-1', '--format=%s')).toBe(`Merge branch '${mission.branch}'`);
+    expect(await git(repo, 'log', '-1', '--format=%s')).toBe(`合并分支 '${mission.branch}'`);
     await expect(git(repo, 'merge-base', '--is-ancestor', advanced, 'HEAD')).rejects.toThrow();
     expect((await store.load()).missions.find((candidate) => candidate.id === mission.id)?.status).toBe('completed');
     expect((await store.recentLog(3)).join('\n')).toContain('merge.advanced');
@@ -2601,7 +2599,7 @@ describe('rebaseMission', () => {
       file: 'src/x/x.ts',
       content: 'x\n',
     });
-    await expect(store.rebaseMission('w1', mission.id)).rejects.toThrow(/only the tower/);
+    await expect(store.rebaseMission('w1', mission.id)).rejects.toThrow(/只有 tower/);
   });
 
   it('reports up-to-date when the branch already contains the base tip', async () => {
@@ -2628,7 +2626,7 @@ describe('rebaseMission', () => {
     await cleanReview('rev', mission.branch);
     await commitFile(repo, 'docs/readme.md', 'docs\n', 'base moves on');
 
-    await expect(store.merge(mission.branch)).rejects.toThrow(/behind base "main"/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/落后于 base "main"/);
     const result = await store.rebaseMission('tower', mission.id);
     expect(result.status).toBe('rebased');
 
@@ -2657,7 +2655,7 @@ describe('rebaseMission', () => {
     expect(first.status).toBe('rebased');
 
     await commitFile(repo, 'docs/second.md', 'two\n', 'base moves twice');
-    await expect(store.merge(mission.branch)).rejects.toThrow(/behind base "main"/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/落后于 base "main"/);
     const second = await store.rebaseMission('tower', mission.id);
     expect(second.status).toBe('rebased');
     expect(second.fromCommit).toBe(first.toCommit);
@@ -2716,7 +2714,7 @@ describe('rebaseMission', () => {
     await store.rebaseMission('tower', mission.id);
 
     await commitFile(worktreeOf(mission), 'src/x/x.ts', 'x2\n', 'worker adds more');
-    await expect(store.merge(mission.branch)).rejects.toThrow(/moved since the clean review/);
+    await expect(store.merge(mission.branch)).rejects.toThrow(/在干净评审之后移动了/);
   });
 
   it('aborts a conflicting rebase, marks the mission blocked, and reports the conflicted files', async () => {
@@ -2740,7 +2738,7 @@ describe('rebaseMission', () => {
     expect(await git(repo, 'rev-parse', mission.branch)).toBe(tipBefore);
   });
 
-  it('refuses while the worktree has uncommitted changes', async () => {
+  it('refuses while the worktree has 未提交的改动', async () => {
     const mission = await setupMission({
       title: 'feature x',
       scope: 'src/x/**',
@@ -2751,7 +2749,7 @@ describe('rebaseMission', () => {
     await writeFile(join(worktreeOf(mission), 'src/x/x.ts'), 'dirty\n');
 
     await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(
-      /uncommitted changes/,
+      /未提交的改动/,
     );
   });
 
@@ -2766,10 +2764,10 @@ describe('rebaseMission', () => {
     await store.registerAgent(worker);
     await commitFile(repo, 'docs/readme.md', 'docs\n', 'base moves on');
 
-    await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(/unknown is not idle/);
+    await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(/未知不等于空闲/);
     await expect(
       store.rebaseMission('tower', mission.id, { activeAgentIds: new Set([worker.agentId]) }),
-    ).rejects.toThrow(/mid-turn/);
+    ).rejects.toThrow(/轮次中/);
     const result = await store.rebaseMission('tower', mission.id, { activeAgentIds: new Set() });
     expect(result.status).toBe('rebased');
   });
@@ -2784,12 +2782,12 @@ describe('rebaseMission', () => {
     await git(worktreeOf(mission), 'checkout', '--detach', 'HEAD');
 
     await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(
-      /not mission branch/,
+      /不是任务分支/,
     );
     expect((await store.load()).missions.find((candidate) => candidate.id === mission.id)?.lastRebase).toBeUndefined();
   });
 
-  it('refuses a worktree whose HEAD differs from the mission branch tip', async () => {
+  it('refuses a worktree whose HEAD differs from the 任务分支 tip', async () => {
     const mission = await setupMission({
       title: 'feature x',
       scope: 'src/x/**',
@@ -2804,7 +2802,7 @@ describe('rebaseMission', () => {
     );
     try {
       await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(
-        /does not match mission branch/,
+        /与任务分支/,
       );
     } finally {
       gitSpy.mockRestore();
@@ -2823,7 +2821,7 @@ describe('rebaseMission', () => {
     await writeFile(join(repo, '.git/hooks/pre-rebase'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
 
     await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(
-      /no rebase conflict with unmerged paths/,
+      /未观察到带未合并路径的变基冲突/,
     );
     const after = (await store.load()).missions.find((candidate) => candidate.id === mission.id)!;
     expect(after.status).toBe('completed');
@@ -2832,7 +2830,7 @@ describe('rebaseMission', () => {
     expect(after.rebaseWaivers).toBeUndefined();
   });
 
-  it.skipIf(process.platform === 'win32')('reports recovery-required without claiming recovery when rebase abort fails', async () => {
+  it.skipIf(process.platform === 'win32')('reports 需恢复 without claiming recovery when rebase abort fails', async () => {
     const mission = await setupMission({
       title: 'feature x',
       scope: 'src/x/shared.ts',
@@ -2859,7 +2857,7 @@ describe('rebaseMission', () => {
       );
       vi.stubEnv('PATH', `${wrapperDir}:${originalPath ?? ''}`);
 
-      await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(/recovery-required/);
+      await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(/需恢复/);
     } finally {
       vi.stubEnv('PATH', originalPath);
       await rm(wrapperDir, { recursive: true, force: true });
@@ -2887,7 +2885,7 @@ describe('rebaseMission', () => {
     );
     try {
       await expect(locked.rebaseMission('tower', mission.id)).rejects.toThrow(
-        /timed out.*tower state lock/,
+        /锁.*超时/,
       );
     } finally {
       await rm(lockPath, { force: true });
@@ -2920,7 +2918,7 @@ describe('rebaseMission', () => {
     const headBefore = await git(repo, 'rev-parse', 'HEAD');
     const statusBefore = await git(repo, 'status', '--porcelain');
 
-    await expect(mergeNoFf(repo, 'existing-merge')).rejects.toThrow(/MERGE_HEAD already exists/);
+    await expect(mergeNoFf(repo, 'existing-merge')).rejects.toThrow(/MERGE_HEAD 已存在/);
 
     expect(await git(repo, 'rev-parse', 'MERGE_HEAD')).toBe(mergeHead);
     expect(await git(repo, 'rev-parse', 'HEAD')).toBe(headBefore);
@@ -3120,7 +3118,7 @@ describe('review notification recipients', () => {
     return mission;
   }
 
-  it('notifies only the tower for a clean verdict and returns the structured review', async () => {
+  it('notifies 只有 tower for a clean verdict and returns the structured review', async () => {
     const mission = await setupMissionForReview();
 
     const result = await store.submitReview('rev', {
@@ -3157,13 +3155,13 @@ describe('review notification recipients', () => {
     expect(ownerMessage.item.body).toContain(`mission: ${mission.id}`);
     expect(ownerMessage.item.body).toContain('round: 1');
     expect(ownerMessage.item.body).toContain('verdict: p1-1items');
-    expect(ownerMessage.item.body).toContain('merge recommendation: hold');
+    expect(ownerMessage.item.body).toContain('合并结论： hold');
     expect(ownerMessage.item.body).toContain(`reviewedCommit: ${result.review.reviewedCommit}`);
     expect(ownerMessage.item.body).toContain('owner: w1');
     expect((await store.load()).missions.find((candidate) => candidate.id === mission.id)?.status).toBe('active');
   });
 
-  it('uses only the tower when there is no valid owner', async () => {
+  it('uses 只有 tower when there is no valid owner', async () => {
     const mission = await setupMissionForReview({ withOwner: false });
 
     const result = await store.submitReview('rev', {
@@ -3256,7 +3254,7 @@ describe('complete and review concurrency', () => {
 
     expect(reviewOutcome.status).toBe('fulfilled');
     if (completeOutcome.status === 'rejected') {
-      expect(String(completeOutcome.reason)).toContain('unread inbox message');
+      expect(String(completeOutcome.reason)).toContain('未读收件箱信息');
     }
     const state = await store.load();
     expect(state.missions.find((candidate) => candidate.id === mission.id)?.status).toBe('active');
@@ -3271,7 +3269,7 @@ describe('dirty base checkout', () => {
     await store.init();
   });
 
-  it('snapshots uncommitted base changes as the mission branch base without touching the checkout', async () => {
+  it('snapshots uncommitted base changes as the 任务分支 base without touching the checkout', async () => {
     await writeFile(join(repo, 'README.md'), '# fixture\nwip edit\n');
     await writeFile(join(repo, 'staged.ts'), 'export const staged = 1;\n');
     await git(repo, 'add', 'staged.ts');
@@ -3339,7 +3337,7 @@ describe('dirty base checkout', () => {
     expect(await readFile(join(wt, 'sub/wip.ts'), 'utf8')).toBe('export const wip = 1;\n');
   });
 
-  it('refuses to create a worktree while the base checkout has unmerged paths', async () => {
+  it('refuses to create a worktree while the base checkout has 未合并路径', async () => {
     await git(repo, 'checkout', '-b', 'side');
     await commitFile(repo, 'conflict.txt', 'side\n', 'side change');
     await git(repo, 'checkout', 'main');
@@ -3350,12 +3348,12 @@ describe('dirty base checkout', () => {
     const state = await store.load();
     await expect(
       store.addWorktree(mission!.worktree, mission!.branch, state.base),
-    ).rejects.toThrow(/unmerged paths/);
+    ).rejects.toThrow(/未合并路径/);
 
     await git(repo, 'merge', '--abort');
   });
 
-  it('refuses to snapshot WIP from a checkout that is not the recorded base', async () => {
+  it('refuses to snapshot WIP from a checkout that is 不是记录的 base', async () => {
     await git(repo, 'checkout', '-b', 'side');
     await commitFile(repo, 'README.md', '# side\n', 'side version');
     await writeFile(join(repo, 'README.md'), '# side wip\n');
@@ -3364,7 +3362,7 @@ describe('dirty base checkout', () => {
     const state = await store.load();
     await expect(
       store.addWorktree(mission!.worktree, mission!.branch, state.base),
-    ).rejects.toThrow(/on "side" with uncommitted changes, not the recorded base "main"/);
+    ).rejects.toThrow(/主检出位于 "side" 且有未提交改动,不是记录的 base "main"/);
     await expect(stat(join(repo, '.tower/worktrees', mission!.worktree))).rejects.toThrow();
     await expect(git(repo, 'rev-parse', '--verify', mission!.branch)).rejects.toThrow();
   });
@@ -3377,7 +3375,7 @@ describe('dirty base checkout', () => {
     const state = await store.load();
     await expect(
       store.addWorktree(mission!.worktree, mission!.branch, state.base),
-    ).rejects.toThrow(/detached HEAD state with uncommitted changes/);
+    ).rejects.toThrow(/游离 HEAD 且有未提交改动/);
   });
 
   it('the merge gate ignores snapshotted base WIP and blocks only while the checkout still holds it', async () => {
@@ -3395,7 +3393,7 @@ describe('dirty base checkout', () => {
     await cleanReview('rev', mission!.branch);
 
     await expect(store.merge(mission!.branch)).rejects.toThrow(
-      /uncommitted changes in file\(s\) this merge would overwrite: wip\.ts/,
+      /在本次合并会覆盖的文件上有未提交改动:wip\.ts/,
     );
     const log = (await store.recentLog(3)).join('\n');
     expect(log).toContain('merge.blocked');
@@ -3480,10 +3478,10 @@ describe('updateMission', () => {
 
   it('rejects updates from a worker that does not own the mission', async () => {
     await expect(store.updateMission('w1', 'M2', { status: 'active' })).rejects.toThrow(
-      /does not own mission M2/,
+      /不拥有任务 M2/,
     );
     await expect(store.updateMission('ghost', 'M1', { status: 'active' })).rejects.toThrow(
-      /does not own mission M1/,
+      /不拥有任务 M1/,
     );
   });
 
@@ -3498,21 +3496,21 @@ describe('updateMission', () => {
 
   it('rejects direct merged patches from both the owner worker and the tower', async () => {
     await expect(store.updateMission('w1', 'M1', { status: 'merged' })).rejects.toThrow(
-      /only tower\.merge/,
+      /只有 tower\.merge/,
     );
     await expect(store.updateMission('tower', 'M1', { status: 'merged' })).rejects.toThrow(
-      /only tower\.merge/,
+      /只有 tower\.merge/,
     );
     expect((await store.load()).missions[0]?.status).toBe('planned');
   });
 
   it('rejects task_done matching no open task', async () => {
     await expect(store.updateMission('w1', 'M1', { taskDone: 'no such task' })).rejects.toThrow(
-      /no open task matching "no such task"/,
+      /没有与 "no such task"/,
     );
     await store.updateMission('w1', 'M1', { taskDone: 'scaffold' });
     await expect(store.updateMission('w1', 'M1', { taskDone: 'scaffold' })).rejects.toThrow(
-      /no open task matching/,
+      /没有与/,
     );
   });
 
@@ -3537,16 +3535,16 @@ describe('updateMission', () => {
       file: 'src/gamma/gamma.ts',
       content: 'gamma\n',
     });
-    await expect(store.merge('feat/gamma')).rejects.toThrow(/no review/);
+    await expect(store.merge('feat/gamma')).rejects.toThrow(/没有评审/);
     const log = (await store.recentLog(5)).join('\n');
     expect(log).toContain('merge.blocked');
     expect(log).toContain('branch=feat/gamma');
     expect(log).toContain('reason=no-review');
   });
 
-  it('lets only the tower assign mission ownership', async () => {
+  it('lets 只有 tower assign mission ownership', async () => {
     await expect(store.updateMission('w1', 'M1', { owner: 'w1' })).rejects.toThrow(
-      /only the tower/,
+      /只有 tower/,
     );
     const updated = await store.updateMission('tower', 'M1', { owner: 'w1' });
     expect(updated.owner).toBe('w1');
@@ -3556,9 +3554,9 @@ describe('updateMission', () => {
     expect(index).toContain('| M1 | alpha | feat/alpha | wt-1 | 🟡 | w1 | build |');
   });
 
-  it('lets only the tower abandon a mission, and logs it', async () => {
+  it('lets 只有 tower abandon a mission, and logs it', async () => {
     await expect(store.updateMission('w1', 'M1', { status: 'abandoned' })).rejects.toThrow(
-      /cannot abandon/,
+      /不能放弃/,
     );
     expect((await store.load()).missions[0]?.status).toBe('planned');
 
@@ -3575,13 +3573,13 @@ describe('updateMission', () => {
     await store.updateMission('tower', 'M1', { status: 'abandoned' });
 
     await expect(store.updateMission('tower', 'M1', { status: 'active' })).rejects.toThrow(
-      /terminal/,
+      /终态/,
     );
     await expect(store.updateMission('w1', 'M1', { status: 'planned' })).rejects.toThrow(
-      /terminal/,
+      /终态/,
     );
     await expect(store.updateMission('w1', 'M1', { blocker: 'reopen' })).rejects.toThrow(
-      /terminal/,
+      /终态/,
     );
     expect((await store.updateMission('tower', 'M1', { status: 'abandoned' })).status).toBe(
       'abandoned',
@@ -3608,10 +3606,10 @@ describe('updateMission', () => {
     await store.merge(mission.branch, { activeAgentIds: new Set() });
 
     await expect(store.updateMission('tower', 'M1', { status: 'active' })).rejects.toThrow(
-      /terminal/,
+      /终态/,
     );
     await expect(store.updateMission('tower', 'M1', { status: 'abandoned' })).rejects.toThrow(
-      /terminal/,
+      /终态/,
     );
     expect((await store.updateMission('tower', 'M1', { status: 'merged' })).status).toBe('merged');
   });
@@ -3706,7 +3704,7 @@ describe('concurrent state writes', () => {
     const blocked = new TowerStore(repo, { stateLockTimeoutMs: 200, stateLockPollMs: 20 });
 
     await expect(blocked.updateMission('tower', 'M1', { note: 'x' })).rejects.toThrow(
-      /timed out.*tower state lock.*another tower tool call in this process/s,
+      /锁.*超时.*本进程内另一个 tower 工具调用/s,
     );
 
     expect((await store.load()).missions[0]?.notes).toEqual([]);
@@ -3744,7 +3742,7 @@ describe('concurrent state writes', () => {
 
     const staleDuringCreate = hold(new TowerStore(repo));
     await staleDuringCreate.entered;
-    await expect(drive(impatient, async () => undefined)).rejects.toThrow(/tower state lock/);
+    await expect(drive(impatient, async () => undefined)).rejects.toThrow(/锁/);
     await rm(lockPath, { force: true });
 
     const staleAfterWrite = hold(new TowerStore(repo));
@@ -3826,11 +3824,11 @@ describe('completion invariants', () => {
 
     await expect(
       store.updateMission('tower', mission.id, { status: 'completed' }),
-    ).rejects.toThrow(/cannot transition to completed — 2 open task\(s\): "scaffold", "implement"/);
+    ).rejects.toThrow(/不能转为 completed —— 还有 2 个未完成任务项:"scaffold", "implement"/);
     await store.updateMission('tower', mission.id, { taskDone: 'scaffold' });
     await expect(
       store.updateMission('tower', mission.id, { status: 'completed' }),
-    ).rejects.toThrow(/1 open task\(s\): "implement"/);
+    ).rejects.toThrow(/还有 1 个未完成任务项:"implement"/);
 
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).toBe('planned');
   });
@@ -3878,7 +3876,7 @@ describe('completion invariants', () => {
         taskDone: 'scaffold',
         status: 'completed',
       }),
-    ).rejects.toThrow(/1 open task\(s\): "implement"/);
+    ).rejects.toThrow(/还有 1 个未完成任务项:"implement"/);
 
     const reloaded = (await store.load()).missions.find((m) => m.id === mission.id);
     expect(reloaded?.status).toBe('planned');
@@ -3898,7 +3896,7 @@ describe('completion invariants', () => {
     );
 
     await expect(store.updateMission('w1', mission.id, { status: 'completed' })).rejects.toThrow(
-      /1 open task\(s\): "scaffold"/,
+      /还有 1 个未完成任务项:"scaffold"/,
     );
     await store.updateMission('w1', mission.id, { taskDone: 'scaffold' });
     expect((await store.updateMission('w1', mission.id, { status: 'completed' })).status).toBe(
@@ -3906,7 +3904,7 @@ describe('completion invariants', () => {
     );
   });
 
-  it('requires a reason to drop a task and records the drop in notes and the activity log', async () => {
+  it('必须给出理由 to drop a task and records the drop in notes and the activity log', async () => {
     const mission = await seedMission('feature x', {
       tasks: ['scaffold', 'implement'],
       withCommit: true,
@@ -3914,10 +3912,10 @@ describe('completion invariants', () => {
 
     await expect(
       store.updateMission('tower', mission.id, { taskDrop: { text: 'implement' } }),
-    ).rejects.toThrow(/requires a reason/);
+    ).rejects.toThrow(/必须给出理由/);
     await expect(
       store.updateMission('tower', mission.id, { taskDrop: { text: 'implement', reason: '  ' } }),
-    ).rejects.toThrow(/requires a reason/);
+    ).rejects.toThrow(/必须给出理由/);
 
     const updated = await store.updateMission('tower', mission.id, {
       taskDrop: { text: 'implement', reason: 'descoped, covered by M9' },
@@ -3925,14 +3923,14 @@ describe('completion invariants', () => {
     const dropped = updated.tasks.find((t) => t.text === 'implement');
     expect(dropped?.dropped).toBe(true);
     expect(dropped?.done).toBe(false);
-    expect(updated.notes).toContain('dropped task "implement": descoped, covered by M9');
+    expect(updated.notes).toContain('放弃任务项 "implement":descoped, covered by M9');
     const log = (await store.recentLog(10)).join('\n');
-    expect(log).toContain('task_drop=dropped task "implement": descoped, covered by M9');
+    expect(log).toContain('task_drop=放弃任务项 "implement":descoped, covered by M9');
     const file = await readFile(
       join(repo, '.tower/comms/missions', `${mission.id}-feature-x.md`),
       'utf8',
     );
-    expect(file).toContain('- [-] implement (dropped)');
+    expect(file).toContain('- [-] implement(已丢弃)');
   });
 
   it('does not match dropped tasks for task_done or a second drop', async () => {
@@ -3942,13 +3940,13 @@ describe('completion invariants', () => {
     });
 
     await expect(store.updateMission('tower', mission.id, { taskDone: 'implement' })).rejects.toThrow(
-      /no open task matching "implement"/,
+      /没有与 "implement"/,
     );
     await expect(
       store.updateMission('tower', mission.id, {
         taskDrop: { text: 'implement', reason: 'again' },
       }),
-    ).rejects.toThrow(/no open task matching "implement"/);
+    ).rejects.toThrow(/没有与 "implement"/);
   });
 
   it('refuses completed for a build mission whose branch has no diff vs its base', async () => {
@@ -3956,7 +3954,7 @@ describe('completion invariants', () => {
 
     await expect(
       store.updateMission('tower', mission.id, { status: 'completed' }),
-    ).rejects.toThrow(/has no changes vs "main"/);
+    ).rejects.toThrow(/相对 "main"/);
 
     await commitFile(worktreeOf(mission), 'src/feature-x/x.ts', 'x\n', `work on ${mission.id}`);
     const completed = await store.updateMission('tower', mission.id, { status: 'completed' });
@@ -3968,7 +3966,7 @@ describe('completion invariants', () => {
 
     await expect(
       store.updateMission('tower', mission.id, { status: 'completed' }),
-    ).rejects.toThrow(/does not exist, so no work has landed/);
+    ).rejects.toThrow(/不存在,说明没有任何工作被提交/);
   });
 
   it('requires committed key artifacts and emits whole-tip acceptance-request only after a nonzero diff', async () => {
@@ -3985,12 +3983,12 @@ describe('completion invariants', () => {
 
     await expect(
       store.complete('w1', 'render the report', ['src/render-report/result.html']),
-    ).rejects.toThrow(/does not exist, so no work has landed/);
+    ).rejects.toThrow(/不存在,说明没有任何工作被提交/);
     const state = await store.load();
     await store.addWorktree(mission.worktree, mission.branch, state.base);
     await expect(
       store.complete('w1', 'render the report', ['src/render-report/result.html']),
-    ).rejects.toThrow(/has no changes vs "main"/);
+    ).rejects.toThrow(/相对 "main"/);
 
     await commitFile(
       worktreeOf(mission),
@@ -4005,15 +4003,15 @@ describe('completion invariants', () => {
       'add supporting data',
     );
     await expect(store.complete('w1', 'delivery without key artifacts')).rejects.toThrow(
-      /must name at least one committed key deliverable/,
+      /至少要指名一个已提交的关键交付物/,
     );
     await writeFile(join(worktreeOf(mission), 'src/render-report/uncommitted.html'), 'not included\n');
     await expect(
       store.complete('w1', 'wrong key artifact', ['src/render-report/uncommitted.html']),
-    ).rejects.toThrow(/must name paths from the committed branch diff.*uncommitted\.html/s);
+    ).rejects.toThrow(/必须指名来自该已提交分支差异的路径.*uncommitted\.html/s);
     await commitFile(worktreeOf(mission), 'README.md', '# auxiliary\n', 'auxiliary change');
     await expect(store.complete('w1', 'out of scope key artifact', ['README.md'])).rejects.toThrow(
-      /must stay inside its scope.*README\.md/s,
+      /必须落在其范围内.*README\.md/s,
     );
 
     const result = await store.complete(
@@ -4030,9 +4028,9 @@ describe('completion invariants', () => {
       scope: mission.id,
       action: 'complete',
     });
-    expect(result.message?.item.body).toContain('Approval authorizes the entire current mission tip presented for acceptance');
-    expect(result.message?.item.body).toContain('Additional committed files included in this approval: 2.');
-    expect(result.message?.item.body).toContain('Optional full manifest:');
+    expect(result.message?.item.body).toContain('批准覆盖本次提交验收的整个当前任务 tip,不只是这些关键产物');
+    expect(result.message?.item.body).toContain('本次批准中附带的其他已提交文件:2 个。');
+    expect(result.message?.item.body).toContain('可选的完整清单:');
     expect(result.message?.item.body).not.toContain('- src/render-report/result\n');
     expect(result.message?.item.body).not.toContain('uncommitted.html');
     const messages = await store.readInbox('tower', 20);
@@ -4078,7 +4076,7 @@ describe('completion invariants', () => {
 
     await expect(
       store.complete('w1', 'Deleted the old artifact', ['src/remove-report/old.html']),
-    ).rejects.toThrow(/must name files present at completion tip.*old\.html/s);
+    ).rejects.toThrow(/必须指名存在于完成 tip.*old\.html/s);
     expect((await store.load()).missions.find((m) => m.id === mission.id)?.status).toBe('planned');
     expect((await store.readInbox('tower', 20)).some((item) => item.action === 'complete')).toBe(
       false,
@@ -4097,7 +4095,7 @@ describe('completion invariants', () => {
 
     await expect(
       store.updateMission('tower', mission.id, { status: 'completed' }),
-    ).rejects.toThrow(/1 open task\(s\): "read the code"/);
+    ).rejects.toThrow(/还有 1 个未完成任务项:"read the code"/);
   });
 });
 
@@ -4141,7 +4139,7 @@ describe('review round cap', () => {
     }
 
     await expect(nonCleanRound('rev', mission.branch, 'still broken')).rejects.toThrow(
-      /5 review rounds by "rev".*redirect instead: reassign/s,
+      /评审了 5 轮.*重新分派工作/s,
     );
 
     const reviews = await store.reviewsFor(mission.branch);
@@ -4222,7 +4220,7 @@ describe('roster', () => {
     await store.registerAgent(rosterEntry({ name: 'w1', kind: 'worker' }));
     await expect(
       store.registerAgent(rosterEntry({ name: 'w1', kind: 'reviewer', agentId: 'agent-w1-reviewer' })),
-    ).rejects.toThrow(/already registered/);
+    ).rejects.toThrow(/已注册/);
   });
 
   it('resolveCallerName maps main to tower, resolves roster agents, rejects strangers', async () => {
@@ -4358,11 +4356,11 @@ describe('teardown', () => {
     await writeFile(join(wt, 'uncommitted.txt'), 'dirty\n');
 
     const report = await store.teardown();
-    expect(report.join('\n')).toContain(`kept ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(report.join('\n')).toContain(`已保留 .tower/worktrees/${mission.worktree}`);
     expect((await stat(wt)).isDirectory()).toBe(true);
 
     const forced = await store.teardown({ force: true });
-    expect(forced.join('\n')).toContain(`removed ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(forced.join('\n')).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
     await expect(stat(wt)).rejects.toThrow();
   });
 
@@ -4375,7 +4373,7 @@ describe('teardown', () => {
     });
     const wt = worktreeOf(mission);
     const report = await store.teardown();
-    expect(report.join('\n')).toContain(`removed ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(report.join('\n')).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
     await expect(stat(wt)).rejects.toThrow();
   });
 
@@ -4394,7 +4392,7 @@ describe('teardown', () => {
 
       const report = await nlStore.teardown();
 
-      expect(report).toEqual([`removed ${join('.tower', 'worktrees', mission!.worktree)}`]);
+      expect(report).toEqual([`已移除 .tower/worktrees/${mission!.worktree}`]);
     } finally {
       await rm(nlRepo, { recursive: true, force: true });
     }
@@ -4412,14 +4410,14 @@ describe('teardown', () => {
 
       const report = await linkedStore.teardown();
 
-      expect(report).toEqual([`removed ${join('.tower', 'worktrees', mission!.worktree)}`]);
+      expect(report).toEqual([`已移除 .tower/worktrees/${mission!.worktree}`]);
     } finally {
       await git(repo, 'worktree', 'remove', '--force', linked).catch(() => {});
       await git(repo, 'branch', '-D', 'linked-checkout').catch(() => {});
     }
   });
 
-  it('treats a worktree git no longer knows as already removed, not as a failure', async () => {
+  it('treats a worktree git no longer knows as 已移除, not as a failure', async () => {
     const mission = await setupMission({
       title: 'feature gone',
       scope: 'src/gone/**',
@@ -4429,7 +4427,7 @@ describe('teardown', () => {
     await git(repo, 'worktree', 'remove', '--force', worktreeOf(mission));
 
     const report = await store.teardown();
-    expect(report.join('\n')).toContain(`already removed ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(report.join('\n')).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
     expect(report.join('\n')).not.toContain('failed');
     const log = (await store.recentLog(20)).join('\n');
     expect(log).not.toContain('worktree.remove.failed');
@@ -4451,12 +4449,12 @@ describe('teardown', () => {
     await writeFile(join(worktreeOf(dirty), 'uncommitted.txt'), 'dirty\n');
 
     const first = await store.teardown();
-    expect(first.join('\n')).toContain(`removed ${join('.tower', 'worktrees', clean.worktree)}`);
-    expect(first.join('\n')).toContain(`kept ${join('.tower', 'worktrees', dirty.worktree)}`);
+    expect(first.join('\n')).toContain(`已移除 .tower/worktrees/${clean.worktree}`);
+    expect(first.join('\n')).toContain(`已保留 .tower/worktrees/${dirty.worktree}`);
 
     const second = await store.teardown();
-    expect(second.join('\n')).toContain(`already removed ${join('.tower', 'worktrees', clean.worktree)}`);
-    expect(second.join('\n')).toContain(`kept ${join('.tower', 'worktrees', dirty.worktree)}`);
+    expect(second.join('\n')).toContain(`已移除 .tower/worktrees/${clean.worktree}`);
+    expect(second.join('\n')).toContain(`已保留 .tower/worktrees/${dirty.worktree}`);
     expect(second.join('\n')).not.toContain('failed');
     const log = (await store.recentLog(50)).join('\n');
     expect(log).not.toContain('worktree.remove.failed');
@@ -4472,7 +4470,7 @@ describe('teardown', () => {
     await git(repo, 'worktree', 'lock', worktreeOf(mission));
 
     const report = await store.teardown();
-    expect(report.join('\n')).toContain(`failed to remove ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(report.join('\n')).toContain(`移除失败 .tower/worktrees/${mission.worktree}`);
     const log = (await store.recentLog(20)).join('\n');
     expect(log).toContain('worktree.remove.failed');
   });
@@ -4497,7 +4495,7 @@ describe('teardown', () => {
       await git(wt, '-c', 'protocol.file.allow=always', 'submodule', 'update', '--init');
 
       const report = await store.teardown();
-      expect(report.join('\n')).toContain(`removed ${join('.tower', 'worktrees', mission.worktree)}`);
+      expect(report.join('\n')).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
       await expect(stat(wt)).rejects.toThrow();
     } finally {
       await rm(subRepo, { recursive: true, force: true });
@@ -4523,18 +4521,18 @@ describe('teardown', () => {
 
     const report = await store.teardown({ liveAgentIds: live });
     expect(report.join('\n')).toContain(
-      `kept ${join('.tower', 'worktrees', mission.worktree)} (live agent: w-live)`,
+      `已保留 .tower/worktrees/${mission.worktree} (运行中 agent: w-live)`,
     );
     expect((await stat(worktreeOf(mission))).isDirectory()).toBe(true);
 
     const forced = await store.teardown({ force: true, liveAgentIds: live });
     expect(forced.join('\n')).toContain(
-      `kept ${join('.tower', 'worktrees', mission.worktree)} (live agent: w-live)`,
+      `已保留 .tower/worktrees/${mission.worktree} (运行中 agent: w-live)`,
     );
     expect((await stat(worktreeOf(mission))).isDirectory()).toBe(true);
 
     const settled = await store.teardown({ liveAgentIds: new Set() });
-    expect(settled.join('\n')).toContain(`removed ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(settled.join('\n')).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
     await expect(stat(worktreeOf(mission))).rejects.toThrow();
   });
 
@@ -4547,12 +4545,12 @@ describe('teardown', () => {
     });
 
     const report = await store.teardown({ exclude: [mission.worktree, 'wt-999'] });
-    expect(report.join('\n')).toContain(`kept ${join('.tower', 'worktrees', mission.worktree)} (excluded)`);
-    expect(report.join('\n')).toContain('excluded worktree "wt-999" matched no mission worktree');
+    expect(report.join('\n')).toContain(`已保留 .tower/worktrees/${mission.worktree} (已排除)`);
+    expect(report.join('\n')).toContain('exclude 里的工作树 "wt-999" 没有对应的任务工作树');
     expect((await stat(worktreeOf(mission))).isDirectory()).toBe(true);
 
     const after = await store.teardown();
-    expect(after.join('\n')).toContain(`removed ${join('.tower', 'worktrees', mission.worktree)}`);
+    expect(after.join('\n')).toContain(`已移除 .tower/worktrees/${mission.worktree}`);
   });
 
   it('dry run reports the decisions without changing worktrees, state, or the log', async () => {
@@ -4598,20 +4596,20 @@ describe('teardown', () => {
       liveAgentIds: new Set(['agent-dry-live']),
     });
     const text = report.join('\n');
-    expect(text).toContain(`would remove ${join('.tower', 'worktrees', clean.worktree)}`);
-    expect(text).toContain(`would keep ${join('.tower', 'worktrees', dirty.worktree)} (uncommitted changes`);
-    expect(text).toContain(`would keep ${join('.tower', 'worktrees', live.worktree)} (live agent: w-dry-live)`);
-    expect(text).toContain(`already removed ${join('.tower', 'worktrees', gone.worktree)}`);
-    expect(text).not.toMatch(/(^|\n)removed \.tower[\\/]worktrees/);
-    expect(text).not.toContain(`excluded worktree "${gone.worktree}" matched no mission worktree`);
+    expect(text).toContain(`将移除 .tower/worktrees/${clean.worktree}`);
+    expect(text).toContain(`将保留 .tower/worktrees/${dirty.worktree} (未提交的改动`);
+    expect(text).toContain(`将保留 .tower/worktrees/${live.worktree} (运行中 agent: w-dry-live)`);
+    expect(text).toContain(`已移除 .tower/worktrees/${gone.worktree}`);
+    expect(text).not.toMatch(/(^|\n)removed \.tower\/worktrees/);
+    expect(text).not.toContain(`exclude 里的工作树 "${gone.worktree}" 没有对应的任务工作树`);
     expect((await stat(worktreeOf(clean))).isDirectory()).toBe(true);
     expect((await stat(worktreeOf(dirty))).isDirectory()).toBe(true);
     expect((await stat(worktreeOf(live))).isDirectory()).toBe(true);
     expect(await store.recentLog(200)).toEqual(logBefore);
 
     const real = await store.teardown({ liveAgentIds: new Set(['agent-dry-live']) });
-    expect(real.join('\n')).toContain(`removed ${join('.tower', 'worktrees', clean.worktree)}`);
-    expect(real.join('\n')).toContain(`kept ${join('.tower', 'worktrees', live.worktree)} (live agent: w-dry-live)`);
+    expect(real.join('\n')).toContain(`已移除 .tower/worktrees/${clean.worktree}`);
+    expect(real.join('\n')).toContain(`已保留 .tower/worktrees/${live.worktree} (运行中 agent: w-dry-live)`);
   });
 });
 
@@ -4626,11 +4624,11 @@ describe('addWorktree branch ownership', () => {
 
     const state = await store.load();
     await expect(store.addWorktree(mission!.worktree, mission!.branch, state.base)).rejects.toThrow(
-      /not owned by any tower mission/,
+      /不归任何 tower 任务所有/,
     );
   });
 
-  it('creates the mission branch atomically, refusing an existing ref instead of checking it out', async () => {
+  it('creates the 任务分支 atomically, refusing an existing ref instead of checking it out', async () => {
     await git(repo, 'branch', 'feat/taken');
     const target = join(repo, 'wt-taken');
 
@@ -4649,7 +4647,7 @@ describe('addWorktree branch ownership', () => {
 
     const state = await store.load();
     await expect(store.addWorktree(mission!.worktree, mission!.branch, state.base)).rejects.toThrow(
-      /not owned by any tower mission/,
+      /不归任何 tower 任务所有/,
     );
   });
 
@@ -4666,7 +4664,7 @@ describe('addWorktree branch ownership', () => {
       );
 
     expect(retry).toBeInstanceOf(Error);
-    expect((retry as Error).message).not.toMatch(/not owned by any tower mission/);
+    expect((retry as Error).message).not.toMatch(/不归任何 tower 任务所有/);
   });
 
   it('allows re-adding the worktree of a mission that already has an owner', async () => {
@@ -4884,7 +4882,7 @@ describe('state lock recovery and prepared writes', () => {
     const driver = waiter as unknown as LockDriver;
     try {
       await expect(driver.withStateLock(async () => {})).rejects.toThrow(
-        /timed out.*tower state lock/s,
+        /锁.*超时/s,
       );
       expect(await driver.reapStaleStateLock(lockPath)).toBe(false);
       expect(await readFile(lockPath, 'utf8')).toContain('token=live');
@@ -5213,7 +5211,7 @@ describe('state lock recovery and prepared writes', () => {
     const entry = rosterEntry({ name: 'w1', kind: 'worker', missionId: mission!.id });
 
     await expect(store.registerSpawnedAgent(entry, { id: 'M99', owner: 'w1' })).rejects.toThrow(
-      /unknown mission/,
+      /未知任务/,
     );
     let state = await store.load();
     expect(state.roster.agents).toEqual([]);

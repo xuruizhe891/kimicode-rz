@@ -6,6 +6,21 @@
       "why": "A path in the upstream earendil-works/pi repository that pi-tui is forked from, not in this one."
     },
     {
+      "file": "AGENTS.md",
+      "reference": "docs/01-rules.md",
+      "why": "The rule documents live in the 0802 documentation repository at /mnt/sda3/0621V2-mt798x-6.6-mtwifi-auto-20260802-230353/docs/, not in this repository."
+    },
+    {
+      "file": "AGENTS.md",
+      "reference": "docs/02-engineering.md",
+      "why": "Same as docs/01-rules.md: it lives in the 0802 documentation repository."
+    },
+    {
+      "file": "AGENTS.md",
+      "reference": "docs/03-知识文档使用指南.md",
+      "why": "Same as docs/01-rules.md: it lives in the 0802 documentation repository."
+    },
+    {
       "file": "packages/pi-tui/AGENTS.md",
       "reference": "packages/tui",
       "why": "A path in the upstream earendil-works/pi repository that pi-tui is forked from, not in this one."
