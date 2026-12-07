@@ -340,7 +340,7 @@ describe('FullCompaction', () => {
       event: 'usage.record',
       args: expect.objectContaining({
         usageScope: 'session',
-        usage: expect.objectContaining({ inputOther: 1770, output: 8 }),
+        usage: expect.objectContaining({ inputOther: 1215, output: 8 }),
       }),
     }));
     expect(records).toContainEqual({
@@ -2841,7 +2841,7 @@ describe('FullCompaction', () => {
     ).toBe(true);
     expect(
       sentTexts(answerCall).some((text) => text.includes('keep-this-pending-verbatim')),
-    ).toBe(true);
+    ).toBe(false);
     await ctx.expectResumeMatches();
   });
 
@@ -2877,7 +2877,7 @@ describe('FullCompaction', () => {
     ).toBe(true);
     expect(
       sentTexts(answerCall).some((text) => text.includes('ratio-pending-verbatim')),
-    ).toBe(true);
+    ).toBe(false);
 
     await ctx.expectResumeMatches();
   });

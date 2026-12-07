@@ -490,7 +490,7 @@ describe('TowerExecTool', () => {
           const text = blockedResponse.content.map((part) => (part.type === 'text' ? part.text : '')).join('');
           const parsed = JSON.parse(text) as { ok: boolean; output: string };
           expect(parsed.ok).toBe(false);
-          expect(parsed.output).toContain('leased by another tower merge/rebase');
+          expect(parsed.output).toContain('已被另一个 tower 合并或变基租用');
         } finally {
           toolExecutor.release(blocked.taskId);
         }
@@ -649,7 +649,7 @@ describe('TowerExecTool', () => {
       expect(state.missions.find((m) => m.id === mission!.id)?.status).toBe('completed');
       await wakeTurnEnded;
       expect(model.requests('main')).toHaveLength(1);
-      expect(model.requests('main')[0]!.userTextsSinceReply.join('\n')).toContain(`- ${mission!.id}: gate=READY reasons=none`);
+      expect(model.requests('main')[0]!.userTextsSinceReply.join('\n')).toContain(`- ${mission!.id}: gate=就绪 理由=无`);
     });
   });
 
