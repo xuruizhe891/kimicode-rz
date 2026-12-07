@@ -769,7 +769,7 @@ export class TowerSpawnOp implements ExecutableTool<TowerSpawnInput> {
         ? '这次独立审查仅供参考:它不能替代由 reviewer=tower 在确切分支 tip 上记录的产物验收。'
         : '只有在确切分支 tip 上的干净评审且合并结论为 "merge",tower 才能合并。') +
       '标准的评审结果通知会自动存入——不要再发一次手工 tower.send。\n' +
-      '2. 提交 status "clean" 之前,等待你启动的所有后台验证进程结束并确认其退出结果——后台任务仍在运行时 tower.review 拒绝 "clean"。然后以结构化的审查总结收尾。'
+      '2. 提交 status "clean" 之前,等待你启动的所有后台验证进程结束并确认其退出结果——后台任务仍在运行时 tower.review 拒绝 "clean"。然后以结构化的审查总结收尾。' +
       extra
     );
   }
