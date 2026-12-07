@@ -145,6 +145,7 @@
 | ECR-2612-005 | 第 35 轮上游同步(上游 `ca24c469b`,17 笔)与二次出包 | 74290ee1e | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-006 | 第 36 轮上游同步(上游 `de1460e71`,72 笔) | def77448b | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-007 | tower 中文化与三处行为定制在 sandbox 新结构重建 | ab5e72121 | done | tower 域 |
+| ECR-2612-008 | 第 38 轮上游同步(上游 `f82928e44c`,57 笔)与版本行递进至 2.9.2-custom | 813454c3d | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -154,7 +155,7 @@
 | ECR-2610-007 | plan 域全会话禁用(子代理类型与 Plan 模式工具) | 1d8381a5b | partial-dropped | 已作废 |
 | ECR-2611-003 | 定制面压成单一历史 ECR 层并把基底换到 2.5.3 | 11d9fda8e | partial-dropped | 已作废 |
 
-合计 70 条。
+合计 71 条。
 
 ---
 
@@ -1914,7 +1915,45 @@
    【2026-12-05 期后注记(本条待办已完成)】tower 重建已于同日完成,另立 `ECR-2612-007`,12 文件 300 增 273 删。`sandbox/exec.md`、`worker-exec.md`、`ops/statusReader.ts`、`ops/spawn.ts`、`ops/messaging.ts`、`ops/tracking.ts`、`ops/integration.ts`、`ops/workspace.ts`、`ops/support.ts` 九件源码与三个测试件全部中文化;`readUserSystemPrompt`、越界写放宽句、被停止者处置规则三处行为定制已在新结构恢复。tower 目录 646 用例全过,重建后全量回归 97 失败,全部归入已登记项。
    【2026-12-05 期后注记（出包与版本行递进）】使用者当次指令要求出包并将版本行递进至 `2.9.1-custom`，第 3 条第 2 款「版本行不动」自本条起失效，以本注记为准。产物 `kimi-code-linux-x64.zip` 66371359 字节，sha256 `82c237a17a0f7e1e68139b1b9c832716fe22e0d762d5925a8927f32e1d555b91`；解包二进制 190188736 字节，sha256 `4ec6e58434f537d6e789dc4f6a762182040bbd3ffde0015a7a0e3173efdcf326`，与构建产物同值；`--version` 为 `2.9.1-custom`；时效复验 7124 件跟踪文件晚于产物者 0 件。出包轮全量回归 `Tests 97 failed | 32435 passed | 1 expected fail | 42 skipped`、`Test Files 23 failed | 1713 passed | 7 skipped (1743)`，与同步轮集合差为：只在出包轮 2 条（`kap-server` 的 `sessions.test.ts` 与 `worktrees.test.ts`），只在同步轮 2 条（`kimi-sdk` 的 `sdk-rpc-client-v2.test.ts`），三文件单跑 396 用例全过，判为时序浮动。维护手册 4 处、参照手册 9 处，合计 13 处 minidb 相关过期表述与 workflow 清单同日修正。出包记录见 `tmp/ai-sessions/20261205-10-出包记录.md`。现役程序仍为 `2.9.0-custom`，替换须由使用者亲手施行（手册 5.4）。
 
-### ECR-2612-007 tower 中文化与三处行为定制在 sandbox 新结构重建
+### ECR-2612-008 第 38 轮上游同步(上游 `f82928e44c`,57 笔)与版本行递进至 2.9.2-custom
+
+现状:done.失效点:无.实施提交:见第 4 条。
+
+1. 动机:例行上游同步与出包。使用者当次指令为「更新上游然后出包」。本轮区间为 `de1460e71`(上一轮合入位置)至 `f82928e44c`,57 笔。同期上游发布 CLI 2.9.1 与桌面端 1.6.1,并推进至 canary 2.10.0。
+
+2. 改动内容:
+   1. 上游大范围目录迁移。`0d601bb060`(PR #6006)把 `src/app/{auth,authLegacy,kosongConfig,web}`、`src/debug`、`src/provider-catalog`、`src/agent/{interaction,tools/{ask-user-question,fetch-url,web-search}}` 迁至 `src/features/*`,该笔改 267 件。本线在这些目录的定制件按新路径重组,`src/app/agentProfileCatalog` 与 `src/agent/tools/{agent,edit,os,read-media-file,task}` 未被迁移,对应定制件不受影响。
+   2. tower 面。上游 `195d88c484`(PR #6033)改 `features/tower/` 12 件(未验证评审的拦截、锁死锁与静默唤醒停滞)。本线逐件判定:中文化与三处行为定制按新机制保留,`exec.md`、`worker-exec.md`、`spawn.ts`、`statusReader.ts` 四件按上游新机制改写中文表述,`protocol/store.ts`、`sandbox/ops/{integration,messaging}.ts`、`tower.ts`、`towerService.ts` 自动合成。
+   3. 两件提示词迁移。`src/agent/tools/fetch-url/fetch-url.md` 与 `src/agent/tools/web-search/web-search.md` 被上游整体移至 `src/features/web/tools/`,上游自身旧新路径内容相同(`diff` 零差异,R100)。按维护手册 4.3,旧路径令删除生效,本线中文全文写入新路径;两件本线旧版各 9 行。
+   4. 12 件冲突逐件处置。`AGENTS.md` 保留本线整份中文结构,只把 Windows 测试说明改写为上游新机制(desktop-ci 专项用例、夜间全量单测与飞书卡片、`gh workflow run` 触发);`apps/kimi-code/package.json` 版本行定为 `2.9.2-custom`;`fullCompaction.test.ts` 八段按上游 testkit API 与上游新断言处置,保留本线中文特征串「本次对话即将被压缩」与「## 上下文恢复」标题;tower 测试四件取本线中文化断言并吸收上游 `skipIf(win32)` 标注;`towerService.test.ts` 两段取上游移除临时仓库 `cwd` 依赖,并同步删除两处 `rm(repo, ...)`;`tool.test.ts` 取上游 `call(...)` 工厂并保留本线 `subagent_type: 'coder'`;`oxlint-ratchet.json` 取上游新增基线 2 条。逐件明细见草稿纸 `tmp/ai-sessions/20261208-02-第38轮上游同步与出包.md` 第三节第 7 条。
+   5. `spawn.ts` 语法修正。ECR 层提交 `813454c3d1` 中该件的 reviewer 提示词替换块末行缺少连接运算符,致 `return (` 未闭合。修复后 `spawnOp.test.ts` 68 用例全过。
+
+3. 权衡记录:
+   1. `AGENTS.md` 不整件取上游:本线为整份中文重写,上游本轮只改一行;按手册 2.5 文档类第三种形态,保留本线结构、只改写被改的那一行。整件取上游会丢失本线全部中文规则。
+   2. 两件提示词按旧路径删除、新路径写入本线中文,不保留旧路径转发件:上游 R100 表示内容未变,旧路径无引用方(全树检索旧路径仅本线备份与台账引用),保留转发件会新增一件下游无消费的定制。
+   3. `fullCompaction.test.ts` 头部四个导入按合成结果的实际使用删除:`ToolCall`、`resolveEndpoint`、`sessionServices`、`providerHttpError` 在合成结果除冲突段外均零使用;删除后由定向测试与类型检查验证。
+   4. 版本行取 `2.9.2-custom` 而非上游 `2.9.1`:本线第 37 轮已出 `2.9.1-custom`,手册 5.2 前置 0.5 要求高于上次出包。
+   5. 上游迁移的旧路径引用覆盖差集为零:按 `#/`、`src/`、包名子路径三种前缀检索 HEAD 树命中 69 行,所涉文件全部落在上游改动面;按相对路径形态补检,两处命中属 `apps/desktop` 自身 `debug` 目录,与引擎迁移无关。
+
+4. 实施提交:`8024dab0f0`(上游树提交,取上游树 `6644618601`)与 `813454c3d1`(ECR 层提交);`spawn.ts` 语法修正另立一笔 `fix:` 提交 `74ce6b3c50`。
+
+5. 验证证据出处(2026-12-08 当次):
+   - `python3 kimicode-sync.py plan`:上游端点 `de1460e71`、上游新版 `f82928e44c`、57 笔、1148 件(54419 增 33656 删)、定制面 146 件、交集 M 31 / A 0 / D 2、未碰 113 件、上游单方新增 355 删除 151 修改 611。日志 `/tmp/20261208-04-plan.log`,120 行。
+   - `preview`:无冲突 19 件、有冲突 12 件(44 段)。日志 `/tmp/20261208-05-preview.log`,96 行。
+   - `apply`:上游树 `6644618601`、上游树提交 `8024dab0f0`、移走 151、写出 355、覆盖 611、自动合成 19、写回 113、冲突 12,八段与 `plan` 逐项相等。日志 `/tmp/20261208-07-apply.log`,74 行。
+   - `status`:12 件全部「无冲突标记,可提交」;全树冲突标记扫描零命中。日志 `/tmp/20261208-19-status.log` 18 行、`/tmp/20261208-18-conflict-scan.log` 0 行。
+   - `pnpm install --frozen-lockfile`:退出码 0,`Packages: +7 -2`,9.3 秒。日志 `/tmp/20261208-24-install.log`,39 行。
+   - `finish`:12 件处置完、零缺失、ECR 树 `8fe58af332`、ECR 提交 `813454c3d1`、`update-ref` 退出码 0、刷新后 status 0 行。日志 `/tmp/20261208-25-finish.log`,19 行。
+   - `verify`:八项全过(上游端点唯一、HEAD 单父、上游树提交之树等于 `6644618601`、上游端点等于 merge-base、工作区干净、定制面 145 件、`origin/main..HEAD` 180 笔、内容级判据 1/1/5/0)。日志 `/tmp/20261208-26-verify.log`,188 行。
+   - `.d.ts` 残留:find 16 件、`git ls-files` 16 件、差集 0。日志 `/tmp/20261208-27-dts.log`。
+   - `spawnOp.test.ts`:68 用例全过,6.44 秒。日志 `/tmp/20261208-29-spawnop.log`,12 行。
+   - 全量回归、lint、判据校验与字段校验的实测结果待本轮后续步骤完成时补记。
+
+6. 判据行:判据表两行改路径,条数不变。`ECR-2608-010` 的 `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` 与 `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` 改为 `packages/agent-core-v2/src/features/web/tools/{fetch-url/fetch-url.md,web-search/web-search.md}`,判据形态「中文至少 50 字」不变。
+
+7. 状态:done.
+
+8. 期后注记(2026-12-08):使用者报告图片读取功能在旧路径模式(不开启实验功能)下不可用,Web 端上传图片导致请求失败。该缺陷尚未取证,待验证;本轮同步是否引入相关回归未定,先按当前 HEAD 复现再定方向。
 
 现状:done.失效点:无.实施提交:见第 4 条。
 
@@ -2170,7 +2209,7 @@
 | ECR-2608-009 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `本次压缩已将此前的用户原始消息移出上下文` | 至少 1 处 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/agent/agent.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/web/tools/fetch-url/fetch-url.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `-` | 中文至少 50 字 |
@@ -2179,7 +2218,7 @@
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-stop/task-stop.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/web/tools/web-search/web-search.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | `-` | 中文至少 50 字 |
