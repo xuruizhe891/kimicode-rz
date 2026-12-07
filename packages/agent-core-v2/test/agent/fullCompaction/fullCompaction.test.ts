@@ -3622,7 +3622,7 @@ describe('FullCompaction context recovery pointer', () => {
     });
   }
 
-  it('appends the journal location and window line ranges to the model-facing note', async () => {
+  it('records the journal line range but does not append a recovery pointer', async () => {
     const { ctx, model } = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     ctx.appendExchange(2, 'recent user two', 'recent assistant two', 40);
@@ -3631,22 +3631,17 @@ describe('FullCompaction context recovery pointer', () => {
 
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
-    const end = record!.wireLines!.end;
-    expect(end).toBeGreaterThan(1);
+    expect(record!.wireLines!.end).toBeGreaterThan(1);
     const note = noteText(ctx);
     expect(note).toContain('Compacted summary.');
-    expect(note).toContain('## 上下文恢复');
-    expect(note).toContain(`${JOURNAL_HOME}/`);
-    expect(note).toContain('/wire.jsonl');
-    expect(note).toContain(`window 1: lines 1–${String(end)}   ← the conversation this note summarizes`);
-    expect(note).toContain(`window 2 (the one you are in now) starts at line ${String(end + 1)}`);
-    expect(note).toContain('context.append_loop_event');
+    expect(note).not.toContain('## 上下文恢复');
+    expect(note).not.toContain('## Context Recovery');
     expect(record?.summary).not.toContain('## 上下文恢复');
-    expect(record?.contextSummary).toContain('## 上下文恢复');
+    expect(record?.contextSummary).not.toContain('## 上下文恢复');
     await ctx.expectResumeMatches();
   });
 
-  it('lists every earlier window after repeated compactions', async () => {
+  it('records continuous window line ranges after repeated compactions', async () => {
     const { ctx, model } = recoveryAgent(appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)));
     ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
     await compactOnce(ctx, model, 'First summary.');
@@ -3659,12 +3654,9 @@ describe('FullCompaction context recovery pointer', () => {
     expect(secondLines.start).toBe(firstLines.end + 1);
     expect(secondLines.end).toBeGreaterThan(secondLines.start);
     const note = noteText(ctx);
-    expect(note).toContain(`window 1: lines 1–${String(firstLines.end)}\n`);
-    expect(note).not.toContain(`window 1: lines 1–${String(firstLines.end)}   ←`);
-    expect(note).toContain(
-      `window 2: lines ${String(secondLines.start)}–${String(secondLines.end)}   ← the conversation this note summarizes`,
-    );
-    expect(note).toContain(`window 3 (the one you are in now) starts at line ${String(secondLines.end + 1)}`);
+    expect(note).toContain('Second summary.');
+    expect(note).not.toContain('## 上下文恢复');
+    expect(note).not.toContain('## Context Recovery');
     await ctx.expectResumeMatches();
   });
 
@@ -3681,6 +3673,7 @@ describe('FullCompaction context recovery pointer', () => {
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
     const note = noteText(ctx);
+    expect(note).not.toContain('## 上下文恢复');
     expect(note).not.toContain('## Context Recovery');
     expect(note).not.toContain('doomed user two');
     await ctx.expectResumeMatches();
@@ -3695,8 +3688,8 @@ describe('FullCompaction context recovery pointer', () => {
 
     const [record] = applyCompactionRecords(ctx);
     expect(record?.wireLines).toEqual({ start: 1, end: expect.any(Number) });
-    expect(noteText(ctx)).not.toContain('Context Recovery');
-    expect(record?.contextSummary).not.toContain('Context Recovery');
+    expect(noteText(ctx)).not.toContain('上下文恢复');
+    expect(record?.contextSummary).not.toContain('上下文恢复');
   });
 
   it('starts the window after the latest context.clear record', async () => {
@@ -3722,30 +3715,9 @@ describe('FullCompaction context recovery pointer', () => {
     expect(record!.wireLines!.end).toBeGreaterThan(clearLine);
     const note = noteText(ctx);
     expect(note).toContain('Post-clear summary.');
+    expect(note).not.toContain('## 上下文恢复');
     expect(note).not.toContain('## Context Recovery');
     expect(note).not.toContain('window 1: lines 1–');
-  });
-
-  it('counts the appended recovery footer into the compacted token floor', async () => {
-    const withFooter = recoveryAgent(
-      appService(IFileSystemStorageService, locatedStorage(JOURNAL_HOME)),
-    );
-    const bare = recoveryAgent();
-    for (const { ctx, model } of [withFooter, bare]) {
-      ctx.appendExchange(1, 'old user one', 'old assistant one', 20);
-      ctx.appendExchange(2, 'recent user two', 'recent assistant two', 40);
-      await compactOnce(ctx, model, 'Compacted summary.');
-    }
-
-    const [footerRecord] = applyCompactionRecords(withFooter.ctx);
-    const contextSummary = footerRecord!.contextSummary!;
-    const footer = contextSummary.slice(contextSummary.indexOf('## 上下文恢复'));
-    expect(footer.length).toBeGreaterThan(0);
-    const withFooterTokens = withFooter.ctx.tokenCounting.get().size;
-    const bareTokens = bare.ctx.tokenCounting.get().size;
-    expect(withFooterTokens - bareTokens).toBe(
-      withFooter.ctx.get(ISessionTokenCountingService).estimateText(footer),
-    );
   });
 
   it('never tells the summarizer a recovery pointer follows the summary', () => {
