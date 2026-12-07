@@ -1927,6 +1927,7 @@
    3. 两件提示词迁移。`src/agent/tools/fetch-url/fetch-url.md` 与 `src/agent/tools/web-search/web-search.md` 被上游整体移至 `src/features/web/tools/`,上游自身旧新路径内容相同(`diff` 零差异,R100)。按维护手册 4.3,旧路径令删除生效,本线中文全文写入新路径;两件本线旧版各 9 行。
    4. 12 件冲突逐件处置。`AGENTS.md` 保留本线整份中文结构,只把 Windows 测试说明改写为上游新机制(desktop-ci 专项用例、夜间全量单测与飞书卡片、`gh workflow run` 触发);`apps/kimi-code/package.json` 版本行定为 `2.9.2-custom`;`fullCompaction.test.ts` 八段按上游 testkit API 与上游新断言处置,保留本线中文特征串「本次对话即将被压缩」与「## 上下文恢复」标题;tower 测试四件取本线中文化断言并吸收上游 `skipIf(win32)` 标注;`towerService.test.ts` 两段取上游移除临时仓库 `cwd` 依赖,并同步删除两处 `rm(repo, ...)`;`tool.test.ts` 取上游 `call(...)` 工厂并保留本线 `subagent_type: 'coder'`;`oxlint-ratchet.json` 取上游新增基线 2 条。逐件明细见草稿纸 `tmp/ai-sessions/20261208-02-第38轮上游同步与出包.md` 第三节第 7 条。
    5. `spawn.ts` 语法修正。ECR 层提交 `813454c3d1` 中该件的 reviewer 提示词替换块末行缺少连接运算符,致 `return (` 未闭合。修复后 `spawnOp.test.ts` 68 用例全过。
+   6. 压缩域测试适配。`loopEventFold.test.ts` 的「tracks the live context length across compaction」按本线双常量实得 7 条改断言,并将 origin 索引后移、补 `compaction_elision` 结构断言;棘轮基线删除 `fullCompaction.test.ts`:2 一行。
 
 3. 权衡记录:
    1. `AGENTS.md` 不整件取上游:本线为整份中文重写,上游本轮只改一行;按手册 2.5 文档类第三种形态,保留本线结构、只改写被改的那一行。整件取上游会丢失本线全部中文规则。
@@ -1935,7 +1936,7 @@
    4. 版本行取 `2.9.2-custom` 而非上游 `2.9.1`:本线第 37 轮已出 `2.9.1-custom`,手册 5.2 前置 0.5 要求高于上次出包。
    5. 上游迁移的旧路径引用覆盖差集为零:按 `#/`、`src/`、包名子路径三种前缀检索 HEAD 树命中 69 行,所涉文件全部落在上游改动面;按相对路径形态补检,两处命中属 `apps/desktop` 自身 `debug` 目录,与引擎迁移无关。
 
-4. 实施提交:`8024dab0f0`(上游树提交,取上游树 `6644618601`)与 `813454c3d1`(ECR 层提交);`spawn.ts` 语法修正一笔 `fix:` 提交 `74ce6b3c50`;压缩恢复脚注补回与测试适配一笔 `fix(agent-core-v2):` 提交 `79b1ddde4b`。
+4. 实施提交:`8024dab0f0`(上游树提交,取上游树 `6644618601`)与 `813454c3d1`(ECR 层提交);`spawn.ts` 语法修正一笔 `fix:` 提交 `74ce6b3c50`;压缩恢复脚注补回与测试适配一笔 `fix(agent-core-v2):` 提交 `79b1ddde4b`;`loopEventFold` 断言适配一笔 `test(agent-core-v2):` 提交 `37b4f72b7`;棘轮基线下调一笔 `fix:` 提交 `b9d9fa382`;恢复页脚摘除定制一笔 `fix(agent-core-v2):` 提交 `2be3c8004`。
 
 5. 验证证据出处(2026-12-08 当次):
    - `python3 kimicode-sync.py plan`:上游端点 `de1460e71`、上游新版 `f82928e44c`、57 笔、1148 件(54419 增 33656 删)、定制面 146 件、交集 M 31 / A 0 / D 2、未碰 113 件、上游单方新增 355 删除 151 修改 611。日志 `/tmp/20261208-04-plan.log`,120 行。
@@ -1953,13 +1954,24 @@
    - 判据校验:`python3 kimicode-ecr-check.py --quiet` 判据 168 条全过、退出码 0,上游引用 `f82928e44c`(`/tmp/20261208-30-ecr-check.log`)。
    - 字段校验:`python3 kimicode-ledger-field-check.py --quiet` 条目 73、冻结缺项 17、无新增缺项(`/tmp/20261208-31-field-check.log`)。
    - `pnpm install --frozen-lockfile`:见前条。
-   - 全量回归第二轮与 lint 的实测结果待本轮后续步骤完成时补记。
+   - 全量回归第二轮:`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`,退出码 1,耗时 600.24 秒,`Test Files 20 failed | 1735 passed | 7 skipped (1762)`、`Tests 66 failed | 32893 passed | 1 expected fail | 48 skipped (33008)`(日志 `/tmp/20261208-54-regression-sync2.log`,28507 行)。与第一轮集合差:只在第一轮 8 条(`fullCompaction` 6、`execTool` 2),只在第二轮 0 条。
+   - 压缩域定向首跑发现 `loopEventFold.test.ts` 1 条失败,根因为本线双常量 2/1 致省略标记插入(上游 20000/2000);按参照手册第四节第一类改断言为本线实得 7 条并补 `compaction_elision` 结构断言,提交 `37b4f72b7`;单跑 28 用例全过(`/tmp/20261208-60-loopfold.log`),压缩域定向 223 用例全过(`/tmp/20261208-61-compaction2.log`)。
+   - 补充测试:两条 typecheck 均退出 0(`/tmp/20261208-62-tc-agentcore.log`、`/tmp/20261208-63-tc-core.log`);pi-tui `tests 1266`、`pass 1264`、`fail 0`、`skipped 2`(`/tmp/20261208-64-pi-tui.log`)。
+   - 全量回归第三轮(提交后工作区状态):`Test Files 20 failed | 1735 passed | 7 skipped (1762)`、`Tests 67 failed | 32892 passed | 1 expected fail | 48 skipped (33008)`(日志 `/tmp/20261208-65-regression-sync3.log`,28699 行)。与第二轮集合差:转绿 1 条(`loopEventFold`),新增 2 条(`store.test.ts` 并发锁回收用例与 `sdk-rpc-client-v2.test.ts` 15000ms 超时),两文件单跑均通过(store 235 过 3 条已登记环境失败,`/tmp/20261208-68-store-single.log`;kimi-sdk 191 全过,`/tmp/20261208-69-sdk-single.log`),判为时序浮动。
+   - 全量回归第四轮(页脚摘除恢复后):`Test Files 19 failed | 1736 passed | 7 skipped (1762)`、`Tests 66 failed | 32892 passed | 1 expected fail | 48 skipped (33007)`(日志 `/tmp/20261208-89-regression-sync4.log`,28499 行)。与第二轮集合差:转绿 1 条(`loopEventFold`),新增 1 条(`store.test.ts` 并发锁回收用例,与第三轮同一条,单跑通过),无其他新增。
+   - 恢复页脚摘除:第三轮后判据校验报出 `ECR-2609-001` 与 `ECR-2611-026` 两条,特征 `contextSummary = recoveryFooter` 期望零处;查台账确认该行为使用者 2026-09-05 确认的页脚摘除定制,前笔 `79b1ddde4b` 补回页脚属撤销定制;`2be3c8004` 恢复 `contextSummary: summaryText` 与纯 `summaryOutputTokens`,测试恢复六个本线形态用例并删除 footer token 计数用例;压缩域定向 222 用例全过(`/tmp/20261208-84-compaction3.log`),typecheck 退出 0(`/tmp/20261208-85-tc2.log`),lint 退出 0(`/tmp/20261208-86-lint3.log`);提交后判据 168 条全过(`/tmp/20261208-88-ecr-check3.log`)。
+   - `pnpm lint`:首跑退出码 1,棘轮基线 `fullCompaction.test.ts`:2 与实际 0 不符;运行 `node scripts/checks/ratchet.mjs --update` 下调(2585→2583 findings、749→748 files),提交 `b9d9fa382`;复跑退出码 0(`check-comments: OK (5870 files)`、`oxlint: 6011 files have no findings`、`ratchet: 72 rules frozen at 2583 findings in 748 files`)(`/tmp/20261208-72-lint2.log`,21 行)。
+   - 出包前置:工作区零改动、分支 `rz-custom`;`auto_install=false` 与 `KIMI_CODE_NO_AUTO_UPDATE=1` 在位;外置盘 `ok`;版本行 `2.9.2-custom`;`pnpm install --frozen-lockfile` 退出码 0(`/tmp/20261208-57-install.log`,24 行);整仓备份 `kimicode-repo-auto-20261208-022722.tar`,2.9G,`consistency=clean`、`verify_tar=ok`,`head=b9d9fa382`(`/tmp/20261208-73-backup.log`,12 行)。
+   - `.d.ts` 残留:find 16、`git ls-files` 16、差集 0,输出「无需处理」。
+   - 四步构建:`Web assets OK`(783 entries,`/tmp/20261208-74-webassets.log`);`==> Native build complete`(`/tmp/20261208-75-sea.log`,49 行);`Native smoke passed: .../dist-native/bin/linux-x64/kimi`(`/tmp/20261208-76-smoke.log`,7 行);`Wrote native artifact:` 与 `Wrote artifact checksum:`(`/tmp/20261208-77-package.log`,6 行)。
+   - 产物校验:zip 66390397 字节、sha256 `73cf2ff9aded44f7c2598a5952020eb42488cebdedda78749dac6c6770c7945f`,`sha256sum -c` 输出「成功」;解包 `/tmp/kimi-new/kimi` 190188736 字节、sha256 `f7bc4b88a2028137553739d25a18e935125cad4d8b302447a624db8f9b3580ce`,与构建产物同值;`--version` 输出 `2.9.2-custom`;时效复验 `git ls-files` 7329 件、晚于产物者 0 件(`/tmp/20261208-80-freshness.log`);artifacts 目录本次产物只有 zip 与 `.sha256`,`.tar.gz` 与 `.zst` 为 12-04 至 12-05 旧副产物。
+   - 出包记录:`tmp/ai-sessions/20261208-03-出包记录.md`。
 
 6. 判据行:判据表两行改路径,条数不变。`ECR-2608-010` 的 `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` 与 `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` 改为 `packages/agent-core-v2/src/features/web/tools/{fetch-url/fetch-url.md,web-search/web-search.md}`,判据形态「中文至少 50 字」不变。
 
 7. 状态:done.
 
-8. 期后注记(2026-12-08):使用者报告图片读取功能在旧路径模式(不开启实验功能)下不可用,Web 端上传图片导致请求失败。该缺陷尚未取证,待验证;本轮同步是否引入相关回归未定,先按当前 HEAD 复现再定方向。
+8. 期后注记(2026-12-08):使用者报告图片读取功能在旧路径模式(不开启实验功能)下不可用,Web 端上传图片导致请求失败。补充取证:两张图片均为网页端发送,失败发生在手机端网页,失败形似 403 请求且本地 magipie 反代后端无该请求记录,界面曾出现一条字迹闪烁、无法看清的媒体错误;同日在终端会话中 `ReadMediaFile` 读取同一媒体目录的 PNG 成功(268755 字节、1545x972)。使用者复测未再现失败,判为待复现;候选方向为手机端所访问的服务链路与本地反代不一致、403 来自中继或认证层。未定位,不宣称修复。
 
 现状:done.失效点:无.实施提交:见第 4 条。
 
