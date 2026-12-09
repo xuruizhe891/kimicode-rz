@@ -15,7 +15,7 @@ import type { ExecutableTool } from '#/tool/toolContract';
 
 import { recordingTelemetry, type TelemetryRecord } from '../../app/telemetry/stubs';
 import { runWillBeginStepHooks } from '../../agent/loop/stubs';
-import { createTestAgent, type TestAgentContext } from '../../harness';
+import { openTestAgent, type TestAgentContext } from '../../harness';
 
 const notifyToolStub: ExecutableTool = {
   name: NOTIFY_USER_TOOL_NAME,
@@ -61,7 +61,7 @@ describe('AgentNotifyUserNudgeService', () => {
 
   async function start(uiCapabilities: readonly HostUiCapability[]): Promise<void> {
     telemetry = [];
-    ctx = createTestAgent({ autoConfigure: false, telemetry: recordingTelemetry(telemetry) });
+    ctx = await openTestAgent({ autoConfigure: false, telemetry: recordingTelemetry(telemetry) });
     Object.assign(ctx.get(IBootstrapService).args, { uiCapabilities, surface: 'desktop' });
     context = ctx.get(IAgentLoopService);
     loop = ctx.get(IAgentLoopService);
@@ -136,7 +136,7 @@ describe('AgentNotifyUserNudgeService', () => {
     appendSilentRounds(7);
     await runWillBeginStepHooks(loop);
     expect(nudgeInjections()).toHaveLength(1);
-    expect(messageText(nudgeInjections()[0]!)).toContain('8 轮工具调用');
+    expect(messageText(nudgeInjections()[0]!)).toContain('8 rounds of tool calls');
   });
 
   it('does not nudge on mid-turn text before the round threshold', async () => {

@@ -10,6 +10,6 @@ export function renderCompactionInstruction(input: CompactionInstructionInput): 
   const customInstruction = input.customInstruction?.trim() ?? '';
   return renderPrompt(compactionInstructionTemplate, {
     custom_instruction_block:
-      customInstruction.length > 0 ? `\n可选的使用者指令：\n${customInstruction}\n` : '',
+      customInstruction.length > 0 ? `\nOptional user instruction:\n${customInstruction}\n` : '',
   }).trimEnd();
 }

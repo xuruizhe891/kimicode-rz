@@ -377,6 +377,7 @@ describe('loop journal restore', () => {
     const ix = new TestInstantiationService();
     try {
       const wire = registerTestAgentWire(ix, 'wire/loop-journal', { log: recordingWireLog(persisted), agentId: 'main' });
+      await wire.open();
       const dispatcher = registerTestEventDispatcher(ix);
       const journal = new LoopJournal(wire, 'main', dispatcher);
       const entry: UserMessage = {
@@ -585,15 +586,13 @@ describe('loop journal restore', () => {
     expect(JSON.stringify(records)).toBe(beforeSnapshot);
     expect(restored.input.nextTurnId).toBe(1);
     expect(restored.input.messages!).toMatchObject([
-      { role: 'user', content: [{ type: 'text', text: 'run ' }] },
-      { role: 'user' },
-      { role: 'user', content: [{ type: 'text', text: 'ecks' }] },
+      { role: 'user', content: [{ type: 'text', text: 'run checks' }] },
       { role: 'user', content: [{ type: 'text', text: 'compacted summary' }] },
       { role: 'user' },
       { role: 'assistant', content: [{ type: 'text', text: 'done after compaction' }] },
     ]);
     expect(Object.isFrozen(restored.input.messages![0]!.content)).toBe(true);
-    expect(Object.isFrozen(restored.input.messages![5]!.content)).toBe(true);
+    expect(Object.isFrozen(restored.input.messages![3]!.content)).toBe(true);
   });
 
   it('restores settled baseline tools verbatim and deduplicates settled writes', () => {

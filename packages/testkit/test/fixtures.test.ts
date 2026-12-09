@@ -5,8 +5,8 @@ import { existsSync, realpathSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
-import type { Readable } from 'node:stream';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
+import { PassThrough, type Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { crc32, inflateSync } from 'node:zlib';
@@ -16,10 +16,11 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { createVitest, type TestProject } from 'vitest/node';
 
-import { WaitTimeoutError } from '#/errors';
+import { TestkitError, WaitTimeoutError } from '#/errors';
 import { startBrowserSite } from '#/fixtures/browser-site';
-import { CLI_BUILD_ENV, KIMI_SERVICE_URL, kimiCliBuild, kimiCliCommand, kimiCliEnv, kimiServiceStubs } from '#/fixtures/cli';
+import { CLI_BUILD_ENV, CLI_ENTRY_ENV, installedKimiCliEntry, KIMI_SERVICE_URL, kimiCliBuild, kimiCliCommand, kimiCliEnv, kimiServiceStubs } from '#/fixtures/cli';
 import { kimiConfigToml, mergeKimiConfig } from '#/fixtures/config';
 import { expectGolden, jsonDifferences, REFRESH_ENV, stableJson } from '#/fixtures/golden';
 import { isolateProcessEnv, TEST_ENV_DEFAULTS, testEnv, UNIT_TEST_SWITCHES } from '#/fixtures/env';
@@ -32,20 +33,32 @@ import {
   runGit,
   startHangingGitRemote,
 } from '#/fixtures/git';
-import { createTestHome, osHomeEnv, PRODUCT_RECORD_MAX_BYTES, productRecords, removeDirectory, UNUSUAL_PATH_PART, type TestHome } from '#/fixtures/home';
+import {
+  createTestHome,
+  osHomeEnv,
+  PRODUCT_RECORD_MAX_BYTES,
+  productRecords,
+  removeDirectory,
+  shortPathOf,
+  UNUSUAL_PATH_PART,
+  type TestHome,
+} from '#/fixtures/home';
 import { fakeMcpServer, readMcpCalls, readMcpStarts, writeMcpConfig, type McpServerEntry } from '#/fixtures/mcp';
 import { startFakeMcpHttpServer } from '#/fixtures/mcp-http';
 import { BROKEN_DATA_URLS, dataUrl, mp4Header, ONE_PIXEL_PNG_BASE64, solidPng } from '#/fixtures/media';
 import { installNetworkGuard, isLoopback, tcpTargetOf } from '#/fixtures/network';
 import { createNormalizer, FIXED_TIME, normalize, slashPathOf } from '#/fixtures/normalize';
 import { killProcessTree, nodeShellCommand, readNetworkViolations, TestProcess, type StartTestProcessOptions } from '#/fixtures/process';
+import { childProcessTree, listProcesses, processesLeftBehind, processTree, stopProcesses, trackProcesses, type ProcessEntry } from '#/fixtures/process-tree';
 import { powerShellBrowserStandIn } from '#/fixtures/powershell-browser-stand-in';
 import { repoPath } from '#/fixtures/repo';
 import { contentDigest, directoryChanges, snapshotDirectory } from '#/fixtures/snapshot';
 import { systemBrowserEnv } from '#/fixtures/system-browser';
+import { TIMEOUTS } from '#/fixtures/timeouts';
 import { deferred, gate, until, waitForEvent } from '#/fixtures/wait';
 import { zipArchive, zipDirectory } from '#/fixtures/zip';
 import { fakeModelConfig } from '#/model/provider-config';
+import { warmModuleGraph } from '#/vitest/global-setup';
 import { useKimiServices } from '#/vitest/index';
 import { holdTimeout, nextTimeout } from '#/vitest/timers';
 
@@ -415,6 +428,36 @@ describe('child process environment', () => {
       restore();
     }
   });
+
+  it('runs an installed CLI package from outside the repository when its entry is given', async () => {
+    const installed = await mkdtemp(join(tmpdir(), 'testkit-installed-cli-'));
+    onTestFinished(() => rm(installed, { recursive: true, force: true }));
+    const entry = join(installed, 'main.mjs');
+    await writeFile(entry, '');
+    expect(installedKimiCliEntry({})).toBeUndefined();
+    expect(installedKimiCliEntry({ [CLI_ENTRY_ENV]: '' })).toBeUndefined();
+    expect(installedKimiCliEntry({ [CLI_ENTRY_ENV]: entry, [CLI_BUILD_ENV]: '' })).toBe(entry);
+    const restore = isolateProcessEnv({ set: { [CLI_ENTRY_ENV]: entry } });
+    try {
+      expect(kimiCliCommand()).toEqual({ entry, env: { NODE_PATH: '' } });
+      expect(kimiCliCommand('source')).toMatchObject({ entry: repoPath('apps', 'kimi-code', 'src', 'main.ts') });
+      expect(kimiCliCommand('dist')).toEqual({ entry: repoPath('apps', 'kimi-code', 'dist', 'main.mjs') });
+    } finally {
+      restore();
+    }
+  });
+
+  it('refuses an installed CLI entry that would test something else than the installed package', async () => {
+    const installed = await mkdtemp(join(tmpdir(), 'testkit-installed-cli-'));
+    onTestFinished(() => rm(installed, { recursive: true, force: true }));
+    const entry = join(installed, 'main.mjs');
+    await writeFile(entry, '');
+    expect(() => installedKimiCliEntry({ [CLI_ENTRY_ENV]: entry, [CLI_BUILD_ENV]: 'dist' })).toThrow(`Set ${CLI_ENTRY_ENV} or ${CLI_BUILD_ENV}, not both`);
+    expect(() => installedKimiCliEntry({ [CLI_ENTRY_ENV]: 'dist/main.mjs' })).toThrow('must be an absolute path');
+    expect(() => installedKimiCliEntry({ [CLI_ENTRY_ENV]: join(installed, 'missing.mjs') })).toThrow('which does not exist');
+    expect(() => installedKimiCliEntry({ [CLI_ENTRY_ENV]: repoPath('apps', 'kimi-code', 'package.json') })).toThrow('points inside the repository');
+    expect(() => installedKimiCliEntry({ [CLI_ENTRY_ENV]: repoPath() })).toThrow('points inside the repository');
+  });
 });
 
 describe('killProcessTree', () => {
@@ -447,6 +490,95 @@ describe('killProcessTree', () => {
   }, 15_000);
 });
 
+function groupedEntry(pid: number, parent: number, group: number, started: string): ProcessEntry {
+  return { pid, parent, group, started, command: `process ${pid}` };
+}
+
+describe('process tree', () => {
+  it('lists this test process under its parent', async () => {
+    const self = (await listProcesses()).find((entry) => entry.pid === process.pid);
+    expect(self).toMatchObject({ parent: process.ppid });
+    expect(self?.command).not.toBe('');
+  });
+
+  it('takes the tree of a process only when this test process started it, and says so when it did not', async () => {
+    await expect(childProcessTree(process.ppid)).rejects.toThrow(`Process ${process.ppid} is not a child of this test process`);
+    expect(await childProcessTree(undefined)).toEqual([]);
+  });
+
+  it('follows children from a root and leaves out unrelated processes and self-parented entries', () => {
+    const entry = (pid: number, parent: number, started: string): ProcessEntry => ({ pid, parent, started, command: `process ${pid}` });
+    const table = [entry(0, 0, '0'), entry(10, 1, '100'), entry(11, 10, '110'), entry(12, 11, '120'), entry(20, 1, '105'), entry(21, 20, '106')];
+    expect(processTree(10, table).map((found) => found.pid)).toEqual([10, 11, 12]);
+    expect(processTree(30, table)).toEqual([]);
+  });
+
+  it('keeps following a process found in an earlier listing after the process that started it exits', () => {
+    const self = groupedEntry(process.pid, process.ppid, 1, '1');
+    const shell = groupedEntry(600, 500, 600, '20');
+    const background = groupedEntry(601, 600, 601, '30');
+    const follow = trackProcesses([groupedEntry(500, process.pid, 500, '10'), shell]);
+    expect(follow([self, shell, background]).map((found) => found.pid)).toEqual([600, 601]);
+    expect(follow([self, { ...background, parent: 1 }]).map((found) => found.pid)).toEqual([601]);
+  });
+
+  it('counts a process group only while a process it already knew is in it, and never the group of this test process', () => {
+    const self = groupedEntry(process.pid, process.ppid, 1, '1');
+    const shell = groupedEntry(600, 500, 600, '20');
+    const joined = groupedEntry(602, 1, 600, '40');
+    expect(trackProcesses([shell])([self, shell, joined]).map((found) => found.pid)).toEqual([600, 602]);
+    expect(trackProcesses([shell])([self, groupedEntry(600, 1, 600, '90'), groupedEntry(603, 600, 600, '95')])).toEqual([]);
+    const started = groupedEntry(701, process.pid, 1, '6');
+    expect(trackProcesses([started])([self, groupedEntry(700, process.ppid, 1, '5'), started]).map((found) => found.pid)).toEqual([701]);
+  });
+
+  it('passes over a process that exits while it is being stopped, and lists the ones it could not stop', async () => {
+    const sleeper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 60_000)'], { stdio: 'ignore' });
+    try {
+      const tree = await childProcessTree(sleeper.pid);
+      const kill = vi.spyOn(process, 'kill');
+      try {
+        kill.mockImplementation(() => {
+          throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' });
+        });
+        await expect(stopProcesses(tree)).resolves.toBeUndefined();
+        kill.mockImplementation(() => {
+          throw Object.assign(new Error('kill EPERM'), { code: 'EPERM' });
+        });
+        await expect(stopProcesses(tree)).rejects.toThrow(`Could not stop 1 process(es):\n- pid ${sleeper.pid} (parent ${process.pid}`);
+      } finally {
+        kill.mockRestore();
+      }
+    } finally {
+      sleeper.kill('SIGKILL');
+    }
+  });
+
+  it('reports a process that outlived the process that started it, until it is stopped', async () => {
+    const leftoverCode = "process.stdout.write(String(process.pid) + '\\n'); setInterval(() => {}, 60_000)";
+    const parentCode = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(leftoverCode)}], { stdio: ['ignore', 1, 2], detached: process.platform === 'win32' }); setInterval(() => {}, 60_000)`;
+    const parent = spawn(process.execPath, ['-e', parentCode], { detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'inherit'] });
+    let leftoverPid: number | undefined;
+    try {
+      const [data] = await once(parent.stdout.setEncoding('utf8'), 'data', { signal: AbortSignal.timeout(5_000) });
+      leftoverPid = Number(String(data).trim());
+      const tree = await childProcessTree(parent.pid);
+      expect(tree.map((found) => found.pid)).toEqual([parent.pid, leftoverPid]);
+      const exited = once(parent, 'exit', { signal: AbortSignal.timeout(5_000) });
+      process.kill(parent.pid!, 'SIGKILL');
+      await exited;
+      const left = await processesLeftBehind(tree, { timeoutMs: 1_000 });
+      expect(left.map((found) => found.pid)).toEqual([leftoverPid]);
+      await stopProcesses(left);
+      expect(await processesLeftBehind(tree, { timeoutMs: TIMEOUTS.wait })).toEqual([]);
+      leftoverPid = undefined;
+    } finally {
+      if (leftoverPid !== undefined && leftoverPid > 1) killProcessTree(leftoverPid);
+      if (parent.pid !== undefined && parent.exitCode === null && parent.signalCode === null) killProcessTree(parent.pid);
+    }
+  }, 30_000);
+});
+
 describe('nodeShellCommand', () => {
   it('runs the source unchanged through the platform shell, escapes and shell metacharacters included', () => {
     const source = 'process.stdout.write(JSON.stringify(["a\\nb", "say \\"hi\\"", "50% & $HOME > `x` | %PATH%"]))';
@@ -474,13 +606,15 @@ describe('powerShellBrowserStandIn', () => {
 });
 
 describe('testEnv', () => {
-  it('drops KIMI_ variables, vendor keys and proxies, then applies the test defaults', () => {
+  it('drops KIMI_ variables, vendor keys, GitHub tokens and proxies, then applies the test defaults', () => {
     const env = testEnv({
       base: {
         PATH: '/usr/bin',
         KIMI_CODE_EXPERIMENTAL_FLAG: '1',
         KIMI_MODEL_NAME: 'real',
         OPENAI_API_KEY: 'sk-real',
+        GH_TOKEN: 'YOUR_GITHUB_TOKEN',
+        GITHUB_TOKEN: 'YOUR_GITHUB_TOKEN',
         HTTPS_PROXY: 'http://proxy.example.test',
       },
     });
@@ -646,6 +780,20 @@ describe('useIsolatedTestProcess', () => {
     expect(realpathSync.native(temp)).toBe(temp);
   });
 
+  it.runIf(process.platform === 'win32')('spells a folder named with spaces, %TEMP% and non-ASCII characters in 8.3 form that opens the same folder', async () => {
+    const folder = await mkdtemp(join(tmpdir(), `long folder %TEMP%${UNUSUAL_PATH_PART}-`));
+    await writeFile(join(folder, 'probe.txt'), 'same folder');
+    const shortPath = shortPathOf(folder);
+    expect(basename(shortPath)).toMatch(/~\d/);
+    expect(shortPath.includes(UNUSUAL_PATH_PART)).toBe(false);
+    expect(realpathSync.native(shortPath)).toBe(folder);
+    expect(await readFile(join(shortPath, 'probe.txt'), 'utf8')).toBe('same folder');
+  });
+
+  it.runIf(process.platform !== 'win32')('refuses to give an 8.3 short name off Windows', () => {
+    expect(() => shortPathOf(tmpdir())).toThrow(TestkitError);
+  });
+
   it('names every test home with a space and a non-ASCII character, also outside the preset temp folder', async () => {
     expect(UNUSUAL_PATH_PART).toContain(' ');
     expect(UNUSUAL_PATH_PART).toMatch(/[^\x00-\x7f]/);
@@ -667,6 +815,21 @@ describe('useIsolatedTestProcess', () => {
     } finally {
       await rm(systemTemp, { recursive: true, force: true });
     }
+  });
+
+  it('fails a test that passes only on a retry and keeps a first-attempt pass green', async () => {
+    const { code, report, stderr } = await runFixtureFile('retry-guard.test.ts');
+    expect(code, stderr).toBe(1);
+    expect(report.testResults[0]?.assertionResults).toMatchObject([
+      {
+        status: 'failed',
+        failureMessages: [
+          expect.stringContaining('expected 1 to be 2'),
+          expect.stringContaining('"fails on the first attempt and passes on the retry" failed and then passed on retry, so it is flaky'),
+        ],
+      },
+      { status: 'passed' },
+    ]);
   });
 
   it('keeps a Unix socket in a folder made in the temp folder under the 104-byte macOS path limit', async () => {
@@ -726,6 +889,64 @@ describe('useIsolatedTestProcess stubs', () => {
       expect(process.env['HOME']).toBe(isolatedHome);
       expect('testkitStubProbe' in globalThis).toBe(false);
       expect(globalThis.fetch).toBe(nativeFetch);
+    });
+  });
+});
+
+describe('warmModuleGraph', () => {
+  const virtualData = {
+    name: 'warm-module-graph-virtual-data',
+    resolveId: (id: string) => (id === 'virtual:warm-data' ? '\0virtual:warm-data' : undefined),
+    load: (id: string) => (id === '\0virtual:warm-data' ? 'export default 3;\n' : undefined),
+  };
+
+  async function vitestProject(files: Record<string, string>): Promise<TestProject> {
+    const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'warm-module-graph-')));
+    for (const [name, source] of Object.entries(files)) await writeFile(join(root, name), source);
+    const output = new PassThrough().resume();
+    const vitest = await createVitest('test', { root, config: false, watch: false }, { logLevel: 'silent', plugins: [virtualData] }, { stdout: output, stderr: output });
+    onTestFinished(() => vitest.close());
+    const [project] = vitest.projects;
+    if (project === undefined) throw new Error('Vitest created no project for the test root.');
+    return project;
+  }
+
+  function transformedModules(project: TestProject, environment: string): string[] {
+    const modules = [...(project.vite.environments[environment]?.moduleGraph.idToModuleMap.values() ?? [])];
+    return modules.filter((module) => module.transformResult !== null).map((module) => basename(module.id ?? '')).toSorted();
+  }
+
+  it('transforms every module the entries reach, statically or dynamically, without running any of them', async () => {
+    const project = await vitestProject({
+      'entry.ts': "import { shared } from './shared';\nimport data from 'virtual:warm-data';\nexport const load = () => import('./lazy');\nexport const total = shared + data;\n",
+      'shared.ts': "(globalThis as Record<string, unknown>)['warmModuleGraphRan'] = true;\nexport const shared = 1;\n",
+      'lazy.ts': 'export const lazy = 2;\n',
+      'unused.ts': 'export const unused = 4;\n',
+    });
+
+    await warmModuleGraph(project, ['/entry.ts']);
+
+    expect(transformedModules(project, 'ssr')).toEqual(['\0virtual:warm-data', 'entry.ts', 'lazy.ts', 'shared.ts']);
+    expect(transformedModules(project, 'client')).toEqual(['\0virtual:warm-data', 'entry.ts', 'lazy.ts', 'shared.ts']);
+    expect('warmModuleGraphRan' in globalThis).toBe(false);
+  });
+
+  it('skips a reached module that does not transform, but fails with Vite\'s own error for an entry that does not', async () => {
+    const project = await vitestProject({
+      'entry.ts': "import { broken } from './broken';\nexport const value = broken;\n",
+      'broken.ts': 'export const broken = ;\n',
+    });
+
+    await warmModuleGraph(project, ['/entry.ts']);
+
+    expect(transformedModules(project, 'ssr')).toEqual(['entry.ts']);
+    await expect(warmModuleGraph(project, ['/broken.ts'])).rejects.toMatchObject({
+      message: expect.stringMatching(/^Vite could not transform \/broken\.ts in the (ssr|client) environment of project /),
+      cause: expect.objectContaining({ message: expect.stringContaining('broken.ts') }),
+    });
+    await expect(warmModuleGraph(project, ['/missing.ts'])).rejects.toMatchObject({
+      message: expect.stringMatching(/^Vite could not transform \/missing\.ts in the (ssr|client) environment of project /),
+      cause: expect.objectContaining({ message: expect.stringContaining('missing.ts') }),
     });
   });
 });
@@ -1119,6 +1340,16 @@ describe('normalize', () => {
     expect(value).toEqual(['<home>/a.txt', '<home>/b.txt', 'C:<home>', 'one\ntwo']);
   });
 
+  it('finds a Windows path leaked into nested values, which a search of the raw JSON misses', () => {
+    const repo = 'C:\\Users\\dev\\repo 测';
+    const records = [{ properties: { path: repo } }, { properties: { cwd: slashPathOf(`${repo}\\sub`) } }];
+    expect(JSON.stringify(records)).not.toContain(repo);
+    expect(normalize(records, { paths: { '<repo>': repo } })).toEqual([
+      { properties: { path: '<repo>' } },
+      { properties: { cwd: '<repo>/sub' } },
+    ]);
+  });
+
   it('keeps one token per value across keys, ID arrays and inline UUIDs', () => {
     const normalizer = createNormalizer({ idKeys: ['item_id', 'prompt_ids'] });
     const prompt = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -1349,6 +1580,55 @@ describe('network guard', () => {
 });
 
 describe('fake MCP server', () => {
+  it('launches a PATH shim with exact arguments and reports a server failure', async () => {
+    const home = await createTestHome('fake-mcp-shim');
+    try {
+      const binDir = join(home.root, 'bin');
+      const argvLog = join(home.root, 'argv.json');
+      const startLog = join(home.root, 'starts.jsonl');
+      const callLog = join(home.root, 'calls.jsonl');
+      const entry = fakeMcpServer('shim', {
+        shim: { binDir, argvLog, args: ['two words', '你好 世界'] },
+        startLog,
+        callLog,
+        tools: [{ name: 'ping', reply: 'shim reached' }],
+      });
+      expect(entry.command).toMatch(/^fake-mcp-shim-[a-f0-9-]+$/);
+      const script = await readFile(join(binDir, `${entry.command}${process.platform === 'win32' ? '.cmd' : ''}`));
+      expect([...script].every((byte) => byte < 128)).toBe(true);
+      const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
+      vi.stubEnv(pathKey, [binDir, process.env[pathKey]].filter((value) => value !== undefined).join(delimiter));
+      const client = new Client({ name: 'testkit-test', version: '0.0.0' });
+      try {
+        await client.connect(new StdioClientTransport({ ...stdioParams(entry), env: { ...testEnv(), ...entry.env } }));
+        expect(await client.callTool({ name: 'ping', arguments: {} })).toEqual({ content: [{ type: 'text', text: 'shim reached' }] });
+        expect(JSON.parse(await readFile(argvLog, 'utf8'))).toEqual([entry.args[0], 'two words', '你好 世界']);
+        expect(await readMcpCalls(callLog)).toEqual([{ server: 'shim', tool: 'ping', arguments: {} }]);
+        expect((await readMcpStarts(startLog)).map(({ server }) => server)).toEqual(['shim']);
+      } finally {
+        await client.close();
+      }
+
+      const failing = fakeMcpServer('broken-shim', {
+        shim: { binDir, argvLog, args: ['two words', '你好 世界'] },
+        tools: [],
+        exitBeforeConnect: { code: 2, stderr: 'shim server failed' },
+      });
+      const transport = new StdioClientTransport({ ...stdioParams(failing), env: { ...testEnv(), ...failing.env }, stderr: 'pipe' });
+      const stderr = text(transport.stderr as Readable);
+      const brokenClient = new Client({ name: 'testkit-test', version: '0.0.0' });
+      try {
+        await expect(brokenClient.connect(transport)).rejects.toThrow();
+        expect(await stderr).toContain('shim server failed');
+        expect(JSON.parse(await readFile(argvLog, 'utf8'))).toEqual([failing.args[0], 'two words', '你好 世界']);
+      } finally {
+        await brokenClient.close();
+      }
+    } finally {
+      await home.remove();
+    }
+  });
+
   it('answers the official MCP client over stdio and logs every call', async () => {
     const home = await createTestHome('fake-mcp');
     try {

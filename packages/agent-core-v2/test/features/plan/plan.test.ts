@@ -94,6 +94,7 @@ describe('Plan service', () => {
         processRunner: delegatingRunner(),
       }),
     );
+    await ctx.open();
     context = ctx.get(IAgentLoopService);
     permissionRules = ctx.get(IAgentPermissionRulesService);
     plan = ctx.get(IAgentPlanService);
@@ -272,6 +273,7 @@ describe('Plan service', () => {
           }),
         ),
       ]);
+      await remoteCtx.open();
       remotePlan = remoteCtx.get(IAgentPlanService);
       await remoteCtx.restorePersisted();
     });
@@ -957,7 +959,7 @@ describe('Plan service', () => {
 
       await injectDynamic();
       const afterFull = context.history().length;
-      expect(lastUserText(context.history())).toContain('Plan 模式已生效');
+      expect(lastUserText(context.history())).toContain('Plan mode is active');
       expect(lastUserText(context.history())).toContain('Plan file:');
 
       await injectDynamic();
@@ -967,7 +969,7 @@ describe('Plan service', () => {
       ctx.appendAssistantTurn(2, 'assistant two');
       await injectDynamic();
 
-      expect(lastUserText(context.history())).toContain('Plan 模式仍在生效');
+      expect(lastUserText(context.history())).toContain('Plan mode still active');
       expect(lastUserText(context.history())).toContain('Plan file:');
     });
 
@@ -982,8 +984,8 @@ describe('Plan service', () => {
 
       await injectDynamic();
 
-      expect(lastUserText(context.history())).toContain('重新进入 Plan 模式');
-      expect(lastUserText(context.history())).toContain('读取现有计划文件');
+      expect(lastUserText(context.history())).toContain('Re-entering Plan Mode');
+      expect(lastUserText(context.history())).toContain('Read the existing plan file');
     });
 
     it('emits one exit reminder after leaving plan mode', async () => {
@@ -993,7 +995,7 @@ describe('Plan service', () => {
       plan.exit();
       await injectDynamic();
       const afterExit = context.history().length;
-      expect(lastUserText(context.history())).toContain('Plan 模式已不再生效');
+      expect(lastUserText(context.history())).toContain('Plan mode is no longer active');
 
       await injectDynamic();
       expect(context.history()).toHaveLength(afterExit);
@@ -1010,7 +1012,7 @@ describe('Plan service', () => {
       ctx.appendUserMessage([{ type: 'text', text: 'new plan request' }]);
       await injectDynamic();
 
-      expect(lastUserText(context.history())).toContain('Plan 模式已生效');
+      expect(lastUserText(context.history())).toContain('Plan mode is active');
     });
   });
 

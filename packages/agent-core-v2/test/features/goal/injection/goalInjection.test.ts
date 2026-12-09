@@ -53,6 +53,7 @@ describe('GoalInjection content', () => {
 
   beforeEach(async () => {
     ctx = createTestAgent(agentService(IAgentSwarmService, stubAgentSwarm()));
+    await ctx.open();
     goals = ctx.get(IAgentGoalService);
     context = ctx.get(IAgentLoopService);
     await ctx.restorePersisted();
@@ -164,9 +165,9 @@ describe('GoalInjection content', () => {
       await goals.createGoal({ objective: 'work' });
       await goals.setBudgetLimits({ budgetLimits: { tokenBudget: 100, turnBudget: 5 } }, 'model');
     }))!;
-    expect(text).toContain('预算：');
-    expect(text).toContain('token 0/100');
-    expect(text).toContain('轮次 0/5');
+    expect(text).toContain('Budgets:');
+    expect(text).toContain('tokens 0/100');
+    expect(text).toContain('turns 0/5');
   });
 
   it('uses the within-budget band below 75 percent', async () => {
@@ -174,7 +175,7 @@ describe('GoalInjection content', () => {
       await goals.createGoal({ objective: 'work' });
       await goals.setBudgetLimits({ budgetLimits: { turnBudget: 10 } }, 'model');
     }))!;
-    expect(text).toContain('预算仍在范围内');
+    expect(text).toContain('within budget');
   });
 
   it('uses the convergence band at or above 75 percent', async () => {
@@ -185,8 +186,8 @@ describe('GoalInjection content', () => {
       await goals.incrementTurn();
       await goals.incrementTurn();
     }))!;
-    expect(text).toContain('预算接近用尽');
-    expect(text).toContain('不要开始新的自选工作');
+    expect(text).toContain('nearing a budget');
+    expect(text).toContain('avoid starting new discretionary work');
   });
 
   it('shows a blocked note once a budget is reached', async () => {
@@ -198,7 +199,7 @@ describe('GoalInjection content', () => {
       await goals.setBudgetLimits({ budgetLimits: { turnBudget: 2 } }, 'model');
     }))!;
     expect(text).toContain('Blocked after goal budget reached: turn budget 2');
-    expect(text).not.toContain('预算提示');
+    expect(text).not.toContain('Budget guidance');
   });
 
   it('references the UpdateGoal tool', async () => {
@@ -222,9 +223,9 @@ describe('GoalInjection content', () => {
     }))!;
     expect(text).not.toContain('\n\n\n');
     expect(text).toContain('</untrusted_objective>\n<untrusted_completion_criterion>');
-    expect(text).toContain('</untrusted_completion_criterion>\n\n状态：active');
-    expect(text).toMatch(/进度：[^\n]*。\n预算：/);
-    expect(text).toMatch(/预算：[^\n]*。\n预算提示：/);
+    expect(text).toContain('</untrusted_completion_criterion>\n\nStatus: active');
+    expect(text).toMatch(/Progress: [^\n]*\.\nBudgets: /);
+    expect(text).toMatch(/Budgets: [^\n]*\.\nBudget guidance: /);
   });
 
   it('uses a sparse reminder for an unchanged active goal', async () => {
@@ -237,13 +238,13 @@ describe('GoalInjection content', () => {
     await injectDynamic(ctx, true);
 
     expect(lastGoalReminder(context)).toBe(sparse);
-    expect(full).toContain('阻塞性自审：');
-    expect(sparse).toContain('完整自审见此前的 goal 提醒。');
+    expect(full).toContain('Blocked audit:');
+    expect(sparse).toContain('The full audit is in the earlier goal reminder.');
     expect(sparse).toContain('<untrusted_objective>\nShip feature X\n</untrusted_objective>');
     expect(sparse).toContain(
       '<untrusted_completion_criterion>\ntests pass\n</untrusted_completion_criterion>',
     );
-    expect(sparse).toContain('状态：active');
+    expect(sparse).toContain('Status: active');
     expect(sparse.length).toBeLessThan(full.length);
   });
 
@@ -252,7 +253,7 @@ describe('GoalInjection content', () => {
     await injectDynamic(ctx, true);
     await injectDynamic(ctx, true);
     const sparse = lastGoalReminder(context)!;
-    expect(sparse).toContain('完整自审见此前的 goal 提醒。');
+    expect(sparse).toContain('The full audit is in the earlier goal reminder.');
 
     await goals.editGoalObjective({ objective: 'new task' });
     await injectDynamic(ctx, false);
@@ -261,7 +262,7 @@ describe('GoalInjection content', () => {
     await injectDynamic(ctx, true);
     const refreshed = lastGoalReminder(context)!;
     expect(refreshed).toContain('<untrusted_objective>\nnew task\n</untrusted_objective>');
-    expect(refreshed).toContain('阻塞性自审：');
+    expect(refreshed).toContain('Blocked audit:');
   });
 
   it('refreshes the full reminder when the goal resumes after being paused', async () => {
@@ -275,8 +276,8 @@ describe('GoalInjection content', () => {
     const resumed = lastGoalReminder(context)!;
     await injectDynamic(ctx, true);
 
-    expect(resumed).toContain('阻塞性自审：');
-    expect(lastGoalReminder(context)).toContain('完整自审见此前的 goal 提醒。');
+    expect(resumed).toContain('Blocked audit:');
+    expect(lastGoalReminder(context)).toContain('The full audit is in the earlier goal reminder.');
   });
 
   it('refreshes the full reminder when the goal enters the nearing-budget band', async () => {
@@ -289,15 +290,15 @@ describe('GoalInjection content', () => {
 
     await injectDynamic(ctx, true);
 
-    expect(lastGoalReminder(context)).toContain('阻塞性自审：');
-    expect(lastGoalReminder(context)).toContain('预算接近用尽');
+    expect(lastGoalReminder(context)).toContain('Blocked audit:');
+    expect(lastGoalReminder(context)).toContain('nearing a budget');
   });
 
   it('refreshes the full reminder after compaction removes the previous reminders', async () => {
     await goals.createGoal({ objective: 'work' });
     await injectDynamic(ctx, true);
     await injectDynamic(ctx, true);
-    expect(lastGoalReminder(context)).toContain('完整自审见此前的 goal 提醒。');
+    expect(lastGoalReminder(context)).toContain('The full audit is in the earlier goal reminder.');
     compactContext(context, {
       summary: 'Earlier goal work.',
       compactedCount: context.history().length,
@@ -306,7 +307,7 @@ describe('GoalInjection content', () => {
 
     await injectDynamic(ctx, true);
 
-    expect(lastGoalReminder(context)).toContain('阻塞性自审：');
+    expect(lastGoalReminder(context)).toContain('Blocked audit:');
   });
 });
 
@@ -349,6 +350,7 @@ describe('GoalInjection integration', () => {
         agentService(IAgentSwarmService, stubAgentSwarm()),
         { model: model() },
       );
+      await ctx.open();
       goals = ctx.get(IAgentGoalService);
       profile = ctx.get(IAgentLoopService);
       await ctx.restorePersisted();

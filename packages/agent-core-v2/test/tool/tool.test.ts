@@ -10,7 +10,6 @@ import { Event, type Event as KimiEvent } from '#/_base/event';
 import { ILogService } from '#/_base/log/log';
 import { toInputJsonSchema } from '#/tool/input-schema';
 import { userCancellationReason } from '#/_base/utils/abort';
-import { createHooks } from '#/hooks';
 import { call, finishWith, reply, say, type ReplyStep } from '@moonshot-ai/testkit/model';
 import type { TokenUsage } from '@moonshot-ai/core/llm/usage';
 import { type Model } from '#/features/providerCatalog/catalog/model/catalog';
@@ -98,12 +97,12 @@ import {
   appService,
   configServices,
   createCommandRunner,
-  createTestAgent,
   execEnvServices,
   externalHookServices,
   homeDirServices,
   lastModelInput,
   modelProviderServices,
+  openTestAgent,
   sessionService,
   swarmServices,
   useTestkitModel,
@@ -339,7 +338,6 @@ function createAgentLifecycleStub(options: AgentLifecycleStubOptions = {}): Agen
         if (serviceId === IWireService) {
           return {
             _serviceBrand: undefined,
-            hooks: createHooks(['onDidRestore']),
             dispatch: () => {},
             replay: async () => {},
             flush: async () => {},
@@ -352,7 +350,7 @@ function createAgentLifecycleStub(options: AgentLifecycleStubOptions = {}): Agen
         if (serviceId === IEventDispatcher) {
           return {
             _serviceBrand: undefined,
-            hooks: createHooks(['onDidRestore']),
+            afterRestore: () => noopDisposable(),
             dispatch: (event: Event2) => {
               publishedEvents.push(event);
               return Promise.resolve();
@@ -689,8 +687,8 @@ describe('Agent tool description', () => {
     return tool!.description;
   }
 
-  it('omits WebSearch from every subagent when no search provider is configured', () => {
-    ctx = createTestAgent();
+  it('omits WebSearch from every subagent when no search provider is configured', async () => {
+    ctx = await openTestAgent();
 
     expect(ctx.get(IWebSearchProviderService).hasWebSearchProvider()).toBe(false);
     expect(ctx.get(IAgentToolRegistryService).resolve('WebSearch')).toBeUndefined();
@@ -706,7 +704,7 @@ describe('Agent tool description', () => {
       }),
     });
     vi.stubGlobal('fetch', fetchMock);
-    ctx = createTestAgent({
+    ctx = await openTestAgent({
       initialConfig: {
         defaultModel: 'registry-kimi/k3',
         providers: {
@@ -748,7 +746,7 @@ describe('Agent tool description', () => {
 
   it('keeps an unavailable contribution registered but omits it from descriptions', async () => {
     let available = true;
-    ctx = createTestAgent(appService(IWebSearchProviderService, {
+    ctx = await openTestAgent(appService(IWebSearchProviderService, {
       _serviceBrand: undefined,
       hasWebSearchProvider: () => available,
       getWebSearchProvider: () => undefined,
@@ -770,7 +768,7 @@ describe('Agent tool description', () => {
   ])('describes select_tools for eligible subagent models: $primary/$secondary', async ({
     primary, secondary, expected,
   }) => {
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       {
         initialConfig: {
           secondaryModel: { defaultModel: 'provider/child' },
@@ -802,7 +800,7 @@ describe('Agent tool description', () => {
   });
 
   it('preserves a user tool overriding an unavailable built-in contribution', async () => {
-    ctx = createTestAgent();
+    ctx = await openTestAgent();
     expect(ctx.get(IWebSearchProviderService).hasWebSearchProvider()).toBe(false);
     ctx.get(IAgentUserToolService).register({
       name: 'WebSearch',
@@ -819,7 +817,7 @@ describe('Agent tool description', () => {
   });
 
   it('filters descriptions by the inherited environment capabilities without churning the registry', async () => {
-    ctx = createTestAgent();
+    ctx = await openTestAgent();
     const environment = ctx.get(IAgentEnvironmentService);
     vi.spyOn(environment, 'isAvailable').mockImplementation((required = []) => !required.includes('fs'));
 
@@ -835,8 +833,8 @@ describe('Agent tool description', () => {
     expect(agentDescription()).toMatch(/Tools:.*\bEdit\b/);
   });
 
-  it.each([false, true])('uses the NotifyUser contribution condition when enabled=%s', (enabled) => {
-    ctx = createTestAgent(sessionService(ISessionNotify, {
+  it.each([false, true])('uses the NotifyUser contribution condition when enabled=%s', async (enabled) => {
+    ctx = await openTestAgent(sessionService(ISessionNotify, {
       _serviceBrand: undefined,
       ready: Promise.resolve(),
       enabled,
@@ -847,7 +845,7 @@ describe('Agent tool description', () => {
   });
 
   it('renders caller model tools without a pool', async () => {
-    ctx = createTestAgent();
+    ctx = await openTestAgent();
     ctx.configure({
       modelCapabilities: {
         image_in: true,
@@ -862,22 +860,22 @@ describe('Agent tool description', () => {
 
     const description = agentDescription();
 
-    expect(description).toContain('Tools: Bash, CronCreate, CronDelete, CronList, Edit, Glob, Grep, Read, ReadMediaFile, Skill, TaskList, TaskOutput, TaskStop, TodoList, FetchURL, Write, mcp__*');
+    expect(description).toContain('Tools: Bash, Read, ReadMediaFile, Glob, Grep, FetchURL');
     expect(description).toContain('Tools: Bash, CronCreate, CronDelete, CronList, Edit');
   });
 
-  it('omits unregistered tools from subagent type descriptions', () => {
-    ctx = createTestAgent();
+  it('omits unregistered tools from subagent type descriptions', async () => {
+    ctx = await openTestAgent();
 
     const description = agentDescription();
 
     expect(description).toContain('Available agent types');
     expect(description).not.toContain('ReadMediaFile');
-    expect(description).toContain('Tools: Bash, CronCreate, CronDelete, CronList, Edit, Glob, Grep, Read, Skill, TaskList, TaskOutput, TaskStop, TodoList, FetchURL, Write, mcp__*');
+    expect(description).toContain('Tools: Bash, Read, Glob, Grep, FetchURL');
   });
 
-  it('lists ReadMediaFile when a selectable pool model has image input even if the primary model does not', () => {
-    ctx = createTestAgent({
+  it('lists ReadMediaFile when a selectable pool model has image input even if the primary model does not', async () => {
+    ctx = await openTestAgent({
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/vision',
@@ -899,8 +897,8 @@ describe('Agent tool description', () => {
     expect(description).toContain('ReadMediaFile');
   });
 
-  it('omits ReadMediaFile from subagent types in a new session with read_media_merged enabled', () => {
-    ctx = createTestAgent(
+  it('omits ReadMediaFile from subagent types in a new session with read_media_merged enabled', async () => {
+    ctx = await openTestAgent(
       {
         initialConfig: {
           secondaryModel: {
@@ -925,8 +923,8 @@ describe('Agent tool description', () => {
     expect(description).not.toContain('ReadMediaFile');
   });
 
-  it('omits ReadMediaFile when the tool policy disables it even with a vision-capable pool model', () => {
-    ctx = createTestAgent({
+  it('omits ReadMediaFile when the tool policy disables it even with a vision-capable pool model', async () => {
+    ctx = await openTestAgent({
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/vision',
@@ -950,7 +948,7 @@ describe('Agent tool description', () => {
   });
 
   it('omits caller-only ReadMediaFile from subagent types', async () => {
-    ctx = createTestAgent({
+    ctx = await openTestAgent({
       initialConfig: {
         secondaryModel: { defaultModel: 'provider/text' },
         models: {
@@ -979,7 +977,7 @@ describe('Agent tool description', () => {
     expect(description).not.toContain('ReadMediaFile');
   });
 
-  it('preserves glob tool patterns that do not end with an asterisk', () => {
+  it('preserves glob tool patterns that do not end with an asterisk', async () => {
     const caller = normalizeAgentProfile({
       name: 'caller',
       description: 'Caller',
@@ -1003,7 +1001,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
 
     const description = agentDescription();
 
@@ -1011,7 +1009,7 @@ describe('Agent tool description', () => {
     expect(description).toContain('mcp__server__get_?_details');
   });
 
-  it('preserves extglob tool patterns', () => {
+  it('preserves extglob tool patterns', async () => {
     const caller = normalizeAgentProfile({
       name: 'caller',
       description: 'Caller',
@@ -1035,7 +1033,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
 
     const description = agentDescription();
 
@@ -1043,18 +1041,18 @@ describe('Agent tool description', () => {
     expect(description).toContain('mcp__server__@(read|write)');
   });
 
-  it('does not offer the default agent type to the builtin default caller', () => {
-    ctx = createTestAgent();
+  it('does not offer the default agent type to the builtin default caller', async () => {
+    ctx = await openTestAgent();
 
     const description = agentDescription();
 
     expect(description).toContain('- coder:');
-    expect(description).not.toContain('- explore:');
+    expect(description).toContain('- explore:');
     expect(description).not.toContain('- agent:');
   });
 
   it('lists discovered custom agents for the main agent alongside the builtin allowlist', async () => {
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, discoveredCatalog()));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, discoveredCatalog()));
     await ctx.get(IAgentLoopService).bindProfile({ profile: 'agent', model: 'mock-model' });
 
     const description = agentDescription();
@@ -1064,8 +1062,8 @@ describe('Agent tool description', () => {
     expect(description).not.toContain('- agent: Default agent');
   });
 
-  it('renders global tool restrictions in subagent type descriptions', () => {
-    ctx = createTestAgent(
+  it('renders global tool restrictions in subagent type descriptions', async () => {
+    ctx = await openTestAgent(
       configServices(() => ({
         providers: {},
         tools: { disabled: ['Bash'] },
@@ -1081,7 +1079,7 @@ describe('Agent tool description', () => {
     expect(coderTools).not.toContain('Bash');
   });
 
-  it('lists contributed tools the caller profile does not activate', () => {
+  it('lists contributed tools the caller profile does not activate', async () => {
     const callerData = {
       profileName: 'orchestrator',
       activeToolNames: ['Agent', 'Bash', 'Read'],
@@ -1089,7 +1087,7 @@ describe('Agent tool description', () => {
       subagents: ['agent'],
     } as unknown as ProfileData;
     const loop = stubLoopWithHooks();
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       { autoConfigure: false },
       agentService(IAgentLoopService, {
         ...loop,
@@ -1111,7 +1109,7 @@ describe('Agent tool description', () => {
     expect(agentTools).not.toContain('Write');
   });
 
-  it('renders effective tools after applying disallowedTools', () => {
+  it('renders effective tools after applying disallowedTools', async () => {
     const restricted: AgentProfile = normalizeAgentProfile({
       name: 'restricted',
       description: 'Restricted agent',
@@ -1137,7 +1135,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
 
     const description = agentDescription();
 
@@ -1151,7 +1149,7 @@ describe('Agent tool description', () => {
     expect(description).not.toContain('Tools: Bash, Read, mcp__github__*');
   });
 
-  it('lists only subagent types allowed by the caller profile', () => {
+  it('lists only subagent types allowed by the caller profile', async () => {
     const caller: AgentProfile = normalizeAgentProfile({
       name: 'orchestrator',
       description: 'Orchestrator',
@@ -1181,7 +1179,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
 
     const description = agentDescription();
 
@@ -1217,7 +1215,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
     await ctx.get(IAgentLoopService).applyBindingSnapshot({
       profileName: 'deleted-profile',
       thinkingLevel: 'off',
@@ -1259,7 +1257,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
     expect(agentDescription()).toContain('- coder: Coder');
     await Promise.resolve();
 
@@ -1308,7 +1306,7 @@ describe('Agent tool description', () => {
       load: async () => {},
       reload: async () => {},
     };
-    ctx = createTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
+    ctx = await openTestAgent(sessionService(ISessionAgentProfileCatalog, catalog));
 
     expect(agentDescription()).toContain('- coder: Coder');
     profiles.push(explore);
@@ -1318,8 +1316,8 @@ describe('Agent tool description', () => {
     await ready;
   });
 
-  it('renders the available agent types section', () => {
-    ctx = createTestAgent();
+  it('renders the available agent types section', async () => {
+    ctx = await openTestAgent();
 
     expect(agentDescription()).toContain('Available agent types');
   });
@@ -1344,8 +1342,8 @@ describe('Agent tool description', () => {
         models: { 'provider/fast': 'fast and cheap', 'provider/smart': 'hard tasks' },
       },
     },
-  ])('keeps model in parameters and omits Available models from description for $name', ({ secondaryModel }) => {
-    ctx = createTestAgent({
+  ])('keeps model in parameters and omits Available models from description for $name', async ({ secondaryModel }) => {
+    ctx = await openTestAgent({
       initialConfig: {
         secondaryModel,
         models: POOL_MODEL_ENTRIES,
@@ -1390,7 +1388,7 @@ describe('subagent models reminder', () => {
   }
 
   it('stays silent without a pool, including across main model switches', async () => {
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       { model: model() },
       modelProviderServices(modelCatalogResolving('mock-model', 'provider/smart')),
       { initialConfig: { models: POOL_MODEL_ENTRIES } },
@@ -1404,7 +1402,7 @@ describe('subagent models reminder', () => {
   });
 
   it('announces a pool added mid-session and dedups unchanged turns', async () => {
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       { model: model() },
       modelProviderServices(modelCatalogResolving('mock-model', 'provider/fast')),
       { initialConfig: { models: POOL_MODEL_ENTRIES } },
@@ -1424,7 +1422,7 @@ describe('subagent models reminder', () => {
   });
 
   it('renders the pool with default first and descriptions, and updates live when secondary_model changes without mutating tool definitions', async () => {
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       { model: model() },
       modelProviderServices(modelCatalogResolving('mock-model', 'provider/fast', 'provider/smart')),
       {
@@ -1492,7 +1490,7 @@ describe('subagent models reminder', () => {
   });
 
   it('skips leaf profiles that have no active subagent-spawning tools', async () => {
-    ctx = createTestAgent({ model: model() }, {
+    ctx = await openTestAgent({ model: model() }, {
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/fast',
@@ -1523,20 +1521,20 @@ describe('tool parameter schemas', () => {
     }
   }
 
-  it('exposes a top-level object type for every registered tool', () => {
-    ctx = createTestAgent();
+  it('exposes a top-level object type for every registered tool', async () => {
+    ctx = await openTestAgent();
 
     expectObjectParameters();
   });
 
-  it('exposes a top-level object type for every registered tool with all experimental flags on', () => {
-    ctx = createTestAgent(appService(IFlagService, stubFlag(() => true)));
+  it('exposes a top-level object type for every registered tool with all experimental flags on', async () => {
+    ctx = await openTestAgent(appService(IFlagService, stubFlag(() => true)));
 
     expectObjectParameters();
   });
 
-  it('normalizes missing object type and properties when registering external tool schemas', () => {
-    ctx = createTestAgent();
+  it('normalizes missing object type and properties when registering external tool schemas', async () => {
+    ctx = await openTestAgent();
     const registry = ctx.get(IAgentToolRegistryService);
     const validParameters = { type: 'object', properties: { x: { type: 'string' } }, additionalProperties: false };
     const anyOf = [
@@ -1598,11 +1596,11 @@ describe('Agent tool execution contract', () => {
     ctx = undefined;
   });
 
-  function createAgentToolContext(
+  async function createAgentToolContext(
     lifecycle: AgentLifecycleStub = createAgentLifecycleStub(),
     ...extra: readonly (TestAgentServiceOverride | TestAgentOptions)[]
-  ): TestAgentContext {
-    ctx = createTestAgent(
+  ): Promise<TestAgentContext> {
+    ctx = await openTestAgent(
       sessionService(IAgentLifecycleService, lifecycle),
       modelProviderServices(
         modelCatalogResolving('mock-model', 'provider/fast', 'provider/smart'),
@@ -1648,7 +1646,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects a subagent type outside the caller allowlist', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionAgentProfileCatalog, allowlistCatalog(['explore'])),
     );
@@ -1667,7 +1665,7 @@ describe('Agent tool execution contract', () => {
 
   it('enforces the persisted subagent allowlist instead of the current catalog profile', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionAgentProfileCatalog, allowlistCatalog(['coder'])),
     );
@@ -1725,7 +1723,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: async () => ({ summary: 'child result' }),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionAgentProfileCatalog, catalog),
     );
@@ -1760,7 +1758,7 @@ describe('Agent tool execution contract', () => {
 
   it('does not create a subagent when process disappears after tool activation', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     vi.spyOn(context.get(IAgentEnvironmentService), 'acquire').mockImplementation(() => {
       throw new Error('process capability is no longer available');
     });
@@ -1785,7 +1783,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: async () => ({ summary: 'child result' }),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionAgentProfileCatalog, allowlistCatalog(['explore'])),
     );
@@ -1809,7 +1807,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: async () => ({ summary: 'child result' }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -1833,7 +1831,7 @@ describe('Agent tool execution contract', () => {
         stopReason: 'repeat_breaker',
       }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -1853,7 +1851,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: async () => ({ summary: 'handoff', stopReason: 'repeat_breaker' }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const handler = agentHandler(context, {
       prompt: 'Investigate',
       description: 'Find cause',
@@ -1878,7 +1876,7 @@ describe('Agent tool execution contract', () => {
         }),
       ),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const handler = agentHandler(context, {
       prompt: 'Investigate',
       description: 'Find cause',
@@ -1903,7 +1901,7 @@ describe('Agent tool execution contract', () => {
         );
       },
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -1931,7 +1929,7 @@ describe('Agent tool execution contract', () => {
         );
       },
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -1957,7 +1955,7 @@ describe('Agent tool execution contract', () => {
         );
       },
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -1978,7 +1976,7 @@ describe('Agent tool execution contract', () => {
         throw new Error2(ErrorCodes.PROVIDER_FILTERED, 'Provider safety policy blocked the response.');
       },
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -1997,7 +1995,7 @@ describe('Agent tool execution contract', () => {
         throw new Error('x'.repeat(5000));
       },
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -2011,7 +2009,7 @@ describe('Agent tool execution contract', () => {
   });
 
   it('declares no resource accesses so concurrent Agent calls can run in parallel', async () => {
-    const context = createAgentToolContext();
+    const context = await createAgentToolContext();
 
     const execution = await agentTool(context).resolveExecution({
       prompt: 'Investigate',
@@ -2025,7 +2023,7 @@ describe('Agent tool execution contract', () => {
 
   it('uses the resumed agent profile in the activity description', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     lifecycle.addHandle('agent-existing', 'explore');
 
     const execution = await agentTool(context).resolveExecution({
@@ -2041,7 +2039,7 @@ describe('Agent tool execution contract', () => {
 
   it('uses the persisted profile of an offline subagent for display and approval rules', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2066,7 +2064,7 @@ describe('Agent tool execution contract', () => {
 
   it('falls back to the generic label when an offline subagent has no persisted profile', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionMetadata, sessionMetadataStub({ 'agent-existing': subagentMeta() })),
     );
@@ -2083,7 +2081,7 @@ describe('Agent tool execution contract', () => {
 
   it('returns an error when resuming with a subagent type', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     lifecycle.addHandle('agent-existing', 'explore');
 
     const result = await executeAgentTool(context, {
@@ -2105,17 +2103,17 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: async () => ({ summary: 'child result' }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
       description: 'Find cause',
-      subagent_type: 'coder',
+      subagent_type: 'explore',
     });
 
     expect(lifecycle.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        binding: expect.objectContaining({ profile: 'coder' }),
+        binding: expect.objectContaining({ profile: 'explore' }),
         labels: expect.objectContaining({ parentAgentId: 'main' }),
       }),
     );
@@ -2125,7 +2123,7 @@ describe('Agent tool execution contract', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(result.output).toContain('agent_id: agent-child');
-    expect(result.output).toContain('actual_subagent_type: coder');
+    expect(result.output).toContain('actual_subagent_type: explore');
     expect(result.output).toContain('child result');
   });
 
@@ -2134,12 +2132,12 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: async () => ({ summary: 'child result' }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     await executeAgentTool(context, {
       prompt: 'Investigate',
       description: 'Find cause',
-      subagent_type: 'coder',
+      subagent_type: 'explore',
     });
 
     const spawned = lifecycle.publishedEvents.filter(
@@ -2154,7 +2152,7 @@ describe('Agent tool execution contract', () => {
 
   it('spawns the subagent on the pool default model when the tool call omits model', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/fast',
@@ -2187,7 +2185,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects the removed "primary" choice instead of escaping the pool', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/fast',
@@ -2211,7 +2209,7 @@ describe('Agent tool execution contract', () => {
 
   it('binds the caller-in-pool alias like any pool entry, without inheriting thinking', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/fast',
@@ -2235,7 +2233,7 @@ describe('Agent tool execution contract', () => {
 
   it('spawns on the pool alias chosen via the model parameter', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/fast',
@@ -2262,7 +2260,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects a model choice outside the pool, listing the available models', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: {
         secondaryModel: {
           defaultModel: 'provider/fast',
@@ -2286,7 +2284,7 @@ describe('Agent tool execution contract', () => {
 
   it('inherits the caller model when no pool is configured and rejects any explicit model', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -2317,7 +2315,7 @@ describe('Agent tool execution contract', () => {
 
   it('accepts a pool that gained a "primary" key through a runtime config edit', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       modelProviderServices(modelCatalogResolving('mock-model', 'provider/fast', 'primary')),
       {
@@ -2355,7 +2353,7 @@ describe('Agent tool execution contract', () => {
         { details: { model: 'provider/bad' } },
       ),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       modelProviderServices(modelCatalogResolving('mock-model', 'provider/bad')),
       {
@@ -2379,7 +2377,7 @@ describe('Agent tool execution contract', () => {
     const lifecycle = createAgentLifecycleStub({
       createError: new Error('MCP server failed to start'),
     });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: {
         secondaryModel: { defaultModel: 'provider/fast', models: { 'provider/fast': 'fast and cheap' } },
       },
@@ -2528,7 +2526,7 @@ describe('Agent tool execution contract', () => {
         ['agent-child', new Map([[IAgentUserToolService, childUserTools]])],
       ]),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     await executeAgentTool(context, {
       prompt: 'Use the available lookup tool',
@@ -2540,7 +2538,7 @@ describe('Agent tool execution contract', () => {
 
   it('falls back to coder for an empty subagent type', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -2559,7 +2557,7 @@ describe('Agent tool execution contract', () => {
     const lifecycle = createAgentLifecycleStub({
       runCompletion: async () => ({ summary: 'resumed result' }),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2589,7 +2587,7 @@ describe('Agent tool execution contract', () => {
     const lifecycle = createAgentLifecycleStub({
       runCompletion: async () => ({ summary: 'resumed after restart' }),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2640,7 +2638,7 @@ describe('Agent tool execution contract', () => {
       gatedReadStarted = true;
       return readGate;
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionMetadata, metadata),
     );
@@ -2674,7 +2672,7 @@ describe('Agent tool execution contract', () => {
     const lifecycle = createAgentLifecycleStub({
       createError: new Error2(ErrorCodes.AGENT_ALREADY_EXISTS, 'still closing'),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionMetadata, sessionMetadataStub({ 'agent-existing': subagentMeta() })),
     );
@@ -2700,7 +2698,7 @@ describe('Agent tool execution contract', () => {
 
   it('keeps rejecting resume of an agent id that was never persisted', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionMetadata, sessionMetadataStub({})),
     );
@@ -2721,7 +2719,7 @@ describe('Agent tool execution contract', () => {
 
   it('does not rebuild a persisted subagent owned by another parent', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2759,7 +2757,7 @@ describe('Agent tool execution contract', () => {
         ],
       ]),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(ISessionMetadata, sessionMetadataStub({ 'agent-existing': subagentMeta() })),
     );
@@ -2803,7 +2801,7 @@ describe('Agent tool execution contract', () => {
         ],
       ]),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2827,7 +2825,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects direct resume of a non-subagent', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2853,7 +2851,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects direct resume of another caller owned subagent', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2877,7 +2875,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects direct resume of an already running subagent before launching a turn', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2924,7 +2922,7 @@ describe('Agent tool execution contract', () => {
     const lifecycle = createAgentLifecycleStub({
       runCompletion: async () => ({ summary: 'resumed result' }),
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       sessionService(
         ISessionMetadata,
@@ -2969,7 +2967,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: () => completion.promise,
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -2992,7 +2990,7 @@ describe('Agent tool execution contract', () => {
 
   it('rejects background subagents when background execution is disabled', async () => {
     const lifecycle = createAgentLifecycleStub();
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     context.get(IAgentLoopService).update({ activeToolNames: ['Agent'] });
 
     const result = await executeAgentTool(context, {
@@ -3015,7 +3013,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: () => completion.promise,
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       configServices(() => ({
         providers: {},
@@ -3065,7 +3063,7 @@ describe('Agent tool execution contract', () => {
         return next.promise;
       },
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       configServices(() => ({
         providers: {},
@@ -3107,7 +3105,7 @@ describe('Agent tool execution contract', () => {
         return next.promise;
       },
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       configServices(() => ({
         providers: {},
@@ -3154,7 +3152,7 @@ describe('Agent tool execution contract', () => {
         return next.promise;
       },
     });
-    const context = createAgentToolContext(
+    const context = await createAgentToolContext(
       lifecycle,
       configServices(() => ({
         providers: {},
@@ -3188,7 +3186,7 @@ describe('Agent tool execution contract', () => {
     const error = new Error('missing subagent');
     const { entries, logger } = captureLogs();
     const lifecycle = createAgentLifecycleStub({ createError: error });
-    const context = createAgentToolContext(lifecycle, sessionService(ILogService, logger));
+    const context = await createAgentToolContext(lifecycle, sessionService(ILogService, logger));
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -3218,7 +3216,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: () => completion.promise,
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const tasks = context.get(IAgentTaskService);
 
     const running = executeAgentTool(context, {
@@ -3257,7 +3255,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: () => completion.promise,
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     context.get(IAgentLoopService).update({ activeToolNames: ['Agent'] });
     const tasks = context.get(IAgentTaskService);
 
@@ -3291,7 +3289,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: () => completion.promise,
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -3326,7 +3324,7 @@ describe('Agent tool execution contract', () => {
           );
         }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const tasks = context.get(IAgentTaskService);
 
     const result = await executeAgentTool(context, {
@@ -3362,7 +3360,7 @@ describe('Agent tool execution contract', () => {
           );
         }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const controller = new AbortController();
 
     const resultPromise = executeAgentTool(
@@ -3401,7 +3399,7 @@ describe('Agent tool execution contract', () => {
         }),
       partialOutput: () => partialOutput,
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const controller = new AbortController();
 
     const resultPromise = executeAgentTool(
@@ -3430,7 +3428,7 @@ describe('Agent tool execution contract', () => {
       },
       partialOutput: () => partialOutput,
     });
-    const failure = await executeAgentTool(createAgentToolContext(failedLifecycle), {
+    const failure = await executeAgentTool(await createAgentToolContext(failedLifecycle), {
       prompt: 'Investigate',
       description: 'Find cause',
     });
@@ -3454,7 +3452,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       partialOutput: () => 'Working notes that should not be repeated.',
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
@@ -3478,7 +3476,7 @@ describe('Agent tool execution contract', () => {
           });
         }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const resultPromise = executeAgentTool(context, {
       prompt: 'Investigate',
@@ -3515,7 +3513,7 @@ describe('Agent tool execution contract', () => {
           );
         }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
 
     const timeoutSpy = vi.spyOn(globalThis, 'setTimeout');
     const resultPromise = executeAgentTool(context, {
@@ -3557,7 +3555,7 @@ describe('Agent tool execution contract', () => {
           );
         }),
     });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: { subagent: { timeoutMs: 1000 } },
     });
 
@@ -3576,7 +3574,7 @@ describe('Agent tool execution contract', () => {
   });
   it('assigns an agent-prefixed id from the real AgentTool handler', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const handler = agentHandler(context, {
       prompt: 'Investigate',
       description: 'Find cause',
@@ -3597,7 +3595,7 @@ describe('Agent tool execution contract', () => {
           options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true });
         }),
     });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: { subagent: { timeoutMs: 2_000 } },
     });
     const handler = agentHandler(context, {
@@ -3627,7 +3625,7 @@ describe('Agent tool execution contract', () => {
       runCompletion: () => completion,
       partialOutput: () => 'Found the loop at src/parser.ts:42.',
     });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: { subagent: { timeoutMs: 2_000 } },
     });
     const handler = agentHandler(context, {
@@ -3648,7 +3646,7 @@ describe('Agent tool execution contract', () => {
 
   it('lets a subagent finish with the default timeout metadata', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const handler = agentHandler(context, {
       prompt: 'Investigate',
       description: 'Find cause',
@@ -3670,7 +3668,7 @@ describe('Agent tool execution contract', () => {
       createAgentIds: ['agent-child'],
       runCompletion: () => Promise.reject(internalErr),
     });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: { subagent: { timeoutMs: 900_000 } },
     });
     const handler = agentHandler(context, {
@@ -3688,7 +3686,7 @@ describe('Agent tool execution contract', () => {
 
   it('persists an explicit subagent timeout on the task info', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: { subagent: { timeoutMs: 1_800_000 } },
     });
     const handler = agentHandler(context, {
@@ -3705,7 +3703,7 @@ describe('Agent tool execution contract', () => {
 
   it('uses the configured default subagent timeout when no override exists', async () => {
     const lifecycle = createAgentLifecycleStub({ createAgentIds: ['agent-child'] });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     const handler = agentHandler(context, {
       prompt: 'Investigate',
       description: 'Find cause',
@@ -3738,7 +3736,7 @@ describe('Agent tool execution contract', () => {
           void completion.promise.then(resolve, reject);
         }),
     });
-    const context = createAgentToolContext(lifecycle, {
+    const context = await createAgentToolContext(lifecycle, {
       initialConfig: { subagent: { timeoutMs: 0 } },
     });
     const handler = agentHandler(context, {
@@ -3783,7 +3781,7 @@ describe('Agent tool execution contract', () => {
           void completion.promise.then(resolve, reject);
         }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     await applyPrintModeConfigDefaults(context.get(IConfigService));
 
     const handler = agentHandler(context, {
@@ -3830,7 +3828,7 @@ describe('Agent tool execution contract', () => {
           void completion.promise.then(resolve, reject);
         }),
     });
-    const context = createAgentToolContext(lifecycle);
+    const context = await createAgentToolContext(lifecycle);
     await applyPrintModeConfigDefaults(context.get(IConfigService));
 
     const handler = agentHandler(context, {
@@ -3863,7 +3861,7 @@ describe('AgentSwarmToolInputSchema', () => {
     description: 'Review files',
     prompt_template: 'Review {{item}}',
     items: ['src/a.ts', 'src/b.ts'],
-    subagent_type: 'coder',
+    subagent_type: 'explore',
   };
 
   it('accepts item-based swarms up to 128 subagents', () => {
@@ -3934,8 +3932,8 @@ describe('AgentSwarm tool description', () => {
     return tool!.parameters!;
   }
 
-  it('documents the {{item}} placeholder', () => {
-    ctx = createTestAgent();
+  it('documents the {{item}} placeholder', async () => {
+    ctx = await openTestAgent();
 
     expect(agentSwarmDescription()).toContain('{{item}}');
   });
@@ -3950,8 +3948,8 @@ describe('AgentSwarm tool description', () => {
         models: { 'provider/fast': 'fast and cheap', 'provider/smart': 'hard tasks' },
       },
     },
-  ])('keeps model in parameters and omits Available models from description for $name', ({ secondaryModel }) => {
-    ctx = createTestAgent({
+  ])('keeps model in parameters and omits Available models from description for $name', async ({ secondaryModel }) => {
+    ctx = await openTestAgent({
       initialConfig: {
         secondaryModel,
         models: POOL_MODEL_ENTRIES,
@@ -3983,7 +3981,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: index === 0 ? 'explore result a' : 'explore result b',
         }));
@@ -3995,7 +3993,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
@@ -4004,7 +4002,7 @@ describe('AgentSwarm tool execution contract', () => {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'coder',
+        subagent_type: 'explore',
       },
       signal,
     });
@@ -4015,38 +4013,38 @@ describe('AgentSwarm tool execution contract', () => {
         {
           kind: 'spawn',
           data: { kind: 'spawn', index: 1, item: 'src/a.ts', prompt: 'Review src/a.ts' },
-          profileName: 'coder',
+          profileName: 'explore',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/a.ts',
-          description: 'Review files #1 (coder)',
+          description: 'Review files #1 (explore)',
           swarmIndex: 1,
           swarmItem: 'src/a.ts',
           runInBackground: false,
           signal,
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
         {
           kind: 'spawn',
           data: { kind: 'spawn', index: 2, item: 'src/b.ts', prompt: 'Review src/b.ts' },
-          profileName: 'coder',
+          profileName: 'explore',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/b.ts',
-          description: 'Review files #2 (coder)',
+          description: 'Review files #2 (explore)',
           swarmIndex: 2,
           swarmItem: 'src/b.ts',
           runInBackground: false,
           signal,
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
       ],
     });
     expect(result.output).toBe([
       '<agent_swarm_result>',
       '<summary>completed: 2</summary>',
-      '<subagent agent_id="agent-coder-1" item="src/a.ts" outcome="completed">explore result a</subagent>',
-      '<subagent agent_id="agent-coder-2" item="src/b.ts" outcome="completed">explore result b</subagent>',
+      '<subagent agent_id="agent-explore-1" item="src/a.ts" outcome="completed">explore result a</subagent>',
+      '<subagent agent_id="agent-explore-2" item="src/b.ts" outcome="completed">explore result b</subagent>',
       '</agent_swarm_result>',
     ].join('\n'));
     expect(result.isError).toBeUndefined();
@@ -4059,7 +4057,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         }));
@@ -4071,7 +4069,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       swarmServices(swarmService),
       {
         initialConfig: {
@@ -4091,7 +4089,7 @@ describe('AgentSwarm tool execution contract', () => {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'coder',
+        subagent_type: 'explore',
       },
       signal,
     });
@@ -4101,11 +4099,11 @@ describe('AgentSwarm tool execution contract', () => {
         tasks: [
           expect.objectContaining({
             kind: 'spawn',
-            plan: { profileName: 'coder', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
+            plan: { profileName: 'explore', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
           }),
           expect.objectContaining({
             kind: 'spawn',
-            plan: { profileName: 'coder', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
+            plan: { profileName: 'explore', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
           }),
         ],
       }),
@@ -4119,7 +4117,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         }));
@@ -4131,7 +4129,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(
+    ctx = await openTestAgent(
       swarmServices(swarmService),
       {
         initialConfig: {
@@ -4151,7 +4149,7 @@ describe('AgentSwarm tool execution contract', () => {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'coder',
+        subagent_type: 'explore',
         model: 'primary',
       },
       signal,
@@ -4170,7 +4168,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
@@ -4218,14 +4216,14 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
         description: 'Finish review',
-        subagent_type: 'coder',
+        subagent_type: 'explore',
         prompt_template: 'Review {{item}}',
         items: ['src/new.ts'],
         resume_agent_ids: {
@@ -4295,16 +4293,16 @@ describe('AgentSwarm tool execution contract', () => {
             item: 'src/new.ts',
             prompt: 'Review src/new.ts',
           },
-          profileName: 'coder',
+          profileName: 'explore',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/new.ts',
-          description: 'Finish review #3 (coder)',
+          description: 'Finish review #3 (explore)',
           swarmIndex: 3,
           swarmItem: 'src/new.ts',
           runInBackground: false,
           signal,
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
       ],
     });
@@ -4344,7 +4342,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
@@ -4391,7 +4389,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
@@ -4441,7 +4439,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
@@ -4497,7 +4495,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
@@ -4523,7 +4521,7 @@ describe('AgentSwarm tool execution contract', () => {
   });
 
   it('declares broad accesses and does not expose permission rule argument matching', async () => {
-    ctx = createTestAgent();
+    ctx = await openTestAgent();
 
     const execution = await agentSwarmToolInSwarmMode(ctx).resolveExecution({
       description: 'Review files',
@@ -4544,7 +4542,7 @@ describe('AgentSwarm tool execution contract', () => {
   });
 
   it('counts resumed and item-based subagents in the display name', async () => {
-    ctx = createTestAgent();
+    ctx = await openTestAgent();
 
     const execution = await agentSwarmToolInSwarmMode(ctx).resolveExecution({
       description: 'Finish review',
@@ -4571,7 +4569,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent(swarmServices(swarmService));
+    ctx = await openTestAgent(swarmServices(swarmService));
 
     const result = await executeTool(agentSwarmTool(ctx), {
       turnId: 0,
@@ -4598,7 +4596,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent({ model: model() }, swarmServices(swarmService));
+    ctx = await openTestAgent({ model: model() }, swarmServices(swarmService));
     const swarmModeUpdates: boolean[] = [];
     const subscription = ctx.get(IEventBus).subscribe(AgentStatusUpdated, (event) => {
       if (event.swarmMode !== undefined) swarmModeUpdates.push(event.swarmMode);
@@ -4623,7 +4621,7 @@ describe('AgentSwarm tool execution contract', () => {
       async (args: SessionSwarmRunArgs): Promise<readonly SessionSwarmRunResult[]> =>
         args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         })),
@@ -4634,7 +4632,7 @@ describe('AgentSwarm tool execution contract', () => {
       run: runSwarm as ISessionSwarmService['run'],
       cancel: () => {},
     };
-    ctx = createTestAgent({ model: model() }, swarmServices(swarmService));
+    ctx = await openTestAgent({ model: model() }, swarmServices(swarmService));
     const swarm = ctx.get(IAgentSwarmService);
     swarm.enter('task');
 
@@ -4675,7 +4673,7 @@ describe('Agent tools', () => {
     let exec: ReturnType<typeof vi.fn>;
     let triggered: Array<[string, string, number]>;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       exec = vi.fn<IHostProcessService['spawn']>().mockRejectedValue(new Error('Bash should not execute'));
       triggered = [];
       const hookEngine = makeHookRunner(
@@ -4697,7 +4695,7 @@ describe('Agent tools', () => {
           },
         },
       );
-      ctx = createTestAgent(
+      ctx = await openTestAgent(
         { model: model() },
         execEnvServices({ processRunner: createFakeProcessRunner({ spawn: exec as unknown as IHostProcessService['spawn'] }) }),
         externalHookServices(hookEngine),
@@ -4758,7 +4756,7 @@ describe('Agent tools', () => {
           },
         },
       );
-      ctx = createTestAgent(
+      ctx = await openTestAgent(
         { model: model() },
         execEnvServices({ processRunner: createCommandRunner('hook-output') }),
         externalHookServices(hookEngine),
@@ -4809,7 +4807,7 @@ describe('Agent tools', () => {
           },
         },
       );
-      ctx = createTestAgent(
+      ctx = await openTestAgent(
         { model: model() },
         execEnvServices({ processRunner: createFailingCommandRunner('hook-output') }),
         externalHookServices(hookEngine),
@@ -4834,7 +4832,7 @@ describe('Agent tools', () => {
 
   describe('Bash tool call start event', () => {
     beforeEach(async () => {
-      ctx = createTestAgent({ model: model() }, execEnvServices({ processRunner: createCommandRunner('ok') }));
+      ctx = await openTestAgent({ model: model() }, execEnvServices({ processRunner: createCommandRunner('ok') }));
       profile = ctx.get(IAgentLoopService);
       profile.update({ activeToolNames: ['Bash'] });
       await ctx.rpc.setPermission({ mode: 'yolo' });
@@ -4856,14 +4854,14 @@ describe('Agent tools', () => {
   });
 
   describe('foreground Agent tool recovery', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       const lifecycle = createAgentLifecycleStub({
         createAgentIds: ['agent-child'],
         runCompletion: async () => {
           throw new Error('Subagent turn failed before completing its final summary: reason=max_tokens');
         },
       });
-      ctx = createTestAgent(
+      ctx = await openTestAgent(
         { model: model() },
         sessionService(IAgentLifecycleService, lifecycle),
         );
@@ -4903,7 +4901,7 @@ describe('Agent tools', () => {
 
     it('fails an agent run when the final summary is truncated', async () => {
       await ctx.dispose();
-      ctx = createTestAgent({ model: model() });
+      ctx = await openTestAgent({ model: model() });
       model().script(finishWith('truncated', say('partial summary')));
 
       const run = await runAgentTurn(
@@ -4938,7 +4936,7 @@ describe('Agent tools', () => {
           },
         },
       );
-      ctx = createTestAgent({ model: model() }, externalHookServices(hookEngine));
+      ctx = await openTestAgent({ model: model() }, externalHookServices(hookEngine));
       await ctx.rpc.setPermission({ mode: 'auto' });
       await ctx.rpc.registerTool({
         name: 'Lookup',
@@ -4972,8 +4970,8 @@ describe('Agent tools', () => {
   });
 
   describe('active builtin tool set', () => {
-    beforeEach(() => {
-      ctx = createTestAgent({ model: model() });
+    beforeEach(async () => {
+      ctx = await openTestAgent({ model: model() });
       profile = ctx.get(IAgentLoopService);
       profile.update({ activeToolNames: ['Write', 'Bash'] });
     });
@@ -4993,8 +4991,8 @@ describe('Agent tools', () => {
   });
 
   describe('Bash background mode', () => {
-    beforeEach(() => {
-      ctx = createTestAgent({ model: model() });
+    beforeEach(async () => {
+      ctx = await openTestAgent({ model: model() });
       profile = ctx.get(IAgentLoopService);
       tools = ctx.get(IAgentToolRegistryService);
       profile.update({ activeToolNames: ['Bash'] });
@@ -5027,8 +5025,8 @@ describe('Agent tools', () => {
   });
 
   describe('AgentSwarm visibility', () => {
-    beforeEach(() => {
-      ctx = createTestAgent({ model: model() });
+    beforeEach(async () => {
+      ctx = await openTestAgent({ model: model() });
       profile = ctx.get(IAgentLoopService);
       profile.update({ activeToolNames: ['AgentSwarm'] });
     });
@@ -5042,7 +5040,7 @@ describe('Agent tools', () => {
     const lookupCall = call('Lookup', { query: 'moon' }, { id: 'call_lookup', invalid: true });
 
     beforeEach(async () => {
-      ctx = createTestAgent({ model: model() });
+      ctx = await openTestAgent({ model: model() });
       await ctx.rpc.setPermission({ mode: 'auto' });
       await ctx.rpc.registerTool({
         name: 'Lookup',
@@ -5226,7 +5224,7 @@ describe('Agent tools', () => {
       await ctx.dispose();
       const homeDir = mkdtempSync(join(tmpdir(), 'tool-result-truncation-'));
       tempHomeDirs.push(homeDir);
-      ctx = createTestAgent({ model: model() }, homeDirServices(homeDir));
+      ctx = await openTestAgent({ model: model() }, homeDirServices(homeDir));
       await ctx.rpc.setPermission({ mode: 'auto' });
       await ctx.rpc.registerTool({
         name: 'Lookup',
@@ -5312,7 +5310,7 @@ function agentSwarmCall(): ReplyStep {
     description: 'Review files',
     prompt_template: 'Review {{item}}',
     items: ['src/a.ts', 'src/b.ts'],
-    subagent_type: 'coder',
+    subagent_type: 'explore',
   }, { id: 'call_swarm' });
 }
 

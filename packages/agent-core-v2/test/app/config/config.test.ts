@@ -14,7 +14,7 @@ import {
   toErrorPayload,
 } from '#/errors';
 import { WIRE_PROTOCOL_VERSION } from '#/wire/migration/migration';
-import { appService, createTestAgent, useTestkitModel, type TestAgentContext } from '../../harness';
+import { appService, createTestAgent, openTestAgent, useTestkitModel, type TestAgentContext } from '../../harness';
 import { DEFAULT_TEST_SYSTEM_PROMPT, lastModelInput } from '../../harness/snapshots';
 
 import { SyncDescriptor } from '#/_base/di/descriptors';
@@ -146,8 +146,8 @@ describe('Agent config', () => {
   let profile: IAgentLoopService;
   const model = useTestkitModel();
 
-  beforeEach(() => {
-    ctx = createTestAgent();
+  beforeEach(async () => {
+    ctx = await openTestAgent();
     profile = ctx.get(IAgentLoopService);
   });
 
@@ -1664,6 +1664,25 @@ describe('invalid config section warnings', () => {
     expect(config.diagnostics()).toEqual(before);
     expect(changes).toEqual([]);
 
+    disposables.dispose();
+  });
+
+  it('ignores a whole [background] or [task] section whose kill_grace_period_ms is not a whole number of milliseconds and names it', async () => {
+    for (const value of ['-5', '2.5', '"5s"']) {
+      const { config, disposables } = await createConfig(`[background]\nkill_grace_period_ms = ${value}\nbash_task_timeout_s = 3\n`);
+
+      expect(resolveAgentTaskConfig(config)?.killGracePeriodMs).toBeUndefined();
+      expect(resolveAgentTaskConfig(config)?.bashTaskTimeoutS).toBeUndefined();
+      expect(config.diagnostics()).toEqual([
+        expect.objectContaining({ domain: 'background', severity: 'warning', message: expect.stringMatching(/^Ignored invalid config section \[background\]: kill_grace_period_ms: /) }),
+      ]);
+
+      disposables.dispose();
+    }
+
+    const { config, disposables } = await createConfig('[background]\nkill_grace_period_ms = 25\n\n[task]\nkill_grace_period_ms = -1\n');
+    expect(resolveAgentTaskConfig(config)?.killGracePeriodMs).toBe(25);
+    expect(config.diagnostics().map((diagnostic) => diagnostic.domain)).toEqual(['task']);
     disposables.dispose();
   });
 

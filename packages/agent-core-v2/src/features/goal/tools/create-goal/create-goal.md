@@ -1,14 +1,3 @@
-创建一个持久的结构化目标，由运行时跨多个轮次持续推进。
+Create a durable goal that the runtime pursues across multiple turns. Call it only when the user explicitly asks you to start a goal or work autonomously toward an outcome, or a host goal-intake prompt asks you to create one. Do not create a goal for greetings, ordinary questions, or requests without a checkable end state.
 
-只在以下两种情况调用本工具：
-
-- 用户明确要求你启动一个目标，或者明确要求你朝某个结果自主工作；
-- 宿主的目标受理提示要求你创建目标。
-
-问候语、普通提问，以及缺少可验证完成条件的模糊请求，都不要创建目标。目标必须有一个可以核对的终态。
-
-请求模糊时，先向用户索要缺失的完成判定标准，再创建。你已经提示过措辞模糊或有风险，用户仍然明确坚持的，尊重用户的决定并创建。
-
-用户提供了 `completionCriterion` 时照实纳入。在不凭空新增要求的前提下能表述出来的，也一并写入。`objective` 保持简洁，长任务说明用文件路径引用，不要整段粘贴。
-
-已存在目标时创建会失败。只有用户明确要放弃当前目标另起一个时才使用 `replace: true`。
+When the request is vague, ask the user for the missing completion criterion first; if they clearly insist after you warn them that the wording is vague or risky, create the goal anyway. Include `completionCriterion` when the user provides one, or when it can be stated without inventing new requirements. Keep `objective` concise and reference long task descriptions by file path. Creating fails if a goal already exists; pass `replace: true` only when the user explicitly wants to abandon the current goal and start a new one.
