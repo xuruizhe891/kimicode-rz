@@ -47,7 +47,6 @@ import {
   modelInputs,
   hostEnvironmentServices,
   permissionModeServices,
-  sessionServices,
   openTestAgent,
   testkitAgentFixtures,
   useTestkitModel,

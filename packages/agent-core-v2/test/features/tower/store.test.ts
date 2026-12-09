@@ -2849,7 +2849,7 @@ describe('rebaseMission', () => {
     });
     try {
       await expect(store.rebaseMission('tower', mission.id)).rejects.toThrow(
-        /recovery-required: .*git rebase --abort also failed: .*fixture abort failure/,
+        /需恢复:.*git rebase --abort 也失败:.*fixture abort failure/,
       );
       gitSpy.mockRestore();
 
