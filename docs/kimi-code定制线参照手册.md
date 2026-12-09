@@ -266,7 +266,7 @@
 
 ### 6.4 上游 CI 之 workflow 清单
 
-`.github/workflows/` 下十八个文件，2026-12-05 以 `ls .github/workflows` 实测（上游十七个，另有本线新增之 `custom-native-bundle.yml`）；此前 2026-11-27 为十六个，其后上游 `1f5ed30558` 加入 `desktop-windows-bash.yml`，本线另加入 `custom-native-bundle.yml`。2026-11-27 之前曾为十七个，上游 `488dbc119` 删除 `e2e-smoke.yml` 等七件后重新点数。本线不合入上游发版流程，然理解此等文件，方能判断一次上游改动是否会带来新检查项。
+`.github/workflows/` 下十九个文件，2026-12-10 以 `ls .github/workflows` 实测（上游十八个，另有本线新增之 `custom-native-bundle.yml`）；此前 2026-12-05 为十八个（上游十七个），2026-11-27 为十六个，上游 `1f5ed30558` 加入 `desktop-windows-bash.yml`，本线另加入 `custom-native-bundle.yml`。2026-11-27 之前曾为十七个，上游 `488dbc119` 删除 `e2e-smoke.yml` 等七件后重新点数。本轮同步区间内，上游 `dbaeb49a8b`(#6137)删除 `desktop-e2e.yml`、`layered-qa.yml` 与 `windows-unit-tests.yml` 三件，`a3c2dd4ef7`(#6146)新增 `release-artifacts.yml` 与 `unit-tests.yml`，`4fb157616e`(#6145)新增 `unit-coverage.yml`。本线不合入上游发版流程，然理解此等文件，方能判断一次上游改动是否会带来新检查项。
 
 | workflow | 所为何事 | 与本线之关系 |
 |---|---|---|
@@ -275,10 +275,13 @@
 | `_native-build.yml` | 六平台矩阵构建打包 | 与本线最相关；本线只跑 linux-x64，不签名，不传 catalog |
 | `canary-release.yml` | canary 版本发布 | 本线不做；`-custom` 后缀版本低于同号官方版，无更新阻断会被覆盖 |
 | `e2e.yml` | Playwright 跨面场景，含 tui、acp、desktop、web | 本线不跑，无图形环境 |
-| `desktop-build.yml`、`desktop-ci.yml`、`desktop-e2e.yml` | 桌面端构建与测试 | 本线不做 |
+| `desktop-build.yml`、`desktop-ci.yml` | 桌面端构建与测试 | 本线不做 |
 | `desktop-windows-bash.yml` | Windows 桌面端 Bash 运行时构建与验证，`windows-2025` runner | 本线不跑，需 Windows 环境 |
+| `unit-tests.yml` | 按系统跑 Vitest 单测，可由 desktop-ci 与 E2E 每晚调用 | 本线不跑，需对应系统 |
+| `unit-coverage.yml` | 全量单测加 v8 覆盖率，E2E 每晚调用 | 本线不跑 |
+| `release-artifacts.yml` | 校验用户实际安装的 CLI、VSIX 与桌面端，E2E 每晚调用 | 本线不跑 |
 | `e2e-smoke.yml`，已删 | 原 L0 smoke 门 | 上游 `488dbc119` 已删，此行留作历史对照 |
-| `layered-qa.yml`、`mutation.yml` | 分层 QA 门、变异测试 | 本线不做，均手动触发 |
+| `mutation.yml` | 变异测试 | 本线不做，手动触发 |
 | `manual-native-bundle.yml` | 手动签名构建 | 本线相当于其非签名 linux-x64 版 |
 | `custom-native-bundle.yml` | 本线私有仓出包通道 | 归档证据通道，见作业手册 5.5 |
 | `nix-build.yml` | Nix 构建校验 | 本线不跑 Nix |
