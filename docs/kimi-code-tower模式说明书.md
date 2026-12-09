@@ -446,6 +446,7 @@ tower 的并发预算只取两个量：`budget()` 返回 `Math.max(1, Math.min(g
    - 已核对一致的两条：worker/reviewer 权限是 Never Ask（上游文档对 `setMode('auto')` 与 TUI 权限名）；worker 没有 `Agent` 工具（上游文档对 `TOWER_WORKER_TOOLS`）。
    - 模型绑定：reviewer 与 worker 的默认模型继承规则由 `sandbox/ops/spawn.ts` 的 `resolveSpawnBinding` 决定，与上游文档 `docs/zh/guides/tower.md` 的写法一致。
    - 2026-12-09 复核新增：`tower.review` 的 `reviewed_tip` 绑定、`tower.rebase` 在 reviewer 评审期间的拒绝、`tower.complete` 的 inbox 未读拒绝，均与当前源码一致；对应上游变动来自 `#6033`（已进入 HEAD）。
+
 ---
 
 ## 第七节 注入时机与上下文成本
