@@ -1,2 +1,2 @@
-Auto permission mode is no longer active. Tool approvals and permission checks are back to the current mode.
-  - Continue normally, but expect approval prompts or denials when a tool requires them.
+auto 权限模式已不再生效。工具审批与权限检查回到当前模式。
+  - 正常推进，但工具需要审批时会出现审批提示或被拒绝，按预期处理。

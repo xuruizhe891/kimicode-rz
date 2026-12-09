@@ -18,7 +18,7 @@ import { callerName, newTowerStore, runTowerTool } from './support';
 
 export class TowerMissionOp implements ExecutableTool<TowerMissionInput> {
   readonly name = 'TowerMission' as const;
-  readonly description = 'Read or update a tower mission';
+  readonly description = '读取或更新一个 tower 任务';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerMissionInputSchema);
 
   constructor(
@@ -37,8 +37,8 @@ export class TowerMissionOp implements ExecutableTool<TowerMissionInput> {
       args.scope !== undefined;
     return {
       description: hasPatch
-        ? `Updating tower mission ${args.id}`
-        : `Reading tower mission ${args.id}`,
+        ? `正在更新 tower 任务 ${args.id}`
+        : `正在读取 tower 任务 ${args.id}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -89,7 +89,7 @@ async function renderMission(store: TowerStore, mission: TowerMission): Promise<
 
 export class TowerFindingOp implements ExecutableTool<TowerFindingInput> {
   readonly name = 'TowerFinding' as const;
-  readonly description = 'File a tower finding';
+  readonly description = '记录一条 tower 发现';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerFindingInputSchema);
 
   constructor(
@@ -99,7 +99,7 @@ export class TowerFindingOp implements ExecutableTool<TowerFindingInput> {
 
   resolveExecution(args: TowerFindingInput): ToolExecution {
     return {
-      description: `Filing tower ${args.type} finding: ${args.title}`,
+      description: `正在记录 tower ${args.type} 发现:${args.title}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
