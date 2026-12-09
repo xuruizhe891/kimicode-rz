@@ -43,23 +43,23 @@
 
 ## 三 分布总表
 
-按 2026-12-04 当次实测，定制面共 181 件。下表为区域与类别两个维度之交叉。
+按 2026-12-04 快照，定制面共 181 件。2026-12-09 重测 tower 域，由 64 件降为 31 件（上游 `#5722` 把 13 个独立工具合为单一 `TowerExec` 沙箱，旧 `tools/*` 路径消失）；其余区域未当次重测，故下表合计仍为快照口径，tower 行已更新并单独标注。
 
 | 区域 | 件数 | 工具描述中文化 | 压缩模板中文化 | 源码中文常量 | 提示文本改写 | 引擎行为限制 | 测试适配 | 仓库基建 | 本线文档 |
 |---|---|---|---|---|---|---|---|---|---|
 | 压缩域 | 9 | 0 | 3 | 2 | 0 | 1 | 3 | 0 | 0 |
 | 提示词与工具描述 | 57 | 51 | 0 | 3 | 0 | 3 | 0 | 0 | 0 |
-| tower 域 | 64 | 17 | 0 | 37 | 0 | 4 | 6 | 0 | 0 |
+| tower 域 | 31（2026-12-09 重测） | 6 | 0 | 15 | 0 | 4 | 6 | 0 | 0 |
 | packages/core | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | app-client | 2 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | 其他测试文件 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 | 0 |
 | 仓库基建 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
 | 本线文档 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 合计 | 181 | 68 | 3 | 42 | 0 | 10 | 36 | 11 | 11 |
+| 合计（2026-12-04 快照） | 181 | 68 | 3 | 42 | 0 | 10 | 36 | 11 | 11 |
 
-两个维度之合计须相等。本表按区域分列合计 181，按类别分列合计 181，两者相等。若某轮之后不等，说明有用例与判据取数口径不一致，须先查清再补。
+两个维度之合计须相等。本表合计为 2026-12-04 快照；tower 行已按 2026-12-09 重测更新为 31 件。按新 tower 数折算，区域合计应为 148（181 − 64 + 31），类别合计应为 148（工具描述中文化 68 − 17 + 6、源码中文常量 42 − 37 + 15、测试适配 36 − 6 + 6，其余类别不变）。当前合计行仍留快照值，故表内横向不相加；下一轮全量重算时须同时更新合计行与两维度合计，恢复相等。若届时仍不相等，说明用例与判据取数口径不一致，须先查清再补。
 
-**件数增长轨迹**：2026-11-30 实测 169 件（ECR-2611-042 重写时点）；ECR-2611-043 新增 `kimicode-ledger-field-check.py` 与 `kimicode-ledger-fields.json` 两件；2026-12-01 第 31 轮中文化断言适配新增 9 件测试文件，合计 180 件；2026-12-04 第 35 轮 Read 合并用例中文化断言适配新增 1 件，合计 181 件。
+**件数增长轨迹**：2026-11-30 实测 169 件（ECR-2611-042 重写时点）；ECR-2611-043 新增 `kimicode-ledger-field-check.py` 与 `kimicode-ledger-fields.json` 两件；2026-12-01 第 31 轮中文化断言适配新增 9 件测试文件，合计 180 件；2026-12-04 第 35 轮 Read 合并用例中文化断言适配新增 1 件，合计 181 件；2026-12-09 重测 tower 域，上游 `#5722` 迁移后旧 `tools/*` 44 件路径不存在、现行 31 件，按新 tower 数折算 148 件（其余区域待重测）。
 
 ---
 
@@ -143,7 +143,9 @@
 | `packages/agent-core-v2/src/features/skill/tools/skill.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 引擎行为限制 |
 
-### 4.3 tower 域（64 件，tower 多 agent 协作）
+### 4.3 tower 域（31 件，tower 多 agent 协作）
+
+件数与归类按 2026-12-09 实测（HEAD `9518d9af`，上游端点 `f82928e44c`）。上游 `#5722` 把 13 个独立工具替换为单一 `TowerExec` 沙箱后，旧 `tools/*` 路径全部迁至 `sandbox/*`；本表只列现行路径，迁移去向见节末注记。
 
 | 路径 | 类别 |
 |---|---|
@@ -158,59 +160,33 @@
 | `packages/agent-core-v2/src/features/tower/protocol/missionGate.ts` | 源码中文常量 |
 | `packages/agent-core-v2/src/features/tower/protocol/paths.ts` | 引擎行为限制 |
 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/complete/complete.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/complete/complete.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/complete/completeTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/delivery.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/finding/finding.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/finding/finding.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/finding/findingTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/inbox/inbox.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/inbox/inbox.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/inbox/inboxTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/init/init.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/init/init.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/init/initTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/merge/merge.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/merge/merge.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/merge/mergeTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/mission/mission.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/mission/mission.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/mission/missionTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/plan/plan.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/plan/plan.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/plan/planTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/rebase/rebase.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/rebase/rebaseTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/review/review.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/review/review.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/review/reviewTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/send/send.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/send/send.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/send/sendTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/spawn/spawn.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/spawn/spawnTool.ts` | 引擎行为限制 |
-| `packages/agent-core-v2/src/features/tower/tools/status/status.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/status/status.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/status/statusReader.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/status/statusTool.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/support.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/teardown/teardown.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/tower/tools/teardown/teardown.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/features/tower/tools/teardown/teardownTool.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/exec.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/integration.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/messaging.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | 引擎行为限制 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/support.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/tracking.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/ops/workspace.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/tower/sandbox/worker-exec.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/tower/tower-worker-overlay.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/tower/tower.ts` | 源码中文常量 |
 | `packages/agent-core-v2/src/features/tower/towerRateLimitService.ts` | 源码中文常量 |
 | `packages/agent-core-v2/src/features/tower/towerService.ts` | 引擎行为限制 |
 | `packages/agent-core-v2/src/features/tower/workerProfile.ts` | 源码中文常量 |
+| `packages/agent-core-v2/test/features/tower/sandbox/execTool.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/tower/sandbox/ops.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/tower/sandbox/spawnOp.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/tower/store.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/features/tower/tools/spawnTool.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/features/tower/tools/towerTools.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/features/tower/towerDeferredTools.e2e.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/tower/towerRateLimit.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/tower/towerService.test.ts` | 测试适配 |
+
+**旧路径迁移注记**（2026-12-09 按 HEAD 实测）：
+
+1. 旧 `tools/complete/*`、`tools/finding/*`、`tools/inbox/*`、`tools/init/*`、`tools/merge/*`、`tools/mission/*`、`tools/plan/*`、`tools/rebase/*`、`tools/review/*`、`tools/send/*`、`tools/spawn/*`、`tools/status/*`、`tools/teardown/*`、`tools/delivery.ts`、`tools/support.ts` 共 44 件路径已不存在，内容并入 `sandbox/exec.md`、`sandbox/worker-exec.md` 与 `sandbox/ops/{spawn,messaging,integration,workspace,tracking,statusReader,support}.ts`。
+2. 旧测试件 `test/features/tower/tools/spawnTool.test.ts`、`test/features/tower/tools/towerTools.test.ts` 已不存在，对应覆盖迁至 `test/features/tower/sandbox/execTool.test.ts`、`ops.test.ts`、`spawnOp.test.ts`。
+3. 台账判据表中旧 `tools/*` 路径的判据仍保留「路径不存在」，不删行；现行路径的中文化由 `ECR-2612-007` 判据覆盖。
+4. 本表件数验算：工具描述中文化 6 件、源码中文常量 15 件、引擎行为限制 4 件、测试适配 6 件，合计 31 件。
 
 ### 4.4 packages/core（1 件，packages/core）
 
