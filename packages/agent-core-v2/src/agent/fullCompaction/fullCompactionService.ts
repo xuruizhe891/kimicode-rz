@@ -278,7 +278,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
   private historyRequestTokens(messages: readonly Message[]): number {
     const estimated = this.requestTokens(messages);
     const usageAnchored = this.usageAnchoredRequestTokens(messages);
-    return usageAnchored === undefined ? estimated : Math.max(estimated, usageAnchored);
+    return usageAnchored ?? estimated;
   }
 
   private usageAnchoredRequestTokens(messages: readonly Message[]): number | undefined {
@@ -808,14 +808,8 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const summary = await this.postProcessSummary(attempt.summary);
       const wireLines = await this.captureWireLines();
       signal.throwIfAborted();
-      const recoveryFooter = this.renderRecoveryFooter(wireLines);
       const summaryText = buildCompactionSummaryText(summary);
-      const contextSummary = recoveryFooter === undefined ? summaryText : `${summaryText}\n\n${recoveryFooter}`;
-      const summaryOutputTokens =
-        attempt.summaryOutputTokens === undefined
-          ? undefined
-          : attempt.summaryOutputTokens +
-            (recoveryFooter === undefined ? 0 : this.tokenCounting.estimateText(recoveryFooter));
+      const summaryOutputTokens = attempt.summaryOutputTokens;
       const dropped = droppedCount === 0 ? undefined : droppedCount;
       this.loopService.flushReminders();
       const currentRaw = this.loopService.rawHistory();
@@ -828,7 +822,7 @@ export class AgentFullCompactionService extends Service implements IAgentFullCom
       const postCompactionBudget = Number.isFinite(budget) ? budget : undefined;
       const compacted = buildContextCompactionShape(currentHistory, {
         summary,
-        contextSummary,
+        contextSummary: summaryText,
         compactedCount,
         tokensBefore,
         droppedCount: dropped,

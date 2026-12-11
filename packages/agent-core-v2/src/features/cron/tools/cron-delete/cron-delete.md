@@ -1,1 +1,1 @@
-Cancel a live cron task by its `id`. Fired one-shots and expired tasks are already gone; if an id is not found, call CronList instead of retrying it.
+按 `id` 取消一个仍在生效的定时任务。已触发过的一次性任务与已过期的任务均已不存在。找不到该 id 时改用 CronList 查看，不要重试删除。

@@ -16,11 +16,11 @@ export function newTowerStore(sessionContext: ISessionContext): TowerStore {
 }
 
 export const TOWER_MAIN_AGENT_ONLY =
-  'Tower orchestration tools are only supported by the main agent.';
+  'tower 编排工具只支持主 agent 使用。';
 
 export const TOWER_MODE_USER_ENABLED_ONLY =
-  'tower mode is not active — only the user can enable it (with /tower on), never the agent. ' +
-  'Ask the user to turn tower mode on, then drive the tower protocol.';
+  'tower 模式未生效——只有使用者能打开它(使用 /tower on),agent 永远不能自行打开。' +
+  '请使用者打开 tower 模式,再驱动 tower 协议。';
 
 export async function assertNoConflictingLiveTowerOwner(
   store: TowerStore,
