@@ -25,7 +25,10 @@
 #   python3 kimicode-sync.py status            看当前进度
 #   python3 kimicode-sync.py take-upstream 路径...  把某件换成上游新版(处置冲突件用)
 #   python3 kimicode-sync.py finish            人工处置完后写树、造提交、让分支移动、刷新工作区
-#   python3 kimicode-sync.py synthesis-check   对自动合成的测试件跑一遍,发现语义错位
+#   python3 kimicode-sync.py synthesis-check   对交集 M 的测试件跑一遍,发现语义错位
+#   python3 kimicode-sync.py failure-classify <日志>...  读全量回归日志,按根因表自动归类
+#   python3 kimicode-sync.py md-lag-check [路径...]  比对定制面 .md 与上游之反引号串,标可疑滞后
+#   python3 kimicode-sync.py assert-fix [路径...] [--apply]  按对照表替换测试断言中的英文串
 #   python3 kimicode-sync.py verify           核对判据
 #   python3 kimicode-sync.py abort            退回同步前状态
 #
@@ -34,6 +37,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -699,10 +703,12 @@ def cmd_custom_diff(paths):
 
 
 def cmd_synthesis_check():
-    """对自动合成的测试件跑一遍 vitest,发现「文本不冲突但语义已错位」的件。
+    """对交集 M 的测试件跑一遍 vitest,发现「文本不冲突但语义已错位」的件。
 
     判据:git merge-file 只判文本是否重叠,不判语义是否仍成立。
-    做法:从清单-交集M.txt 减去清单-待人工处置.txt,取测试文件,一次性跑。
+    做法:交集 M 的测试件全部跑,含自动合成与待人工处置两类。
+    只跑自动合成会漏掉待人工处置件:2026-12-11 第 41 轮 journal.test.ts 属后者,
+    其恢复断言仍为上一轮的保留策略形态,finish 之后方由全量回归发现。
     """
     if not os.path.exists(os.path.join(STATE_DIR, "清单-交集M.txt")):
         say("没有本轮同步的清单。先跑 plan 或 apply。")
@@ -710,10 +716,19 @@ def cmd_synthesis_check():
     inter = read_list("清单-交集M.txt")
     manual = set(read_list("清单-待人工处置.txt"))
     auto = [p for p in inter if p not in manual]
-    targets = [p for p in auto if (".test." in p or "/test/" in p) and p.endswith((".ts", ".tsx", ".mts"))]
+
+    def is_test(p):
+        return (".test." in p or "/test/" in p) and p.endswith((".ts", ".tsx", ".mts"))
+
+    targets_auto = [p for p in auto if is_test(p)]
+    targets_manual = [p for p in inter if p in manual and is_test(p)]
+    targets = targets_auto + targets_manual
     say("  交集 M " + str(len(inter)) + " 件;待人工 " + str(len(manual)) + " 件;自动合成 " + str(len(auto)) + " 件")
-    say("  其中测试件 " + str(len(targets)) + " 件:")
-    for p in targets:
+    say("  自动合成的测试件 " + str(len(targets_auto)) + " 件:")
+    for p in targets_auto:
+        say("      " + p)
+    say("  待人工处置的测试件 " + str(len(targets_manual)) + " 件:")
+    for p in targets_manual:
         say("      " + p)
     if not targets:
         say("  没有需要校验的测试件。")
@@ -734,18 +749,305 @@ def cmd_synthesis_check():
         say("  " + l.strip())
     if fails:
         say("")
-        say("  失败用例 " + str(len(fails)) + " 条(自动合成后语义错位,须人工改断言):")
+        say("  失败用例 " + str(len(fails)) + " 条(语义错位或本线定制所致,须按参照手册第四节与 6.2 归因):")
         for l in fails:
             say("      " + l.strip()[:160])
+        say("  归因可用: python3 kimicode-sync.py failure-classify <日志路径>")
     else:
-        say("  零失败:自动合成的测试件语义仍成立。")
+        say("  零失败:交集 M 的测试件语义仍成立。")
 
+
+
+# 失败归因规则表:与参照手册 6.2「已登记根因清单」一一对应,新增根因须同步两处。
+# 每条规则同时要求路径特征与错误特征命中,只命中其一会落入未归类。
+FAILURE_RULES = [
+    {
+        "root": "测试隔离屏蔽全局 git 身份",
+        "paths": ["tower/store.test.ts", "tower/towerService.test.ts", "worktreeService.test.ts"],
+        "errors": ["作者身份未知"],
+    },
+    {
+        "root": "locale，git 输出中文",
+        "paths": ["tower/store.test.ts", "tower/towerService.test.ts", "worktreeService.test.ts"],
+        "errors": ["致命错误：", "已经存在", "锁定的工作区", "子模组", "HEAD is now at"],
+    },
+    {
+        "root": "本线压缩产物不保留用户原话",
+        "paths": [
+            "contextMemory/context.test.ts",
+            "fullCompaction/fullCompaction.test.ts",
+            "context-projector.test.ts",
+            "routes/context.test.ts",
+            "auto-compaction.test.ts",
+            "resume-twin.test.ts",
+        ],
+        "errors": [
+            "本次压缩已将",
+            "压缩产物中不保留",
+            "compaction_elision",
+            "compaction",
+            "to deeply equal",
+            "to have a length of",
+        ],
+    },
+    {
+        "root": "本线中文提示词长度致 token 偏移",
+        "paths": ["request-cost.test.ts"],
+        "errors": ["request-cost.json"],
+    },
+    {
+        "root": "本线压缩摘要前缀中文致 fake model 脚本失配",
+        "paths": ["randomSequences/"],
+        "errors": ["Property failed", "tool result:", "replays dependent tool calls"],
+    },
+    {
+        "root": "本线压缩模板与工具顺序",
+        "paths": ["released-sessions.test.ts"],
+        "errors": ["history as @moonshot-ai/kimi-code@"],
+    },
+    {
+        "root": "本机 I/O 慢",
+        "paths": ["release-artifacts.test.ts"],
+        "errors": ["Test timed out in 5000ms"],
+    },
+    {
+        "root": "Electron SUID 沙箱",
+        "paths": ["browser-local-file-probe.test.ts"],
+        "errors": ["chrome-sandbox", "SUID sandbox"],
+    },
+    {
+        "root": "上游行为变更",
+        "paths": ["toolSelect.e2e.test.ts"],
+        "errors": ["Invalid args for tool"],
+    },
+    {
+        "root": "零定制包测试被本线定制影响",
+        "paths": ["testkit-model.test.ts"],
+        "errors": ["subagent", "Cannot read properties of undefined", "directory listing"],
+    },
+    {
+        "root": "本机环境",
+        "paths": ["fsService.test.ts", "worktreeInventory.test.ts"],
+        "errors": ["expected 4 to be +0", '"reason": "unknown"'],
+    },
+]
+
+
+def parse_failure_log(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        rows = f.read().split("\n")
+    entries = []
+    current = None
+    for line in rows:
+        if line.startswith(" FAIL "):
+            if current is not None:
+                entries.append(current)
+            current = {"head": line.strip(), "block": []}
+            continue
+        if current is not None:
+            if line.startswith("⎯⎯⎯⎯") or line.startswith(" Test Files") or line.startswith("Tests "):
+                entries.append(current)
+                current = None
+                continue
+            if len(current["block"]) < 60:
+                current["block"].append(line)
+    if current is not None:
+        entries.append(current)
+    return entries
+
+
+def cmd_failure_classify(paths):
+    """读全量回归日志,按 FAILURE_RULES 自动归类,输出已知根因计数与未归类清单。
+
+    判据:每条根因皆有机械可判特征,即错误串与文件位置。
+    做法:解析 FAIL 行与其后错误块,按规则表匹配;同一用例多次 FAIL 只算一条。
+    """
+    if not paths:
+        say("用法: python3 kimicode-sync.py failure-classify <日志路径>...")
+        return
+    for path in paths:
+        if not os.path.exists(path):
+            say("日志不存在: " + path)
+            continue
+        entries = parse_failure_log(path)
+        unique = {}
+        for e in entries:
+            key = e["head"].split(">")[-1].strip() if ">" in e["head"] else e["head"]
+            if key not in unique:
+                unique[key] = e
+        buckets = {}
+        unknown = []
+        for key, e in unique.items():
+            text = e["head"] + "\n" + "\n".join(e["block"])
+            matched = None
+            for rule in FAILURE_RULES:
+                if any(p in e["head"] for p in rule["paths"]) and any(x in text for x in rule["errors"]):
+                    matched = rule["root"]
+                    break
+            if matched is None:
+                unknown.append(e["head"])
+            else:
+                buckets.setdefault(matched, []).append(key)
+        say("日志 = " + path)
+        say("FAIL 行 " + str(len(entries)) + " 条;唯一用例 " + str(len(unique)) + " 条")
+        say("")
+        known = sum(len(v) for v in buckets.values())
+        say("已知根因 " + str(known) + " 条:")
+        for root in sorted(buckets, key=lambda k: -len(buckets[k])):
+            say("  " + str(len(buckets[root])) + "  " + root)
+        say("")
+        say("未归类 " + str(len(unknown)) + " 条,须人工:")
+        for head in unknown:
+            say("  " + head[:170])
+
+
+def cmd_md_lag_check(paths):
+    """扫定制面内的 .md,比对与上游同路径文件之反引号串集合,标出可疑滞后件。
+
+    判据:反引号串是路径、命令与标识符,语言无关,中文化不改变其集合。
+      本线缺上游串 -> 可能少合入上游新增内容。
+      本线有上游没有的串 -> 可能保留上游已删内容。
+    输出为「可疑」而非「确定」:本线有意定制也会多出串,须人工逐件判定。
+    行数差异不作判据,中文按句换行会改变行数。
+    """
+    head = rev("HEAD")
+    base = git("merge-base", "HEAD", UPSTREAM_REF, check=True).stdout.strip()
+    local = name_status(base, head)
+    targets = paths if paths else [p for p in sorted(local) if p.endswith(".md")]
+    pattern = re.compile(r"`([^`\n]{3,80})`")
+    scanned = 0
+    suspicious = 0
+    for p in targets:
+        if p not in local:
+            say("非定制面文件,跳过: " + p)
+            continue
+        up = git("show", UPSTREAM_REF + ":" + p).stdout
+        if not up.strip():
+            continue
+        scanned += 1
+        full = os.path.join(REPO, p)
+        if not os.path.exists(full):
+            continue
+        with open(full, encoding="utf-8") as f:
+            me = f.read()
+        up_tokens = set(pattern.findall(up))
+        me_tokens = set(pattern.findall(me))
+        missing = sorted(up_tokens - me_tokens)
+        extra = sorted(me_tokens - up_tokens)
+        if not missing and not extra:
+            continue
+        suspicious += 1
+        say(p)
+        say("  上游串 " + str(len(up_tokens)) + " 个;本线 " + str(len(me_tokens)) + " 个")
+        if missing:
+            say("  本线缺上游串 " + str(len(missing)) + " 个:")
+            for t in missing[:12]:
+                say("      " + t)
+            if len(missing) > 12:
+                say("      ...(共 " + str(len(missing)) + " 个)")
+        if extra:
+            say("  本线多出上游没有的串 " + str(len(extra)) + " 个:")
+            for t in extra[:12]:
+                say("      " + t)
+            if len(extra) > 12:
+                say("      ...(共 " + str(len(extra)) + " 个)")
+        say("")
+    say("扫描 " + str(scanned) + " 件;可疑 " + str(suspicious) + " 件。")
+    say("判定方法见作业手册 2.2 判读要点第十一条:逐件语义对照,描述性细节跟随上游精简,本线环境纪律句保留。")
+
+
+def parse_mapping_table():
+    """读参照手册第四节「英文串对应中文串对照表」,返回 (文件, 英文串, 本线串) 三元组。
+
+    只取第 2 列为路径、第 3 与第 4 列均含反引号字面量的行;含变量或多个串的行由人工处置。
+    """
+    path = os.path.join(REPO, "docs", "kimi-code定制线参照手册.md")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    rows = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if len(cells) < 4:
+            continue
+        if not re.match(r"^`?(packages|apps|tests)/", cells[0]):
+            continue
+        file_match = re.search(r"`([^`]+)`", cells[0])
+        en_match = re.search(r"`([^`]+)`", cells[1])
+        zh_match = re.search(r"`([^`]+)`", cells[2])
+        if not file_match or not en_match or not zh_match:
+            continue
+        file_path = re.sub(r":\d+$", "", file_match.group(1))
+        rows.append((file_path, en_match.group(1), zh_match.group(1)))
+    return rows
+
+
+def cmd_assert_fix(args):
+    """按对照表把测试断言中的英文串替换为本线中文串。
+
+    默认只打印候选替换点;加 --apply 才写入。替换后须单跑该文件确认零失败,
+    判据为用例数不变、零失败、特征串次数对照,见参照手册第四节「测试适配之机械化边界」。
+    """
+    apply = "--apply" in args
+    paths = [a for a in args if not a.startswith("--")]
+    rows = parse_mapping_table()
+    if not rows:
+        say("对照表为空或读不到: docs/kimi-code定制线参照手册.md")
+        return
+    say("对照表 " + str(len(rows)) + " 行;模式 = " + ("写入" if apply else "只读预览"))
+    total = 0
+    touched = []
+    for file_path, en, zh in rows:
+        if paths and file_path not in paths:
+            continue
+        full = os.path.join(REPO, file_path)
+        if not os.path.exists(full):
+            say("  文件不存在,跳过: " + file_path)
+            continue
+        with open(full, encoding="utf-8") as f:
+            lines_in = f.read().split("\n")
+        hits = []
+        skipped = []
+        for index, line in enumerate(lines_in):
+            if en not in line:
+                continue
+            if zh in line:
+                skipped.append(index)
+            else:
+                hits.append(index)
+        if skipped and not hits:
+            say("  " + file_path + "  同行已含本线串,跳过 " + str(len(skipped)) + " 处(mock 定义或映射表本身)")
+            continue
+        if not hits:
+            continue
+        say("  " + file_path)
+        if skipped:
+            say("      同行已含本线串,跳过 " + str(len(skipped)) + " 处")
+        for index in hits:
+            say("      第 " + str(index + 1) + " 行: " + lines_in[index].strip()[:150])
+            say("        " + en + "  ->  " + zh)
+        total += len(hits)
+        touched.append(file_path)
+        if apply:
+            replaced = "\n".join(lines_in).replace(en, zh)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(replaced)
+    say("")
+    say("候选替换点 " + str(total) + " 处,涉及 " + str(len(touched)) + " 个文件。")
+    if not apply:
+        say("确认无误后加 --apply 执行;执行后须单跑受影响文件确认零失败。")
+    else:
+        say("已写入。须单跑受影响文件确认零失败,并核对用例数不变。")
 
 
 def main():
     if len(sys.argv) < 2:
         print(__doc__ if __doc__ else "")
-        print("用法: python3 kimicode-sync.py <plan|preview|custom-diff|apply|status|take-upstream|finish|synthesis-check|verify|abort>")
+        print("用法: python3 kimicode-sync.py <plan|preview|custom-diff|apply|status|take-upstream|finish|synthesis-check|failure-classify|md-lag-check|assert-fix|verify|abort>")
         return
     cmd = sys.argv[1]
     if cmd == "plan":
@@ -764,13 +1066,19 @@ def main():
         cmd_finish()
     elif cmd == "synthesis-check":
         cmd_synthesis_check()
+    elif cmd == "failure-classify":
+        cmd_failure_classify(sys.argv[2:])
+    elif cmd == "md-lag-check":
+        cmd_md_lag_check(sys.argv[2:])
+    elif cmd == "assert-fix":
+        cmd_assert_fix(sys.argv[2:])
     elif cmd == "verify":
         cmd_verify()
     elif cmd == "abort":
         cmd_abort()
     else:
         print("不认识的命令: " + cmd)
-        print("用法: python3 kimicode-sync.py <plan|preview|custom-diff|apply|status|take-upstream|finish|synthesis-check|verify|abort>")
+        print("用法: python3 kimicode-sync.py <plan|preview|custom-diff|apply|status|take-upstream|finish|synthesis-check|failure-classify|md-lag-check|assert-fix|verify|abort>")
 
 
 main()
