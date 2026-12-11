@@ -480,7 +480,13 @@ def cmd_finish():
     say("  留在工作区的已跟踪改动 " + str(len(left)) + " 件(合并期新定制,finish 后单独提交)")
     for l in left:
         say("      " + l)
-    if any("D" in l[:2] for l in left):
+    upstream_removed = set(read_list("清单-上游删除D.txt"))
+    unexpected = [
+        l
+        for l in left
+        if "D" in l[:2] and not (l[0] == "D" and l[3:] in upstream_removed)
+    ]
+    if unexpected:
         say("  留在工作区的改动含删除,与下一步完整性核对冲突;先提交该删除或还原它,再跑 finish。")
         sys.exit(1)
 
