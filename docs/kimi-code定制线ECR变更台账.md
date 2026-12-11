@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-11 当次解析重算(在 2026-12-11 快照基础上新增 ECR-2612-015、ECR-2612-016),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。前次快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011、ECR-2612-012、ECR-2612-013、ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
+本表按 2026-12-11 当次解析重算(在 2026-12-11 快照基础上新增 ECR-2612-015、ECR-2612-016、ECR-2612-017、ECR-2612-018),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。前次快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011、ECR-2612-012、ECR-2612-013、ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 70 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-007、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016 |
+| `done` | 72 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-007、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 79 | — |
+| 合计 | 81 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -154,6 +154,8 @@
 | ECR-2612-014 | 同步脚本 finish 只把同步清单覆盖的路径写入索引 | — | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-015 | cron 三件工具描述按上游新版重译 | — | done | 提示词与工具描述中文化 |
 | ECR-2612-016 | journal.test.ts 压缩恢复断言按双零形态改写 | — | done | 压缩域 |
+| ECR-2612-017 | goal 四件工具描述按上游新版重译 | — | done | 提示词与工具描述中文化 |
+| ECR-2612-018 | task 两件工具描述按上游新版重译 | — | done | 提示词与工具描述中文化 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -2235,7 +2237,7 @@
 
 现状：done，仍生效。失效点：无。
 
-1. 动机：`ECR-2612-012` 把压缩产物保留策略改为双零后，`packages/agent-core-v2/test/agent/loop/journal.test.ts` 的恢复断言仍为最小残片形态（期望 6 条消息，含 `'run '` 与 `'ecks'` 两段残片），与实现不符。该断言为第 17 轮按当时的双常量形态所改（见台账 ECR-2611-004 之前第 17 轮条目第 4 条），双零后未同步。第 41 轮收尾验证未跑该文件，故未被发现。
+1. 动机：`ECR-2612-012` 把压缩产物保留策略改为双零后，`packages/agent-core-v2/test/agent/loop/journal.test.ts` 的恢复断言仍为最小残片形态（期望 6 条消息，含 `'run '` 与 `'ecks'` 两段残片），与实现不符。该断言为第 17 轮按当时的双常量形态所改（见 ECR-2611-006 第 2 条第 4 项），双零后未同步。第 41 轮收尾验证未跑该文件，故未被发现。
 
 2. 改动内容：`restores multi-step tool exchanges and mid-step compaction without mutating input records` 用例的 `toMatchObject` 断言由 6 条改为 4 条，按实得形态逐条写出 origin：首条 `compaction_elision`，次条 `compaction_summary` 且文本为 `compacted summary`，第三条 `compaction_continuation`，末条为 assistant 的 `done after compaction`。补两条结构断言：`toHaveLength(4)` 与 `JSON.stringify(restored.input.messages)` 不含 `'run checks'`。冻结断言的下标由 `[5]` 改为 `[3]`。
 
@@ -2251,6 +2253,64 @@
    - 改后：同一命令得 `Test Files 1 passed (1)`、`Tests 20 passed (20)`。
 
 6. 判据行：新增两行。`text: 'ecks'` 零处（本线与上游均零命中，语义为最小残片断言已移除）；`toHaveLength(4)` 至少 1 处（本线 1 处、上游 0 处）。
+
+7. 状态：done。
+
+---
+
+### ECR-2612-017 goal 四件工具描述按上游新版重译
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：上游 `cca9bae3d7`（#4557，2026-10-30）把 goal 四件工具描述精简为 3、1、1、1 行，本线中文化基于 `fc0f275dd4`（#3130，2026-08-20）的精简前版本，行数为 14、5、22、22。`ECR-2610-008` 动机第 1 条载使用者 2026-10-30 的决定「上游缩减或重述且不改行为模式的，批准执行」。核实 `git diff --stat e9370caa HEAD -- packages/agent-core-v2/src/features/goal/` 的差异落在四份工具描述、四份提醒与 `goalInjection.ts`，`setGoalBudgetTool.ts` 与 `set-goal-budget.ts` 无差异，上游仅精简描述而未改行为模式。`ECR-2610-008` 当次处置十件，goal 四件与 cron 三件同属遗漏，后者见 ECR-2612-015。
+
+2. 改动内容：四件整份重译，行数与上游新版一致。
+   1. `create-goal.md` 由 14 行改为 3 行：合并调用条件、模糊请求处理、完成判定标准与 `replace` 四段。
+   2. `get-goal.md` 由 5 行改为 1 行：删除上游 `fc0f275dd4` 版「Use `GetGoal` before deciding whether to continue working, report completion, report a blocker, or respect a pause.」一句的中文译文。
+   3. `set-goal-budget.md` 由 22 行改为 1 行：删除数值约束句与受支持单位列表。
+   4. `update-goal.md` 由 22 行改为 1 行：删除 `active`、`complete`、`blocked` 三值判据与阻塞审计阈值两节，改为指向生效期间的完整提醒。
+
+3. 权衡记录：
+   1. 不保留 `update-goal.md` 的详列判据：本线 `goal-active-reminder.md` 第 14 行已含 `complete` 与 `blocked` 的完整判据，含 3 轮阻塞阈值与例外；上游新版改为指向提醒，语义未变。
+   2. 不保留 `set-goal-budget.md` 的单位列表与数值约束：`set-goal-budget.ts` 的 `SetGoalBudgetToolInputSchema` 已含 `z.enum(BUDGET_UNITS)` 与 `value: z.number().positive()`；四舍五入与最小 1 秒由 `setGoalBudgetTool.ts` 的 `normalizeBudgetInput` 与 `MIN_REASONABLE_TIME_BUDGET_MS` 在运行时承接，违规时返回「is not a reasonable goal budget」。
+   3. 不保留 `get-goal.md` 的调用时机句：该句为上游 `fc0f275dd4` 版的原文，上游于 `cca9bae3d7` 删除，非本线环境纪律句。
+
+4. 实施提交：待提交。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - 四件行数与汉字数（脚本 `tmp/py/20261211/goal-md-verify.py`）：`create-goal.md` 3 行 217 字、`get-goal.md` 1 行 49 字、`set-goal-budget.md` 1 行 91 字、`update-goal.md` 1 行 134 字。
+   - 断言残留检索：旧版七个中文串与四个英文串于 `packages/agent-core-v2/test` 与 `src` 全部零命中。
+   - 上游两版对照（脚本 `tmp/py/20261211/goal-md-versions.py`）：四件在 `fc0f275dd4` 为 20、5、26、7 行，在 `cca9bae3d7` 与 `e9370caa` 为 3、1、1、1 行。
+
+6. 判据行：新增四行「零处」，特征串取旧版独有内容。另把 `ECR-2608-010` 四行的「中文至少 50 字」改为实测汉字数的 80% 向下取整，即 173、39、72、107：`get-goal.md` 重译后为 49 字，原阈值 50 已不满足。
+
+7. 状态：done。
+
+---
+
+### ECR-2612-018 task 两件工具描述按上游新版重译
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：上游 `cca9bae3d7`（#4557，2026-10-30）把 `task-output.md` 精简为 3 行，`b263e80ff3`（#4630，2026-11-11）把 `task-wait.md` 改为 17 行并删除 timeout 说明。本线两件分别停留于 8 行与 13 行：前者缺上游现行新增的 `AskUserQuestion(background=true)` 触发情形，并保留上游已删的终态元数据与 `output_path` 说明；后者缺 `AskUserQuestion`，并保留上游已删的 timeout 必填说明。按 `ECR-2610-008` 动机第 1 条「上游缩减或重述且不改行为模式的，批准执行」，上游两笔只改描述，本线未改两件工具的实现，属该决定的执行条件。
+
+2. 改动内容：两件整份重译，行数与上游现行一致。
+   1. `task-output.md` 由 8 行改为 3 行：补入 `AskUserQuestion(background=true)`，删除终态元数据与 `output_path` 两条说明。
+   2. `task-wait.md` 由 13 行改为 17 行：补入 `AskUserQuestion` 与「无后台任务运行时立即返回」「只返回等待结果」两条独立准则，删除 timeout 必填说明，并把合并的一条拆回上游的九条准则。
+
+3. 权衡记录：
+   1. 不保留 `task-output.md` 的终态元数据说明：`terminal_reason` 与 `stop_reason` 的取值由运行时返回字段承载，上游判定该说明可省；本线未改实现，行为不变。
+   2. 不保留 `task-wait.md` 的 timeout 说明：`ECR-2610-008` 风险登记第 3 条的期后注记已核实 `task-wait.ts` 的 schema 含 `.max(90)` 与 describe 的 (1-90) 上限，工具描述删该说明无损。
+   3. `task-list.md`、`task-stop.md`、`fetch-url.md`、`web-search.md` 不在本条范围：四件与上游现行逐句对照后语义完全对应，行数差异来自中文按句换行，判定无滞后。
+
+4. 实施提交：待提交。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - 两件行数与汉字数（脚本 `tmp/py/20261211/task-md-verify.py`）：`task-output.md` 3 行 85 字、`task-wait.md` 17 行 442 字。
+   - 断言残留检索：旧版四个中文串与 `capped at 90` 于 `packages/agent-core-v2/test` 与 `src` 零命中；`terminal_reason` 与 `output_path` 的命中全部落在实现与其它测试，非对本线描述的断言。
+   - 上游版本对照（脚本 `tmp/py/20261211/web-task-md-versions.py`）：`task-output.md` 上游提交三笔，`task-wait.md` 四笔。
+
+6. 判据行：新增两行「零处」。另把 `ECR-2608-010` 两行的「中文至少 50 字」改为实测汉字数的 80% 向下取整，即 68、353。
 
 7. 状态：done。
 
@@ -2476,17 +2536,17 @@
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-list/task-list.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `-` | 中文至少 68 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-stop/task-stop.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `-` | 中文至少 353 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/web/tools/web-search/web-search.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | `-` | 中文至少 149 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | `-` | 中文至少 40 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | `-` | 中文至少 40 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/create-goal/create-goal.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/create-goal/create-goal.md` | `-` | 中文至少 173 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | `-` | 中文至少 39 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `-` | 中文至少 72 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `-` | 中文至少 107 字 |
 | ECR-2608-011 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | `fileURLToPath` | 零处 |
 | ECR-2608-011 | `packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` | `**可用命令：**` | 零处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `一次只进行一个 Edit 调用` | 至少 1 处 |
@@ -2645,6 +2705,12 @@
 | ECR-2612-015 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | `ageDays` | 零处 |
 | ECR-2612-016 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | `text: 'ecks'` | 零处 |
 | ECR-2612-016 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | `toHaveLength(4)` | 至少 1 处 |
+| ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/create-goal/create-goal.md` | `创建一个持久的结构化目标` | 零处 |
+| ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | `在决定是否继续工作、报告完成` | 零处 |
+| ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `受支持的单位` | 零处 |
+| ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `三个取值各有明确条件` | 零处 |
+| ECR-2612-018 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `任务已进入终态时，元数据会说明其结束原因` | 零处 |
+| ECR-2612-018 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `必填，单位是秒，按任务的预期时长选值` | 零处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -2755,3 +2821,7 @@
 【2026-12-11 判据表维护注记(ECR-2612-011/012/013 立号)】判据表三条改判据、新增 15 行,条数由 168 增至 183。改判三条:`ECR-2608-003` 的 `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` 与 `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1`,`ECR-2608-004` 的 `本次压缩已将此前的用户原始消息移出上下文`,路径均为 `compactionHandoff.ts`,判据由「至少 1 处」改为「零处」。改判依据:上游 `37e1da286b`(PR #6087)把保留策略自 `compactionHandoff.ts` 迁至 `compactionRetention.ts`,三条判据的承载对象在新路径;`ECR-2608-003` 状态改 `superseded`,`ECR-2608-004` 维持 `done` 并加期后注记。新增 15 行:`ECR-2612-012` 四行(新常量、新文案与两份模板),`ECR-2612-013` 十一行(tower 十件与 `agent.md` 各一条)。特征串逐条对上游 `e9370caa` 同路径副本实测零命中(脚本 `tmp/py/20261211/verify-criteria-strings.py`)。定制面由 147 件增至 149 件,新增两件为 `compactionRetention.ts` 与 `read-merged.md`。
 
 【2026-12-11 判据表维护注记(ECR-2612-015/016 立号)】判据表三行改阈值、新增五行,条数由 183 增至 188。改阈值三行:`ECR-2608-010` 的 `cron-create.md`、`cron-delete.md`、`cron-list.md`,判据由「中文至少 50 字」分别改为「中文至少 149 字」「中文至少 40 字」「中文至少 40 字」,取值为重译后实测汉字数(187、51、50)的 80% 向下取整,口径与 `ECR-2611-029` 及 `ECR-2611-030` 一致;改判依据是重译后 `cron-list.md` 恰为 50 字,原阈值无余量,译文微调即会误报定制失效。新增五行:`ECR-2612-015` 三行「零处」(特征串 `抖动行为`、`续期模式`、`ageDays`,语义为旧版长描述已清除),`ECR-2612-016` 两行(`text: 'ecks'` 零处、`toHaveLength(4)` 至少 1 处)。五条特征串对本线 HEAD 与上游 `e9370caa` 同路径副本逐条实测(脚本 `tmp/py/20261211/verify-new-criteria.py`):`抖动行为`、`续期模式`、`ageDays`、`text: 'ecks'` 四串两侧均零命中,`toHaveLength(4)` 本线 1 处、上游 0 处。定制面件数不变(两笔改动落在既有定制件上,未新增定制件)。
+
+【2026-12-11 判据表维护注记(ECR-2612-017 立号)】判据表四行改阈值、新增四行,条数由 188 增至 192。改阈值四行:`ECR-2608-010` 的 `create-goal.md`、`get-goal.md`、`set-goal-budget.md`、`update-goal.md`,判据由「中文至少 50 字」分别改为「中文至少 173 字」「中文至少 39 字」「中文至少 72 字」「中文至少 107 字」,取值为重译后实测汉字数(217、49、91、134)的 80% 向下取整;改判依据是 `get-goal.md` 重译后为 49 字,原阈值 50 已不满足。新增四行:`ECR-2612-017` 四行「零处」,特征串 `创建一个持久的结构化目标`、`在决定是否继续工作、报告完成`、`受支持的单位`、`三个取值各有明确条件`,语义为精简前版本的内容已清除。四条特征串对本线 HEAD 与上游 `e9370caa` 同路径副本逐条实测:上游 `cca9bae3d7` 起四件已精简,两侧均零命中。定制面件数不变。
+
+【2026-12-11 判据表维护注记(ECR-2612-018 立号)】判据表两行改阈值、新增两行,条数由 192 增至 194。改阈值两行:`ECR-2608-010` 的 `task-output.md` 与 `task-wait.md`,判据由「中文至少 50 字」分别改为「中文至少 68 字」「中文至少 353 字」,取值为重译后实测汉字数(85、442)的 80% 向下取整。新增两行:`ECR-2612-018` 两行「零处」,特征串 `任务已进入终态时，元数据会说明其结束原因` 与 `必填，单位是秒，按任务的预期时长选值`,语义为上游已删的说明已清除;两串于本线与上游 `e9370caa` 同路径副本均零命中。定制面件数不变。
