@@ -23,7 +23,7 @@ describe('toolArgsError', () => {
       additionalProperties: false,
     });
     expect(toolArgsError(tool, { value: 3 })).toBeNull();
-    expect(toolArgsError(tool, { value: '3' })).toBeNull();
+    expect(toolArgsError(tool, { value: '3' })).toContain('must be integer');
     expect(toolArgsError(tool, {})).toContain("must have required property 'value'");
   });
 

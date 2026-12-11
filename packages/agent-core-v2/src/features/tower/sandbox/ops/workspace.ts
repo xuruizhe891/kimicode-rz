@@ -27,7 +27,7 @@ import {
 
 export class TowerInitOp implements ExecutableTool<TowerInitInput> {
   readonly name = 'TowerInit' as const;
-  readonly description = '初始化 tower 工作区,或把工作区改设到新位置';
+  readonly description = 'Initialize or re-anchor the tower workspace';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerInitInputSchema);
 
   constructor(
@@ -51,7 +51,7 @@ export class TowerInitOp implements ExecutableTool<TowerInitInput> {
       };
     }
     return {
-      description: '正在初始化 tower 工作区',
+      description: 'Initializing tower workspace',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -92,11 +92,11 @@ export class TowerInitOp implements ExecutableTool<TowerInitInput> {
               ...(result.retiredAgents.length > 0
                 ? [
                     `adopted from a previous session — retired its stale roster entries: ${result.retiredAgents.join(', ')}. ` +
-                      '它们的 agent 属于已结束的会话,无法恢复;任务与工作树会保留——用 tower.spawn 派发新的 worker 继续。',
+                      'Their agents belong to the dead session and cannot be resumed; missions and worktrees are preserved — tower.spawn fresh workers to continue them.',
                   ]
                 : []),
               '',
-              'tower 模式已生效,tower 工具集已启用。',
+              'Tower mode is active and the tower tool set is enabled.',
               'Next: split the work with tower.plan (one mission per disjoint file scope), then tower.spawn a worker per mission. Assign independent reviewers for their branches, and merge with tower.merge only after a clean review with merge verdict "merge".',
             ].join('\n'),
           };
@@ -119,7 +119,7 @@ function reanchorMissionLine(mission: TowerReanchorMissionDigest): string {
 
 export class TowerPlanOp implements ExecutableTool<TowerPlanInput> {
   readonly name = 'TowerPlan' as const;
-  readonly description = '规划 tower 任务';
+  readonly description = 'Plan tower missions';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerPlanInputSchema);
 
   constructor(
@@ -136,7 +136,7 @@ export class TowerPlanOp implements ExecutableTool<TowerPlanInput> {
       };
     }
     return {
-      description: `正在规划 ${String(args.missions.length)} 个 tower 任务`,
+      description: `Planning ${String(args.missions.length)} tower mission(s)`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -170,7 +170,7 @@ export class TowerPlanOp implements ExecutableTool<TowerPlanInput> {
 
 export class TowerTeardownOp implements ExecutableTool<TowerTeardownInput> {
   readonly name = 'TowerTeardown' as const;
-  readonly description = '拆除 tower 工作区';
+  readonly description = 'Tear down the tower workspace';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerTeardownInputSchema);
 
   constructor(
@@ -188,7 +188,7 @@ export class TowerTeardownOp implements ExecutableTool<TowerTeardownInput> {
       };
     }
     return {
-      description: `正在拆除 tower 工作区${args.dry_run === true ? '(试运行)' : args.force === true ? '(强制)' : ''}`,
+      description: `Tearing down tower workspace${args.dry_run === true ? ' (dry run)' : args.force === true ? ' (force)' : ''}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -214,7 +214,7 @@ export class TowerTeardownOp implements ExecutableTool<TowerTeardownInput> {
                 : 'tower teardown:',
               ...report.map((line) => `- ${line}`),
               '',
-              'tower 模式保持开启——下一个目标从 tower.init() 开始,使用者可用 /tower off 关闭该模式。.tower/comms/(状态、收件箱、发现、评审、活动日志)作为审计记录保留——只有确定时才手工删除。',
+              'Tower mode stays active — the next objective starts with tower.init(), and the human can turn the mode off with /tower off. .tower/comms/ (state, inbox, findings, reviews, activity log) is kept as the audit trail — remove it by hand only if you are sure.',
             ].join('\n'),
           };
         }),

@@ -87,7 +87,7 @@ registerAgentProfile({
   name: 'agent',
   description: 'Default agent',
   tools: AGENT_TOOLS,
-  subagents: ['coder'],
+  subagents: ['coder', 'explore', 'plan'],
   renderSystemPrompt: (context) =>
     renderSystemPromptResult('', context, { skillActive: skillActiveFor(AGENT_TOOLS) }),
 });
@@ -97,7 +97,7 @@ registerAgentProfile({
   description:
     'General software engineering agent — the only subagent type with file-editing tools; use it for any delegated task that must modify code.',
   whenToUse:
-    '把本 agent 用于非平凡的软件工程工作:可能需要读文件、改代码、执行命令,并向父 agent 返回紧凑但技术完整的总结',
+    'Use this agent for non-trivial software engineering work that may require reading files, editing code, running commands, and returning a compact but technically complete summary to the parent agent.',
   tools: CODER_TOOLS,
   renderSystemPrompt: (context) =>
     renderSystemPromptResult(CODER_ROLE, context, { skillActive: skillActiveFor(CODER_TOOLS) }),

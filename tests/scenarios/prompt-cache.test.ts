@@ -204,7 +204,7 @@ const CHANGES: readonly Change[] = [
   {
     name: 'turning plan mode on',
     apply: agentConfig({ plan_mode: true }),
-    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toContain('Plan 模式已生效'),
+    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toContain('Plan mode is active'),
   },
   {
     name: 'turning swarm mode on',
@@ -219,7 +219,7 @@ const CHANGES: readonly Change[] = [
     options: { env: { KIMI_CODE_EXPERIMENTAL_TOWER: '1' } },
     apply: agentConfig({ tower_mode: true }),
     takesEffect: (_applied, next, first) => {
-      expect(next.remindersSinceReply.join('\n')).toContain('tower 模式已生效');
+      expect(next.remindersSinceReply.join('\n')).toContain('Tower mode is active');
       expect(next.remindersSinceReply.join('\n')).not.toContain('<tools_added>');
       expect(next.view.tools.map((tool) => tool.name)).toContain('TowerExec');
       expect(next.view.tools.map((tool) => tool.name)).toEqual(
@@ -288,7 +288,7 @@ describe('a goal started between two turns', () => {
     await turn(kap, session.id, 'Work on the goal.');
 
     const goalTurn = model.requests('main')[1];
-    expect(goalTurn?.remindersSinceReply.join('\n')).toMatch(/生效的目标下工作[\s\S]*Write one haiku about caches\./);
+    expect(goalTurn?.remindersSinceReply.join('\n')).toMatch(/active goal[\s\S]*Write one haiku about caches\./);
     expect(model.promptCache().filter((entry) => entry.role === 'main').map(({ baseline }) => baseline)).toEqual([undefined, 0, 1]);
     expect(model.promptCacheProblems()).toEqual([]);
   });

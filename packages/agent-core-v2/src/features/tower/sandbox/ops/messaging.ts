@@ -105,7 +105,7 @@ function steerIntoRunningAgent(
 
 export class TowerSendOp implements ExecutableTool<TowerSendInput> {
   readonly name = 'TowerSend' as const;
-  readonly description = '发送一条 tower 收件箱信息';
+  readonly description = 'Send a tower inbox message';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerSendInputSchema);
 
   constructor(
@@ -118,7 +118,7 @@ export class TowerSendOp implements ExecutableTool<TowerSendInput> {
 
   resolveExecution(args: TowerSendInput): ToolExecution {
     return {
-      description: `正在向 ${args.to} 发送 tower 信息:${args.subject}`,
+      description: `Sending tower message to ${args.to}: ${args.subject}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -166,7 +166,7 @@ export class TowerSendOp implements ExecutableTool<TowerSendInput> {
 
 export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
   readonly name = 'TowerReview' as const;
-  readonly description = '提交 tower 分支评审或产物验收';
+  readonly description = 'Submit a tower branch review or artifact acceptance';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerReviewInputSchema);
 
   constructor(
@@ -179,7 +179,7 @@ export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
 
   resolveExecution(args: TowerReviewInput): ToolExecution {
     return {
-      description: `正在为 ${args.target} 提交 tower 评审:${args.status}`,
+      description: `Submitting tower review for ${args.target}: ${args.status}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -298,7 +298,7 @@ export class TowerReviewOp implements ExecutableTool<TowerReviewInput> {
 
 export class TowerCompleteOp implements ExecutableTool<TowerCompleteInput> {
   readonly name = 'TowerComplete' as const;
-  readonly description = '完成一个 tower 任务并存入其通知';
+  readonly description = 'Complete a tower mission and store its notification';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerCompleteInputSchema);
 
   constructor(
@@ -311,7 +311,7 @@ export class TowerCompleteOp implements ExecutableTool<TowerCompleteInput> {
 
   resolveExecution(args: TowerCompleteInput): ToolExecution {
     return {
-      description: '正在完成 tower 任务并存入其通知',
+      description: 'Completing tower mission and storing its notification',
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {

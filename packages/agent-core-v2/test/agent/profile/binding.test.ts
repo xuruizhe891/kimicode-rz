@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve as resolveHostPath } from 'node:path';
 import { join, normalize } from 'pathe';
@@ -143,6 +143,37 @@ describe('AgentProfileService.bind', () => {
     expect(svc.getSystemPrompt()).toContain('Kimi Code CLI');
   });
 
+  it('keeps VCS metadata and node_modules collapsed and omits .DS_Store in the bound system prompt directory listing', async () => {
+    const workDir = await mkdtemp(join(tmpdir(), 'kimi-bind-work-'));
+    try {
+      await mkdir(join(workDir, '.git', 'objects'), { recursive: true });
+      await mkdir(join(workDir, 'node_modules', '.bin'), { recursive: true });
+      await mkdir(join(workDir, 'src'), { recursive: true });
+      await writeFile(join(workDir, 'src', 'index.ts'), 'export {};\n', 'utf-8');
+      await writeFile(join(workDir, 'src', '.DS_Store'), '', 'utf-8');
+      await writeFile(join(workDir, 'package.json'), '{"name":"example-app"}\n', 'utf-8');
+      await writeFile(join(workDir, '.DS_Store'), '', 'utf-8');
+
+      ctx = await openTestAgent(hostEnvironmentServices(homeDir), { cwd: workDir });
+      const svc = ctx.get(IAgentLoopService);
+      await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
+
+      const prompt = svc.getSystemPrompt();
+      expect(prompt).toContain('The directory listing of current working directory is:');
+      const listingMatch = /The directory listing of current working directory is:\n\n```\n([\s\S]*?)\n```/.exec(
+        prompt,
+      );
+      expect(listingMatch?.[1]).toBe(
+        ['├── .git/', '├── node_modules/', '├── src/', '│   └── index.ts', '└── package.json'].join('\n'),
+      );
+      expect(listingMatch?.[1]).not.toContain('objects/');
+      expect(listingMatch?.[1]).not.toContain('.bin/');
+      expect(listingMatch?.[1]).not.toContain('.DS_Store');
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
   it('injects session organization instructions on bind and re-render', async () => {
     ctx = await openTestAgent(hostEnvironmentServices(homeDir));
     await ctx.get(ISessionSnapshotService).initializeOnce(
@@ -238,7 +269,7 @@ describe('AgentProfileService.bind', () => {
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
   });
 
   it('recomputes the bound subagent allowlist when the catalog gains a profile after bind', async () => {
@@ -269,7 +300,7 @@ describe('AgentProfileService.bind', () => {
 
     await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
     await svc.applyBindingSnapshot({ ...svc.bindingSnapshot(), thinkingLevel: 'off' });
-    expect(svc.data().subagents).toEqual(['coder']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -290,7 +321,7 @@ describe('AgentProfileService.bind', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await ctx.get(IWireService).flush();
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 

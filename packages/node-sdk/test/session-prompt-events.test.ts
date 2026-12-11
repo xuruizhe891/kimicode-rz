@@ -290,8 +290,8 @@ describe('Session.prompt events', () => {
           reason: 'completed',
         }),
       );
-      expect(systemPromptOf(model.requests()[0])).toContain('你是 Kimi Code CLI');
-      expect(systemPromptOf(model.requests()[0])).toContain('当前可用的 skill');
+      expect(systemPromptOf(model.requests()[0])).toContain('You are Kimi Code CLI');
+      expect(systemPromptOf(model.requests()[0])).toContain('Available skills');
     } finally {
       await harness.close();
     }
@@ -366,7 +366,7 @@ describe('Session.prompt events', () => {
           type: 'session.meta.updated',
         }),
       );
-      expect(historyOf(model.requests()[0])).toContain('任务要求：');
+      expect(historyOf(model.requests()[0])).toContain('Task requirements:');
     } finally {
       await harness.close();
     }
@@ -399,7 +399,7 @@ describe('Session.prompt events', () => {
           sessionId: session.id,
           agentId: spawned?.type === 'subagent.spawned' ? spawned.subagentId : undefined,
           origin: { kind: 'system_trigger', name: 'subagent' },
-          prompt: expect.stringContaining('任务要求：'),
+          prompt: expect.stringContaining('Task requirements:'),
         }),
       );
     } finally {
@@ -678,7 +678,7 @@ describe('Session.prompt events', () => {
       await runPrompt(source, 'first question', 'first answer');
       await runPrompt(source, 'second question', 'second answer');
       await runPrompt(source, 'third question', 'third answer');
-      model.expectCacheBreak('undo rewrites the history', { at: 'history' });
+      model.expectCacheBreak('undo rewrites the history before compaction', { at: 'history' });
       await source.undoHistory(1);
       await source.close();
 
