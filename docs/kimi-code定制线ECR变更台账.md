@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-10 当次解析重算(在 2026-12-04 快照基础上新增 ECR-2612-009 与 ECR-2612-010),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
+本表按 2026-12-11 当次解析重算(在 2026-12-10 快照基础上新增 ECR-2612-011、ECR-2612-012、ECR-2612-013,并把 ECR-2608-003 改判 `superseded`),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 65 | 2608-001、2608-002、2608-003、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-009、2612-010 |
+| `done` | 68 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-007、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
-| `superseded` | 1 | 2610-005 |
-| 合计 | 73 | — |
+| `superseded` | 2 | 2608-003、2610-005 |
+| 合计 | 77 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -82,7 +82,7 @@
 |---|---|---|---|---|
 | ECR-2608-001 | 压缩指令模板中文化 | 1bb48d37f | done | 压缩域 |
 | ECR-2608-002 | 压缩摘要前缀中文化 | 04ffc9445 | done | 压缩域 |
-| ECR-2608-003 | 压缩后用户原始消息最小残片保留 | 04ffc9445 | done | 压缩域 |
+| ECR-2608-003 | 压缩后用户原始消息最小残片保留（已被 ECR-2612-012 取代） | 04ffc9445 | superseded | 压缩域 |
 | ECR-2608-004 | 省略标记文案中文化并适配全新行为语义 | 04ffc9445 | done | 压缩域 |
 | ECR-2609-001 | 恢复指针机制告知面摘除(行为层保留为死能力) | 35445edfe | partial-dropped | 压缩域 |
 | ECR-2610-001 | 2.1.1 合并期恢复指针告知面与模板比例性处置 | 7228a3a9c | done | 压缩域 |
@@ -148,6 +148,10 @@
 | ECR-2612-008 | 第 38 轮上游同步(上游 `f82928e44c`,57 笔)与版本行递进至 2.9.2-custom | 813454c3d | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-009 | tower 模式说明书按 TowerExec 结构重写与定制清单 tower 域重列 | 4135335e7 | done | tower 域 |
 | ECR-2612-010 | 第 40 轮上游同步（上游 `25a619c3`，46 笔）与版本行递进至 2.9.3-custom | 408383dab | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-011 | 第 41 轮上游同步（上游 `25a619c3` 至 `e9370caa`，51 笔） | 7b29e73db | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-012 | 压缩域回到双零：压缩产物不保留任何用户原始消息 | 7b29e73db | done | 压缩域 |
+| ECR-2612-013 | tower 中文化补译十件与 agent 工具描述对齐上游 | 7b29e73db | done | tower 域 |
+| ECR-2612-014 | 同步脚本 finish 只把同步清单覆盖的路径写入索引 | — | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -157,7 +161,7 @@
 | ECR-2610-007 | plan 域全会话禁用(子代理类型与 Plan 模式工具) | 1d8381a5b | partial-dropped | 已作废 |
 | ECR-2611-003 | 定制面压成单一历史 ECR 层并把基底换到 2.5.3 | 11d9fda8e | partial-dropped | 已作废 |
 
-合计 72 条。
+合计 76 条。
 
 ---
 
@@ -176,6 +180,7 @@
 3. 实施提交:`04ffc9445`(初始中文化),`1bb48d37f`(摘要体系化定型).
 4. 验证证据出处:REST 自动化验收与隔离 TUI `/compact` 两路径实测摘要均为中文且结构完整;持续验证入口=维护手册 2.7 第 8 项的内容级 grep 判据「本次对话即将被压缩」计数大于等于一(旧写作"5.2 与 4.5",均为 2026-11-12 重写前的旧版节号).
 5. 状态:done.
+   【2026-12-11 期后注记(第 41 轮上游同步):`compaction-instruction.md` 第 7 行压缩产物结构改为「开头的一条系统标记；本摘要本身；以及压缩切点之后保留的消息」,第 9 行改为「被压缩的历史用户消息不保留任何片段」,两行随 ECR-2612-012 的双零方案改写。判据「本次对话即将被压缩」仍命中 1 处,本条状态维持 done。】
 
 ### ECR-2608-002 压缩摘要前缀中文化
 
@@ -187,9 +192,9 @@
 4. 验证证据出处:本 CLI 会话实际收到的压缩衔接包即为此模板渲染成品,四条规则逐字在场;台账特征句判据见维护手册 2.7 第 8 项 grep 判据「本次对话已被压缩以腾出上下文」(旧写作"手册 4.5",该节是旧版手册节号).
 5. 状态:done.
 
-### ECR-2608-003 压缩后用户原始消息最小残片保留
+### ECR-2608-003 压缩后用户原始消息最小残片保留（已被 ECR-2612-012 取代）
 
-现状：done，仍生效。失效点：无。权威判据是两个常量值与省略标记文案，见第六章。
+现状：superseded，承接去向 ECR-2612-012。失效点：2026-12-11 第 41 轮上游同步，ECR 层提交 `7b29e73dbd`。判据表原三行「至少 1 处」改为「零处」，语义为本条定制在 `compactionHandoff.ts` 中已不存在。
 
 1. 动机:脱离场景的历史用户原话在后续会话中产生系统性危害(误导判断,诱导迎合式回应,占用预算);且只要存在"原始消息仍会被保留"的事实,执行摘要写作的模型就会误以为信息还有备用承载处而不写全.两条危害均在本 CLI 会话中有第一手实证.
 2. 改动内容(四处联动,缺一即为不自洽的不完整方案):
@@ -199,7 +204,7 @@
    4. 省略标记文案中文化(见 ECR-2608-004).
 3. 关键性质:会话恢复是对 wire 事件流的完整重放并以当前常量重新计算保留选择,因此本改动对一切旧会话自动追溯生效;wire.jsonl 中原始事件全文物理留存于磁盘,任何被摘掉的原始内容均可人工复核--满足"正文可审核,可查看,透明可见"的目标属性.
 4. 实施提交:`04ffc9445`(2026-08-27 用户选择放弃双零方案，最小残片方案定案后实施).
-5. 状态:done.
+5. 状态:superseded(2026-12-11 改判).沿革:2026-08-27 因 `contextTranscript.ts:133` 的摘要消息裸 push 绕过计数助手,致 `recoverFoldedLength` 分支二守卫 `compactedCount < foldedLength` 恒为假而成为死分支,双零方案不可行,改取最小残片;2026-12-11 第 41 轮同步复核,上游已删除 `contextTranscript.ts`,`recoverFoldedLength` 与 `foldedLength` 于 `packages/agent-core-v2/src` 零命中,技术障碍消失,使用者裁定回到双零,实施见 ECR-2612-012.
 
 ### ECR-2608-004 省略标记文案中文化并适配全新行为语义
 
@@ -210,6 +215,7 @@
 3. 实施提交:`04ffc9445`(与 003 同笔).
 4. 验证证据出处:文字改动经人工通读渲染结果核对与定向测试覆盖(失败断言中收到的即新文案实物).
 5. 状态:done.
+   【2026-12-11 期后注记(第 41 轮上游同步):上游 `37e1da286b`(PR #6087)把保留策略自 `compactionHandoff.ts` 迁至 `packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts`,`buildCompactionElisionText` 随之迁移。本条的中文化定制随函数迁移仍生效,但文案内容已由 ECR-2612-012 按双零口径改写(增加「压缩产物中不保留任何用户原始消息的片段」一句)。判据表本条原行路径 `compactionHandoff.ts` 改为「零处」,新路径与新文案的判据归 ECR-2612-012。】
 
 ### ECR-2609-001 恢复指针机制告知面摘除(行为层保留为死能力)
 
@@ -236,6 +242,7 @@
    【2026-10-30 期后注记(工具描述瘦身暴露): D 点所载 read.md 事件日志读法句(wire.jsonl 整行返回, grep 定位后 n_lines=1 逐条读)在 2026-10-30 工具描述瘦身(ECR-2610-008)中随上游删除; 上游 PR #4521/#4546 方法论为工具描述只写模型推不出又影响用法的事实, 该句被上游判定可省, 本线裁决跟随删除. D 点"保留"状态不再成立, 以本注记为准. 读法知识丢失面由运行时报错与 Bash grep 惯例兜底; 若后续使用中发现 wire 日志读取误用, 再裁决是否恢复读法引导. 】
    【2026-10-31 期后注记(合并上游处置): 本次合并(基点 f28c51c01, origin/main a2afdbc7d)对 fullCompaction.test.ts 取上游为基底, 本条第 4 条的测试适配形态被上游版覆盖; 已按本条登记形态重新应用(恢复指针 describe 组回置落账断言形态, 13 个定制用例块回置, 顶层 function 测试基建区保留上游版), fullCompaction 134/134 复验通过(日志 /tmp/merge-test-fullcompaction-rerun3.log). 属执行既有登记, 非新裁决; 实施细节与教训见 ECR-2610-009. 】
    【2026-12-05 期后注记(第 36 轮上游同步): 上游 `dc4014accf`(PR #5722,tower 工具重构为单一 TowerExec 沙箱)整件删除 `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts`,本线在该文件的压缩链适配断言随文件消失. 处置按维护手册 4.4 令删除生效,ECR 层不恢复. 本条状态维持 `partial-dropped`(仍生效项为本条第 7 条所列 A、B 两点与保留为死代码的三件; `contextTranscript.test.ts` 属新增作废项). 判据表对应行改为「路径不存在」. 】
+   【2026-12-11 期后注记(第 41 轮上游同步): ECR-2612-012 的双零方案把本条的摘除面扩展至 `compactionRetention.ts` 的裁剪提示,删除其末句 `full input is in the session transcript`,理由与本条动机一致(只要模型知道还有备用承载处存在,写摘要时就会少写)。本条状态维持 `partial-dropped`。】
 
 ### ECR-2610-001 2.1.1 合并期恢复指针告知面与模板比例性处置
 
@@ -279,6 +286,7 @@
 6. 判据行:见第六章判据表末段。
 
 7. 状态:done。
+   【2026-12-11 期后注记(第 41 轮上游同步):本条第 3.2 条所引 `tokens.ts` 的 `tokensForCharCounts` 已随上游 `37e1da286b`(PR #6087)迁至 `packages/core/src/llm/context-usage.ts`,并改用加权口径(`CHAR_WEIGHTS.asciiWord = 0.35`)。本条定制(`usageAnchored ?? estimated`)所在的 `fullCompactionService.ts` 未被该笔改动触及,判据仍成立;引用的路径以本注记为准。】
 
 ### ECR-2611-034 压缩失败在活跃会话的 Web 警告通道可见
 
@@ -334,6 +342,39 @@
    - 另三条断言失败在 `test/features/notify/` 目录(`notifyUserNudge.test.ts:293`、`notifyUserNudgeService.test.ts:139`、`notify-user.test.ts:55`),该三份文件不在 166 件定制面内,按手册 4.5 登记为已知失败、不改断言(`/tmp/20261129-165-notify-tests.log` 93 行)。
 
 6. 状态:done.未验证项:改为中文后对模型行为的实际影响未做对照实验,仅有字面取值与测试结果作证。
+
+### ECR-2612-012 压缩域回到双零：压缩产物不保留任何用户原始消息
+
+现状：done，仍生效。失效点：无。判据见第六章。
+
+1. 动机：ECR-2608-003 的最小残片方案（总预算 2、最老段 1）是 2026-08-27 因技术障碍放弃双零后的替代。2026-12-11 第 41 轮同步复核时该障碍已消失：上游已删除 `contextTranscript.ts`，`recoverFoldedLength` 与 `foldedLength` 于 `packages/agent-core-v2/src` 零命中。使用者裁定回到双零，即压缩产物彻底移出用户原始消息，只保留一条说明移出量的标记。残片本身是 2 个 ASCII 字符、不含可解读内容，保留它不提供可利用的信息，却使压缩产物由 2 件增为 4 件。
+
+2. 改动内容（`packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts`，相对上游 8 项差异）：
+   1. 新增 `COMPACT_USER_MESSAGE_KEEP_TOKENS = 0`；上游 `COMPACT_USER_MESSAGE_MAX_TOKENS = 20_000` 与 `COMPACT_USER_MESSAGE_HEAD_TOKENS = 2_000` 保持原值，仍被 `retainSuffixMessages` 的 suffix 预算控制使用。
+   2. `legacyUnversionedRetention`、`retainHeadTail`、`selectCompactionUserMessages` 三处改用新常量。
+   3. `retainHeadTail` 两分支合并为单路径，前缀一律经 `selectCompactionUserMessages`；上游第二分支的三个取数函数随之删除。
+   4. `selectCompactionUserMessages` 委托 `selectLegacyTruncatedUserMessages`。
+   5. 删除 `takeLeadingMessages`、`takeUnsummarizedLeadingMessages`、`takePinnedLeadingMessages`、`takeTrailingMessages` 四个函数。
+   6. `createCompactionElisionMessage` 与 `buildCompactionElisionText` 删除 `hasHead` 选项与 `!hasHead` 死分支；`withUserElision` 删除 `hasHead` 传参。
+   7. `replaceMessageText` 与 `selectLegacyTruncatedUserMessages` 泛型化。
+   8. 五处注入文案中文化；裁剪提示删除末句 `full input is in the session transcript`。
+
+   三处模型可见文本随方案改写：省略标记默认变体增加「压缩产物中不保留任何用户原始消息的片段」；`compaction-instruction.md` 第 7 行压缩产物结构改为「开头的一条系统标记；本摘要本身；以及压缩切点之后保留的消息」，第 9 行改为「被压缩的历史用户消息不保留任何片段」；`compaction-summary-prefix.md` 第 4 条规则改为「压缩产物中不保留任何用户原始消息的片段」。
+
+3. 权衡记录：
+   1. 不保留上游 `retainHeadTail` 的两分支结构：该结构在双零下第二分支永不进入，保留即为死代码，属零碎打补丁。使用者已定方向为「耦合旧逻辑的定制，要么彻底修干净，要么不动」。
+   2. 旧会话重放维持本线现状（按当前常量重算），不改为保留原始残片：改为保留会使 ECR-2608-003 的目标失效，属行为回退。使用者已知悉 2026-08-27 之前压缩的会话恢复后再次压缩可能切点错位的既知风险，裁定不处置。
+   3. 一项连带行为变化：残片方案下 continuation reminder 在预算紧张时被真实用户消息挤掉；双零下 `beforeSummary` 只有一条省略标记，suffix 预算更宽，该现象减少。成因是 `retainSuffixMessages` 以 `isRealUser` 选出 `primaryUnitIndex` 并优先保留，该优先级是上游既有逻辑，本线未改。
+
+4. 实施提交：`7b29e73dbd33abc887763bf1a144b307c1a7e7bc`（第 41 轮 ECR 层提交）。本条属合并期经使用者决定实施的新定制，按作业规程 2.10 应单独登记、单独提交；因 `kimicode-sync.py` 的 `finish` 执行 `git add -u` 把工作区全部已跟踪改动写入索引，本轮并入 ECR 层提交。该偏离的成因与脚本修正方向见 ECR-2612-011 第 3.3 条。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0。
+   - `pnpm lint` 退出码 0，19 项检查全绿。
+   - 压缩域定向测试 `pnpm -C packages/agent-core-v2 exec vitest run test/agent/fullCompaction test/agent/contextMemory --maxWorkers=6` 得 `Tests 26 failed | 230 passed (256)`。26 条失败全部为断言「上游保留用户消息」或「2000 token 阈值」的用例，与本线「压缩产物不保留任何用户原话」直接矛盾，已登记为已知失败，根因补入参照手册第六节根因表。
+   - 四协议 cache-safe 5 条由超时转为通过，`roleOf` 匹配串改为本线中文串 `本次对话即将被压缩`。
+
+6. 状态：done。
 
 ---
 
@@ -762,6 +803,31 @@
 5. 验证证据出处(2026-12-09 当次):文档路径引用核对脚本输出「路径引用总数 120、存在 120、缺失 0」(脚本 `/tmp/20261209-46-doc-check.py`);`pnpm lint` 退出码与 `python3 kimicode-ecr-check.py --quiet` 当次结果见期后注记;`python3 kimicode-ledger-field-check.py --quiet` 退出码见期后注记。
 6. 状态:done.未验证项:说明书第六节保留的未验证项不变。
 7. 期后注记(2026-12-09,实施当次):实施提交 `4135335e7`。文档路径引用核对 120 条全部存在;`pnpm lint` 退出码 0;`python3 kimicode-ledger-field-check.py --quiet` 退出码 0(条目 74、冻结缺项 17、无新增);`python3 kimicode-ecr-check.py --quiet` 168 条判据 165 条通过,3 条「与上游相同」判据因上游前进失败(ECR-2611-005 两件、ECR-2611-008 一件),与本条无关。
+
+### ECR-2612-013 tower 中文化补译十件与 agent 工具描述对齐上游
+
+现状：done，仍生效。失效点：无。判据见第六章。
+
+1. 动机：2026-12-11 子代理对定制面 78 件中文化件全量复核，判定 12 件需要更新、1 件 `read-merged.md` 未中文化。12 件的更新需求来自上游更早的改写、本线重建时的覆盖缺口或历史漏译。另有一项复核缺口：前次复核范围排除了 `/test/` 目录，故「本线中文化后测试断言未同步」一类缺口未被清点。
+
+2. 改动内容：
+   1. 十件 tower 源码共 101 处模型可见文案中文化：`sandbox/ops/support.ts` 1 处、`tower.ts` 1 处、`sandbox/ops/tracking.ts` 3 处、`protocol/store.ts` 4 处、`sandbox/ops/statusReader.ts` 5 处、`towerService.ts` 2 处、`sandbox/ops/integration.ts` 14 处、`sandbox/ops/workspace.ts` 21 处、`sandbox/ops/spawn.ts` 21 处、`sandbox/ops/messaging.ts` 29 处。
+   2. `agent/tools/agent/agent.md` 整份对齐上游 `1011d8b63f` 之后的版本：首句改为「启动一个子代理去处理某项任务，在它自己的上下文里运行。」；删除「委派还有一个好处」段、「不适合用 Agent 的情况」段与「委派有上下文交接成本」段；新增授权纪律段「除使用者明确要求之外，不要启动子代理」。文件由 21 行减为 17 行。
+   3. 配套测试断言同步约 80 处，分布于 `towerService.test.ts`、`sandbox/execTool.test.ts`、`store.test.ts`、`sandbox/ops.test.ts`、`sandbox/spawnOp.test.ts`。
+
+3. 权衡记录：
+   1. 子代理待审译文的三类问题已逐份核对并纠正：`66-store.ts.md` 所录「上游原文」与仓库实际不符，其第 2112、2903、2979 行均比实际短，该件按实际原文重译；`integration.ts` 第 97 行 `full commit:`、`spawn.ts` 第 434 行第二处 `tower spawn failed:`、`messaging.ts` 五处 `notification error:` 等未列入子代理清单，本次补入。子代理译文建议中的「（例如 swarm 或 tower 模式）」与「消耗使用者的时间与 token」两处偏离上游原文，未采用。
+   2. `agent.md` 的删除与新增属模型可见提示词改动：删除的两段使模型不再把「中间文件不进上下文」与「任务体量是否划算」当作委派理由；新增的授权纪律段要求「除使用者明确要求之外，不要启动子代理」，与本线 `04-delegate-to-agent` 技能的「发起权归属使用者」一致。使用者已知悉该行为变化。
+   3. 标点沿用本线既有形态：tower 目录中文文案以半角逗号与半角括号为主（当次统计含半角逗号 173 行、全角逗号 9 行），破折号用「——」。
+
+4. 实施提交：`7b29e73dbd33abc887763bf1a144b307c1a7e7bc`（第 41 轮 ECR 层提交）。偏离说明同 ECR-2612-012 第 4 条。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - `LANG=C LC_ALL=C pnpm -C packages/agent-core-v2 exec vitest run test/features/tower --maxWorkers=6` 得 `Test Files 11 passed (11)`、`Tests 664 passed (664)`（日志 `/tmp/20261211-129-tower-test.log`）。
+   - `pnpm -C packages/agent-core-v2 run typecheck` 退出码 0；`pnpm lint` 退出码 0。
+   - 判据特征串逐条对上游 `e9370caa` 同路径副本实测零命中（脚本 `tmp/py/20261211/verify-criteria-strings.py`）。
+
+6. 状态：done。
 
 ---
 
@@ -2082,6 +2148,55 @@
 
 8. 期后注记(无)。
 
+### ECR-2612-011 第 41 轮上游同步（上游 `25a619c3` 至 `e9370caa`，51 笔）
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：把上游自第 40 轮以来的 51 笔提交合入本线，维持与上游的 pull-only 关系。
+
+2. 改动内容：
+   1. 上游树提交 `cec0893e8d0740ef37abcd99953b9ac13352a92a`，树 `f9ac90286c` 等于上游新版树；ECR 层提交 `7b29e73dbd33abc887763bf1a144b307c1a7e7bc`，ECR 树 `d7c95e6047`。
+   2. 交集 22 件，其中自动合成 14 件、冲突 8 件。冲突 8 件逐件处置：`AGENTS.md` 取本线侧全文；`apps/kimi-code/package.json` 版本行 `2.10.0-custom`；`compactionHandoff.ts` 两段取上游侧，本线定制迁至 `compactionRetention.ts`；`fullCompactionService.ts` 的 `contextSummary: summaryText` 加 `compactedCount`；`context.test.ts` 一段取本线侧；`fullCompaction.test.ts` 十一段逐段处置；`oxlint-ratchet.json` 取上游侧；`instructions.json` 取本线侧后删失效登记。
+   3. 上游删除 23 件全部移出磁盘并随上游树删除。其中 `.agents/skills/` 下 7 件随上游 `28503b0bee`（#6243）迁至 `contributing/skills/`，`review-duplication` 被上游删除。
+   4. 合并期新定制三项：压缩域双零见 ECR-2612-012；tower 中文化补译与 `agent.md` 对齐见 ECR-2612-013；`AGENTS.md` 技能体系节与 `docs/kimi-code定制清单.md` 第 340 行按上游目录迁移改写路径。
+
+3. 权衡记录：
+   1. 冲突件 `compactionHandoff.ts` 取上游侧而非手工合并：上游 `37e1da286b`（#6087）把保留策略整段迁往新文件 `compactionRetention.ts`，旧文件的双常量已无承载对象，强行保留会得到无引用代码。本线定制在新文件重建，见 ECR-2612-012。
+   2. 上游技能目录迁移按跟随上游处理：项目级技能发现机制只扫描 `.kimi-code/skills` 与 `.agents/skills`，`contributing/skills/` 下 8 项技能不再能经 `Skill` 工具加载。使用者 2026-12-11 裁定跟随上游并改写路径，`AGENTS.md` 已写明须显式读取 `contributing/skills/<技能名>/SKILL.md`。
+   3. 合并期新定制并入 ECR 层提交，偏离作业规程 2.10「合并期经使用者决定实施之新定制，按新号单独登记、单独提交，不并入 ECR 层」。成因是 `kimicode-sync.py` 第 458 至 460 行的 `finish` 执行 `git add -u`，把工作区全部已跟踪改动写入索引，而脚本假设工作区只有同步改动。本轮按现状执行；脚本修正列入本轮手册修正范围，使下一轮起 `finish` 只把同步清单覆盖的路径写入索引。
+
+4. 实施提交：上游树提交 `cec0893e8d0740ef37abcd99953b9ac13352a92a`；ECR 层提交 `7b29e73dbd33abc887763bf1a144b307c1a7e7bc`。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - `python3 kimicode-sync.py verify` 八项全过：上游端点唯一、单父、上游树相同、端点等于 merge-base、工作区 0 行、定制面 149 件、四条内容级判据命中 1/1/5/0。
+   - `python3 kimicode-sync.py synthesis-check` 退出码 0，`Test Files 9 passed (9)`、`Tests 710 passed (710)`。
+   - `pnpm lint` 退出码 0，19 项检查全绿；`pnpm -C packages/agent-core-v2 run typecheck` 退出码 0。
+
+6. 判据行：本轮无新增判据行，新增判据归 ECR-2612-012 与 ECR-2612-013。
+
+7. 状态：done。
+
+### ECR-2612-014 同步脚本 finish 只把同步清单覆盖的路径写入索引
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：`kimicode-sync.py` 的 `cmd_finish` 第 10 步原执行 `git add -u`，把工作区全部已跟踪改动写入索引。作业规程 2.10 要求「合并期经使用者决定实施之新定制，按新号单独登记、单独提交，不并入 ECR 层」，2.6 要求「进 `finish` 之前，除冲突件之外不应有其他未提交改动」。脚本假设工作区只有同步改动，与合并期实施新定制的实际流程不符：第 41 轮有 23 件定制改动被并入 ECR 层提交，见 ECR-2612-011 第 3.3 条。
+
+2. 改动内容：`cmd_finish` 第 10 步改为按 `清单-交集M.txt`、`清单-交集A.txt`、`清单-交集D.txt`、`清单-上游新增A.txt`、`清单-上游修改M非定制面.txt` 五份清单去重后逐件执行 `git add -u -- <路径>`，每批 200 件。清单之外的已跟踪改动留在工作区并打印清单。留在工作区的改动含删除时停止并提示先处置。第 11 步完整性核对不变。
+
+3. 权衡记录：
+   1. 不采用「`finish` 前由主会话先提交定制改动」：提交会移动 HEAD，而 `update-ref` 以状态文件的「同步前 HEAD」为旧值，HEAD 变化后该步必然失败。
+   2. 不采用 `git stash` 暂存定制改动：`stash` 会把同步改动一并暂存，且与 `checkout-index -a -f` 刷新工作区的时序难以保证。
+   3. 保留第 11 步完整性核对不变：该步检查索引中有而工作区无的路径，恰好能拦住「留在工作区的定制改动含删除」的情形，故在第 10 步之后显式检测该情形并提前停止，避免报错信息误导为「漏写上游新增文件」。
+
+4. 实施提交：待提交。本轮 `finish` 已在改动前执行完毕，改动于 `finish` 之后实施。
+
+5. 验证证据出处（2026-12-11 当次）：`python3 -m py_compile kimicode-sync.py` 通过；`python3 kimicode-sync.py status` 输出正常。新逻辑自下一轮同步起生效，尚未经实际 `finish` 验证。
+
+6. 判据行：不设。`kimicode-sync.py` 不在 `kimicode-ecr-check.py` 的核对范围，判据表只覆盖源码与测试文件；可核对性由第 5 条的验证命令保障。
+
+7. 状态：done。
+
 ---
 
 #### 区域六 测试适配
@@ -2287,9 +2402,9 @@
 |---|---|---|---|
 | ECR-2608-001 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `-` | 中文至少 50 字 |
 | ECR-2608-002 | `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | `-` | 中文至少 50 字 |
-| ECR-2608-003 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` | 至少 1 处 |
-| ECR-2608-003 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1` | 至少 1 处 |
-| ECR-2608-004 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `本次压缩已将此前的用户原始消息移出上下文` | 至少 1 处 |
+| ECR-2608-003 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` | 零处 |
+| ECR-2608-003 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1` | 零处 |
+| ECR-2608-004 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `本次压缩已将此前的用户原始消息移出上下文` | 零处 |
 | ECR-2608-005 | `apps/kimi-code/package.json` | `-custom` | 至少 1 处 |
 | ECR-2608-006 | `packages/agent-core-v2/src/agent/permissionRules/configSection.ts` | `readUserPermissionRules` | 至少 1 处 |
 | ECR-2608-007 | `.gitignore` | `tmp/测试环境/` | 至少 1 处 |
@@ -2453,6 +2568,21 @@
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | `不是权限障碍` | 至少 1 处 |
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/injection/tower-mode-full-reminder.md` | `属于有意终止` | 至少 1 处 |
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/messaging.ts` | `发送一条 tower 收件箱信息` | 至少 1 处 |
+| ECR-2612-012 | `packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts` | `COMPACT_USER_MESSAGE_KEEP_TOKENS = 0` | 至少 1 处 |
+| ECR-2612-012 | `packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts` | `压缩产物中不保留任何用户原始消息的片段` | 至少 1 处 |
+| ECR-2612-012 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `被压缩的历史用户消息不保留任何片段` | 至少 1 处 |
+| ECR-2612-012 | `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | `压缩产物中不保留任何用户原始消息的片段` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/agent/tools/agent/agent.md` | `除使用者明确要求之外，不要启动子代理` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/support.ts` | `tower 模式未生效——只有使用者能打开它` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/tower.ts` | `另一个存活会话拥有工作区 tower` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/tracking.ts` | `发现已记录` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/protocol/store.ts` | `拒绝拿` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` | `属于有意终止` | 至少 2 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/towerService.ts` | `已不再是工具——tower 编排现在改经 TowerExec` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/towerService.ts` | `tower 空闲期间仍有未读的 tower 收件箱消息` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/integration.ts` | `部分合并:只合并了` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/workspace.ts` | `工作区 tower 由一个存活会话拥有` | 至少 2 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | `reviewer 是一次性的:诊断上一轮` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -2560,3 +2690,4 @@
 【2026-12-05 判据表维护注记(ECR-2612-006 立号)】判据表 24 行改判据,条数仍 159,无需加行。改判依据:上游 `dc4014accf`(PR #5722)把 13 个独立 tower 工具重构为单一 `TowerExec` 沙箱,删除 `features/tower/tools/` 整个目录;`827dc5f507`(PR #4845)删除 `packages/minidb`;`aa25c2e99c`(PR #5984)把 `test/agent/toolSelect/` 迁至 `test/features/toolSelect/`。逐条处置:一、23 行改为「路径不存在」——`ECR-2609-001` 的 `contextTranscript.test.ts`,`ECR-2611-017` 的 `spawnTool.ts`,`ECR-2611-018` 的 `plan.ts`,`ECR-2611-019` 的 13 份 `tools/*.md`,`ECR-2611-023` 的 `spawnTool.ts`/`statusTool.ts`/`statusReader.ts`,`ECR-2611-024` 的两行 `spawnTool.ts`。二、`ECR-2611-002` 的 `plan.test.ts` 与 `ECR-2611-008` 的 `settle.test.ts` 改为「与上游相同」(两件经 `take-upstream` 取上游版,定制消失但文件仍在)。三、`ECR-2611-008` 的 `toolSelect.e2e.test.ts` 改路径为 `test/features/toolSelect/` 并改判据为「与上游相同」。五条总表状态同步:`ECR-2611-017`/`018`/`019`/`023` 改 `partial-dropped`,`ECR-2611-024` 改 `dropped`。改判后 `python3 kimicode-ecr-check.py --quiet` 判据 159 条全过、退出码 0。定制面由 181 件降至 132 件(上游删除 46 件定制件、本线新增 0 件)。tower 中文化与三处行为定制的重建另立新号,清单见 `tmp/ai-sessions/20261205-05-tower重建清单.md`。
 
 【2026-12-10 判据表维护注记(ECR-2612-010 立号)】本轮判据表零改动:168 条判据全部原样通过(`python3 kimicode-ecr-check.py` 逐条输出、退出码 0,上游引用 `25a619c3`)。为什么不用改:`dbaeb49a8b`(#6137)删除旧 Desktop E2E 全套与三个 workflow、`fa87436e8a`(#6085)把 `agent/loop/toolSelectPolicy.ts` 迁至 `features/toolSelect/`、`c365bc7928`(#6189)删除 `kap-server` 环境路由两件,这些路径均不在判据表内;判据表 168 行逐条核对,路径存在、特征串命中、blob 比对符合。上一轮因上游前进失配的 3 条「与上游相同」判据(`ECR-2611-005` 两件、`ECR-2611-008` 一件)随本轮更新恢复通过。定制面 147 件,与上一轮同值(上游未删除本线定制件,本线未新增定制件)。
+【2026-12-11 判据表维护注记(ECR-2612-011/012/013 立号)】判据表三条改判据、新增 15 行,条数由 168 增至 183。改判三条:`ECR-2608-003` 的 `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` 与 `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1`,`ECR-2608-004` 的 `本次压缩已将此前的用户原始消息移出上下文`,路径均为 `compactionHandoff.ts`,判据由「至少 1 处」改为「零处」。改判依据:上游 `37e1da286b`(PR #6087)把保留策略自 `compactionHandoff.ts` 迁至 `compactionRetention.ts`,三条判据的承载对象在新路径;`ECR-2608-003` 状态改 `superseded`,`ECR-2608-004` 维持 `done` 并加期后注记。新增 15 行:`ECR-2612-012` 四行(新常量、新文案与两份模板),`ECR-2612-013` 十一行(tower 十件与 `agent.md` 各一条)。特征串逐条对上游 `e9370caa` 同路径副本实测零命中(脚本 `tmp/py/20261211/verify-criteria-strings.py`)。定制面由 147 件增至 149 件,新增两件为 `compactionRetention.ts` 与 `read-merged.md`。

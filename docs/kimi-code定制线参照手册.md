@@ -115,6 +115,8 @@
 
 **第十条:测试隔离屏蔽全局 git 身份**。上游 `#5859` 与 `#5866` 引入 testkit preset,以 `GIT_CONFIG_NOSYSTEM=1` 与 `GIT_CONFIG_GLOBAL=<testkit>/fixtures/gitconfig` 隔离测试进程之 git 配置;该 fixture 仅设 `core.excludesFile` 与 `core.attributesFile`,不含 `user.name` 与 `user.email`。临时仓库无局部身份时,`git commit` 报「作者身份未知」。判据:错误为「作者身份未知」且 `git config --global user.name` 有值;单跑 `packages/agent-core-v2/test/features/tower/store.test.ts` 复现 2 条,`packages/agent-core-v2/test/features/tower/towerService.test.ts` 复现 1 条。处置:登记为环境差异,不改测试。2026-12-03 第 34 轮实测。
 
+**第十条之补记(2026-12-11 第 41 轮)**。本轮实测该根因有两层。其一,身份缺失如上。其二,`packages/agent-core-v2/src/features/tower/protocol/git.ts` 第 121 至 136 行的 `gitCommit` 在首次提交失败后以英文正则 `/identity unknown/` 匹配 stderr 再带 `-c user.name=Kimi Tower` 重试;中文 locale 下 git 输出「作者身份未知」,该正则不匹配,重试分支不进入,故即使补上身份亦不能靠该重试恢复。处置:运行 tower 测试时加 `LANG=C LC_ALL=C`,当次 `store.test.ts` 与 `towerService.test.ts` 得 425 条全过。该正则依赖英文属上游实现,本线不改。
+
 ---
 
 ## 三 写入与编辑工具之已知行为
@@ -141,7 +143,7 @@
 
 本线之常量与中文化会改变运行结果，上游依上游形态写成之测试断言，在本线形态下失败。子形态有三，判据各异。
 
-**第一类，双常量所致条数与下标偏移**。本线将 `COMPACT_USER_MESSAGE_MAX_TOKENS` 改为 2、`COMPACT_USER_MESSAGE_HEAD_TOKENS` 改为 1，见 `ECR-2608-003`，上游为 20000 与 2000。上游按大预算写成之用例在本线触发省略标记，期望条数与实际条数差一，实得文本含本线中文省略标记。
+**第一类，压缩产物保留策略所致条数与下标偏移**。2026-08-27 至 2026-12-11 期间本线取最小残片方案，即 `COMPACT_USER_MESSAGE_MAX_TOKENS` 为 2、`COMPACT_USER_MESSAGE_HEAD_TOKENS` 为 1，见 `ECR-2608-003`，上游为 20000 与 2000。2026-12-11 起本线改为双零，即 `COMPACT_USER_MESSAGE_KEEP_TOKENS` 为 0，见 `ECR-2612-012`，压缩产物不保留任何用户原始消息。两形态下上游按大预算写成之用例皆在本线触发省略标记，期望条数与实际条数差一，实得文本含本线中文省略标记。
 
 处置按文件所在位置分两种：定制面内之测试文件按本线形态改断言，先例见 `ECR-2611-004`，即改期望值、不改实现与常量、补结构断言；零定制包之测试文件不改，登记为已知失败。改之等于将零定制包拉入定制面，每轮同步多一件交集处置，违背定制面最小化原则。`apps/vis/server/test/lib/context-projector.test.ts` 属后者，见 6.2 根因表。
 
@@ -171,12 +173,14 @@
 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-exit-reminder.md` | `Plan mode is no longer active` | `Plan 模式已不再生效` | 2026-11-30 |
 | `packages/agent-core-v2/src/features/sessionInit/profile/init.md` | `Task requirements:` | `任务要求：` | 2026-11-30 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | `You are Kimi Code CLI` | `你是 ${product_name}`，其中 `DEFAULT_PRODUCT_NAME = 'Kimi Code CLI'`，见 `profile-shared.ts:109` | 2026-11-30 |
-| `packages/agent-core-v2/src/features/skill/catalog/registry.ts` | `Available skills` | `当前可用的 skill`，另见 `profile-shared.ts` 之 `SKILLS_SECTION_PROSE`，两处同形 | 2026-11-30 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts:146`、`:152` | `Available skills` | `当前可用的 skill`，两处同形，分属 `SKILLS_SECTION_PROSE` 与 `SKILLS_SECTION_INACTIVE_PROSE` | 2026-12-11 复核（原记路径 `features/skill/catalog/registry.ts` 实测本线未改过该文件，中文化实际在 `profile-shared.ts`） |
 | `packages/agent-core-v2/src/features/tower/tower.ts:69`、`packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts:305-310` | `Tower mode: OFF`、`the tower experiment is disabled` | `tower 模式:关闭`、`tower 实验未启用` | 2026-12-09 复核（原路径 `tools/status/statusReader.ts:152` 已随上游 `#5722` 迁至 `sandbox/ops/statusReader.ts`） |
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts`，影响断言 `'tower 模式:关闭'`、`'tower 模式:开启\ntower 尚未初始化。'`、`'tower 状态——开启'`、`'收件箱:0 条未读 / 共 0 条信息'` | 上述中文串 | 对应中文见 `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` 之 `readTowerStatusSummary`（第 299 行起） | 2026-12-09 复核（原记九条英文串在当前测试中已零命中） |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`，影响断言 `'When \`NotifyUser\` is available'` | `When \`NotifyUser\` is available` | `` `NotifyUser` 可用时 `` | 2026-12-01 |
 | `packages/app-client/test/modelSwitchConfirmGate.test.ts`，云端规则 `zh` 字段 | `Cache note.`、`Highspeed note.`、`Old-session warning.`、`Effort hint.`、`Effort warning.` | `缓存提示。`、`高速提示。`、`旧会话警告。`、`思考强度提示。`、`思考强度警告。` | 2026-12-01 |
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `Read a UTF-8 or UTF-16 text file` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 2026-12-04 |
+| `packages/agent-core-v2/src/agent/tools/os/read/read-merged.md` | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
+| `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts`，影响第 54、113、128 行断言 | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
 
 **本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
 
@@ -250,6 +254,7 @@
 | Electron SUID 沙箱 | `chrome-sandbox` 权限非 root:4755 | 登记为环境差异，见第二节第六条 |
 | jsdom 用例超时 | `Test timed out in 5000ms`，位置为 `tests/renderer/browser-overlay-*` | 登记为环境差异，见第二节第九条 |
 | 测试隔离屏蔽全局 git 身份 | 错误为「作者身份未知」,全局 `user.name` 在位,testkit 以 `GIT_CONFIG_GLOBAL` 指向无 user 的 fixture | 登记为环境差异,见第二节第十条 |
+| git 输出中文致重试正则失效 | `tower/protocol/git.ts` 第 125 行的 `gitCommit` 以 `/identity unknown/` 匹配 git stderr，中文 locale 下 git 输出「作者身份未知」，重试分支不进入 | 以 `LANG=C LC_ALL=C` 运行 tower 测试；登记为环境差异，见第二节第十条 |
 | 上游行为变更 | 上游自身之用例过时，该文件 blob 与 `origin/main` 相同 | 报告使用者 |
 | 本线压缩产物不保留用户原话 | 压缩域用例期望的消息数多于实得，实得首条为省略标记；用例名断言保留首条、保留未摘要消息或 2000 token 阈值 | 登记为已知失败。这些用例验证的正是本线明确拒绝的行为，改断言会使其丧失覆盖契约；2026-12-11 第 41 轮实测 26 条，全部位于 `context.test.ts` 与 `fullCompaction.test.ts` |
 
@@ -303,7 +308,7 @@
 
 **何以不能下结论**：只翻正文而不翻标题，会使模型读到语境不一致之提示词；故要么不翻，要么成组翻。四档做法，即只翻两份、连 `system.md`、连 `coding.md`、五份全翻，其行数与冲突面之权衡见手册备份版 7.5。建议取第二或第三档，惟定档须由使用者决定。
 
-**后果链**：每中文化一段提示，上游即可能有用例按英文特征串断言该段。现状为 `session-prompt-events.test.ts` 断言 `'Available skills'`，已长期失败。中文化扩至 `system.md` 时，须先将此预期写入台账。
+**后果链**：每中文化一段提示，上游即可能有用例按英文特征串断言该段。2026-12-11 复核：`packages/node-sdk/test/session-prompt-events.test.ts` 第 294 行已断言中文串 `'当前可用的 skill'`，该用例不再因本线中文化失败；第四节对照表对应行路径已更正为 `profile-shared.ts`。中文化扩至 `system.md` 时，须先将新预期写入台账。
 
 **验证方法**：使用者决定范围后，按作业手册 2.10 立号并实施；实施后以 `pnpm exec vitest run --reporter=agent <相关测试目录>` 与全量回归核定。
 
