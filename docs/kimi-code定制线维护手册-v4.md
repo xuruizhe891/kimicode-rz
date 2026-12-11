@@ -170,6 +170,8 @@ python3 kimicode-sync.py preview
 
 十、判断每件交集之定制形态，用逐件 diff。
 
+十一、定制面内的 `.md` 须查中文化滞后。本线中文化基于某一轮的上游版本；上游其后重写该文件时，同步按定制面保留本线侧，滞后不会自动暴露，亦不在交集清单内。判据为逐件比对：本线版与上游新版按反引号串集合与标题结构对照，本线缺少上游新增内容或保留上游已删内容者即为滞后。滞后件按上游新版重译；描述性细节跟随上游精简，本线环境纪律句保留，后者之判据见 `ECR-2608-012` 与 `ECR-2611-001` 第 2.3 条。2026-12-11 第 41 轮实测滞后九件：cron 三件、goal 四件、task 两件；同批经逐句对照判定无滞后九件：`task-list.md`、`task-stop.md`、`fetch-url.md`、`web-search.md`、`agent.md`、`plan-mode-full-reminder.md`、`plan-mode-inline-full-reminder.md`、`import-from-cc-codex.md`、`mcp-config.md`，其行数差异来自中文按句换行与表述简洁。**行数差异只作线索，不作判据**。
+
 ```sh
 python3 kimicode-sync.py custom-diff
 python3 kimicode-sync.py custom-diff <路径>
@@ -291,7 +293,7 @@ git diff <上游端点> HEAD -- <该件>
 python3 kimicode-sync.py synthesis-check
 ```
 
-`git merge-file` 只判文本是否重叠，不判语义是否仍成立。自动合成之件可能零冲突标记而断言已错位。`synthesis-check` 从「交集 M 清单减去待人工清单」取出自动合成之测试件，一次性跑 vitest，列出失败用例。失败项按 2.8 第五步处理：改断言为本线实得值，不改实现。
+`git merge-file` 只判文本是否重叠，不判语义是否仍成立。自动合成之件可能零冲突标记而断言已错位。`synthesis-check` 取交集 M 的全部测试件，含自动合成与待人工处置两类，一次性跑 vitest，列出失败用例。**只跑自动合成会漏掉待人工处置件**：2026-12-11 第 41 轮 `journal.test.ts` 属后者，其恢复断言仍为上一轮的保留策略形态，`finish` 之后方由全量回归发现。失败项按 2.8 第五步处理：改断言为本线实得值，不改实现；归因可用 `python3 kimicode-sync.py failure-classify <日志路径>`。
 
 **处置决定表**写于 `tmp/kimi-sync/当前/处置决定.md`，逐件一行，含路径、属何类、上游此笔为何（hash 与标题）、处置、依据（引 2.3 之何步或 4.x 之何条）。此表在写提交说明与台账登记时逐条引用——写完不引用，等于未做。各轮之逐件处置明细记于台账对应条目，本规程不复述。
 
@@ -379,7 +381,7 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 五、**快照重录，只对快照类**。`pnpm -C packages/agent-core-v2 exec vitest run <测试文件...> -u`。`-u` 须置于文件参数之后，因 vitest 4.1.4 之 `--update` 带可选参数，`-u` 在前会将文件参数当作自身可选值。重录后须以不更新模式重跑，确认零失败，并核对 diff 只含 hash、事件顺序与快照文字。定制内容类之文件不得在 `-u` 中跑，其期望值系本线行为，重录会将本线断言改为上游行为。
 
-六、**全量回归**。`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`，于仓库根目录跑根配置。去掉该变量，因其会使更新相关用例必然失败，见参照手册第二节第四条。通过标准非零失败——本机环境差异与上游行为变更有固定几件失败；标准为每一件失败皆能说出根因，且无一指向本线代码，归类做法与已登记根因表见参照手册第六节。出包前那一轮另跑被根配置排除之 `packages/pi-tui`：`pnpm -C packages/pi-tui exec node --test test/*.test.ts`。
+六、**全量回归**。`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`，于仓库根目录跑根配置。去掉该变量，因其会使更新相关用例必然失败，见参照手册第二节第四条。**命令以本条为准，不得添加其它环境变量前缀**。2026-12-11 第 41 轮于命令前加 `LANG=C LC_ALL=C` 以规避 tower 之 git 中文 locale 失败，致 `packages/app-i18n/src/createKimiI18n.ts` 第 9 至 18 行之 `detect()` 读到 `navigator.language` 为 `en-US` 而返回 `en`，`modelSwitchConfirmGate.test.ts` 七条中文断言转为假失败，须重跑全量回归方可归因。通过标准非零失败——本机环境差异与上游行为变更有固定几件失败；标准为每一件失败皆能说出根因，且无一指向本线代码，归类做法与已登记根因表见参照手册第六节。出包前那一轮另跑被根配置排除之 `packages/pi-tui`：`pnpm -C packages/pi-tui exec node --test test/*.test.ts`。
 
 七、**构建副作用处置**。每次 `pnpm build` 后必做，且须在全量回归之前。`pnpm build` 会将 `.d.ts` 声明文件写回 `packages/agent-core-v2/src` 与 `test`，机制为 `tsdown.config.ts` 之 `dts: true` 配合包 tsconfig 之 `include`。残留之 `.d.ts` 会被 `configManifest.test.ts` 之生成器当作真实贡献点，致该用例假红——此乃环境问题表现为回归失败之典型，排查顺序为先清残留、再跑回归。
 
@@ -584,7 +586,7 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 其二，处置：定制面内之测试按本线形态改断言；环境差异按参照手册第二节登记，不改；英文串失配按对照表机械替换。
 
-其三，处置完一件即单跑该文件确认零失败；`apply` 之后、`finish` 之前跑 `python3 kimicode-sync.py synthesis-check`，其自动框出被自动合成之测试件并跑一遍，见 2.5。
+其三，处置完一件即单跑该文件确认零失败；`apply` 之后、`finish` 之前跑 `python3 kimicode-sync.py synthesis-check`，其框出交集 M 的全部测试件并跑一遍，见 2.5。英文串失配可用 `python3 kimicode-sync.py assert-fix` 预览替换点，见参照手册第四节。
 
 新增英文串失配时，按参照手册第四节末之「此表如何使用」查 `git log -S` 判上游改动次数，再按两档处置，并将新对照补入该表。
 
@@ -645,7 +647,7 @@ git 时间线之判据：任何时刻以 git 打开一个文件之变更历史�
 | 0.1 | 分支与工作区 | `git branch --show-current`；`git status --short --untracked-files=no` | 分支为 `rz-custom`；每项改动皆能说出属何件已登记事项 |
 | 0.2 | 更新阻断两层 | 2.2 前置检查第四条之两条命令 | `auto_install = false` 在位；变量输出 `1` |
 | 0.3 | 外置盘已挂载 | `mountpoint -q /media/rz/284A-3698 && echo ok` | 输出 `ok` |
-| 0.4 | 整仓备份新鲜 | `bash kimicode-backup-repo.sh` | `verify_tar=ok`，归档时间在 300 秒内 |
+| 0.4 | 整仓备份新鲜 | `bash kimicode-backup-repo.sh` | `verify_tar=ok`，且归档于本轮执行。判据为脚本输出之 `time=` 与归档文件 mtime，不以距出包时刻之间隔为准：全量回归耗时逾八分钟，若按间隔判则每轮皆须在回归之后重跑备份 |
 | 0.5 | 版本行已定 | `grep -n '"version"' apps/kimi-code/package.json` | 值形如 `<上游版本>-custom`。判据为高于本线上一次出包之版本 |
 | 0.6 | 依赖与 lockfile 一致 | `pnpm install --frozen-lockfile` | 退出码零。同步后不可跳过，上游新增依赖时跳过会致 `typecheck` 报缺模块 |
 
@@ -654,9 +656,9 @@ git 时间线之判据：任何时刻以 git 打开一个文件之变更历史�
 | 步 | 所为何事 | 命令 | 通过标准 | 失败时依据 |
 |---|---|---|---|---|
 | 一 | 清 `.d.ts` 残留 | 2.8 第七步之做法 | 残留零 | 须在第二步之前，否则 `configManifest.test.ts` 假红 |
-| 二 | 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6` | 失败全部归入参照手册第六节根因表，无一指向本线代码 | 无法归因之新失败，停止查清，不得继续打包 |
-| 三 | 补充测试四项 | pi-tui 测试、压缩域定向、两条 typecheck，命令见 2.8 第三、四、六步 | 测试零失败；typecheck 退出码零；已登记之零定制包失败除外 | 按 3.2 分类处置 |
-| 四 | 两轮回归集合差核对 | 本轮与同步那轮按项目、测试文件、用例标题三元组比对 | 差额能逐条说出根因；只在本轮出现之失败为零 | 出现只在本轮之失败，先查清何改动所致，再决定是否打包；纯出包轮跳过此步 |
+| 二 | 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6` | 失败全部归入参照手册第六节根因表，无一指向本线代码；命令不得添加其它环境变量前缀，见 2.8 第六步 | 无法归因之新失败，停止查清，不得继续打包 |
+| 三 | 补充测试四项 | pi-tui 测试、压缩域定向、两条 typecheck，命令见 2.8 第三、四、六步 | 测试零失败；typecheck 退出码零；已登记之本线定制或零定制包失败除外 | 按 3.2 分类处置 |
+| 四 | 两轮回归集合差核对 | 本轮与同步那轮按项目、测试文件、用例标题三元组比对 | 差额能逐条说出根因；只在本轮出现之失败为零 | 出现只在本轮之失败，先查清何改动所致，再决定是否打包；纯出包轮跳过此步。同步后出包而同步轮未跑全量回归者，以出包前两轮回归代替，并在出包记录写明 |
 | 五 | 四步构建 | `node apps/kimi-code/scripts/check-web-assets.mjs`；`pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea`；`pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke`；`pnpm --filter "@moonshot-ai/kimi-code" run package:native` | 依次输出 `Web assets OK`、`==> Native build complete`、末行 `Native smoke passed: <路径>`、`Wrote native artifact:` 与 `Wrote artifact checksum:` | 包名须逐字复制 `@moonshot-ai/kimi-code`，带连字符，漏写会得 `No projects matched` 而误判；其余按 3.2 |
 | 六 | 产物校验四项 | 5.3 | 见 5.3 | 见 5.3 |
 | 七 | 记录 | 写出包记录文件，见 5.5 | 七项齐全 | — |
@@ -709,7 +711,7 @@ tmp/ai-sessions/YYYYMMDD-NN-出包记录.md
 
 `NN` 为当日序号。记录不入版本库，亦无机制自动删除。结构七节：出包前状态，含分支 HEAD、工作区改动归属、版本行、上游差几笔、`.d.ts` 残留、备份归档；验证，含两轮回归汇总行、集合差、补充测试；构建四步结果；产物身份七项，含字节数与 sha256、`--version`、解包二进制与构建产物之 sha256 对照、时效复验计数、两轮汇总、集合差、残留件数；交付物与副产物分辨表；替换记录；遗留与下一步。
 
-写法纪律：所有数字写实测值，不写「约」；每个数字给取数命令或日志路径；日志路径写绝对路径，因 `/tmp` 有三十日保质期，结论不得依赖日志是否尚在，数字本身写入记录文件；版本行、sha256、字节数须与产物一一对应；写完读回核对七项齐全。台账条目中只写一行指针，不抄实测值。
+写法纪律：所有数字写实测值，不写「约」；每个数字给取数命令或日志路径；日志路径写绝对路径，因 `/tmp` 有三十日保质期，结论不得依赖日志是否尚在，数字本身写入记录文件；版本行、sha256、字节数须与产物一一对应；写完读回核对七项齐全。台账条目中只写一行指针，不抄实测值。指针写于该轮同步条目的第 6 字段之后，格式为「出包记录：`tmp/ai-sessions/YYYYMMDD-NN-出包记录.md`（七节齐全）」；本机通道与私有仓 CI 通道各写一行，未触发的通道写「本轮未触发」。
 
 **第二出包通道：私有仓 GitHub Actions**。本机出包系交付物通道；私有仓 `xuruizhe891/kimicode-rz` 之 `.github/workflows/custom-native-bundle.yml` 系归档证据通道，以 `workflow_dispatch` 手动触发，单 job 调 `_native-build.yml`，只出 linux-x64，`sign-macos: false`、`sign-windows: false`、`retention-days` 默认 30。两通道可并行，然判据须分开。
 
