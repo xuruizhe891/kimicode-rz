@@ -651,6 +651,8 @@ git 时间线之判据：任何时刻以 git 打开一个文件之变更历史�
 | 0.5 | 版本行已定 | `grep -n '"version"' apps/kimi-code/package.json` | 值形如 `<上游版本>-custom`。判据为高于本线上一次出包之版本 |
 | 0.6 | 依赖与 lockfile 一致 | `pnpm install --frozen-lockfile` | 退出码零。同步后不可跳过，上游新增依赖时跳过会致 `typecheck` 报缺模块 |
 
+六项可由 `python3 kimicode-package.py preflight` 一次核对，该命令另含主程序第一步的 `.d.ts` 残留差集；加 `--install` 才执行依赖同步，因其会改动 `node_modules`，须在上一轮全量回归跑完之后再跑。
+
 **主程序七步，严格串行**。
 
 | 步 | 所为何事 | 命令 | 通过标准 | 失败时依据 |
@@ -658,7 +660,7 @@ git 时间线之判据：任何时刻以 git 打开一个文件之变更历史�
 | 一 | 清 `.d.ts` 残留 | 2.8 第七步之做法 | 残留零 | 须在第二步之前，否则 `configManifest.test.ts` 假红 |
 | 二 | 全量回归 | `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6` | 失败全部归入参照手册第六节根因表，无一指向本线代码；命令不得添加其它环境变量前缀，见 2.8 第六步 | 无法归因之新失败，停止查清，不得继续打包 |
 | 三 | 补充测试四项 | pi-tui 测试、压缩域定向、两条 typecheck，命令见 2.8 第三、四、六步 | 测试零失败；typecheck 退出码零；已登记之本线定制或零定制包失败除外 | 按 3.2 分类处置 |
-| 四 | 两轮回归集合差核对 | 本轮与同步那轮按项目、测试文件、用例标题三元组比对 | 差额能逐条说出根因；只在本轮出现之失败为零 | 出现只在本轮之失败，先查清何改动所致，再决定是否打包；纯出包轮跳过此步。同步后出包而同步轮未跑全量回归者，以出包前两轮回归代替，并在出包记录写明 |
+| 四 | 两轮回归集合差核对 | 本轮与同步那轮按项目、测试文件、用例标题三元组比对，可由 `python3 kimicode-package.py regression-diff <日志A> <日志B>` 计算 | 差额能逐条说出根因；只在本轮出现之失败为零 | 出现只在本轮之失败，先查清何改动所致，再决定是否打包；纯出包轮跳过此步。同步后出包而同步轮未跑全量回归者，以出包前两轮回归代替，并在出包记录写明 |
 | 五 | 四步构建 | `node apps/kimi-code/scripts/check-web-assets.mjs`；`pnpm --filter "@moonshot-ai/kimi-code" run build:native:sea`；`pnpm --filter "@moonshot-ai/kimi-code" run test:native:smoke`；`pnpm --filter "@moonshot-ai/kimi-code" run package:native` | 依次输出 `Web assets OK`、`==> Native build complete`、末行 `Native smoke passed: <路径>`、`Wrote native artifact:` 与 `Wrote artifact checksum:` | 包名须逐字复制 `@moonshot-ai/kimi-code`，带连字符，漏写会得 `No projects matched` 而误判；其余按 3.2 |
 | 六 | 产物校验四项 | 5.3 | 见 5.3 | 见 5.3 |
 | 七 | 记录 | 写出包记录文件，见 5.5 | 七项齐全 | — |
@@ -668,6 +670,8 @@ git 时间线之判据：任何时刻以 git 打开一个文件之变更历史�
 **补充通道之时序**。私有仓 CI 出包，即 `Custom Native Bundle`，只能在「欲打包之代码已提交并 push 至 `rz-custom`」之后触发，workflow 文件与该次改动皆须已在远端树上。本机出包可在工作区未提交时施行，依 5.1 之四条契约。两者不互相阻塞，然版本号与源码状态须对得上：本机产物与 CI 产物若版本号相同而源码状态不同，本机带未提交改动者，二者不得称「同一次出包」，出包记录须分开写或明确标注差异。
 
 ### 5.3 产物校验四项
+
+四项可由 `python3 kimicode-package.py verify-artifact` 一次核对，该命令另含解包二进制与构建产物之 sha256 对照。
 
 ```sh
 cd apps/kimi-code/dist-native/artifacts
