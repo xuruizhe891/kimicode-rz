@@ -1,47 +1,47 @@
 ---
 name: review
-description: 分析当前可用的 skill 集合，推荐可合并为子技能包的候选分组。只读：只产出方案，不移动文件。
+description: Analyze the available skill set and recommend candidate groups that could be consolidated into sub-skill bundles. Read-only — proposes a plan, does not move files.
 disable-model-invocation: true
 ---
 
-# 审查子技能（`sub-skill.review`）
+# Review sub-skills (`sub-skill.review`)
 
-分析当前 skill 清单，识别可合并为子技能包的候选分组。本子技能为**只读**：它产出一份方案供用户审查，之后才由 `sub-skill.consolidate` 做出任何文件改动。
+Analyze the current skill inventory and identify candidate groups that could be consolidated into sub-skill bundles. This sub-skill is **read-only**: it produces a proposal for the user to review before any file changes are made by `sub-skill.consolidate`.
 
-## 何时使用
+## When to use
 
-- 用户要求审查、重组或核查 skill 清单。
-- 存在大量关联松散的 skill，分层分组可能带来好处。
-- 用户要评估一个新 skill 是否应作为既有父级技能的子技能。
+- The user asks to review, reorganize, or audit the skill inventory.
+- There are many loosely-related skills that might benefit from hierarchical grouping.
+- The user wants to evaluate whether a new skill should be a sub-skill of an existing parent.
 
-## 流程
+## Process
 
-1. **列出当前清单。** 通过 skill 注册表（或扫描已配置的 skill 根目录）获取完整的 skill 名称、描述与来源作用域列表。
-2. **按领域分类。** 按功能领域分组 skill，例如文件操作、网页工具、协作、可观测性。
-3. **识别耦合。** 找出经常一起使用、或 `whenToUse` 条件相近的 skill。
-4. **标出划分过细或过宽的情形。** 指出每个 CLI 参数对应一个 skill 这类划分过细的 skill，或范围过宽、无法归入任何单一领域的 skill。
-5. **提出子技能结构。** 对每个候选分组列出：
-   - 父级 skill 名称与一行描述。
-   - 应移入其下的子技能。
-   - 必须随各子技能一起移动的文档、参考资料、示例、资源或模板目录，以保证最终目录布局保持对齐。
-   - 父级是否需要 `has-sub-skill: true`（若子技能需要被自动发现，则需要）。
-6. **输出一份汇总报告。** 以精简的分组列表呈现发现，并附理由，到此为止。**不得**编辑任何文件，那是 `sub-skill.consolidate` 的职责。
+1. **List the current inventory.** Use the skill registry (or scan the configured skill roots) to get a full list of skill names, descriptions, and source scopes.
+2. **Categorize by domain.** Group skills by functional domain — e.g. file operations, web tools, collaboration, observability.
+3. **Detect coupling.** Identify skills that are frequently used together or share similar `whenToUse` conditions.
+4. **Flag granularity issues.** Call out skills that are too fine-grained (e.g. one skill per CLI flag) or too broad to land in any single domain.
+5. **Propose sub-skill structures.** For each candidate group, list:
+   - The parent skill name and a one-line description.
+   - The children that should move under it.
+   - Any documentation, reference, example, asset, or template directories that must move with each child so the final directory layout stays aligned.
+   - Whether the parent needs `has-sub-skill: true` (it does, if children should be discovered).
+6. **Output a summary report.** Present findings as a concise grouped list with rationale, and stop. Do **not** edit any file — that's `sub-skill.consolidate`'s job.
 
-## 良好的子技能分组判据
+## Criteria for a good sub-skill grouping
 
-- **上下文共享。** 子技能在相同的领域或工作流中运作。
-- **可组合的入口。** 父级提供自然的顶层入口，子技能处理具体事项。
-- **层级浅。** 优先两级（父级 → 子技能）。除确有必要，避免三层及以上。
-- **向后兼容。** 既有 skill 名称应尽量保持可被发现。
+- **Shared context.** Children operate within the same domain or workflow.
+- **Composable entry point.** The parent gives a natural top-level handle; children handle specifics.
+- **Shallow nesting.** Prefer 2 levels (parent → child). Avoid 3+ unless strictly necessary.
+- **Backward compatibility.** Existing skill names should ideally remain discoverable.
 
-## 示例输出格式
+## Example output format
 
 ```
-建议的子技能分组: web-research
-  - 父级: web-research (has-sub-skill: true)
-  - 子技能:
-    - web-search    → 移到 web-research/search 之下
-    - fetch-url     → 移到 web-research/fetch 之下
-  - 文档对齐: 各子技能的 references/examples/assets 随该子技能一起移动。
-  - 理由: 两者都处理在线信息检索，且经常串联使用。
+Proposed sub-skill: web-research
+  - Parent: web-research (has-sub-skill: true)
+  - Children:
+    - web-search    → move under web-research/search
+    - fetch-url     → move under web-research/fetch
+  - Documentation alignment: move each child's references/examples/assets with that child.
+  - Rationale: Both deal with online information retrieval and are often chained together.
 ```

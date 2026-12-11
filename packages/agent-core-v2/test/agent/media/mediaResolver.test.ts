@@ -9,20 +9,15 @@ import { Jimp } from 'jimp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DisposableStore } from '#/_base/di/lifecycle';
-import {
-  ScopeActivation,
-  _clearScopedRegistryForTests,
-  registerScopedService,
-} from '#/_base/di/scope';
+import { ScopeActivation } from '#/_base/di/scope';
 import { LifecycleScope } from '#/app/scopes';
-import { createScopedTestHost, createServices, stubPair } from '#/_base/di/test';
+import { createScopedTestHost, createServices, stubPair, type ScopedTestServices } from '#/_base/di/test';
 import type { Event2 } from '#/app/event/event2';
 import { IAgentBlobService } from '#/agent/blob/agentBlobService';
 import { AgentBlobServiceImpl } from '#/agent/blob/agentBlobServiceImpl';
-import { renderToolResultForModel } from '#/agent/contextMemory/toolResultRender';
+import { renderToolResultForModel, shouldRenderWallTime } from '#/agent/contextMemory/toolResultRender';
 import { registerAgentMediaPolicy, registerAgentMediaTools } from '#/agent/loop/mediaPolicy';
-import { createStructureResolver } from '#/agent/loop/projectionPolicy';
-import { AgentLoopProjector } from '#/agent/loop/projector';
+import { createStructureResolver } from '@moonshot-ai/core/llm/policy/structure';
 import { createPolicyRegistry } from '@moonshot-ai/core/llm/policy/registry';
 import { buildDaemonFileUrl, parseDaemonFileUrl } from '#/agent/media/mediaRef';
 import { IAgentMediaResolverService } from '#/agent/media/mediaResolver';
@@ -1487,6 +1482,36 @@ describe('AgentMediaResolverService image upload', () => {
     ]);
   });
 
+  it('uploads each image at most once when the files endpoint returns 404', async () => {
+    const ids = ['shot_1', 'shot_2'];
+    const service = resolver(new Map(ids.map((id) => [id, { name: `${id}.png`, bytes: PNG_BYTES }])));
+    const uploads: number[] = [];
+    let uploadCount = 0;
+    const mockFetch: typeof fetch = async (input, init) => {
+      const request = new Request(input, init);
+      if (new URL(request.url).pathname === '/v1/files') {
+        uploadCount += 1;
+        return Response.json({ error: 'url.not_found' }, { status: 404 });
+      }
+      expect(await request.text()).toContain(PNG_DATA_URL);
+      return mockCompletion();
+    };
+    const messages: Message[] = [];
+    for (const id of [...ids, undefined]) {
+      if (id !== undefined) {
+        const url = buildDaemonFileUrl(id);
+        messages.push({
+          role: 'user',
+          content: [{ type: 'image_url', imageUrl: { url } }, { type: 'image_url', imageUrl: { url } }],
+        });
+      }
+      const before = uploadCount;
+      expect((await generateKimiMediaRequest(service, messages, mockFetch)).type).toBe('done');
+      uploads.push(uploadCount - before);
+    }
+    expect(uploads).toEqual([1, 1, 0]);
+  });
+
   it('recovers a failed uploaded video reference through the same mechanism', async () => {
     const files = new Map([[FILE_ID, { name: 'clip.mp4', bytes: VIDEO_BYTES }]]);
     const blobs = blobStore();
@@ -2052,19 +2077,12 @@ describe('AgentMediaResolverService request media budget', () => {
   });
 });
 
+const scopedTestServices: ScopedTestServices = {
+  agent: (add) => add(IAgentMediaResolverService, AgentMediaResolverService, ScopeActivation.OnScopeCreated, 'media'),
+};
+
 describe('AgentMediaResolverService scoped registration', () => {
   let host: ReturnType<typeof createScopedTestHost>;
-
-  beforeEach(() => {
-    _clearScopedRegistryForTests();
-    registerScopedService(
-      LifecycleScope.Agent,
-      IAgentMediaResolverService,
-      AgentMediaResolverService,
-      ScopeActivation.OnScopeCreated,
-      'media',
-    );
-  });
 
   afterEach(() => {
     host.dispose();
@@ -2076,7 +2094,7 @@ describe('AgentMediaResolverService scoped registration', () => {
       stubPair(IBlobStore, blobStore()),
       stubPair(ITelemetryService, telemetry),
       stubPair(IImageLimitsService, stubImageLimits()),
-    ]);
+    ], scopedTestServices);
     return host.child(LifecycleScope.Agent, 'main', [
       stubPair(IAgentStateService, new AgentStateService()),
       stubPair(ISessionMediaStore, stubMediaStore()),
@@ -2248,7 +2266,7 @@ describe('AgentMediaResolverService media labels', () => {
     const request = base.with({ protocol: { stream: false }, endpoint: { fetch: mockFetch } });
     const policy = createPolicyRegistry();
     registerAgentMediaTools(policy);
-    policy.addResolver(createStructureResolver(new AgentLoopProjector(() => {})));
+    policy.addResolver(createStructureResolver({ renderWallTime: shouldRenderWallTime }));
     registerAgentMediaPolicy(policy, service);
     const attempts: (readonly Message[])[] = [];
     const outcome = await request.generate({

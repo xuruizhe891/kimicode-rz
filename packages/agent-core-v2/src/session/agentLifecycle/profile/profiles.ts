@@ -77,17 +77,17 @@ const EXPLORE_TOOLS = [
 
 const CODER_ROLE =
   `${TASK_AGENT_ROLE_PREFIX}\n\n` +
-  '你的最后一条信息就是全部交接内容。' +
-  '要把它写得技术完整：改了什么、为什么改、动过的每个文件路径、' +
-  '怎么验证的（执行了哪些测试或命令，结果如何）、以及还有哪些没做完' +
-  '或值得后续跟进。若你在完成前被停止，上级只会收到你已经写出的内容，' +
-  '所以要随时保持交接内容是最新的。';
+  'Your final message is the entire handoff. ' +
+  'Make it technically complete: what you changed and why, the path of every file you touched, ' +
+  'how you verified the change (tests or commands run, with results), and anything left undone ' +
+  'or worth follow-up. If you are stopped before finishing, the parent receives only what ' +
+  'you have written so far, so keep the handoff current.';
 
 registerAgentProfile({
   name: 'agent',
   description: 'Default agent',
   tools: AGENT_TOOLS,
-  subagents: ['coder'],
+  subagents: ['coder', 'explore', 'plan'],
   renderSystemPrompt: (context) =>
     renderSystemPromptResult('', context, { skillActive: skillActiveFor(AGENT_TOOLS) }),
 });
@@ -97,7 +97,7 @@ registerAgentProfile({
   description:
     'General software engineering agent — the only subagent type with file-editing tools; use it for any delegated task that must modify code.',
   whenToUse:
-    '把本 agent 用于非平凡的软件工程工作:可能需要读文件、改代码、执行命令,并向父 agent 返回紧凑但技术完整的总结',
+    'Use this agent for non-trivial software engineering work that may require reading files, editing code, running commands, and returning a compact but technically complete summary to the parent agent.',
   tools: CODER_TOOLS,
   renderSystemPrompt: (context) =>
     renderSystemPromptResult(CODER_ROLE, context, { skillActive: skillActiveFor(CODER_TOOLS) }),

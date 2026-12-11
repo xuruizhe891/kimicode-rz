@@ -192,22 +192,22 @@ describe('AgentPermissionModeService (wire-backed)', () => {
 
     svc.setMode('auto');
     const autoReminder = await runRegisteredInjection();
-    expect(autoReminder).toContain('auto 权限模式已生效');
-    expect(autoReminder).toContain('`ExitPlanMode` 仍会等用户审阅计划');
+    expect(autoReminder).toContain('Auto permission mode is active');
+    expect(autoReminder).toContain('ExitPlanMode still waits for the user to review the plan');
     expect(autoReminder).not.toContain('approved automatically, without the user reviewing');
     expect(await runRegisteredInjection()).toBeUndefined();
 
     svc.setMode('manual');
-    expect(await runRegisteredInjection()).toContain('auto 权限模式已不再生效');
+    expect(await runRegisteredInjection()).toContain('Auto permission mode is no longer active');
   });
 
   it('re-announces auto mode after the live reminder is spliced out (compaction / undo)', async () => {
     svc.setMode('auto');
-    expect(await runRegisteredInjection()).toContain('auto 权限模式已生效');
+    expect(await runRegisteredInjection()).toContain('Auto permission mode is active');
     expect(await runRegisteredInjection()).toBeUndefined();
 
     spliceReminderOut();
-    expect(await runRegisteredInjection()).toContain('auto 权限模式已生效');
+    expect(await runRegisteredInjection()).toContain('Auto permission mode is active');
     expect(await runRegisteredInjection()).toBeUndefined();
   });
 
@@ -240,10 +240,10 @@ describe('AgentPermissionModeService (wire-backed)', () => {
         isNewTurn: true,
       });
 
-    expect(await run()).toContain('auto 权限模式已生效');
+    expect(await run()).toContain('Auto permission mode is active');
     expect(await run()).toBeUndefined();
     svc.setMode('manual');
-    expect(await run()).toContain('auto 权限模式已不再生效');
+    expect(await run()).toContain('Auto permission mode is no longer active');
   });
 
   it('replay rebuilds mode from a persisted record on a fresh dispatcher (silent)', async () => {

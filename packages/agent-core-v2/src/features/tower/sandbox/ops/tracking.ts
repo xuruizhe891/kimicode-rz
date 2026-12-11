@@ -18,7 +18,7 @@ import { callerName, newTowerStore, runTowerTool } from './support';
 
 export class TowerMissionOp implements ExecutableTool<TowerMissionInput> {
   readonly name = 'TowerMission' as const;
-  readonly description = '读取或更新一个 tower 任务';
+  readonly description = 'Read or update a tower mission';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerMissionInputSchema);
 
   constructor(
@@ -37,8 +37,8 @@ export class TowerMissionOp implements ExecutableTool<TowerMissionInput> {
       args.scope !== undefined;
     return {
       description: hasPatch
-        ? `正在更新 tower 任务 ${args.id}`
-        : `正在读取 tower 任务 ${args.id}`,
+        ? `Updating tower mission ${args.id}`
+        : `Reading tower mission ${args.id}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -50,7 +50,7 @@ export class TowerMissionOp implements ExecutableTool<TowerMissionInput> {
             if (mission === undefined) {
               const known = state.missions.map((m) => m.id).join(', ');
               return {
-                output: `未知任务 "${args.id}" —— 已知任务:${known.length > 0 ? known : '(尚未规划任务)'}`,
+                output: `unknown mission "${args.id}" — known missions: ${known.length > 0 ? known : '(none planned yet)'}`,
                 isError: true,
               };
             }
@@ -70,7 +70,7 @@ export class TowerMissionOp implements ExecutableTool<TowerMissionInput> {
           });
           return {
             output: [
-              `任务 ${mission.id} 已更新 —— 状态:${mission.status},未完成任务项:${String(mission.tasks.filter((t) => !t.done && t.dropped !== true).length)},阻塞项:${String(mission.blockers.length)}`,
+              `mission ${mission.id} updated — status: ${mission.status}, open tasks: ${String(mission.tasks.filter((t) => !t.done && t.dropped !== true).length)}, blockers: ${String(mission.blockers.length)}`,
               '',
               await renderMission(store, mission),
             ].join('\n'),
@@ -89,7 +89,7 @@ async function renderMission(store: TowerStore, mission: TowerMission): Promise<
 
 export class TowerFindingOp implements ExecutableTool<TowerFindingInput> {
   readonly name = 'TowerFinding' as const;
-  readonly description = '记录一条 tower 发现';
+  readonly description = 'File a tower finding';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerFindingInputSchema);
 
   constructor(
@@ -99,7 +99,7 @@ export class TowerFindingOp implements ExecutableTool<TowerFindingInput> {
 
   resolveExecution(args: TowerFindingInput): ToolExecution {
     return {
-      description: `正在记录 tower ${args.type} 发现:${args.title}`,
+      description: `Filing tower ${args.type} finding: ${args.title}`,
       approvalRule: this.name,
       execute: () =>
         runTowerTool(async () => {
@@ -116,7 +116,7 @@ export class TowerFindingOp implements ExecutableTool<TowerFindingInput> {
             suggestedFix: args.suggested_fix,
           });
           return {
-            output: `发现已记录:${rel}\n由 tower 转交处理——不要自行修复范围之外的问题。`,
+            output: `finding filed: ${rel}\nThe tower will route it — do not fix out-of-scope issues yourself.`,
           };
         }),
     };

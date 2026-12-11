@@ -81,5 +81,5 @@ export function shouldNudgeNotifyUser(
 }
 
 export function renderNotifyUserNudge(count: number): string {
-  return `你已经连续 ${String(count)} 轮工具调用没有发出 NotifyUser 更新，使用者在此期间看不到你的任何进展。现在发一条：标题一行，写清你到目前为止得出的结论；正文用结构化、对话式的写法（几段要点清晰的文字，约 1000 字以内），说清细节与接下来要做什么，并与你接下来的工具调用合并成一次。`;
+  return `You have gone through ${String(count)} rounds of tool calls without a NotifyUser update — the user has seen no progress from you since. Send one now: a one-line title with what you have concluded so far, and a structured, chat-style message (a well structured paragraph with a few bullet points, under ~1000 characters) with the details and what you will do next, batched with your next tool calls.`;
 }

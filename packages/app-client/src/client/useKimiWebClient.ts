@@ -2155,7 +2155,7 @@ function onMainNotice(sessionId: string, notice: ConversationNotice): void {
   if (notice.level === 'error') {
     const compactionFailure = failedCompactionErrorDue.delete(sessionId);
     if (!compactionFailure && isModelTurnErrorNotice(notice)) return;
-    if (sessionId === rawState.activeSessionId && notice.code !== 'compaction.failed') return;
+    if (sessionId === rawState.activeSessionId) return;
     const toast = buildAgentErrorNotice(notice, t);
     warningsStore().pushWarning(compactionFailure ? { ...toast, title: t('warnings.agentError.compactionFailed') } : toast);
     return;
@@ -2208,7 +2208,9 @@ const isMainCompactingOrStarting = (sessionId: string): boolean =>
 
 const compaction = computed<CompactionStatus | null>(() => {
   const sid = rawState.activeSessionId;
-  return sid && isMainCompactingOrStarting(sid) ? { status: 'running' } : null;
+  if (!sid || !isMainCompactingOrStarting(sid)) return null;
+  const startedAt = agentStatesStore().stateOf(sid, MAIN_AGENT_ID)?.compactingStartedAt;
+  return { status: 'running', ...(startedAt === undefined ? {} : { startedAt }) };
 });
 
 const connection = computed<ConnectionState>(() => connectionStore().connection);
