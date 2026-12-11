@@ -181,6 +181,7 @@
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `Read a UTF-8 or UTF-16 text file` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 2026-12-04 |
 | `packages/agent-core-v2/src/agent/tools/os/read/read-merged.md` | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts`，影响第 54、113、128 行断言 | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
+| `packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts`，影响第 178 行 `toContain` 与第 179 行正则 | `The directory listing of current working directory is:` | `当前工作目录的目录列表如下：` | 2026-12-11 |
 
 **本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
 
