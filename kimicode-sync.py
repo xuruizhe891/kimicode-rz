@@ -455,9 +455,30 @@ def cmd_finish():
         sys.exit(1)
     say("  " + str(len(todo)) + " 件处置完,已写入索引")
 
-    title(10, "把其余工作区改动写进索引")
-    git("add", "-u")
-    say("  已执行 git add -u(只更新已跟踪文件,不会复活上游删除的件)")
+    title(10, "把同步清单覆盖的路径写进索引(合并期新定制留在工作区)")
+    sync_names = (
+        "清单-交集M.txt",
+        "清单-交集A.txt",
+        "清单-交集D.txt",
+        "清单-上游新增A.txt",
+        "清单-上游修改M非定制面.txt",
+    )
+    sync_paths = []
+    for name in sync_names:
+        sync_paths.extend(read_list(name))
+    sync_paths = list(dict.fromkeys(sync_paths))
+    present = [p for p in sync_paths if os.path.lexists(os.path.join(REPO, p))]
+    ADD_BATCH = 200
+    for i in range(0, len(present), ADD_BATCH):
+        git("add", "-u", "--", *present[i:i + ADD_BATCH])
+    say("  已按同步清单写入 " + str(len(present)) + " 件(清单覆盖 " + str(len(sync_paths)) + " 件)")
+    left = [l for l in lines(git("status", "--porcelain").stdout) if not l.startswith("??")]
+    say("  留在工作区的已跟踪改动 " + str(len(left)) + " 件(合并期新定制,finish 后单独提交)")
+    for l in left:
+        say("      " + l)
+    if any("D" in l[:2] for l in left):
+        say("  留在工作区的改动含删除,与下一步完整性核对冲突;先提交该删除或还原它,再跑 finish。")
+        sys.exit(1)
 
     title(11, "完整性核对:索引里有、工作区没有的路径必须为零")
     missing = lines(git("diff", "--no-renames", "--name-only", "--diff-filter=D").stdout)
