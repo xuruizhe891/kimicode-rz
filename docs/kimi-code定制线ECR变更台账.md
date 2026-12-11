@@ -159,6 +159,7 @@
 | ECR-2612-019 | testkit-model 目录列表断言按本线中文串改写 | — | done | 提示词与工具描述中文化 |
 | ECR-2612-020 | 出包暴露之手册修订与同步脚本四项子命令 | — | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-021 | 出包脚本 kimicode-package.py 三项子命令 | — | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-022 | Agent 工具类型列表收窄至 coder 与 repo-explore 环境件去除 | — | done | 提示词与工具描述中文化 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -624,6 +625,40 @@
    - 判据行见第六章判据表末段。
 
 6. 状态:done.
+
+---
+
+### ECR-2612-022 Agent 工具类型列表收窄至 coder 与 repo-explore 环境件去除
+
+现状：done，仍生效。失效点：无。实施提交：无（无源码改动；本条为查证确认与环境文件删除，环境文件不入库故无提交形态，本条台账正文随台账那一笔入库）。
+
+1. 动机：使用者 2026-12-11 要求「Agent 工具定义里面只放 coder，其他不写在说明里面」。当次会话的 Agent 工具描述（Available agent types 段）列有 plan、coder、explore、repo-explore 四种类型，使用者要求只保留 coder。
+
+2. 查证过程与结论：
+   1. explore 与 plan 早已禁用。ECR-2610-006（explore）与 ECR-2610-007（plan）于 2026-10-30 将 `profiles.ts` 主 agent 的 `subagents` 数组改为 `['coder']`。机制为 `agentTool.ts` 构建工具描述时按 allowlist 过滤类型清单、派发校验同源，一处改动使被禁类型既不可见也不可派发。故这两个类型在 HEAD 源码本就不出现在列表。
+   2. repo-explore 是 discovered 自定义 agent。`.kimi-code/agents/repo-explore.md` 经 `rootDelegationExtras`（`profile-shared.ts`）自动并入 allowlist，不受 `subagents` 限制，故额外出现在列表。它是环境文件，不入库。
+   3. 当次会话列四类型的原因：当前会话进程为旧构建且未重启，本机 repo-explore.md 尚在时列表为 coder 加 repo-explore（explore 与 plan 已被过滤）。删除 repo-explore.md 后重启，列表只剩 coder。
+   4. 探针实证：在 `packages/agent-core-v2/test/tool/` 下建临时探针（已 `gio trash` 清理），以真实 catalog 渲染 Agent 工具描述，得 Available agent types 仅 coder 一行（`PROBE_TYPE_NAMES=["coder"]`），印证 explore 与 plan 被 `subagents:['coder']` 过滤。
+
+3. 改动内容：
+   1. 删除 kimi-code 仓 `.kimi-code/agents/repo-explore.md`（gio trash，可恢复）。
+   2. 删除 0802 仓 `/mnt/sda3/0621V2-mt798x-6.6-mtwifi-auto-20260802-230353/.kimi-code/agents/repo-explore.md`（gio trash）。
+   3. 798x 仓 `/mnt/sda3/immortalwrt-mt798x-6.6/.kimi-code/agents/` 目录存在但本无该文件，无需操作。
+
+4. 权衡记录：
+   1. 不改 `agentTool.ts` 的 allowlist 过滤逻辑：改它会在 allowlist 明确指定其它类型时（如子代理测试自造 catalog）破坏 allowlist 机制语义，实测致 `tool.test.ts` 13 条失败；而 explore 与 plan 已由 ECR-2610-006/007 的 `subagents:['coder']` 覆盖，无需重复过滤，故保持源码零改动。
+   2. 不改 `agent.md`：`agent.md` 只讲启动子代理的授权纪律与任务书写法，通读确认不列举任何具体子代理类型，无「描述提及但类型已禁」的死引导段落，无需删改。
+   3. 保留 plan 模式 reminder 的 explore 死引导：`plan-mode-full-reminder.md:4` 与 `plan-mode-inline-full-reminder.md:4` 仍写「先用 `Agent(subagent_type="explore")` 调查」，而 explore 已禁用，属死引导；但这两处在 Plan 模式 reminder 内，Plan 模式已由 ECR-2610-007 禁用（EnterPlanMode/ExitPlanMode 入口已禁、reminder 不再注入），按该条「plan 模式 reminder 无需改动」的裁决保留，登记为已知死维护。若将来解禁 Plan 模式，须一并处理这两处。
+   4. 三仓一致性：删除前 `03-cross-ref-sync.md:9` 称三仓的 8 份技能文件与 repo-explore.md 内容一致、修改须三仓同步；实测 798x 仓本无此文件，该描述已与实际不符。本条删两仓后三仓均无此文件，一致性以「三仓皆无」达成；`03-cross-ref-sync.md` 的表述待后续统一修订（登记为遗留，本条不改技能文件）。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - 两仓删除后 `ls` 均确认「没有那个文件或目录」；798x 仓 `ls .kimi-code/agents/` 确认目录为空。
+   - 源码零改动：`git status --short packages/agent-core-v2/src/agent/tools/agent/agentTool.ts` 零输出（先前误改已完全恢复）。
+   - Agent 工具描述的类型清单由 `profiles.ts` 的 `subagents:['coder']`（ECR-2610-006/007 判据覆盖）与 repo-explore.md 不存在共同保障；前者有判据，后者为文件不存在，无 git 特征可验证。
+
+6. 判据行：不设。本次无源码改动，唯一动作是删除不入库的环境文件 `.kimi-code/agents/repo-explore.md`，无 git 特征串可验证；Agent 工具类型列表的存活已由 ECR-2610-006/007 的 `profiles.ts` `subagents: ['coder']` 判据覆盖（见第六章判据表）。
+
+7. 状态：done。
 
 ---
 
