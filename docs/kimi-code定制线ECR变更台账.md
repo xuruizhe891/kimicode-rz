@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-11 当次解析重算(在 2026-12-10 快照基础上新增 ECR-2612-011、ECR-2612-012、ECR-2612-013,并把 ECR-2608-003 改判 `superseded`),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。
+本表按 2026-12-11 当次解析重算(在 2026-12-11 快照基础上新增 ECR-2612-015、ECR-2612-016),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。前次快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011、ECR-2612-012、ECR-2612-013、ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 68 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-007、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014 |
+| `done` | 70 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-007、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016 |
 | `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 77 | — |
+| 合计 | 79 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -152,6 +152,8 @@
 | ECR-2612-012 | 压缩域回到双零：压缩产物不保留任何用户原始消息 | 7b29e73db | done | 压缩域 |
 | ECR-2612-013 | tower 中文化补译十件与 agent 工具描述对齐上游 | 7b29e73db | done | tower 域 |
 | ECR-2612-014 | 同步脚本 finish 只把同步清单覆盖的路径写入索引 | — | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-015 | cron 三件工具描述按上游新版重译 | — | done | 提示词与工具描述中文化 |
+| ECR-2612-016 | journal.test.ts 压缩恢复断言按双零形态改写 | — | done | 压缩域 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -2199,6 +2201,61 @@
 
 ---
 
+### ECR-2612-015 cron 三件工具描述按上游新版重译
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：上游 `cca9bae3d7`（#4557，2026-10-30）把 cron 三件工具描述精简为 7、1、1 行，本线中文化仍基于旧版长描述（95、20、22 行）。`ECR-2610-008` 动机第 1 条载使用者 2026-10-30 的决定「上游缩减或重述且不改行为模式的，批准执行；行为模式改变或不确定的，逐件询问用户」。核实上游 `cronService.ts` 与本线同为 587 行，抖动、7 天过期、合并计数与 stale 四项实现位置逐行相同，上游仅精简描述而未改行为模式，符合该决定的执行条件。`ECR-2610-008` 当次处置十件工具描述，cron 三件未纳入，属遗漏。
+
+2. 改动内容：三件整份重译，行数与上游新版一致。
+   1. `cron-create.md` 由 95 行改为 7 行：删除五字段格式详解、一次性与重复任务分节、触发信封、7 天过期、抖动行为、会话生命周期、数量限制、返回字段、主动告知用户九节，译入上游新版四项要点。
+   2. `cron-delete.md` 由 20 行改为 1 行：删除 id 取值来源、删除行为分型、续期模式、使用指引四段，译入上游新版三项要点。
+   3. `cron-list.md` 由 22 行改为 1 行：删除返回字段逐项说明与使用指引五项，译入上游新版四项要点。
+
+3. 权衡记录：
+   1. 不采用「维持本线版并登记为有意定制」：本线三件无环境纪律句，不属 `ECR-2608-012`「上游放松的我们不放松」的适用对象；`ECR-2611-001` 第 2.3 条保留的 `edit.md`、`read.md`、`write.md`、`read-media.md` 纪律句与 `bash.md` 的 `sed`/`awk` 行均为本线环境约束，cron 三件无此类内容。
+   2. 不采用「维持本线版并补齐上游新版要点」：上游方法论（PR #4521、#4546）为工具描述只写模型推不出又影响用法的事实，细节移交参数 schema。本线 `cronCreateTool.ts`、`cronDeleteTool.ts`、`cronListTool.ts` 三件工具实现与上游相同（`git diff --stat e9370caa HEAD -- packages/agent-core-v2/src/features/cron/` 的差异仅三份 `.md`），细节已由 schema 承载。
+   3. 删除的细节（抖动偏移量、7 天窗口、触发信封 XML 格式、返回字段）由参数 schema 与运行时 `stale` 标记承接，本线未另加替代说明。
+
+4. 实施提交：待提交。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - 三件行数与汉字数（脚本 `tmp/py/20261211/cron-md-hanzi.py`）：`cron-create.md` 7 行 187 字、`cron-delete.md` 1 行 51 字、`cron-list.md` 1 行 50 字。
+   - 断言残留检索：`提示词安排到未来`、`按 id 取消一个已排期`、`列出当前会话中全部已排期`、`cron 表达式使用标准` 四串于 `packages/agent-core-v2/test` 与 `src` 零命中；`Schedule a prompt to be enqueued`、`Cancel a live cron task`、`List this session's cron tasks` 三串于 `packages/agent-core-v2` 零命中。
+   - `LANG=C LC_ALL=C pnpm -C packages/agent-core-v2 exec vitest run test/features/cron --maxWorkers=6` 得 `Test Files 6 passed (6)`、`Tests 94 passed (94)`。
+   - `LANG=C LC_ALL=C pnpm -C packages/agent-core-v2 exec vitest run test/agent/loop test/features/plan test/tool --maxWorkers=6` 得 `Test Files 1 failed | 27 passed (28)`、`Tests 1 failed | 571 passed (572)`，唯一失败为 `journal.test.ts` 的压缩恢复断言，与本条无关，见 ECR-2612-016。
+
+6. 判据行：新增三行「零处」，特征串 `抖动行为`、`续期模式`、`ageDays` 于本线与上游 `e9370caa` 同路径副本均零命中（脚本 `tmp/py/20261211/verify-new-criteria.py`）。另把 `ECR-2608-010` 三行的「中文至少 50 字」改为实测汉字数的 80% 向下取整，即 149、40、40：重译后 `cron-list.md` 恰为 50 字，原阈值无余量，译文微调即会误报定制失效；改判口径与 `ECR-2611-030` 一致。
+
+7. 状态：done。
+
+---
+
+### ECR-2612-016 journal.test.ts 压缩恢复断言按双零形态改写
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：`ECR-2612-012` 把压缩产物保留策略改为双零后，`packages/agent-core-v2/test/agent/loop/journal.test.ts` 的恢复断言仍为最小残片形态（期望 6 条消息，含 `'run '` 与 `'ecks'` 两段残片），与实现不符。该断言为第 17 轮按当时的双常量形态所改（见台账 ECR-2611-004 之前第 17 轮条目第 4 条），双零后未同步。第 41 轮收尾验证未跑该文件，故未被发现。
+
+2. 改动内容：`restores multi-step tool exchanges and mid-step compaction without mutating input records` 用例的 `toMatchObject` 断言由 6 条改为 4 条，按实得形态逐条写出 origin：首条 `compaction_elision`，次条 `compaction_summary` 且文本为 `compacted summary`，第三条 `compaction_continuation`，末条为 assistant 的 `done after compaction`。补两条结构断言：`toHaveLength(4)` 与 `JSON.stringify(restored.input.messages)` 不含 `'run checks'`。冻结断言的下标由 `[5]` 改为 `[3]`。
+
+3. 权衡记录：
+   1. 不改实现与常量：按参照手册第四节第一类「定制面内之测试文件按本线形态改断言，先例见 `ECR-2611-004`」，该文件在定制面内（本线改过，上游本轮未改）。
+   2. 不删该用例：用例验证的是「恢复后消息序列与压缩记录一致」，双零下仍有效，仅期望形态随策略变化。
+   3. 省略标记文本不断言具体内容：该文本含 token 数量，随输入变化，故只断言 origin 变体。
+
+4. 实施提交：待提交。
+
+5. 验证证据出处（2026-12-11 当次）：
+   - 改前：`LANG=C LC_ALL=C pnpm -C packages/agent-core-v2 exec vitest run test/agent/loop/journal.test.ts --maxWorkers=6` 得 `Tests 1 failed | 19 passed (20)`，错误块实得 4 条消息，首条 origin 为 `compaction_elision`、文本为本线中文省略标记。
+   - 改后：同一命令得 `Test Files 1 passed (1)`、`Tests 20 passed (20)`。
+
+6. 判据行：新增两行。`text: 'ecks'` 零处（本线与上游均零命中，语义为最小残片断言已移除）；`toHaveLength(4)` 至少 1 处（本线 1 处、上游 0 处）。
+
+7. 状态：done。
+
+---
+
 #### 区域六 测试适配
 
 ### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
@@ -2423,9 +2480,9 @@
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-stop/task-stop.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/web/tools/web-search/web-search.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | `-` | 中文至少 149 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | `-` | 中文至少 40 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | `-` | 中文至少 40 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/create-goal/create-goal.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `-` | 中文至少 50 字 |
@@ -2583,6 +2640,11 @@
 | ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/integration.ts` | `部分合并:只合并了` | 至少 1 处 |
 | ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/workspace.ts` | `工作区 tower 由一个存活会话拥有` | 至少 2 处 |
 | ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/spawn.ts` | `reviewer 是一次性的:诊断上一轮` | 至少 1 处 |
+| ECR-2612-015 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | `抖动行为` | 零处 |
+| ECR-2612-015 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | `续期模式` | 零处 |
+| ECR-2612-015 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | `ageDays` | 零处 |
+| ECR-2612-016 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | `text: 'ecks'` | 零处 |
+| ECR-2612-016 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | `toHaveLength(4)` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -2691,3 +2753,5 @@
 
 【2026-12-10 判据表维护注记(ECR-2612-010 立号)】本轮判据表零改动:168 条判据全部原样通过(`python3 kimicode-ecr-check.py` 逐条输出、退出码 0,上游引用 `25a619c3`)。为什么不用改:`dbaeb49a8b`(#6137)删除旧 Desktop E2E 全套与三个 workflow、`fa87436e8a`(#6085)把 `agent/loop/toolSelectPolicy.ts` 迁至 `features/toolSelect/`、`c365bc7928`(#6189)删除 `kap-server` 环境路由两件,这些路径均不在判据表内;判据表 168 行逐条核对,路径存在、特征串命中、blob 比对符合。上一轮因上游前进失配的 3 条「与上游相同」判据(`ECR-2611-005` 两件、`ECR-2611-008` 一件)随本轮更新恢复通过。定制面 147 件,与上一轮同值(上游未删除本线定制件,本线未新增定制件)。
 【2026-12-11 判据表维护注记(ECR-2612-011/012/013 立号)】判据表三条改判据、新增 15 行,条数由 168 增至 183。改判三条:`ECR-2608-003` 的 `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` 与 `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1`,`ECR-2608-004` 的 `本次压缩已将此前的用户原始消息移出上下文`,路径均为 `compactionHandoff.ts`,判据由「至少 1 处」改为「零处」。改判依据:上游 `37e1da286b`(PR #6087)把保留策略自 `compactionHandoff.ts` 迁至 `compactionRetention.ts`,三条判据的承载对象在新路径;`ECR-2608-003` 状态改 `superseded`,`ECR-2608-004` 维持 `done` 并加期后注记。新增 15 行:`ECR-2612-012` 四行(新常量、新文案与两份模板),`ECR-2612-013` 十一行(tower 十件与 `agent.md` 各一条)。特征串逐条对上游 `e9370caa` 同路径副本实测零命中(脚本 `tmp/py/20261211/verify-criteria-strings.py`)。定制面由 147 件增至 149 件,新增两件为 `compactionRetention.ts` 与 `read-merged.md`。
+
+【2026-12-11 判据表维护注记(ECR-2612-015/016 立号)】判据表三行改阈值、新增五行,条数由 183 增至 188。改阈值三行:`ECR-2608-010` 的 `cron-create.md`、`cron-delete.md`、`cron-list.md`,判据由「中文至少 50 字」分别改为「中文至少 149 字」「中文至少 40 字」「中文至少 40 字」,取值为重译后实测汉字数(187、51、50)的 80% 向下取整,口径与 `ECR-2611-029` 及 `ECR-2611-030` 一致;改判依据是重译后 `cron-list.md` 恰为 50 字,原阈值无余量,译文微调即会误报定制失效。新增五行:`ECR-2612-015` 三行「零处」(特征串 `抖动行为`、`续期模式`、`ageDays`,语义为旧版长描述已清除),`ECR-2612-016` 两行(`text: 'ecks'` 零处、`toHaveLength(4)` 至少 1 处)。五条特征串对本线 HEAD 与上游 `e9370caa` 同路径副本逐条实测(脚本 `tmp/py/20261211/verify-new-criteria.py`):`抖动行为`、`续期模式`、`ageDays`、`text: 'ecks'` 四串两侧均零命中,`toHaveLength(4)` 本线 1 处、上游 0 处。定制面件数不变(两笔改动落在既有定制件上,未新增定制件)。
