@@ -4823,15 +4823,46 @@ describe('TowerModeInjection', () => {
     expect(towerReminderMessages(context)).toHaveLength(1);
   });
 
-  it('refreshes the full reminder when a user message follows at least one assistant turn', async () => {
+  it('keeps the reminder cadence independent of user messages', async () => {
     await injectDynamic(ctx);
     appendAssistantTurn(ctx, context, 'assistant one');
     ctx.appendUserMessage([{ type: 'text', text: 'next task' }]);
+    appendAssistantTurn(ctx, context, 'assistant two');
     await injectDynamic(ctx);
 
-    const text = lastTowerReminder(context);
-    expect(text).toContain('tower 模式已生效');
-    expect(text).not.toContain('tower 模式仍然生效');
+    expect(towerReminderMessages(context)).toHaveLength(1);
+    expect(lastTowerReminder(context)).toContain('tower 模式已生效');
+  });
+
+  it('restores the full reminder when only a sparse reminder survives compaction', async () => {
+    ctx.appendSystemReminder('稀疏 tower 提醒', {
+      kind: 'injection',
+      variant: 'tower_mode',
+      disclosure: 'sparse',
+    });
+    appendAssistantTurn(ctx, context, 'assistant one');
+    await injectDynamic(ctx);
+
+    expect(lastTowerReminder(context)).toContain('tower 模式已生效');
+    expect(lastTowerReminder(context)).not.toContain('tower 模式仍然生效');
+  });
+
+  it('refreshes the full reminder after sparse reminders once the long threshold is reached', async () => {
+    await injectDynamic(ctx);
+    let reminderCount = towerReminderMessages(context).length;
+    const added: string[] = [];
+    for (let index = 0; index < 40; index += 1) {
+      appendAssistantTurn(ctx, context, `assistant ${String(index)}`);
+      await injectDynamic(ctx);
+      const messages = towerReminderMessages(context);
+      if (messages.length > reminderCount) added.push(lastTowerReminder(context));
+      reminderCount = messages.length;
+    }
+
+    expect(added).toHaveLength(2);
+    expect(added[0]).toContain('tower 模式仍然生效');
+    expect(added[1]).toContain('tower 模式已生效');
+    expect(added[1]).not.toContain('tower 模式仍然生效');
   });
 
   it('does not duplicate the full reminder when the first objective follows activation directly', async () => {
