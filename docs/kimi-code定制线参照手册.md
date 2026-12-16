@@ -272,7 +272,7 @@
 
 其组织分三层：根配置各项目之 `test/`，为主体，本线测试适配皆在此层；`packages/pi-tui/test`，用 `node:test`，vitest 跑不了；`scripts/*.test.mjs`，属上游 CI 独立任务。
 
-根配置实际跑之项目名与目录对照，2026-11-26 自回归日志 `|project|` 前缀去重实测 29 个：`agent-core-v2` 对应 `packages/agent-core-v2`；`@moonshot-ai/core` 对应 `packages/core`；九个 `@moonshot-ai/app-*`、`vite-preset`、`testkit` 对应同名 `packages/` 目录；`acp-server`、`kap-server`、`kimi-sdk` 即 `packages/node-sdk`；`kimi-oauth`、`kimi-telemetry`、`klient`、`migration-legacy`、`product`、`remote-control`、`session-import`、`tree-sitter-bash` 对应同名 `packages/` 目录；`cli` 对应 `apps/kimi-code`；`kimi-code-app` 对应 `apps/desktop`；`vis-server` 对应 `apps/vis/server`；`vis-web` 对应 `apps/vis/web`；`extension` 与 `webview` 对应 `apps/vscode`；`scenarios` 对应 `tests/scenarios`。看测试日志时，`|cli|` 前缀指 `apps/kimi-code`，非 `packages/cli`，后者不存在。
+根配置实际跑之项目名与目录对照，2026-11-26 自回归日志 `|project|` 前缀去重实测 29 个：`agent-core-v2` 对应 `packages/agent-core-v2`；`@moonshot-ai/core` 对应 `packages/core`；九个 `@moonshot-ai/app-*`、`vite-preset`、`testkit` 对应同名 `packages/` 目录；`acp-server`、`kap-server`、`kimi-sdk` 即 `packages/node-sdk`；`kimi-account`（原 `kimi-oauth`，包已由 `packages/oauth` 更名为 `packages/account`）、`kimi-telemetry`、`klient`、`migration-legacy`、`product`、`remote-control`、`session-import`、`tree-sitter-bash` 对应同名 `packages/` 目录；`cli` 对应 `apps/kimi-code`；`kimi-code-app` 对应 `apps/desktop`；`vis-server` 对应 `apps/vis/server`；`vis-web` 对应 `apps/vis/web`；`extension` 与 `webview` 对应 `apps/vscode`；`scenarios` 对应 `tests/scenarios`。看测试日志时，`|cli|` 前缀指 `apps/kimi-code`，非 `packages/cli`，后者不存在。
 
 ### 6.4 上游 CI 之 workflow 清单
 

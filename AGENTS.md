@@ -34,7 +34,7 @@
 - `packages/agent-core-v2`：基于 DI × Scope 的 Agent 引擎（`kap-server` 底层 v2 移植版），含 `src/remote` 远程执行栈。
 - `packages/core`：无 DI 依赖的 Loop、LLM、工具及 Store 运行时；LLM 模块设计指南见 `packages/agent-core-v2/docs/en/llm.md`。
 - `packages/node-sdk`：公开 TypeScript SDK 及 harness。
-- `packages/oauth`：Kimi OAuth 与托管认证工具。
+- `packages/account`：Kimi OAuth 与托管认证工具。
 - `packages/telemetry`：共享客户端遥测基础设施。
 - `packages/session-import`：将外部会话转换为单条使用者消息的独立 Node.js 模块，不依赖引擎或 UI；由调用方传入目标会话附件目录与上下文预算。
 - `packages/kap-server`：Kimi Code 服务端，基于 `@moonshot-ai/agent-core-v2`，经由 REST（`/api/v1`）与 WebSocket（`/api/v1/ws`）提供 Kimi Agent Protocol（KAP），详见 `packages/kap-server/AGENTS.md` 与 `packages/kap-server/docs/kap.md`。内部反射 RPC 接口 `/api/v1/debug/*` 仅在启用 `--debug-endpoints` 且绑定回环地址时开放，并强制要求 bearer 认证。
