@@ -231,6 +231,7 @@
 | `packages/node-sdk/test/session-prompt-events.test.ts` | 测试适配 |
 | `tests/scenarios/prompt-cache.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | 测试适配 |
+| `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts` | 测试适配 |
 
 ### 4.7 仓库基建（11 件，仓库基建）
 
