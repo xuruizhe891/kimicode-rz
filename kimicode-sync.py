@@ -781,7 +781,7 @@ FAILURE_RULES = [
         "root": "本线压缩产物不保留用户原话",
         "paths": [
             "contextMemory/context.test.ts",
-            "fullCompaction/fullCompaction.test.ts",
+            "compaction/fullCompaction.test.ts",
             "context-projector.test.ts",
             "routes/context.test.ts",
             "auto-compaction.test.ts",
