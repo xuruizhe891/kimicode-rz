@@ -589,7 +589,7 @@ def cmd_verify():
     say("")
     say("八、内容级判据(四条,须人工判读输出)")
     for label, args in (
-        ("压缩指令特征句(应 >= 1 处)", ("-c", "本次对话即将被压缩", "packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md")),
+        ("压缩指令特征句(应 >= 1 处)", ("-c", "本次对话即将被压缩", "packages/agent-core-v2/src/features/compaction/compaction-instruction.md")),
         ("压缩摘要前缀特征句(应 >= 1 处)", ("-c", "本次对话已被压缩以腾出上下文", "packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md")),
         ("权限规则装载路径(应为 5 行:定义 1、调用 2、import 2)", ("-rn", "readUserPermissionRules", "--include=*.ts", "packages/agent-core-v2/src")),
         ("addRules 直调(应为零命中,点号已转义)", ("-rn", r"\.addRules(", "--include=*.ts", "packages/agent-core-v2/src")),
