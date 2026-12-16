@@ -2669,6 +2669,8 @@
 
 8. 期后注记（2026-12-17 第 47 轮同步全量回归与出包前更正）：同步轮全量回归（`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6`）实测 717.75 秒，`Test Files 25 failed | 1997 passed | 7 skipped (2029)`、`Tests 77 failed | 38559 passed | 1 expected fail | 57 skipped (38694)`。首次 `failure-classify` 输出已知根因 50 条、未归类 25 条：未归类中 `fullCompaction.test.ts` 19 条经人工核对为「本线压缩产物不保留用户原话」，`tower/store.test.ts` 1 条与相邻用例共用错误体「作者身份未知」属「测试隔离屏蔽全局 git 身份」，其余 5 条为既有基线（jsdom 用例超时、OpenHarmony `fdSearches`、`worktreeService.test.ts` 检出断言、`session-lifecycle.test.ts` 压缩保留策略冲突，以及新增 `kimi-tui-message-flow.test.ts` 断言失配）。较第 46 轮 73 条按脚本标题口径新增 2 条：其一为上游 `00449b36fa`（#6493）新增的两条 `KIMI_LOOP_COMPACTION_TRIGGER_RATIO` 参数化用例，沿用既有根因（该两条末段标题相同，脚本标题去重合并为 1 条，按项目与标题计为 2 条）；其二为上游 `661fa2ec4c`（#5739）新增的 `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts` 真实引擎用例断言英文阻塞目标提醒，与本线 `goal-blocked-reminder.md` 中文串失配，按参照手册第四节第三类（该英文串上游改动 1 次，属零至二次档）改断言为本线中文串，提交 `f4379c2a8b`，并补入第四节英文串对照表，该测试文件进入定制面（153 件增至 154 件）。第 3 条原记「`FAILURE_RULES` 子串 `fullCompaction/fullCompaction.test.ts` 仍可匹配新路径，不改」经当次实测有误：新路径 `test/features/compaction/fullCompaction.test.ts` 不含该子串，已改规则路径为 `compaction/fullCompaction.test.ts`，提交 `bbd36edc25`。
 
+9. 出包记录：`tmp/ai-sessions/20261217-02-出包记录.md`（七节齐全）。本机通道已触发；私有仓 CI 通道本轮未触发。
+
 ---
 
 #### 区域六 测试适配
