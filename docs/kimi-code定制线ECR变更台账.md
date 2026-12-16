@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-16 当次解析重算(在 2026-12-13 快照基础上新增 ECR-2612-027),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词。前次快照(2026-12-13)在 2026-12-12 快照基础上新增 ECR-2612-026;更早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
+本表按 2026-12-16 当次解析重算(新增 ECR-2612-028 与 ECR-2612-029,ECR-2608-012 改判 partial-dropped),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-13)在 2026-12-12 快照基础上新增 ECR-2612-026;更早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 81 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2608-012、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-007、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027 |
-| `partial-dropped` | 7 | 2608-008、2608-009、2608-010、2608-011、2609-001、2610-007、2611-003 |
+| `done` | 84 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029 |
+| `partial-dropped` | 8 | 2608-008、2608-009、2608-010、2608-011、2608-012、2609-001、2610-007、2611-003 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 90 | — |
+| 合计 | 94 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -89,7 +89,7 @@
 | ECR-2611-033 | 压缩域 token 估算改用上一次请求的实测值 | 16db156fa | done | 压缩域 |
 | ECR-2611-034 | 压缩失败在活跃会话的 Web 警告通道可见 | c2d85752b | done | 压缩域 |
 | ECR-2611-036 | 三处面向模型的英文提示中文化 | da768067e | done | 压缩域 |
-| ECR-2608-012 | 工具描述环境纪律适配(暂缓批次收口,四件) | 1bb48d37f | done | 提示词与工具描述中文化 |
+| ECR-2608-012 | 工具描述环境纪律适配(暂缓批次收口,四件) | 1bb48d37f | partial-dropped | 提示词与工具描述中文化 |
 | ECR-2610-003 | bash.md 管道纪律补 hook 拦截说明与快照重录 | 590c63b6b | done | 提示词与工具描述中文化 |
 | ECR-2610-006 | explore 子代理禁用(profiles.ts 一行改动) | — | done | 提示词与工具描述中文化 |
 | ECR-2610-008 | 工具描述瘦身对齐上游(十件工作区改动) | — | done | 提示词与工具描述中文化 |
@@ -165,6 +165,8 @@
 | ECR-2612-025 | 同步脚本 finish 对上游删除清单放行 | 001d1c9c9 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-027 | 第 45 轮上游同步（上游 `23c7d20173` 至 `3d53fcf622`，90 笔）与 oauth→account 包名跟随 | e0e63ee40 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-026 | tower 注入判定修复与压缩后全量提醒恢复 | 24e29ea1a | done | tower 域 |
+| ECR-2612-028 | Edit 与 Write 工具描述按现行并行规则与上游口径修正 | 0f9084be2 | done | 提示词与工具描述中文化 |
+| ECR-2612-029 | 工具描述按现役 hook 规则修正与禁用工具引用清理 | 6d7d46cb9 | done | 提示词与工具描述中文化 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -395,7 +397,7 @@
 
 ### ECR-2608-012 工具描述环境纪律适配(暂缓批次收口,四件)
 
-现状：done，仍生效。失效点：无。四件环境纪律句挂在工具描述中文化类上，判据见第六章。
+现状：partial-dropped。失效点：第 2.1 条 `edit.md` 由 ECR-2612-028 删除并改写；第 2.2 条 `read.md` 的「逐个读取」与 hook 说明句、第 2.4 条 `read-media.md` 的「一次只读取一个文件」句已由 ECR-2612-029 删除并改写；第 2.3 条 `write.md` 的 1500 字符约束仍生效。判据见第六章。
 
 1. 动机:ECR-2608-010(工具描述中文化第一批)完成后遗留的「暂缓批次」四件工作区修改(edit/read/write/read-media)此前未登记;内容是本环境纪律(单一调用纪律,Glob/Grep 禁用等价指引,hook 截断拦截说明,单行长度约束)写入工具描述,与 ECR-2608-008 及 hook 规则同主题.2026-08-30 出包前置检查按维护手册 5.1 第 1 条补登记(来历不明的改动不得打包;旧写作"手册 6.1 契约第 1 条",该节是旧版手册节号).
 2. 改动内容(当次 diff 核对):
@@ -406,6 +408,7 @@
 3. 实施提交:`1bb48d37f`(docs: 压缩模板摘要体系化与工具描述环境纪律适配,2026-08-30 入库;该提交还含模板体系化两件与 ECR-2608-011 第 2.5/2.6 条,归属以各条目为准).
 4. 验证证据出处:四件改动在 2026-08-30 全量 344 文件回归(5944 passed,0 failed)时已在工作区;工具描述渲染形态经全量测试中的快照断言核对.
 5. 状态:done.
+6. 期后注记(2026-12-16):按 ECR-2612-028,`edit.md` 的并行限制句与同文件连续 Edit 限制句已删除并改写为调用规则；按 ECR-2612-029，`read.md` 的「逐个读取」并行段与 hook 拦截说明句、`read-media.md` 的「一次只读取一个文件」并行句及 `read-merged.md` 同类段落已删除并改写为遵守当前会话并行调用规则与指向 Bash 工具描述的简版；`write.md` 第 2.3 条 1500 字符约束仍生效。判据行「一次只进行一个 Edit 调用」「逐个读取」「一次只读取一个文件」均改判为零处。
 
 ### ECR-2610-003 bash.md 管道纪律补 hook 拦截说明与快照重录
 
@@ -418,6 +421,7 @@
 3. 实施提交:`590c63b6b`(test: bash.md 管道条目补 hook 拦截说明与快照重录,2026-10-15 入库).
 4. 验证证据出处:重录后非更新模式复跑三目录 15 文件 358 用例全过;diff 核对--plan.test.ts 14 行变更逐行核对全部为旧英文描述换新中文描述与 hash 成对替换,loop/tool 两文件以十六进制串提取法核对(旧新 hash 成对,systemPromptHash 未变).
 5. 状态:done
+   6. 期后注记(2026-12-16，ECR-2612-029)：本条所补 hook 摘要中的「两个以上筛选工具连用」与示例 `grep | sort | uniq` 经核对不准确（实际阈值为 3 个及以上，工具集合为 `grep`、`rg`、`cut`、`sed`、`awk`，`sort`、`uniq` 不计入），已改为「三个及以上筛选工具连用」；「先 `wc -l` 统计总量」与「改成全量写法」的要求按使用者决定删除并改为按拦截提示处理；`bash.md:6` 的 `sed`/`awk` 条目改为整命令禁用说明，超时与后台段恢复动态占位符。
 
 ### ECR-2610-006 explore 子代理禁用(profiles.ts 一行改动)
 
@@ -456,6 +460,8 @@
 6. 验证证据出处:十文件 git diff --stat 当次核对(compaction-instruction 2 行, edit 21 行, bash 53 行, read 29 行, write 6 行, read-media 18 行, task-list 12 行, task-output 14 行, task-wait 22 行, wait-for 15 行); 渲染面实测见 2610-006 期后注记; 内联快照 toolsHash 必变化, loop/plan/tool 三件重录留合并期; 压缩域定向测试待跑.
 7. 状态:done(实施完成; 快照重录与断言测试更新已随合并期完成, 见期后注记).
    【2026-10-31 期后注记(合并期风险登记落实): 风险 1 成立并已修复--合并后 bashTool.ts description 变量表仅注入 SHELL_NAME/TIMEOUT_GUIDANCE/BACKGROUND_GUIDANCE, 本线 bash.md 引用的 4 个数值变量(DEFAULT_TIMEOUT_S/MAX_TIMEOUT_S/DEFAULT_BACKGROUND_TIMEOUT_S/MAX_BACKGROUND_TIMEOUT_S)无供给(快照实证描述渲染出字面占位), 已在 bashTool.ts renderPrompt 变量表补 4 变量(String() 包装), bash.test.ts 56/56 通过; 风险 2(CRLF 与 append 行为知识丢失)维持运行时报错承接, 无新增处置; 风险 3 核对收口不成立--task-wait.ts:6 WAIT_FOR_MAX_TIMEOUT_S = 90, schema .max(90) 且 describe 含 (1-90) 上限, 工具描述删 90 说明无损; 风险 4 合并选边消解--工具描述八件取本线, 并行表述固定冲突点随选边消除; 风险 5 已处置--tool.test.ts 三断言更新为只验 coder 渲染(执行契约与 AgentSwarm 八用例块 explore 改 coder, agentSwarmCall 块外 helper 同步), 156/156 通过. 合并期整体见 ECR-2610-009. 】
+   【2026-12-16 期后注记(ECR-2612-028): edit.md 的「前置 Read 两句保留」与强制 Edit 句、write.md 的强制 Edit 边界已按使用者选定的 2C 方案删除;本条其余工具描述瘦身与中文化改动仍生效;风险 4 所载单一调用反向表述在 edit.md 已解除,read.md、read-merged.md、read-media.md、bash.md 的并行表述待第三项另行确认。】
+   【2026-12-16 期后注记(ECR-2612-029)：read.md、read-merged.md、read-media.md 的并行表述已改为遵守当前会话并行调用规则；bash.md 的并行句同样改写，`sed`/`awk` 改为整命令禁用说明，超时与后台段恢复动态占位符并随 `bashTool.ts` 常量中文化；风险 4 所载并行表述反向定制至此全部解除。】
 
 ### ECR-2611-001 提示词中文表述重写(19 件工具描述与三段系统提示词散文)
 
@@ -485,6 +491,7 @@
    - 出包四步全过,产物核验:`sha256sum -c` 成功、大小 64681677 字节、`--version` 输出 `2.5.2-custom`、产物时效复验"mtime 晚于产物时间的跟踪文件: 0"。
 
 6. 状态:done(已随 merge commit `f52d86bb5` 实施,2026-11-10 用户发话后提交。长句微调后的最终验证:全量回归 8083 个用例只有 1 个失败,是本机语言环境差异的固定失败项(与改动前一致);产物 sha256 `ca36eb9bca189515f81ae60195dfa9fc0d0ad30a17c1d13cc6418fdaad1eaa2a`,大小 64681822 字节,05:39:55 生成,产物时间晚于全部跟踪文件的修改时间)。
+   【2026-12-16 期后注记(ECR-2612-028 与 ECR-2612-029)：第 2.3 条的 `sed`/`awk` 行改由整命令禁用说明替代；`edit.md`、`write.md` 的强制 Edit 与单一调用纪律句由 028 删除；`read.md`、`read-merged.md`、`read-media.md`、`bash.md` 的并行句与 hook 说明由 029 改写。】
 
 ### ECR-2611-002 提示文本的 AskUserQuestion 清理重做(ECR-2610-005 的重做)
 
@@ -569,6 +576,7 @@
 6. 状态:done.
 7. 期后注记(2026-11-29,主线提交 `aa7d508fc` 与 `7fc5cdd4b` 之后):`python3 kimicode-ecr-check.py --quiet` 退出 0,判据 146 条全部通过(`/tmp/20261129-91-ecr-after3.log` 5 行)。九条 ECR-2611-029 判据在此次运行中均高于阈值。**判据脚本按 `git show HEAD:<路径>` 读取文件内容(`kimicode-ecr-check.py:114`),只能在提交之后验证**;本条登记时(提交前)实测九条均为「中文汉字 0 个」,根因是 HEAD 尚未包含本笔改动,不是阈值或形态写错。工作树 `feat/skills-zh` 上的 `8f15bae95` 同样验证过判据全过(128 条),该结果与主线这一笔等价。
 8. 待补事项(经 tower 2026-11-29 裁决):同类夹具断言隐患的清扫不在本条范围,已登记为后续任务;全角与半角标点的统一属既有议题,另行处理;`never substitute an independent review` 的约束经核对已由既有条款承载,不另起句。
+9. 期后注记(2026-12-16，ECR-2612-029)：内置技能 `update-config.md`、`custom-theme.md`、`sub-skill/consolidate/SKILL.md` 的备份与覆盖命令改为先单独执行 `date` 取时间戳、`cp` 覆盖与 `mv -n` 移动；`update-config.md`、`custom-theme.md`、`import-from-cc-codex.md`、`mcp-config.md`、`write-goal.md` 的 `AskUserQuestion` 引用改为纯文本选项提问；中文化与表述统一其余内容仍生效。
 
 ### ECR-2611-030 系统提示词与注入提醒中文化
 
@@ -687,6 +695,65 @@
    - 改后文本与 `git show origin/main:<路径>` 逐句对照，删除与补名两处均与上游一致。
 
 6. 判据行：不设。两件的字数判据已由 ECR-2608-010 的「中文至少 50 字」覆盖；本次只删一句、补两处具名，无新增可核对的独有特征串。
+
+7. 状态：done。
+
+---
+
+### ECR-2612-028 Edit 与 Write 工具描述按现行并行规则与上游口径修正
+
+现状：done，仍生效。失效点：无。判据见第六章。
+
+1. 动机：原 `edit.md` 第 7、8 行要求一次只发一个 Edit、不得对同一文件连续 Edit，与现行 0802 `docs/SYSTEM.md:117` 允许满足条件的 Edit 并行调用、`system.md:29` 要求独立工具调用同一次回复并行发起，以及上游提交 `132c91a817` 所载运行时行为（同批 Edit 按消息顺序串行执行）冲突；上游 `d0cd33c300`（#4708）已删除同文件编辑限制与重读要求，`fc3b521b8b`（#4609）已删除 `edit.md` 强制 Edit 与 `write.md` 强制 Edit 边界。使用者 2026-12-16 选定方案 1B + 2C 先行修正 Edit 与 Write 两件。
+
+2. 改动内容：
+   1. `packages/agent-core-v2/src/agent/tools/edit/edit.md`：删除原「修改纪律（本环境的强制要求）」整段（强制 Edit、每次先读取、一次只进行一个 Edit 调用、不得对同一文件连续 Edit 四条），保留匹配规则四条，新增「调用规则」两条：同一次回复中可以发出多个 Edit 调用，须遵守当前会话的并行调用规则，这些调用按消息顺序依次执行；同一个文件可以连续执行多次 Edit，若 `old_string` 因前一次修改而不再匹配，按报错提示先重新读取该文件再试。
+   2. `packages/agent-core-v2/src/agent/tools/os/write/write.md`：删除「什么时候用本工具、什么时候用 Edit，界线只有一条：」标题与「对已存在文件的任何增量修改都用 Edit。这一条没有例外，包括琐碎的修改、单行的修改、看起来很快的修改、以及纯外观的修改。」一条，保留「只有以下三种情况用 Write」及其余条目（含本线 1500 字符约束），将列表合并为单一列表。
+
+3. 权衡记录：保留本线中文说明与匹配规则；按上游当前文本删除旧限制，同时以调用规则句保留对并行规则与执行顺序的准确说明，避免简单删除后模型在缺少会话规则的客户端中不知道可一次发多个 Edit；代价是工具描述长度较上游略增，且「须遵守当前会话的并行调用规则」依赖会话规则存在（kimi-code 系统提示词与 0802 `SYSTEM.md` 均提供）。仅改模型可见文本，不改 `ToolScheduler`，写操作仍按消息顺序串行执行。
+
+4. 实施提交：`0f9084be2`（fix: Edit 与 Write 工具描述按现行规则修正(ECR-2612-028)）。
+
+5. 验证证据出处（2026-12-16 当次）：
+   - `pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出码 0；
+   - 定向 vitest 66 个文件：65 个文件通过、`fullCompaction.test.ts` 19 条失败（上一轮已登记的压缩域既有基线）；`Tests 19 failed | 1675 passed | 1 skipped (1695)`；补跑 task、edit、write 相关 14 文件 325 条全部通过；
+   - `pnpm lint` 退出码 0。
+
+6. 判据行：原 `ECR-2608-012` 对 `edit.md` 的 `一次只进行一个 Edit 调用` 判据改判「零处」；新增 `ECR-2612-028` 对 `edit.md` 新句的判据一行，见第六章。
+
+7. 状态：done。
+
+---
+
+### ECR-2612-029 工具描述按现役 hook 规则修正与禁用工具引用清理
+
+现状：done，仍生效。失效点：无。判据见第六章。
+
+1. 动机：现役 hook 分析器（`/mnt/sda3/0621V2-mt798x-6.6-mtwifi-auto-20260802-230353/.kimi-code/hooks/bash-analyzer.mjs` 当次通读）与既有模型可见文本存在多处冲突：`bash.md` 第 37 行写「两个以上筛选工具连用：`grep | sort | uniq`」，实际阈值为 3 个及以上且 `sort`/`uniq` 不计入、示例只含一个筛选工具；`bash.md` 第 6 行只说明 `sed`/`awk` 就地编辑时改用 `Edit`，实际二者整命令禁用；`bash.md` 第 18、20-26 行的超时与后台段为静态文本，而 `bashTool.ts:137-151` 传入的 `TIMEOUT_GUIDANCE` 与 `BACKGROUND_GUIDANCE` 占位未在模板使用；`read.md:20` 的 hook 说明不准确且 `read-merged.md` 缺同一说明；内置技能 `update-config.md:69-70`、`custom-theme.md:113、115` 与 `sub-skill/consolidate/SKILL.md:22` 的 `$()` 命令替换触发内联代码拒绝，不带 `-n` 的 `mv` 触发 backup_gate（当次以无害命令实测：`date +%Y%m%d-%H%M%S` 与 `cp` 放行、`echo "$(date +%Y%m%d-%H%M%S)"` 返回内联代码提示、`mv` 返回 backup_gate 提示、`mv -n` 放行）；`read.ts:21`、`mergedDefinition.ts:13` 参数描述与 `profile-shared.ts:108` Windows 提示仍引用已禁用的 `Glob`/`Grep`，`task-output.md`、`task-wait.md` 与多份内置技能仍引用已禁用的 `AskUserQuestion`；kimi-code 仓 `.kimi-code/skills/07-session-resume.md` 旧版含「两个及以上筛选工具组合」错误说明，而 0802 与 798x 已是 13 行新版且不含该句。使用者 2026-12-16 逐项选定：Bash 选项二恢复动态占位符并中文化常量；`bash.md` 只修必被拦截的表述，不罗列 hook 现状；`echo` 可用、不强制先 `wc -l`；Read 采用指向 Bash 描述的简版；死代码 `context-recovery-footer.md` 不改；内置技能本轮修改命令流程；07 技能以 0802 版为准同步至 kimi-code 与 798x；其他非 hook 冲突工具表述一并处理。
+
+2. 改动内容：
+   1. `packages/agent-core-v2/src/agent/tools/os/bash/bash.md`：删除「真正」等冗词；`sed`/`awk` 条改为整命令禁用并给出替代；`grep` 条删除先 `wc -l` 要求；第 18 行恢复 `${TIMEOUT_GUIDANCE}` 并保留前台默认超时与上限数值；第 20-26 行后台说明整段替换为 `${BACKGROUND_GUIDANCE}`；并行句改为「须遵守当前会话的并行调用规则」并删除 `echo` 分隔符禁令；将「托管在 GitHub 上的事务」改为「GitHub 相关工作（PR、issue、CI 运行、API 查询）」；底部 hook 摘要将「两个以上」改为「三个及以上筛选工具（`grep`、`rg`、`cut`、`sed`、`awk`；`sort`、`uniq` 不计入）」，删除先 `wc -l` 与改成全量写法的强制句，保留被拦时按提示处理。
+   2. `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts`：将 `BACKGROUND_GUIDANCE`、`NO_BACKGROUND_GUIDANCE`、`TIMEOUT_MOVES_TO_BACKGROUND`、`TIMEOUT_KILLS_WITH_BACKGROUND`、`TIMEOUT_KILLS` 五段常量译为中文；`BACKGROUND_GUIDANCE` 以模板字符串插入后台默认超时与上限数值。
+   3. `packages/agent-core-v2/src/agent/tools/os/read/read.md` 与 `read-merged.md`：第 7-12 行并行段替换为「需要读取多个文件时，须遵守当前会话的并行调用规则。」；`read.md` 末行 hook 说明改为「`sed`、`awk` 在本环境整命令禁用，截断与排除式筛选规则见 Bash 工具描述；被拦时按拦截提示处理。」并同步到 `read-merged.md` 末尾。`packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md:5` 替换为「读取多个文件时，须遵守当前会话的并行调用规则。」。
+   4. `packages/agent-core-v2/src/agent/tools/os/read/read.ts:21` 与 `mergedDefinition.ts:13` 的参数描述由 `Glob for pattern search` 改为 `find via Bash for pattern search`；`packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts:108` Windows 提示的内置工具列表删除 `Glob`、`Grep`。
+   5. `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md:3` 与 `task-wait/task-wait.md:3` 删除 `AskUserQuestion` 引用；内置技能 `update-config.md`、`custom-theme.md`、`import-from-cc-codex.md`、`mcp-config.md`、`write-goal.md` 的 `AskUserQuestion` 改为在回复文本中列出选项提问。
+   6. 内置技能命令流程：`update-config.md:69-70` 与 `custom-theme.md:113、115` 改为先单独执行 `date +%Y%m%d-%H%M%S` 取时间戳并用显式文件名 `cp` 备份，覆盖由不带 `-n` 的 `mv` 改为 `cp`；`custom-theme.md:14、130` 的 `mv` 描述同步改为 `cp`；`sub-skill/consolidate/SKILL.md` 的备份改为先取时间戳后 `cp -r`，第 4 步补充使用 `mv -n` 并在目标已存在时停止确认。
+   7. 跨仓同步：0802 仓 `.kimi-code/skills/07-session-resume.md`（13 行新版）复制到 kimi-code 与 798x 两仓（三仓 sha256 一致；该目录不入本仓版本控制），kimi-code 旧版含「两个及以上筛选工具组合」错误随覆盖消除。
+   8. 未改动：`context-recovery-footer.md` 按使用者决定保持（核实 `renderRecoveryFooter` 无调用方，模板不进入上下文）；`system.md:29` 维持上游原文。`write-goal.md` 仍引用本机已禁用的 Goal 工具（`CreateGoal` 等），tower 协议提示中的 `git rebase` 等属 backup_gate，上游 `contributing/skills/sync-changelog/references/cli.md:47-48` 的 `rg | head -5` 会被截断拦截；以上未纳入本轮，登记留待另案。
+
+3. 权衡记录：Bash 采用选项二恢复动态占位符并中文化五段常量，使后台被禁用或关闭自动转后台时描述随配置切换，代价是改动 TS 代码并需复核渲染文本；未采用保留静态段的选项一。`bash.md` 按使用者决定不做完整 hook 规则表，只修正必被拦截与错误表述，避免工具描述过长及多处规则漂移。内置技能以单独执行 `date` 取时间戳替代 `$()`，并改用 `cp` 覆盖、`mv -n` 移动，避免 hook 无法解除的 backup_gate（`~/.kimi-code` 不在三仓备份映射内）与内联代码拒绝，不影响备份与校验流程；代价是多一条命令步骤与文字篇幅。禁用工具引用清理只触及本轮列出的模型可见文本，未改动依赖禁用工具的完整功能链（如 Goal 工具）。
+
+4. 实施提交：`6d7d46cb9`（fix: 工具描述按 hook 规则修正与禁用工具引用清理(ECR-2612-029)）。跨仓技能文件不入本仓版本库，无独立提交。
+
+5. 验证证据出处（2026-12-16 当次）：
+   - `pnpm exec tsc -p packages/agent-core-v2/tsconfig.json --noEmit` 退出码 0；
+   - 定向 vitest 66 个文件：65 个文件通过、`fullCompaction.test.ts` 19 条失败（上一轮已登记的压缩域既有基线）；补充 task、edit、write 相关 14 文件 325 条全部通过；
+   - `pnpm lint` 退出码 0（`check-comments: OK (6237 files)`、oxlint 6372 文件零发现、ratchet 无新增）；
+   - hook 实测：`date +%Y%m%d-%H%M%S` 放行输出 `20261216-184820`；`echo "$(date +%Y%m%d-%H%M%S)"` 被拒并返回内联代码提示；`cp` 对不存在的源文件返回文件不存在（放行）；`mv` 不带 `-n` 返回 backup_gate 提示；`mv -n` 放行；
+   - 三仓 `.kimi-code/skills/07-session-resume.md` 的 sha256 均为 `576a13de1751b8ef723d71f59f666fd0b2c2b4e5bf5e5cb822c69cbc7f4b0458`；
+   - 判据校验：`python3 kimicode-ecr-check.py --quiet` 退出码 0（判据条数 221，全部通过，上游引用 `origin/main = 3d53fcf622a27d3bf98976c4166a52b224dd2ecc`）；`python3 kimicode-ledger-field-check.py --quiet` 退出码 0（条目数 94，冻结缺项 17 条、当前缺项 17 条，无新增缺项）。
+
+6. 判据行：见第六章；`ECR-2608-012` 对 `read.md` 的「逐个读取」与 `read-media.md` 的「一次只读取一个文件」两条判据改判「零处」，新增本条对 `read.md`、`read-merged.md`、`read-media.md`、`bash.md`、`bashTool.ts`、`read.ts`、`mergedDefinition.ts`、`profile-shared.ts`、`task-output.md`、`task-wait.md` 与内置技能等的判据行。
 
 7. 状态：done。
 
@@ -2417,6 +2484,8 @@
 
 7. 状态：done。
 
+8. 期后注记(2026-12-16，ECR-2612-029)：`task-output.md` 与 `task-wait.md` 中补入的 `AskUserQuestion` 引用因本机已禁用该工具而删除，其余内容保持；本条其余改动仍生效。
+
 ---
 
 ### ECR-2612-019 testkit-model 目录列表断言按本线中文串改写
@@ -2810,10 +2879,10 @@
 | ECR-2608-010 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `-` | 中文至少 107 字 |
 | ECR-2608-011 | `packages/agent-core-v2/test/mcpCore/stubs.ts` | `fileURLToPath` | 零处 |
 | ECR-2608-011 | `packages/agent-core-v2/test/os/backends/node-local/tools/bash.test.ts` | `**可用命令：**` | 零处 |
-| ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `一次只进行一个 Edit 调用` | 至少 1 处 |
-| ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `逐个读取` | 至少 1 处 |
+| ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `一次只进行一个 Edit 调用` | 零处 |
+| ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `逐个读取` | 零处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `单行不要超过 1500 字符` | 至少 1 处 |
-| ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `一次只读取一个文件` | 至少 1 处 |
+| ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `一次只读取一个文件` | 零处 |
 | ECR-2609-001 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
 | ECR-2609-001 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | `-` | 路径不存在 |
 | ECR-2609-001 | `packages/agent-core-v2/test/tool/tool.test.ts` | `agent-coder-` | 至少 1 处 |
@@ -2975,6 +3044,30 @@
 | ECR-2612-018 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `必填，单位是秒，按任务的预期时长选值` | 零处 |
 | ECR-2612-019 | `packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts` | `当前工作目录的目录列表如下：` | 至少 2 处 |
 | ECR-2612-025 | `kimicode-sync.py` | `upstream_removed = set(read_list` | 至少 1 处 |
+| ECR-2612-028 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `同一次回复中可以发出多个 Edit 调用` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `需要读取多个文件时，须遵守当前会话的并行调用规则。` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/read-merged.md` | `需要读取多个文件时，须遵守当前会话的并行调用规则。` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `读取多个文件时，须遵守当前会话的并行调用规则。` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `本环境整命令禁用` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `三个及以上筛选工具连用` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `本环境整命令禁用` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `为可能长时间运行的命令设置` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/read.ts` | `via Bash for pattern search` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/mergedDefinition.ts` | `via Bash for pattern search` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `内置工具（Read、Write、Edit）` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `cp config-new.toml config.toml` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `$(date` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/custom-theme.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/custom-theme.md` | `cp <name>.json.new <name>.json` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/custom-theme.md` | `$(date` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/sub-skill/consolidate/SKILL.md` | `mv -n <root>/<child> <root>/<parent>/<child>` | 至少 1 处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/sub-skill/consolidate/SKILL.md` | `$(date` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/import-from-cc-codex.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/mcp-config.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/write-goal.md` | `AskUserQuestion` | 零处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -3095,3 +3188,7 @@
 【2026-12-12 判据表维护注记(ECR-2612-023/024/025 立号)】判据表新增一行,条数由 195 增至 196,另两条不设行。新增一行为 `ECR-2612-025`:路径 `kimicode-sync.py`,特征串 `upstream_removed = set(read_list`,判据「至少 1 处」,对应 `cmd_finish` 第二段对上游删除清单的白名单放行;该文件不在上游树内(2026-12-12 当次 `git cat-file -e origin/main:kimicode-sync.py` 退出码 128,报「不在 origin/main 中」),特征串天然为本线独有。`ECR-2612-023`(第 42 轮同步)不设行,本轮无新增源码定制;`ECR-2612-024`(read 两件滞后修补)不设行,两件字数判据已由 `ECR-2608-010` 的「中文至少 50 字」覆盖,本次只删一句、补两处具名。加行与两条不设行的依据分别见各条目第 6 字段。定制面 151 件,与同步前同值(上游未删除本线定制件,本线未新增定制件;read 两件与脚本的改动均落在既有定制件上)。
 
 【2026-12-13 判据表维护注记(ECR-2612-026 立号)】判据表新增一行,条数由 196 增至 197。新增一行为 `ECR-2612-026`:路径 `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts`,特征串 `findLastFullInjection`,判据「至少 1 处」。该特征串于上游 `origin/main` 同路径副本实测零命中(`git grep -n 'findLastFullInjection' origin/main -- <路径>` 退出码 1),于本线修复前 HEAD 亦零命中,本线工作区命中 2 处(函数定义与调用),为本线独有。加行后 `python3 kimicode-ecr-check.py --quiet` 须全过。本条不新增定制件:改动落在既有定制件 `towerModeInjection.ts` 与其测试上。同批对 `ECR-2611-022` 与 `ECR-2611-027` 各追加一段期后注记,说明 20/40 常量不变、判定逻辑由本条修复。
+
+【2026-12-16 判据表维护注记(ECR-2612-028 立号)】判据表一行改判据、新增一行,条数由 197 增至 198。改判一行为 `ECR-2608-012` 的 `packages/agent-core-v2/src/agent/tools/edit/edit.md`:特征串「一次只进行一个 Edit 调用」由「至少 1 处」改为「零处」,依据是该句已由 ECR-2612-028 删除并改写为调用规则;新增一行为 `ECR-2612-028` 的同一路径,特征串「同一次回复中可以发出多个 Edit 调用」,判据「至少 1 处」,该串于上游 `origin/main` 同路径副本实测零命中。同批 `ECR-2608-012` 状态改判 `partial-dropped`,依据见该条期后注记。
+
+【2026-12-16 判据表维护注记(ECR-2612-029 立号)】判据表两行改判据、新增 23 行,条数由 198 增至 221。改判两行为 `ECR-2608-012` 的 `packages/agent-core-v2/src/agent/tools/os/read/read.md` 特征串「逐个读取」与 `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` 特征串「一次只读取一个文件」,均由「至少 1 处」改为「零处」,依据是该两处并行限制句已由 ECR-2612-029 删除并改写。新增 23 行为 `ECR-2612-029` 对 `read.md`、`read-merged.md`、`read-media.md`、`bash.md`、`bashTool.ts`、`read.ts`、`mergedDefinition.ts`、`profile-shared.ts`、`task-output.md`、`task-wait.md` 与内置技能 `update-config.md`、`custom-theme.md`、`consolidate/SKILL.md`、`import-from-cc-codex.md`、`mcp-config.md`、`write-goal.md` 的判据。新增特征串逐条对 HEAD 文件核对(脚本 `tmp/py/20261216/verify-029-criteria.py`),均为预期命中或预期零命中。同批 `ECR-2608-012` 状态行更新为 028 与 029 后的失效点说明;状态分布重算依据见本条记录。
