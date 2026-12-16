@@ -1,1 +1,1 @@
-Plan mode is no longer active. The read-only and plan-file-only restrictions from plan mode no longer apply. If the user approved a plan, carry it out using the normal tool and permission rules; otherwise follow the user's latest message.
+Plan 模式已不再生效。Plan 模式下的只读限制与仅可写入计划文件的限制不再适用。若使用者已批准计划，按常规工具与权限规则执行该计划；否则遵循使用者的最新消息。

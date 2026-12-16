@@ -1,17 +1,17 @@
-Wait for background tasks to finish without ending the current turn.
+等待后台任务结束，等待期间不结束当前轮次。
 
-Only call this tool when you really have no other work to do and your next step cannot proceed without the result of a running background task (a sub-agent, a background bash command, or a background AskUserQuestion). The call suspends inside the current turn until the task finishes or the timeout elapses, then returns the outcome so you can keep working in the same turn. While waiting, no LLM requests are made, but the user is kept waiting too.
+只有在确实没有其他工作可做，且下一步离不开某个运行中的后台任务（子代理、后台 bash 命令或后台 AskUserQuestion）的结果时，才调用本工具。调用会在当前轮次内挂起，直到任务完成或超时，然后返回结果，让你在同一轮次内继续工作。等待期间不产生 LLM 请求，但用户也在等待。
 
-When background tasks finish, they notify you automatically, so you do not need to busily wait for them.
+后台任务结束时系统会自动通知你，不需要忙等。
 
-Guidelines:
+使用准则：
 
-- Before calling WaitFor, think about what else you can do meanwhile: another part of the task, verifying earlier work, or ending your turn with a progress update. If there is anything, do that instead.
-- Do not call WaitFor right after dispatching work whose result you do not need yet.
-- After a timeout, prefer moving on to other work over calling WaitFor again; repeated waits keep the user waiting.
-- Without `task_id`, tasks started during the wait are not covered by it; their completion arrives via the usual automatic notification.
-- With `task_id`, the wait ends when that task finishes. An unknown `task_id` is an error; a task that has already finished returns immediately.
-- When no background tasks are running, WaitFor returns immediately without waiting.
-- Waiting has no side effects on the waited tasks: WaitFor never stops a task, and interrupting the wait (for example, a new user message) leaves every task running.
-- WaitFor returns only the wait outcome. Use TaskOutput to read task output; completion notifications still arrive automatically.
-- You can only wait for background tasks started by this agent; task IDs belonging to other agents are unknown here.
+- 调用之前先想清楚等待期间还能做什么：任务的另一部分、核验先前的工作，或者用一条进度更新结束这一轮。有事可做就先做别的。
+- 派出工作后如果暂时不需要它的结果，不要马上调用本工具。
+- 超时以后先去做其他工作，不要反复调用本工具，反复等待会让用户一直等下去。
+- 不传 `task_id` 时，等待期间新启动的任务不在覆盖范围内，它们的完成走常规的自动通知。
+- 传了 `task_id` 时，等待到该任务结束为止。未知的 `task_id` 会报错，已经完成的任务立即返回。
+- 当前没有后台任务在运行时立即返回，不等待。
+- 等待对被等待的任务没有副作用：本工具从不停止任务，中断等待（例如使用者发来新消息）也不影响任务运行。
+- 本工具只返回等待结果。任务的输出用 TaskOutput 读取；完成通知仍会自动到达。
+- 只能等待本代理自己启动的后台任务，其他代理的任务 ID 在这里未知。

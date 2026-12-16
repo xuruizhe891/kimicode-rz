@@ -1,1 +1,1 @@
-Read the current goal: its objective, completion criterion, status, budgets with what remains of each, and the terminal reason once it has stopped. Returns `{ "goal": null }` when there is no current goal.
+读取当前目标：目标本身、完成判定标准、状态、各项预算及其剩余量，以及目标停止后的终止原因。当前不存在目标时返回 `{ "goal": null }`。
