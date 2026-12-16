@@ -252,7 +252,7 @@ tower 的并发预算只取两个量：`budget()` 返回 `Math.max(1, Math.min(g
 
 推理链：
 
-1. **`subagents: ['coder']` 只在一条路径上被检查。** 本线 `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` 给 `agent` profile 声明了 `subagents: ['coder']`。读取并校验它的代码在 `packages/agent-core-v2/src/session/subagent/subagentService.ts` 的 `planSpawn`。这条路径只有 `AgentTool` 的新建分支会走；`resume` 分支不校验白名单。
+1. **`subagents: ['coder']` 只在一条路径上被检查。** 本线 `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` 给 `agent` profile 声明了 `subagents: ['coder']`。读取并校验它的代码在 `packages/agent-core-v2/src/features/subagent/session/subagentService.ts` 的 `planSpawn`。这条路径只有 `AgentTool` 的新建分支会走；`resume` 分支不校验白名单。
 2. **tower 不走这条路径。** `tower.spawn` 的 `TowerSpawnOp` 直接调 `agentLifecycle.create({ profile: TOWER_WORKER_PROFILE })`（`sandbox/ops/spawn.ts` 的 `createWorker`），没有 `planSpawn`、没有 allowlist 校验。在 tower 目录检索 `planSpawn` 零命中。
 3. **profile 是 tower feature 自己贡献的。** `TowerFeature` 在开关打开时执行 `this.contributeProfiles([TOWER_WORKER_PROFILE_DEF])`，定义在 `workerProfile.ts`，名字是 `tower-worker`。所以它与 `agent`/`coder`/`explore` 并列，`profiles.ts` 里没有它，`subagents` 白名单不可能命中它。
 4. **worker 不能再往下派代理。** `TOWER_WORKER_TOOLS` 列表里没有 `Agent`，也没有 `AgentSwarm`。上游文档 `docs/zh/guides/tower.md` 说的「Tower worker 没有 `Agent` 工具」与源码一致。

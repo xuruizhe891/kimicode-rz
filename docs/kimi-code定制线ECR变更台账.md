@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-16 当次解析重算(新增 ECR-2612-028 与 ECR-2612-029,ECR-2608-012 改判 partial-dropped),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-13)在 2026-12-12 快照基础上新增 ECR-2612-026;更早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
+本表按 2026-12-17 当次解析重算(新增 ECR-2612-030),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-13)在 2026-12-12 快照基础上新增 ECR-2612-026;更早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 84 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029 |
+| `done` | 85 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030 |
 | `partial-dropped` | 8 | 2608-008、2608-009、2608-010、2608-011、2608-012、2609-001、2610-007、2611-003 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 94 | — |
+| 合计 | 95 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -167,6 +167,7 @@
 | ECR-2612-026 | tower 注入判定修复与压缩后全量提醒恢复 | 24e29ea1a | done | tower 域 |
 | ECR-2612-028 | Edit 与 Write 工具描述按现行并行规则与上游口径修正 | 0f9084be2 | done | 提示词与工具描述中文化 |
 | ECR-2612-029 | 工具描述按现役 hook 规则修正与禁用工具引用清理 | 6d7d46cb9 | done | 提示词与工具描述中文化 |
+| ECR-2612-030 | 第 47 轮上游同步（上游 `3d53fcf622` 至 `e53db4ee83`，41 笔）与压缩、任务、子代理目录迁移路径跟随 | 6d9cccae9c | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -2648,6 +2649,26 @@
 
 ---
 
+### ECR-2612-030 第 47 轮上游同步（上游 `3d53fcf622` 至 `e53db4ee83`，41 笔）与压缩、任务、子代理目录迁移路径跟随
+
+现状：done，仍生效。失效点：无。实施提交：6d9cccae9c（feat: ECR 层重打(交集 32 件,冲突 5 件)）。
+
+1. 动机：上游 2026-12-16 推进 41 笔（端点 `3d53fcf622` → 新版 `e53db4ee83`），改动 858 文件 +75698/−53016。主要变更：`4021accfc6` #6463 将 agent 任务运行时与工具迁入 features、`d3f177ff34` #6462 将子代理迁入 features、`c2f6eb6948` #6461 将 MCP 迁入 features、`5a54ad8bb9` #6460 将压缩迁入 features、`8f7a8ff330` #6459 将插件迁入 features、`a9c5bb0097` #6341 tower 自动唤醒按过载与配额分别退避、`661fa2ec4c` #5739 goal 运行中恢复、`d2893c0e79` #6494 新增 KIMI_CODE_TOOLS_DISABLED、`ecf52048f3` #6496 支持 stream=false、`05dd8a2b3f` 等桌面端 facade 重构。不同步则本线 12 件定制所在的 `fullCompaction`、`agent/tools/agent`、`agent/tools/task` 旧路径已被上游删除，定制落入不存在的路径。
+
+2. 改动内容：交集 M 20 件（冲突 5、自动合成 15）、交集 D 12 件（上游目录迁移删除旧路径）、交集 A 0 件；上游单方面新增 238、删除 151、修改 449；上游未碰定制件 121 件写回索引。逐件处置见 `tmp/kimi-sync/当前/处置决定.md`。冲突 5 件：`goal-blocked-reminder.md` 保留本线中文结构，末句按上游 `661fa2ec4c` 新机制改写为「除非使用者明确要求继续该目标，否则不要处理它。若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。使用者也可以用 `/goal resume` 恢复它；在此之前，正常处理当前请求。」（第三种形态，按手册 4.1）；`tower.ts` 保留 4 条既有中文消息，上游新增的 `tool-unavailable` 分支译为中文；`towerService.ts` 取上游新版结构，保留本线中文文案与删除 worker 写守卫（ECR-2611-017），冲突段保留新增 import `ToolSelectToolsChanged`、`toolSelectKey` 与 `towerEnterFailureMessage`，不恢复 `toolExecutionMetadata`、`TOWER_WORKER_PROFILE`；`useKimiWebClient.ts` 保留 `notice.code !== 'compaction.failed'` 例外，活动会话 id 随上游改取 `sessionsStore().activeSessionId`；`oxlint-ratchet.json` 删除旧路径条目，新路径 `test/features/compaction/fullCompaction.test.ts` 的第一处计数按 ECR-2611-025 基线由 2 降为 1。`towerService.test.ts` 的 `tool-unavailable` 消息断言随中文化同步改为本线中文期望。交集 D 12 件迁移（上游 `5a54ad8bb9`、`d3f177ff34`、`4021accfc6`）按三路合成重放至新路径，全部零冲突：`src/agent/fullCompaction/{compaction-instruction.md,compactionInstruction.ts,context-recovery-footer.md,fullCompactionService.ts}` → `src/features/compaction/` 同名文件；`src/agent/tools/agent/{agent-background-disabled.md,agent-background-enabled.md,agent.md}` → `src/features/subagent/tools/agent/`；`src/agent/tools/task/{task-list/task-list.md,task-output/task-output.md,task-stop/task-stop.md,task-wait/task-wait.md}` → `src/features/task/tools/` 对应子目录；`test/agent/fullCompaction/fullCompaction.test.ts` → `test/features/compaction/fullCompaction.test.ts`。文档与脚本路径跟随：`kimicode-sync.py` 内容级判据路径改 `src/features/compaction/compaction-instruction.md`；`docs/kimi-code定制清单.md` 12 行路径更新；`docs/kimi-code定制线维护手册-v4.md` 第 358、378 行命令路径更新；`docs/kimi-code定制线参照手册.md` 第 171 行英文串对照表路径更新；`docs/kimi-code-tower模式说明书.md` `subagentService.ts` 路径更新；台账判据表 24 行路径更新并新增 2 行判据。
+
+3. 权衡记录：12 件迁移按维护手册 4.3 令旧地址删除生效、定制写至新路径，不在旧地址恢复，定制件数上限不增；`661fa2ec4c` 同时改提示文本与实现，按 4.1 第三种形态只改写描述已消失行为的那一句，其余中文段落一字不动；`a9c5bb0097` 新增的 `tool-unavailable` 失败消息随 `towerEnterFailureMessage` 原有中文化一并译为中文，保持同一函数各分支语言一致；`oxlint-ratchet.json` 沿用 ECR-2611-025 的 2→1 下调，不扩大基线；`kimicode-sync.py` 的 `FAILURE_RULES` 子串 `fullCompaction/fullCompaction.test.ts` 仍可匹配新路径，不改；台账正文历史条目中的旧路径引用属当时记录，原文不改，仅改判据表并与文件头历史注记同步说明。
+
+4. 实施提交：上游树提交 `9230c30e34`（`Merge origin/main into rz-custom(取上游树)`，树 `230be138f1` 等于上游 `e53db4ee83` 之树）；ECR 层提交 `6d9cccae9c`（`feat: ECR 层重打(交集 32 件,冲突 5 件)`，ECR 树 `890edaaa74`）。
+
+5. 验证证据出处（2026-12-17 当次）：`pnpm install --frozen-lockfile` 退出码 0（`Lockfile is up to date`，`Already up to date`）；`pnpm build` 退出码 0（`Web assets OK ... (787 entries)`）；`pnpm -C apps/kimi-code run smoke` 末行 `Bundle smoke passed: /home/rz/Openwrt Developer/kimi-code/apps/kimi-code/dist/main.mjs`；两条 typecheck（agent-core-v2、core）退出码 0；`pnpm lint` 退出码 0（`check-comments: OK (6290 files)`、`oxlint: 6403 files have no findings`、`ratchet: 72 rules frozen at 2428 findings`）；`python3 kimicode-sync.py synthesis-check` 首跑 2 条失败（既有基线 `enter() bootstraps...` 与 `tool-unavailable` 中文期望），改测试期望后复跑 `Test Files 1 failed | 9 passed (10)`、`Tests 1 failed | 856 passed (857)`，唯一失败为既有基线（git 作者身份未知）；`pnpm -C packages/agent-core-v2 exec vitest run test/features/compaction test/agent/contextMemory --maxWorkers=6` 为 `Test Files 2 failed | 4 passed (6)`、`Tests 26 failed | 237 passed (263)`（与第 46 轮同值，既有基线）；`python3 kimicode-sync.py verify` 八项通过（`origin/main..HEAD = 236`，四条内容级判据 1/1/5/0）。
+
+6. 判据行：判据表 24 行路径随目录迁移改为新路径，新增 2 行 `ECR-2612-030` 判据（`goal-blocked-reminder.md` 特征串「除非使用者明确要求继续该目标」至少 1 处；`tower.ts` 特征串「本会话中不可用」至少 1 处），条数由 221 增至 223；已加判据行维护注记。
+
+7. 状态：done。
+
+---
+
 #### 区域六 测试适配
 
 ### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
@@ -2849,7 +2870,7 @@
 
 | 编号 | 路径 | 特征串 | 判据 |
 |---|---|---|---|
-| ECR-2608-001 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `-` | 中文至少 50 字 |
+| ECR-2608-001 | `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | `-` | 中文至少 50 字 |
 | ECR-2608-002 | `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | `-` | 中文至少 50 字 |
 | ECR-2608-003 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `COMPACT_USER_MESSAGE_MAX_TOKENS = 2` | 零处 |
 | ECR-2608-003 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `COMPACT_USER_MESSAGE_HEAD_TOKENS = 1` | 零处 |
@@ -2859,18 +2880,18 @@
 | ECR-2608-007 | `.gitignore` | `tmp/测试环境/` | 至少 1 处 |
 | ECR-2608-008 | `packages/agent-core-v2/src/session/agentLifecycle/profile/explore-overlay.md` | `-` | 与上游相同 |
 | ECR-2608-009 | `packages/agent-core-v2/test/agent/contextMemory/splice-replay.test.ts` | `-` | 路径不存在 |
-| ECR-2608-009 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `本次压缩已将此前的用户原始消息移出上下文` | 至少 1 处 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/agent/agent.md` | `-` | 中文至少 50 字 |
+| ECR-2608-009 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `本次压缩已将此前的用户原始消息移出上下文` | 至少 1 处 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/subagent/tools/agent/agent.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/web/tools/fetch-url/fetch-url.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-list/task-list.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `-` | 中文至少 68 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-stop/task-stop.md` | `-` | 中文至少 50 字 |
-| ECR-2608-010 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `-` | 中文至少 353 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/task/tools/task-list/task-list.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/task/tools/task-output/task-output.md` | `-` | 中文至少 68 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/task/tools/task-stop/task-stop.md` | `-` | 中文至少 50 字 |
+| ECR-2608-010 | `packages/agent-core-v2/src/features/task/tools/task-wait/task-wait.md` | `-` | 中文至少 353 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/web/tools/web-search/web-search.md` | `-` | 中文至少 50 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | `-` | 中文至少 149 字 |
 | ECR-2608-010 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | `-` | 中文至少 40 字 |
@@ -2885,12 +2906,12 @@
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | `逐个读取` | 零处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | `单行不要超过 1500 字符` | 至少 1 处 |
 | ECR-2608-012 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | `一次只读取一个文件` | 零处 |
-| ECR-2609-001 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
+| ECR-2609-001 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
 | ECR-2609-001 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | `-` | 路径不存在 |
 | ECR-2609-001 | `packages/agent-core-v2/test/tool/tool.test.ts` | `agent-coder-` | 至少 1 处 |
 | ECR-2609-001 | `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | `subagents).toEqual(['coder']);` | 至少 1 处 |
 | ECR-2608-008 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | `subagents).toEqual(['coder` | 至少 1 处 |
-| ECR-2610-001 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `摘要长度与任务相称` | 至少 1 处 |
+| ECR-2610-001 | `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | `摘要长度与任务相称` | 至少 1 处 |
 | ECR-2610-002 | `packages/core/src/tool/args.ts` | `coerceTypes: true` | 至少 1 处 |
 | ECR-2610-003 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | `hook 按证据纪律拦截` | 至少 1 处 |
 | ECR-2610-005 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `AskUserQuestion` | 零处 |
@@ -2945,18 +2966,18 @@
 | ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | `-` | 中文至少 90 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | `-` | 中文至少 50 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/features/skill/tools/skill.md` | `-` | 中文至少 170 字 |
-| ECR-2611-020 | `packages/agent-core-v2/src/agent/tools/agent/agent-background-disabled.md` | `-` | 中文至少 45 字 |
-| ECR-2611-020 | `packages/agent-core-v2/src/agent/tools/agent/agent-background-enabled.md` | `-` | 中文至少 90 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-disabled.md` | `-` | 中文至少 45 字 |
+| ECR-2611-020 | `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-enabled.md` | `-` | 中文至少 90 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/features/notify/tools/notify-user/notify-user.md` | `-` | 中文至少 450 字 |
 | ECR-2611-020 | `packages/agent-core-v2/src/features/sessionInit/profile/init.md` | `-` | 中文至少 300 字 |
 | ECR-2611-021 | `packages/agent-core-v2/src/features/tower/workerProfile.ts` | `-` | 中文至少 110 字 |
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_DEDUP_MIN_TURNS = 20` | 至少 1 处 |
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 40` | 至少 1 处 |
 | ECR-2612-026 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `findLastFullInjection` | 至少 1 处 |
-| ECR-2611-025 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
-| ECR-2611-026 | `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `ISessionTokenCountingService` | 至少 1 处 |
-| ECR-2611-026 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `attempt.summaryOutputTokens` | 至少 1 处 |
-| ECR-2611-026 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
+| ECR-2611-025 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
+| ECR-2611-026 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `ISessionTokenCountingService` | 至少 1 处 |
+| ECR-2611-026 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `attempt.summaryOutputTokens` | 至少 1 处 |
+| ECR-2611-026 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
 | ECR-2611-026 | `packages/agent-core-v2/test/harness/snapshots.ts` | `auto 权限模式已生效` | 至少 1 处 |
 | ECR-2611-026 | `packages/agent-core-v2/test/harness/snapshots.ts` | `auto 权限模式已不再生效` | 至少 1 处 |
 | ECR-2611-026 | `.github/workflows/custom-native-bundle.yml` | `kimi-code-custom` | 至少 1 处 |
@@ -2994,9 +3015,9 @@
 | ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-active-sparse-reminder.md` | `-` | 中文至少 140 字 |
 | ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-blocked-reminder.md` | `-` | 中文至少 52 字 |
 | ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goal-paused-reminder.md` | `-` | 中文至少 84 字 |
-| ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `-` | 中文至少 1203 字 |
-| ECR-2611-030 | `packages/agent-core-v2/src/agent/fullCompaction/context-recovery-footer.md` | `-` | 中文至少 344 字 |
-| ECR-2611-033 | `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | `return usageAnchored ?? estimated;` | 至少 1 处 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | `-` | 中文至少 1203 字 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/compaction/context-recovery-footer.md` | `-` | 中文至少 344 字 |
+| ECR-2611-033 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `return usageAnchored ?? estimated;` | 至少 1 处 |
 | ECR-2611-035 | `packages/agent-core-v2/src/features/notify/sessionNotify.ts` | `includes(NOTIFY_USER_GUIDANCE)` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `压缩已完成，继续压缩开始前正在进行的工作。` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `（无可用摘要）` | 至少 1 处 |
@@ -3020,9 +3041,9 @@
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/messaging.ts` | `发送一条 tower 收件箱信息` | 至少 1 处 |
 | ECR-2612-012 | `packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts` | `COMPACT_USER_MESSAGE_KEEP_TOKENS = 0` | 至少 1 处 |
 | ECR-2612-012 | `packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts` | `压缩产物中不保留任何用户原始消息的片段` | 至少 1 处 |
-| ECR-2612-012 | `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | `被压缩的历史用户消息不保留任何片段` | 至少 1 处 |
+| ECR-2612-012 | `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | `被压缩的历史用户消息不保留任何片段` | 至少 1 处 |
 | ECR-2612-012 | `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | `压缩产物中不保留任何用户原始消息的片段` | 至少 1 处 |
-| ECR-2612-013 | `packages/agent-core-v2/src/agent/tools/agent/agent.md` | `除使用者明确要求之外，不要启动子代理` | 至少 1 处 |
+| ECR-2612-013 | `packages/agent-core-v2/src/features/subagent/tools/agent/agent.md` | `除使用者明确要求之外，不要启动子代理` | 至少 1 处 |
 | ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/support.ts` | `tower 模式未生效——只有使用者能打开它` | 至少 1 处 |
 | ECR-2612-013 | `packages/agent-core-v2/src/features/tower/tower.ts` | `另一个存活会话拥有工作区 tower` | 至少 1 处 |
 | ECR-2612-013 | `packages/agent-core-v2/src/features/tower/sandbox/ops/tracking.ts` | `发现已记录` | 至少 1 处 |
@@ -3042,8 +3063,8 @@
 | ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/get-goal/get-goal.md` | `在决定是否继续工作、报告完成` | 零处 |
 | ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/set-goal-budget/set-goal-budget.md` | `受支持的单位` | 零处 |
 | ECR-2612-017 | `packages/agent-core-v2/src/features/goal/tools/update-goal/update-goal.md` | `三个取值各有明确条件` | 零处 |
-| ECR-2612-018 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `任务已进入终态时，元数据会说明其结束原因` | 零处 |
-| ECR-2612-018 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `必填，单位是秒，按任务的预期时长选值` | 零处 |
+| ECR-2612-018 | `packages/agent-core-v2/src/features/task/tools/task-output/task-output.md` | `任务已进入终态时，元数据会说明其结束原因` | 零处 |
+| ECR-2612-018 | `packages/agent-core-v2/src/features/task/tools/task-wait/task-wait.md` | `必填，单位是秒，按任务的预期时长选值` | 零处 |
 | ECR-2612-019 | `packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts` | `当前工作目录的目录列表如下：` | 至少 2 处 |
 | ECR-2612-025 | `kimicode-sync.py` | `upstream_removed = set(read_list` | 至少 1 处 |
 | ECR-2612-028 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | `同一次回复中可以发出多个 Edit 调用` | 至少 1 处 |
@@ -3057,8 +3078,8 @@
 | ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/read.ts` | `via Bash for pattern search` | 至少 1 处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/os/read/mergedDefinition.ts` | `via Bash for pattern search` | 至少 1 处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `内置工具（Read、Write、Edit）` | 至少 1 处 |
-| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | `AskUserQuestion` | 零处 |
-| ECR-2612-029 | `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/task/tools/task-output/task-output.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-029 | `packages/agent-core-v2/src/features/task/tools/task-wait/task-wait.md` | `AskUserQuestion` | 零处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `AskUserQuestion` | 零处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `cp config-new.toml config.toml` | 至少 1 处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `$(date` | 零处 |
@@ -3070,6 +3091,8 @@
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/import-from-cc-codex.md` | `AskUserQuestion` | 零处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/mcp-config.md` | `AskUserQuestion` | 零处 |
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/write-goal.md` | `AskUserQuestion` | 零处 |
+| ECR-2612-030 | `packages/agent-core-v2/src/features/goal/injection/goal-blocked-reminder.md` | `除非使用者明确要求继续该目标` | 至少 1 处 |
+| ECR-2612-030 | `packages/agent-core-v2/src/features/tower/tower.ts` | `本会话中不可用` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -3194,3 +3217,4 @@
 【2026-12-16 判据表维护注记(ECR-2612-028 立号)】判据表一行改判据、新增一行,条数由 197 增至 198。改判一行为 `ECR-2608-012` 的 `packages/agent-core-v2/src/agent/tools/edit/edit.md`:特征串「一次只进行一个 Edit 调用」由「至少 1 处」改为「零处」,依据是该句已由 ECR-2612-028 删除并改写为调用规则;新增一行为 `ECR-2612-028` 的同一路径,特征串「同一次回复中可以发出多个 Edit 调用」,判据「至少 1 处」,该串于上游 `origin/main` 同路径副本实测零命中。同批 `ECR-2608-012` 状态改判 `partial-dropped`,依据见该条期后注记。
 
 【2026-12-16 判据表维护注记(ECR-2612-029 立号)】判据表两行改判据、新增 23 行,条数由 198 增至 221。改判两行为 `ECR-2608-012` 的 `packages/agent-core-v2/src/agent/tools/os/read/read.md` 特征串「逐个读取」与 `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` 特征串「一次只读取一个文件」,均由「至少 1 处」改为「零处」,依据是该两处并行限制句已由 ECR-2612-029 删除并改写。新增 23 行为 `ECR-2612-029` 对 `read.md`、`read-merged.md`、`read-media.md`、`bash.md`、`bashTool.ts`、`read.ts`、`mergedDefinition.ts`、`profile-shared.ts`、`task-output.md`、`task-wait.md` 与内置技能 `update-config.md`、`custom-theme.md`、`consolidate/SKILL.md`、`import-from-cc-codex.md`、`mcp-config.md`、`write-goal.md` 的判据。新增特征串逐条对 HEAD 文件核对(脚本 `tmp/py/20261216/verify-029-criteria.py`),均为预期命中或预期零命中。同批 `ECR-2608-012` 状态行更新为 028 与 029 后的失效点说明;状态分布重算依据见本条记录。
+【2026-12-17 判据表维护注记(ECR-2612-030 立号)】判据表 24 行改路径、新增 2 行,条数由 221 增至 223。改路径依据:上游 `5a54ad8bb9`、`d3f177ff34`、`4021accfc6` 分别把压缩、子代理与 agent 任务运行时及工具迁入 `src/features/`;本线 12 件定制随迁至新路径,判据表不删行、只改路径:`ECR-2608-001` 1 行(`features/compaction/compaction-instruction.md`)、`ECR-2608-009` 1 行(`test/features/compaction/fullCompaction.test.ts`)、`ECR-2608-010` 5 行(`features/subagent/tools/agent/agent.md`、`features/task/tools/task-{list,output,stop,wait}/task-{list,output,stop,wait}.md`)、`ECR-2609-001` 1 行(`features/compaction/fullCompactionService.ts`)、`ECR-2610-001` 1 行、`ECR-2611-020` 2 行(`features/subagent/tools/agent/agent-background-{disabled,enabled}.md`)、`ECR-2611-025` 1 行、`ECR-2611-026` 3 行、`ECR-2611-030` 2 行、`ECR-2611-033` 1 行、`ECR-2612-012` 1 行、`ECR-2612-013` 1 行、`ECR-2612-018` 2 行、`ECR-2612-029` 2 行。新增 2 行为 `ECR-2612-030` 对 `goal-blocked-reminder.md` 特征串「除非使用者明确要求继续该目标」至少 1 处,与 `tower.ts` 特征串「本会话中不可用」至少 1 处。同批 `docs/kimi-code定制清单.md` 12 行路径、`docs/kimi-code定制线维护手册-v4.md` 第 358 与 378 行、`docs/kimi-code定制线参照手册.md` 第 171 行、`docs/kimi-code-tower模式说明书.md` 第 255 行与 `kimicode-sync.py` 第 592 行同步更新。

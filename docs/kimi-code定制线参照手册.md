@@ -168,7 +168,7 @@
 
 | 文件 | 英文串 | 本线串 | 采集日期 |
 |---|---|---|---|
-| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | `Context compaction is complete — continue the work that was in progress when it began.` | `压缩已完成，继续压缩开始前正在进行的工作。` | 2026-11-30 |
+| `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `Context compaction is complete — continue the work that was in progress when it began.` | `压缩已完成，继续压缩开始前正在进行的工作。` | 2026-11-30 |
 | `packages/agent-core-v2/src/features/notify/tools/notify-user/notify-user.md`，影响断言 `'When to use'` | `When to use` | `何时使用` | 2026-11-30 |
 | `packages/agent-core-v2/src/features/notify/notifyUserNudge.ts`，影响断言 `'N rounds of tool calls'` | `rounds of tool calls` | `轮工具调用` | 2026-11-30 |
 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-full-reminder.md` | `Plan mode is active` | `Plan 模式已生效` | 2026-11-30 |

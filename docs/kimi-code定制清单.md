@@ -73,13 +73,13 @@
 |---|---|
 | `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | 压缩模板中文化 |
 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md` | 压缩模板中文化 |
-| `packages/agent-core-v2/src/agent/fullCompaction/compactionInstruction.ts` | 源码中文常量 |
-| `packages/agent-core-v2/src/agent/fullCompaction/context-recovery-footer.md` | 压缩模板中文化 |
-| `packages/agent-core-v2/src/agent/fullCompaction/fullCompactionService.ts` | 引擎行为限制 |
+| `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | 压缩模板中文化 |
+| `packages/agent-core-v2/src/features/compaction/compactionInstruction.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/features/compaction/context-recovery-footer.md` | 压缩模板中文化 |
+| `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | 引擎行为限制 |
 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/agent/fullCompaction/fullCompaction.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | 测试适配 |
 
 ### 4.2 提示词与工具描述（57 件，工具描述与系统提示词）
 
@@ -87,9 +87,9 @@
 |---|---|
 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/agent/agent-background-disabled.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/agent/agent-background-enabled.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/agent/agent.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-disabled.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-enabled.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/subagent/tools/agent/agent.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | 工具描述中文化 |
@@ -97,10 +97,10 @@
 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/task/task-list/task-list.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/task/task-output/task-output.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/task/task-stop/task-stop.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/task/task-wait/task-wait.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-list/task-list.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-output/task-output.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-stop/task-stop.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-wait/task-wait.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/coding.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/delivering-work-read-only.md` | 工具描述中文化 |

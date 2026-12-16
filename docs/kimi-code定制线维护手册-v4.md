@@ -355,7 +355,7 @@ python3 kimicode-ecr-check.py
 四条内容级判据之完整命令如下，便于手工复核。
 
 ```sh
-grep -c "本次对话即将被压缩" packages/agent-core-v2/src/agent/fullCompaction/compaction-instruction.md
+grep -c "本次对话即将被压缩" packages/agent-core-v2/src/features/compaction/compaction-instruction.md
 grep -c "本次对话已被压缩以腾出上下文" packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md
 grep -rn "readUserPermissionRules" --include="*.ts" packages/agent-core-v2/src
 grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
@@ -375,7 +375,7 @@ grep -rn '\.addRules(' --include='*.ts' packages/agent-core-v2/src
 
 二、**构建与冒烟**。`pnpm build` 与 `pnpm -C apps/kimi-code run smoke`。通过标准：`build` 退出码零且末段输出 `Web assets OK: ... (N entries)`；`smoke` 末行 `Bundle smoke passed: <路径>`。`pnpm build` 即 `pnpm -r run build`，只为有 `build` 脚本之成员执行，工作区并发默认四。执行之前不得同时跑 lint 或测试。
 
-三、**定向测试**。`pnpm -C packages/agent-core-v2 exec vitest run test/agent/fullCompaction test/agent/contextMemory --maxWorkers=6`，零失败，用例数以当次汇总行为准。
+三、**定向测试**。`pnpm -C packages/agent-core-v2 exec vitest run test/features/compaction test/agent/contextMemory --maxWorkers=6`，零失败，用例数以当次汇总行为准。
 
 四、**类型检查，两条皆跑**。`pnpm -C packages/agent-core-v2 run typecheck` 与 `pnpm -C packages/core run typecheck`，退出码皆为零。判据为定制落在哪些包即检查哪些包——`packages/core` 有定制，只跑 `agent-core-v2` 覆盖不到。
 
