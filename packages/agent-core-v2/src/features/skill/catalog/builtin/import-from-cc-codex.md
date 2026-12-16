@@ -36,7 +36,7 @@ disable-model-invocation: true
 
 ### 1. 先询问要迁移什么
 
-读取源文件之前，先询问用户要迁移哪些类别。`AskUserQuestion` 可用时使用它，否则用纯文本提问并停止。提供多选：
+读取源文件之前，先用纯文本提问并停止，询问用户要迁移哪些类别。提供多选：
 
 - instructions（`CLAUDE.md`、Claude rules、Codex 的 `AGENTS.override.md`）
 - skills

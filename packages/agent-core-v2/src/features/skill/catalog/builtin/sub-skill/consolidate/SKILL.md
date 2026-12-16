@@ -17,15 +17,16 @@ disable-model-invocation: true
 
 1. **确认方案。** 复述哪些 skill 将被移动、移动到何处，并请用户在做出任何文件改动**之前**确认。
 2. **备份每一个原始 skill 目录。** 移动任何内容之前，为每个将被改动的 skill 目录创建带时间戳的备份。
-   - 对于位于 `<root>/<skill-name>/SKILL.md` 的 skill，备份整个 `<skill-name>` 目录：
+   - 对于位于 `<root>/<skill-name>/SKILL.md` 的 skill，备份整个 `<skill-name>` 目录：先单独执行 `date +%Y%m%d-%H%M%S` 取得时间戳，再把时间戳值代入 `<时间戳>` 执行：
      ```bash
-     cp -r <skill-name> "<skill-name>.$(date +%Y%m%d-%H%M%S).bak"
+     cp -r <skill-name> "<skill-name>.<时间戳>.bak"
      ```
    - 保留全部备份，不得覆盖已有的备份文件。
 3. **创建或更新父级技能包。**
    - 父级技能包不存在时，创建 `<parent-name>/SKILL.md`，并在 frontmatter 中写 `has-sub-skill: true`。
    - 父级技能包已存在时，确认其 frontmatter 含 `has-sub-skill: true`。
 4. **把子技能移入父级技能包。** 把每个子技能的整个目录移动到父级技能包之下。
+   - 使用 `mv -n <root>/<child> <root>/<parent>/<child>` 移动；目标已存在时 `mv -n` 不会覆盖，先停止并向用户确认。
    - 示例：`web-search/` → `web-research/web-search/`
 5. **保持文档目录与技能目录对齐。** 移动文档、参考资料、示例、资源或其他附属目录时，使其与新技能目录布局保持对齐。
    - 保留 `SKILL.md` 指向 `references/`、`assets/`、`examples/` 或模板文件的相对链接。

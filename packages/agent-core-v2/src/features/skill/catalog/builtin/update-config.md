@@ -59,15 +59,15 @@ https://moonshotai.github.io/kimi-code/en/configuration/config-files.html
 
 不要在原位置直接编辑目标文件，也**不要从头重写**该文件；先复制一份，用 Edit 改副本，全程让原文件保持完好状态：
 
-1. **明确意图**：改哪个键、改成什么值、改哪个文件（`config.toml` 还是 `tui.toml`）。含义不明时用一句话提问；对离散选项（例如作用域）可以用 AskUserQuestion，自由输入一律用纯文本提问。
+1. **明确意图**：改哪个键、改成什么值、改哪个文件（`config.toml` 还是 `tui.toml`）。含义不明时用一句话提问；对离散选项（例如作用域）可以在回复文本中列出选项提问，自由输入一律用纯文本提问。
 2. **读取目标文件**（前置条件二）：通过读取了解当前状态，并确认它能被解析。
 3. **复制出副本（不得从头创建）**：用 **Bash** 原样复制目标文件，`cp config.toml config-new.toml`（同一目录，`-new` 后缀；`tui.toml` 则执行 `cp tui.toml tui-new.toml`）。**此时不要改动原文件。**
    - 只有目标文件不存在（没有可复制的对象）时，才用 **Write** 创建一个最小骨架副本（例如仅含注释行 `# <KIMI_CODE_HOME>/config.toml`）。
 4. **编辑副本**：用 **Edit** 工具在副本上**只改或只加目标键**，不得整文件重写。这样既有的每个小节、条目、注释与格式都原样保留，只有应当变化的部分发生变化。副本与原文件完全一致，因此用第 2 步读到的内容定位 Edit 的匹配位置。改完后对照官方文档核对（键名、小节、值类型、允许取值、snake_case 写法）。
 5. **校验副本**（见「能力三」，通过 `kimi doctor` 执行）。**校验不通过时继续编辑副本并重新校验，循环直到全部通过。**
 6. **备份并覆盖**（仅在校验全部通过之后）：
-   - **备份原文件**，每次都创建带时间戳的新备份，全部保留，不得覆盖已有备份。用 **Bash** 原样执行（`config.toml`）：`cp config.toml "config.toml.$(date +%Y%m%d-%H%M%S).bak"`；`tui.toml`：`cp tui.toml "tui.toml.$(date +%Y%m%d-%H%M%S).bak"`。仅在目标文件原先不存在时跳过备份。
-   - 用副本覆盖：`mv config-new.toml config.toml`。
+   - **备份原文件**，每次都创建带时间戳的新备份，全部保留，不得覆盖已有备份。先单独执行 `date +%Y%m%d-%H%M%S` 取得时间戳，再用显式文件名执行复制命令（`config.toml`）：`cp config.toml "config.toml.<时间戳>.bak"`；`tui.toml`：`cp tui.toml "tui.toml.<时间戳>.bak"`。仅在目标文件原先不存在时跳过备份。
+   - 用副本覆盖：`cp config-new.toml config.toml`。
    - 覆盖后如重新加载报错，用户可从**最近的带时间戳备份**恢复。
 7. 告知用户如何使改动生效（见「能力四」）。
 

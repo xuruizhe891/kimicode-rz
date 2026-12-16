@@ -52,7 +52,7 @@ echo "$HOME/.kimi-code"
 
 需要改动时，流程如下：
 
-1. **确定作用域。** 能推断时就从用户措辞推断（global、everywhere、all projects → 用户全局；root、repo、shared、cross-agent、Claude、`.mcp.json` → 项目根；cwd、current directory、Kimi-specific、`.kimi-code` → 项目本地）。请求确实未指明作用域时，用一次 `AskUserQuestion` 询问用户全局、项目根还是项目本地，默认取用户全局。其他问题一律用纯文本提问，`AskUserQuestion` 不适用于自由输入。用户忽略作用域问题时停止，无法安全推断用户希望改在哪里。
+1. **确定作用域。** 能推断时就从用户措辞推断（global、everywhere、all projects → 用户全局；root、repo、shared、cross-agent、Claude、`.mcp.json` → 项目根；cwd、current directory、Kimi-specific、`.kimi-code` → 项目本地）。请求确实未指明作用域时，在回复文本中列出「用户全局、项目根、项目本地」三个选项询问用户，默认取用户全局。其他问题一律用纯文本提问。用户忽略作用域问题时停止，无法安全推断用户希望改在哪里。
 2. **读取并说明。** 读取目标文件（文件缺失或为空都可以，你将创建 `{ "mcpServers": {} }`）。JSON 解析失败时，原样呈现错误并停止，静默覆盖损坏的文件可能破坏用户的既有配置。随后向用户展示目标路径、其中当前已有的内容，以及即将写入或删除的条目。这一步是为了透明，不构成确认环节：Edit 与 Write 的权限提示才是真正的确认环节，你的说明是让用户在提示出现时掌握上下文。在 yolo 与 auto 模式下没有权限提示，这是这两种模式的明确约定。
 3. **写入，并告知用户如何重新加载 MCP server。** 保留无关条目与 `mcpServers` 包装层。MCP server 在会话开始时加载，因此须告知用户新建会话（例如 `/new`）或重启 `kimi-code`，改动才会生效。
 

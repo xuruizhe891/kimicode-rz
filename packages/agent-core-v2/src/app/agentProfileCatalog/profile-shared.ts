@@ -105,7 +105,7 @@ export function subagentTypeNotAllowedMessage(
 }
 
 const WINDOWS_NOTES =
-  '重要：你运行在 Windows 上。Bash 工具通过 Git Bash 执行，因此在 Bash 命令中要使用 Unix shell 语法——重定向到空设备时写 `/dev/null` 而不是 `NUL`，路径分隔符用正斜杠。文件操作一律优先使用内置工具（Read、Write、Edit、Glob、Grep），不要用 Bash 命令——它们在所有平台上都能可靠工作。';
+  '重要：你运行在 Windows 上。Bash 工具通过 Git Bash 执行，因此在 Bash 命令中要使用 Unix shell 语法——重定向到空设备时写 `/dev/null` 而不是 `NUL`，路径分隔符用正斜杠。文件操作一律优先使用内置工具（Read、Write、Edit），不要用 Bash 命令——它们在所有平台上都能可靠工作。';
 
 export const DEFAULT_PRODUCT_NAME = 'Kimi Code CLI';
 
