@@ -1,3 +1,3 @@
-Retrieve a non-blocking snapshot of a running or completed background task.
+读取运行中或已完成后台任务的一次非阻塞状态快照。
 
-Use after `Bash(run_in_background=true)`, `Agent(run_in_background=true)`, or `AskUserQuestion(background=true)` to check progress or read completed output. Prefer automatic completion notifications over polling. If your next step depends on task completion, run the task in the foreground instead.
+在 `Bash(run_in_background=true)` 或 `Agent(run_in_background=true)` 之后使用，用它查看进度或读取已完成任务的输出。优先依赖自动送达的完成通知，不要轮询。如果下一步依赖该任务的结果，把任务放到前台运行。
