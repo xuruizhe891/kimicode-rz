@@ -20,8 +20,8 @@ import {
   timedToolReturn,
   type AgentToolPrepared,
 } from '#/agent/toolExecutor/toolPrepared';
-import { IAgentTaskOutputService } from '#/agent/task/taskOutput';
-import { resolveAgentTaskConfig } from '#/agent/task/configSection';
+import { IAgentTaskOutputService } from '#/features/task/agent/taskOutput';
+import { resolveAgentTaskConfig } from '#/features/task/agent/configSection';
 import { IConfigService } from '#/app/config/config';
 import type { IHostProcess, IHostProcessService } from '#/os/interface/hostProcess';
 import { ISessionContext } from '#/session/sessionContext/sessionContext';
@@ -59,18 +59,19 @@ const OUTPUT_FILE_SIZE_CHECK_MS = 5_000;
 
 const READ_ONLY_PARSE_OPTIONS = { timeoutMs: 500, maxNodes: 10_000 } as const;
 
-const BACKGROUND_GUIDANCE = `对于会话不应等待的长时间构建、测试、监视器或服务器，设置 \`run_in_background=true\` 并提供简短的 \`description\`；调用会返回任务 ID。后台命令默认超时 ${String(DEFAULT_BACKGROUND_TIMEOUT_S)} 秒，\`timeout\` 的上限是 ${String(MAX_BACKGROUND_TIMEOUT_S)} 秒；仅在任务不应受超时限制时设置 \`disable_timeout=true\`。任务完成时会自动通知你，因此应结束本轮并将控制权交还使用者，不要等待其完成。\`TaskOutput\` 只用于获取非阻塞快照，\`TaskStop\` 只用于取消。`;
+const BACKGROUND_GUIDANCE =
+  'For long-running builds, tests, watchers, or servers that the conversation should not wait on, set `run_in_background=true` with a short `description`; the call returns a task ID. Set `disable_timeout=true` only when the task should run without a timeout. You are notified automatically when the task completes, so return control to the user instead of waiting on it. Use `TaskOutput` only for a non-blocking snapshot, and `TaskStop` only to cancel.';
 
 const NO_BACKGROUND_GUIDANCE =
-  '此代理已禁用后台执行。不要设置 `run_in_background=true`。';
+  'Background execution is disabled for this agent. Do not set `run_in_background=true`.';
 
 const TIMEOUT_MOVES_TO_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会转入后台，而不是终止；完成时会自动通知你。使用者也可以随时将正在运行的前台命令转入后台。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is moved to the background instead of being killed, and you are notified when it completes. The user can also move a running foreground command to the background at any time.';
 
 const TIMEOUT_KILLS_WITH_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会终止。使用者也可以随时将正在运行的前台命令转入后台。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is killed. The user can also move a running foreground command to the background at any time.';
 
-const TIMEOUT_KILLS = '为可能长时间运行的命令设置 `timeout`。命令触及超时后会终止。';
+const TIMEOUT_KILLS = 'Set `timeout` for possibly long-running commands. A command that hits its timeout is killed.';
 
 interface BashStopContext {
   readonly reason: unknown;
@@ -137,10 +138,6 @@ export class BashTool implements IBashTool {
     const allowBackground = this.allowBackground();
     return renderPrompt(bashDescriptionTemplate, {
       SHELL_NAME: this.environment.inspect().host?.shellName ?? 'sh',
-      DEFAULT_TIMEOUT_S: String(DEFAULT_TIMEOUT_S),
-      MAX_TIMEOUT_S: String(MAX_TIMEOUT_S),
-      DEFAULT_BACKGROUND_TIMEOUT_S: String(DEFAULT_BACKGROUND_TIMEOUT_S),
-      MAX_BACKGROUND_TIMEOUT_S: String(MAX_BACKGROUND_TIMEOUT_S),
       TIMEOUT_GUIDANCE: !allowBackground
         ? TIMEOUT_KILLS
         : this.autoBackgroundOnTimeout()

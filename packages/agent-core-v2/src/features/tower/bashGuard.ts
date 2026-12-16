@@ -477,39 +477,39 @@ function dropLaunchWrapperOperands(name: string, args: readonly string[]): strin
 }
 
 const TOWER_GUARD_ESCAPE =
-  '若要专门撤销 tower 工作区,请关闭 tower 模式并在终端里手工删除 .tower/comms——本守卫只拦截 agent 的 Bash 调用。';
+  'to retire the tower workspace deliberately, turn tower mode off and remove .tower/comms manually in a terminal — this guard only intercepts agent Bash calls.';
 
 function gitCleanVeto(): string {
   return (
-    '当作用范围覆盖 tower 主检出时,不允许带 force 与 -x/-X 的 `git clean` —— ' +
-    '它会删除 .tower/comms(tower 协议状态),git 不跟踪它、无法恢复。' +
-    '请改为在你自己的 tower 工作树或临时 `git worktree add` 检出里执行 clean;' +
+    '`git clean` with force and -x/-X is not allowed when its scope covers the tower main checkout — ' +
+    'it would delete .tower/comms, the tower protocol state, which git does not track and cannot restore. ' +
+    'Run the clean inside your own tower worktree or a temporary `git worktree add` checkout instead; ' +
     TOWER_GUARD_ESCAPE
   );
 }
 
 function gitResetVeto(): string {
   return (
-    '不允许在 tower 主检出里执行 `git reset --hard` —— ' +
-    '它会静默丢弃 tower 集群所依赖的 base 检出工作成果。' +
-    '请改为在你自己的 tower 工作树或临时工作树里执行;' +
+    '`git reset --hard` is not allowed in the tower main checkout — ' +
+    'it would silently discard base-checkout work the tower fleet depends on. ' +
+    'Run it inside your own tower worktree or a temporary worktree instead; ' +
     TOWER_GUARD_ESCAPE
   );
 }
 
 function rmVeto(operand: string): string {
   return (
-    `不允许对 tower 协议路径执行 \`rm\`("${operand}")——` +
-    '.tower/comms 保存着 tower 协议状态,删除它会让集群失去归属。' +
-    '请改为删除你自己工作树内的路径;' +
+    `\`rm\` is not allowed on tower protocol paths ("${operand}") — ` +
+    '.tower/comms holds the tower protocol state and deleting it orphans the fleet. ' +
+    'Remove paths inside your own worktree instead; ' +
     TOWER_GUARD_ESCAPE
   );
 }
 
 function unanalyzableVeto(): string {
   return (
-    '这条 Bash 命令提到了 git clean / git reset / rm,而 tower 守卫无法安全解析它,' +
-    '所以被保守地拦截——被误读的命令可能删除 .tower/comms(tower 协议状态)。' +
-    '请把它拆成更简单的命令,或在你的 tower 工作树里执行。'
+    'this Bash command mentions git clean / git reset / rm and the tower guard could not parse it safely, ' +
+    'so it is blocked conservatively — a misread command could delete .tower/comms, the tower protocol state. ' +
+    'Split it into simpler commands or run it inside your tower worktree.'
   );
 }

@@ -22,7 +22,7 @@ import { IAgentLifecycleService } from '#/session/agentLifecycle/agentLifecycle'
 import { ISessionInitService } from '#/features/sessionInit/sessionInit';
 import { SessionInitService } from '#/features/sessionInit/sessionInitService';
 import { IAgentReminderService } from '#/features/reminder/reminderService';
-import { ISessionSubagentService } from '#/session/subagent/subagent';
+import { ISessionSubagentService } from '#/features/subagent/session/subagent';
 import { stubAgentContext } from '../../agent/agentContext/stubs';
 
 const WORK_DIR = '/project';
@@ -180,7 +180,7 @@ describe('SessionInitService', () => {
     const runArgs = run.mock.calls[0]!;
     expect(runArgs[0]).toMatchObject({ agentId: 'agent-0', generation: 1 });
     expect(runArgs[1]).toMatchObject({ kind: 'prompt' });
-    expect((runArgs[1] as { prompt: string }).prompt).toContain('任务要求：');
+    expect((runArgs[1] as { prompt: string }).prompt).toContain('Task requirements:');
 
     expect(appendReminder).toHaveBeenCalledTimes(1);
     const [content, notification] = appendReminder.mock.calls[0] as [

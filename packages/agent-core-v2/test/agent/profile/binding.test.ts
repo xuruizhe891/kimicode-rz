@@ -10,7 +10,8 @@ import { Emitter, Event } from '#/_base/event';
 import { InstantiationService } from '#/_base/di/instantiationService';
 import { ServiceCollection } from '#/_base/di/serviceCollection';
 import { ConfigTarget, IConfigService } from '#/app/config/config';
-import { TOOLS_SECTION } from '#/agent/toolPolicy/configSection';
+import { TOOLS_DISABLED_ENV, TOOLS_SECTION } from '#/agent/toolPolicy/configSection';
+import { toActiveToolDescriptions } from '#/agent/toolActivation/toolActivationService';
 import {
   DEFAULT_AGENT_PROFILE_NAME,
   normalizeAgentProfile,
@@ -163,8 +164,8 @@ describe('AgentProfileService.bind', () => {
       await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
       const prompt = svc.getSystemPrompt();
-      expect(prompt).toContain('当前工作目录的目录列表如下：');
-      const listingMatch = /当前工作目录的目录列表如下：\n\n```\n([\s\S]*?)\n```/.exec(
+      expect(prompt).toContain('The directory listing of current working directory is:');
+      const listingMatch = /The directory listing of current working directory is:\n\n```\n([\s\S]*?)\n```/.exec(
         prompt,
       );
       expect(listingMatch?.[1]).toBe(
@@ -273,7 +274,7 @@ describe('AgentProfileService.bind', () => {
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
   });
 
   it('recomputes the bound subagent allowlist when the catalog gains a profile after bind', async () => {
@@ -304,7 +305,7 @@ describe('AgentProfileService.bind', () => {
 
     await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
     await svc.applyBindingSnapshot({ ...svc.bindingSnapshot(), thinkingLevel: 'off' });
-    expect(svc.data().subagents).toEqual(['coder']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -325,7 +326,7 @@ describe('AgentProfileService.bind', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await ctx.get(IWireService).flush();
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -967,6 +968,7 @@ describe('AgentToolPolicyService global [tools] config', () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await ctx?.dispose();
     await rm(homeDir, { recursive: true, force: true });
   });
@@ -1023,6 +1025,38 @@ describe('AgentToolPolicyService global [tools] config', () => {
     expect(svc.isToolDenied('mcp__github__create_pr')).toBe(true);
     expect(svc.isToolDenied('mcp__other__ping')).toBe(false);
     expect(svc.isToolDenied('Read')).toBe(false);
+  });
+
+  it('disables built-in, feature-contributed, and MCP tools from KIMI_CODE_TOOLS_DISABLED', async () => {
+    vi.stubEnv(TOOLS_DISABLED_ENV, 'Agent, PolicyProbe ,mcp__github__*,');
+    const svc = await bindWithToolsConfig({ disabled: ['Read'] });
+    const builtinProbe = new PolicyProbeTool('PolicyProbe');
+    const mcpProbe = new PolicyProbeTool('mcp__github__create_pr');
+    const registry = ctx.get(IAgentToolRegistryService);
+    registry.register(builtinProbe);
+    registry.register(mcpProbe, { source: 'mcp' });
+
+    expect(svc.isToolActive('Agent')).toBe(false);
+    expect(svc.isToolActive('PolicyProbe')).toBe(false);
+    expect(svc.isToolActive('mcp__github__create_pr', 'mcp')).toBe(false);
+    expect(svc.isToolActive('mcp__other__ping', 'mcp')).toBe(true);
+    expect(svc.isToolActive('Read')).toBe(true);
+    expect(svc.isToolDenied('Agent')).toBe(true);
+    expect(svc.isToolDenied('mcp__github__create_pr')).toBe(true);
+    expect(svc.isToolDenied('Read')).toBe(false);
+
+    const disclosedNames = toActiveToolDescriptions(registry.list(), svc).map((tool) => tool.name);
+    expect(disclosedNames).toContain('Read');
+    expect(disclosedNames).not.toContain('Agent');
+    expect(disclosedNames).not.toContain('PolicyProbe');
+    expect(disclosedNames).not.toContain('mcp__github__create_pr');
+
+    const result = await executeDirectToolCall(ctx, mcpProbe.name);
+    expect(result).toMatchObject({
+      isError: true,
+      output: `Tool "${mcpProbe.name}" is disabled by the active tool policy`,
+    });
+    expect(mcpProbe.calls).toBe(0);
   });
 
   it('intersects the global config with the profile policy instead of overriding it', async () => {

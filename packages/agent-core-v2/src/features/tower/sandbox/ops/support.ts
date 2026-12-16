@@ -6,7 +6,7 @@ import {
   resolveTowerRepoRoot,
   type TowerState,
 } from '#/features/tower/protocol/index';
-import { agentTaskInfo } from '#/agent/task/handler';
+import { agentTaskInfo } from '#/features/task/agent/handler';
 import type { IAgentToolExecutorService } from '#/agent/toolExecutor/toolExecutor';
 import { failedToolReturn, type AgentToolPrepared } from '#/agent/toolExecutor/toolPrepared';
 import type { ISessionManager } from '#/app/sessionManager/sessionManager';
@@ -17,11 +17,11 @@ export function newTowerStore(sessionContext: ISessionContext): TowerStore {
 }
 
 export const TOWER_MAIN_AGENT_ONLY =
-  'tower 编排工具只支持主 agent 使用。';
+  'Tower orchestration tools are only supported by the main agent.';
 
 export const TOWER_MODE_USER_ENABLED_ONLY =
-  'tower 模式未生效——只有使用者能打开它(使用 /tower on),agent 永远不能自行打开。' +
-  '请使用者打开 tower 模式,再驱动 tower 协议。';
+  'tower mode is not active — only the user can enable it (with /tower on), never the agent. ' +
+  'Ask the user to turn tower mode on, then drive the tower protocol.';
 
 export async function assertNoConflictingLiveTowerOwner(
   store: TowerStore,

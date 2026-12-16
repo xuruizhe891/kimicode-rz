@@ -1,7 +1,7 @@
-在本会话内安排一条提示词稍后入队，可重复执行，也可只执行一次。
+Schedule a prompt to be enqueued later in this session, recurring or once.
 
-用户给出的时间是约数时，分钟位不要选 0 和 30，否则大量用户的触发会同时落在同一时刻。「早上 9 点左右」写为 `57 8 * * *`，「每小时」写为 `7 * * * *`。
+When the requested time is approximate, avoid minute 0 and 30 so fires from many users do not land at once: "around 9" → `57 8 * * *`, "hourly" → `7 * * * *`.
 
-任务只在本会话存活且空闲时触发，不会带入新会话。错过的触发会合并为一次投递，此时 `coalescedCount` 大于 1，只按最新状态处理一次。最后一次触发带 `stale="true"`；仍需该安排时，用相同的 `cron` 与 `prompt` 再次调用 CronCreate。
+Tasks fire only while this session is alive and idle, and never carry over to a new session. Missed fires collapse into one delivery with `coalescedCount` > 1: act on the latest state once. The final fire carries `stale="true"`, so call CronCreate again with the same `cron` and `prompt` if the schedule is still wanted.
 
-用户无法自行管理定时任务。创建后须告知用户该任务的 `id`，并说明可由用户提出取消或修改请求。
+Users cannot manage cron tasks themselves: after creating one, tell the user its `id` and that they can ask you to cancel or change it.
