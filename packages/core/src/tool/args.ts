@@ -10,7 +10,6 @@ type AnyAjv = Ajv | Ajv2019 | Ajv2020;
 const ajvOptions = {
   strict: false,
   allErrors: true,
-  coerceTypes: true,
   logger: {
     log: (...args: unknown[]) => log.debug(args.map(String).join(' ')),
     warn: (...args: unknown[]) => log.warn(args.map(String).join(' ')),
@@ -84,6 +83,8 @@ export interface JsonObject extends Record<string, JsonType> {}
 
 export type ToolArgsValidator = ValidateFunction<JsonType>;
 
+const compiledValidators = new WeakMap<Record<string, unknown>, ToolArgsValidator>();
+
 export const TOOL_ARGUMENTS_EXCERPT_MAX_CHARS = 2000;
 
 export function formatToolArgumentsExcerpt(raw: string): string {
@@ -114,7 +115,11 @@ function formatValidationError(error: ErrorObject): string {
 }
 
 export function compileToolArgsValidator(schema: Record<string, unknown>): ToolArgsValidator {
-  return ajvFor(schema).compile(schema) as ToolArgsValidator;
+  const cached = compiledValidators.get(schema);
+  if (cached !== undefined) return cached;
+  const compiled = ajvFor(schema).compile(schema) as ToolArgsValidator;
+  compiledValidators.set(schema, compiled);
+  return compiled;
 }
 
 export function validateToolArgs(validator: ToolArgsValidator, args: JsonType): string | null {

@@ -24,7 +24,9 @@ import type { ProfileData } from '#/agent/profile/profile';
 import { IAgentPermissionModeService } from '#/agent/permissionMode/permissionMode';
 import { IAgentEnvironmentService } from '#/agent/environmentBinding/agentEnvironment';
 import { IAgentEnvironmentBindingService } from '#/agent/environmentBinding/environmentBinding';
-import { ToolAccesses, type ExecutableTool } from '#/tool/toolContract';
+import { ToolAccesses, type AnyNativeExecutableTool } from '#/tool/toolContract';
+import { textToolReturn } from '#/agent/toolExecutor/toolPrepared';
+import { IAgentToolPolicyService } from '#/agent/toolPolicy/toolPolicy';
 import { IAgentToolRegistryService } from '#/agent/toolRegistry/toolRegistry';
 import { IAgentLoopService } from '#/agent/loop/loop';
 import { agentContextOf, IAgentScopeContext } from '#/agent/scopeContext/scopeContext';
@@ -110,7 +112,15 @@ import {
   type TestAgentOptions,
   type TestAgentServiceOverride,
 } from '../harness';
-import { executeTool } from '../tools/fixtures/execute-tool';
+import {
+  executeTool,
+  prepareNativeTool,
+  runNativeTool,
+  toolResultText,
+} from '../tools/fixtures/execute-tool';
+import type { NativeAgentTool } from '#/agent/toolExecutor/toolExecutor';
+import type { SubagentPrepared } from '#/agent/tools/agent/agentTool';
+import { IWebSearchTool } from '#/features/web/tools/web-search/web-search';
 import { stubAgentContext } from '../agent/agentContext/stubs';
 import { TOWER_WORKER_PROFILE } from '#/features/tower/tower';
 import { IProviderCatalogService } from '#/features/providerCatalog/catalog/providerCatalogService';
@@ -179,14 +189,6 @@ function captureLogs(): {
     child: () => logger,
   };
   return { entries, logger };
-}
-
-function hookSlot<T>() {
-  return {
-    run: vi.fn(async (_input: T) => {}),
-    register: () => ({ dispose: () => {} }),
-    delete: () => false,
-  };
 }
 
 function noopDisposable() {
@@ -374,9 +376,8 @@ function createAgentLifecycleStub(options: AgentLifecycleStubOptions = {}): Agen
   });
   lifecycle = {
     _serviceBrand: undefined,
-    hooks: {
-      onWillStartAgentTask: hookSlot(),
-    },
+    onWillStartAgentTask: () => ({ dispose: () => {} }),
+    runWillStartAgentTask: async () => {},
     onDidStopAgentTask: Event.None as KimiEvent<AgentTaskStopHookContext>,
     onDidCreate: Event.None as KimiEvent<AgentContext>,
     onDidCreateScope: Event.None as KimiEvent<AgentScopeCreatedEvent>,
@@ -466,19 +467,19 @@ function wireRealSubagentService(ctx: TestAgentContext, lifecycle: AgentLifecycl
   );
 }
 
-function agentTool(ctx: TestAgentContext): ExecutableTool<SubagentToolInput> {
+function agentTool(ctx: TestAgentContext): NativeAgentTool<SubagentToolInput, SubagentPrepared> {
   const tool = ctx.get(IAgentToolRegistryService).resolve('Agent');
   expect(tool).toBeDefined();
-  return tool! as ExecutableTool<SubagentToolInput>;
+  return tool! as NativeAgentTool<SubagentToolInput, SubagentPrepared>;
 }
 
-function agentSwarmTool(ctx: TestAgentContext): ExecutableTool<AgentSwarmToolInput> {
+function agentSwarmTool(ctx: TestAgentContext): NativeAgentTool<AgentSwarmToolInput> {
   const tool = ctx.get(IAgentToolRegistryService).resolve('AgentSwarm');
   expect(tool).toBeDefined();
-  return tool! as ExecutableTool<AgentSwarmToolInput>;
+  return tool! as NativeAgentTool<AgentSwarmToolInput>;
 }
 
-function agentSwarmToolInSwarmMode(ctx: TestAgentContext): ExecutableTool<AgentSwarmToolInput> {
+function agentSwarmToolInSwarmMode(ctx: TestAgentContext): NativeAgentTool<AgentSwarmToolInput> {
   ctx.get(IAgentSwarmService).enter('manual');
   return agentSwarmTool(ctx);
 }
@@ -690,7 +691,8 @@ describe('Agent tool description', () => {
     ctx = await openTestAgent();
 
     expect(ctx.get(IWebSearchProviderService).hasWebSearchProvider()).toBe(false);
-    expect(ctx.get(IAgentToolRegistryService).resolve('WebSearch')).toBeUndefined();
+    expect(ctx.get(IAgentToolRegistryService).resolve('WebSearch')).toBeDefined();
+    expect(ctx.get(IAgentToolPolicyService).isToolSupported('WebSearch')).toBe(false);
     expect(agentDescription()).not.toContain('WebSearch');
     expect(agentDescription()).toContain('FetchURL');
   });
@@ -731,15 +733,16 @@ describe('Agent tool description', () => {
     expect(webSearch).toBeDefined();
     expect(agentDescription()).toContain('WebSearch');
 
-    const execution = await webSearch!.resolveExecution({ query: 'internal docs' });
-    if (!('execute' in execution)) throw new Error('expected runnable execution');
-    const result = await execution.execute({
+    const searchTool = ctx.get(IWebSearchTool);
+    expect(searchTool.name).toBe('WebSearch');
+    const result = await executeTool(searchTool, {
       turnId: 1,
       toolCallId: 'tc-1',
+      args: { query: 'internal docs' },
       signal: new AbortController().signal,
     });
-    expect(result.isError).toBeFalsy();
-    expect(result.output).toContain('https://example.test/doc');
+    expect(result.outcome).toEqual({ type: 'success' });
+    expect(toolResultText(result)).toContain('https://example.test/doc');
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://registry.example.test/v1/search');
   });
 
@@ -840,7 +843,8 @@ describe('Agent tool description', () => {
     }));
 
     expect(agentDescription().includes('NotifyUser')).toBe(enabled);
-    expect(ctx.get(IAgentToolRegistryService).resolve('NotifyUser') !== undefined).toBe(enabled);
+    expect(ctx.get(IAgentToolRegistryService).resolve('NotifyUser')).toBeDefined();
+    expect(ctx.get(IAgentToolPolicyService).isToolSupported('NotifyUser')).toBe(enabled);
   });
 
   it('renders caller model tools without a pool', async () => {
@@ -859,7 +863,7 @@ describe('Agent tool description', () => {
 
     const description = agentDescription();
 
-    expect(description).toContain('Tools: Bash, CronCreate, CronDelete, CronList, Edit, Glob, Grep, Read, ReadMediaFile, Skill, TaskList, TaskOutput, TaskStop, TodoList, FetchURL, Write, mcp__*');
+    expect(description).toContain('Tools: Bash, Read, ReadMediaFile, Glob, Grep, FetchURL');
     expect(description).toContain('Tools: Bash, CronCreate, CronDelete, CronList, Edit');
   });
 
@@ -870,7 +874,7 @@ describe('Agent tool description', () => {
 
     expect(description).toContain('Available agent types');
     expect(description).not.toContain('ReadMediaFile');
-    expect(description).toContain('Tools: Bash, CronCreate, CronDelete, CronList, Edit, Glob, Grep, Read, Skill, TaskList, TaskOutput, TaskStop, TodoList, FetchURL, Write, mcp__*');
+    expect(description).toContain('Tools: Bash, Read, Glob, Grep, FetchURL');
   });
 
   it('lists ReadMediaFile when a selectable pool model has image input even if the primary model does not', async () => {
@@ -1046,7 +1050,7 @@ describe('Agent tool description', () => {
     const description = agentDescription();
 
     expect(description).toContain('- coder:');
-    expect(description).not.toContain('- explore:');
+    expect(description).toContain('- explore:');
     expect(description).not.toContain('- agent:');
   });
 
@@ -1540,12 +1544,13 @@ describe('tool parameter schemas', () => {
       { type: 'object', properties: { a: { type: 'string' } } },
       { type: 'object', properties: { b: { type: 'number' } } },
     ];
-    const register = (name: string, parameters: Record<string, unknown>): ExecutableTool => {
-      const tool: ExecutableTool = {
+    const register = (name: string, parameters: Record<string, unknown>): AnyNativeExecutableTool => {
+      const tool: AnyNativeExecutableTool = {
         name,
         description: name,
         parameters,
-        resolveExecution: () => ({ approvalRule: name, execute: async () => ({ output: 'ok' }) }),
+        prepare: () => ({ type: 'execute', prepared: { approvalRule: name } }),
+        execute: () => textToolReturn('ok'),
       };
       registry.register(tool, { source: 'user' });
       return tool;
@@ -1558,11 +1563,12 @@ describe('tool parameter schemas', () => {
     register('UnionWithoutType', { anyOf });
     register('NonObjectType', { type: 'string' });
     const validTool = register('AlreadyValid', validParameters);
-    const noParametersTool: ExecutableTool = {
+    const noParametersTool: AnyNativeExecutableTool = {
       name: 'NoParameters',
       description: 'NoParameters',
       parameters: undefined as unknown as Record<string, unknown>,
-      resolveExecution: () => ({ approvalRule: 'NoParameters', execute: async () => ({ output: 'ok' }) }),
+      prepare: () => ({ type: 'execute', prepared: { approvalRule: 'NoParameters' } }),
+      execute: () => textToolReturn('ok'),
     };
     registry.register(noParametersTool, { source: 'user' });
 
@@ -2010,14 +2016,13 @@ describe('Agent tool execution contract', () => {
   it('declares no resource accesses so concurrent Agent calls can run in parallel', async () => {
     const context = await createAgentToolContext();
 
-    const execution = await agentTool(context).resolveExecution({
+    const preparation = await prepareNativeTool(agentTool(context), {
       prompt: 'Investigate',
       description: 'Find cause',
       subagent_type: 'explore',
     });
 
-    if (execution.isError === true) throw new Error('expected runnable execution');
-    expect(execution.accesses).toEqual(ToolAccesses.none());
+    expect(preparation?.prepared.accesses).toEqual(ToolAccesses.none());
   });
 
   it('uses the resumed agent profile in the activity description', async () => {
@@ -2025,14 +2030,13 @@ describe('Agent tool execution contract', () => {
     const context = await createAgentToolContext(lifecycle);
     lifecycle.addHandle('agent-existing', 'explore');
 
-    const execution = await agentTool(context).resolveExecution({
+    const preparation = await prepareNativeTool(agentTool(context), {
       prompt: 'Continue',
       description: 'Continue work',
       resume: ' agent-existing ',
     });
 
-    if (execution.isError === true) throw new Error('expected runnable execution');
-    expect(execution.description).toBe('Launching explore agent: Continue work');
+    expect(preparation?.prepared.description).toBe('Launching explore agent: Continue work');
     expect(lifecycle.list).toHaveBeenCalled();
   });
 
@@ -2048,16 +2052,15 @@ describe('Agent tool execution contract', () => {
       ),
     );
 
-    const execution = await agentTool(context).resolveExecution({
+    const preparation = await prepareNativeTool(agentTool(context), {
       prompt: 'Continue',
       description: 'Continue work',
       resume: 'agent-existing',
     });
 
-    if (execution.isError === true) throw new Error('expected runnable execution');
-    expect(execution.description).toBe('Launching explore agent: Continue work');
-    expect(execution.matchesRule?.('explore')).toBe(true);
-    expect(execution.matchesRule?.('coder')).toBe(false);
+    expect(preparation?.prepared.description).toBe('Launching explore agent: Continue work');
+    expect(preparation?.prepared.matchesRule?.('explore')).toBe(true);
+    expect(preparation?.prepared.matchesRule?.('coder')).toBe(false);
     expect(lifecycle.create).not.toHaveBeenCalled();
   });
 
@@ -2068,14 +2071,13 @@ describe('Agent tool execution contract', () => {
       sessionService(ISessionMetadata, sessionMetadataStub({ 'agent-existing': subagentMeta() })),
     );
 
-    const execution = await agentTool(context).resolveExecution({
+    const preparation = await prepareNativeTool(agentTool(context), {
       prompt: 'Continue',
       description: 'Continue work',
       resume: 'agent-existing',
     });
 
-    if (execution.isError === true) throw new Error('expected runnable execution');
-    expect(execution.description).toBe('Launching subagent agent: Continue work');
+    expect(preparation?.prepared.description).toBe('Launching subagent agent: Continue work');
   });
 
   it('returns an error when resuming with a subagent type', async () => {
@@ -2107,12 +2109,12 @@ describe('Agent tool execution contract', () => {
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
       description: 'Find cause',
-      subagent_type: 'coder',
+      subagent_type: 'explore',
     });
 
     expect(lifecycle.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        binding: expect.objectContaining({ profile: 'coder' }),
+        binding: expect.objectContaining({ profile: 'explore' }),
         labels: expect.objectContaining({ parentAgentId: 'main' }),
       }),
     );
@@ -2122,7 +2124,7 @@ describe('Agent tool execution contract', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(result.output).toContain('agent_id: agent-child');
-    expect(result.output).toContain('actual_subagent_type: coder');
+    expect(result.output).toContain('actual_subagent_type: explore');
     expect(result.output).toContain('child result');
   });
 
@@ -2136,7 +2138,7 @@ describe('Agent tool execution contract', () => {
     await executeAgentTool(context, {
       prompt: 'Investigate',
       description: 'Find cause',
-      subagent_type: 'coder',
+      subagent_type: 'explore',
     });
 
     const spawned = lifecycle.publishedEvents.filter(
@@ -3860,7 +3862,7 @@ describe('AgentSwarmToolInputSchema', () => {
     description: 'Review files',
     prompt_template: 'Review {{item}}',
     items: ['src/a.ts', 'src/b.ts'],
-    subagent_type: 'coder',
+    subagent_type: 'explore',
   };
 
   it('accepts item-based swarms up to 128 subagents', () => {
@@ -3980,7 +3982,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: index === 0 ? 'explore result a' : 'explore result b',
         }));
@@ -3994,14 +3996,14 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'coder',
+        subagent_type: 'explore',
       },
       signal,
     });
@@ -4012,38 +4014,38 @@ describe('AgentSwarm tool execution contract', () => {
         {
           kind: 'spawn',
           data: { kind: 'spawn', index: 1, item: 'src/a.ts', prompt: 'Review src/a.ts' },
-          profileName: 'coder',
+          profileName: 'explore',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/a.ts',
-          description: 'Review files #1 (coder)',
+          description: 'Review files #1 (explore)',
           swarmIndex: 1,
           swarmItem: 'src/a.ts',
           runInBackground: false,
-          signal,
+          signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
         {
           kind: 'spawn',
           data: { kind: 'spawn', index: 2, item: 'src/b.ts', prompt: 'Review src/b.ts' },
-          profileName: 'coder',
+          profileName: 'explore',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/b.ts',
-          description: 'Review files #2 (coder)',
+          description: 'Review files #2 (explore)',
           swarmIndex: 2,
           swarmItem: 'src/b.ts',
           runInBackground: false,
-          signal,
+          signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
       ],
     });
     expect(result.output).toBe([
       '<agent_swarm_result>',
       '<summary>completed: 2</summary>',
-      '<subagent agent_id="agent-coder-1" item="src/a.ts" outcome="completed">explore result a</subagent>',
-      '<subagent agent_id="agent-coder-2" item="src/b.ts" outcome="completed">explore result b</subagent>',
+      '<subagent agent_id="agent-explore-1" item="src/a.ts" outcome="completed">explore result a</subagent>',
+      '<subagent agent_id="agent-explore-2" item="src/b.ts" outcome="completed">explore result b</subagent>',
       '</agent_swarm_result>',
     ].join('\n'));
     expect(result.isError).toBeUndefined();
@@ -4056,7 +4058,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         }));
@@ -4081,14 +4083,14 @@ describe('AgentSwarm tool execution contract', () => {
       },
     );
 
-    await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'coder',
+        subagent_type: 'explore',
       },
       signal,
     });
@@ -4098,11 +4100,11 @@ describe('AgentSwarm tool execution contract', () => {
         tasks: [
           expect.objectContaining({
             kind: 'spawn',
-            plan: { profileName: 'coder', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
+            plan: { profileName: 'explore', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
           }),
           expect.objectContaining({
             kind: 'spawn',
-            plan: { profileName: 'coder', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
+            plan: { profileName: 'explore', model: 'provider/fast', modelSource: 'secondary_pool', thinking: undefined },
           }),
         ],
       }),
@@ -4116,7 +4118,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         }));
@@ -4141,14 +4143,14 @@ describe('AgentSwarm tool execution contract', () => {
       },
     );
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'coder',
+        subagent_type: 'explore',
         model: 'primary',
       },
       signal,
@@ -4169,7 +4171,7 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
@@ -4182,7 +4184,7 @@ describe('AgentSwarm tool execution contract', () => {
       signal,
     });
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       isError: true,
       output: SWARM_RESUME_ONLY_WITH_MODEL_UNAVAILABLE,
     });
@@ -4217,12 +4219,12 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
         description: 'Finish review',
-        subagent_type: 'coder',
+        subagent_type: 'explore',
         prompt_template: 'Review {{item}}',
         items: ['src/new.ts'],
         resume_agent_ids: {
@@ -4261,7 +4263,7 @@ describe('AgentSwarm tool execution contract', () => {
           swarmItem: 'src/old-a.ts',
           runInBackground: false,
           resumeAgentId: 'agent-old-1',
-          signal,
+          signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
         },
         {
@@ -4281,7 +4283,7 @@ describe('AgentSwarm tool execution contract', () => {
           swarmItem: 'src/old-b.ts',
           runInBackground: false,
           resumeAgentId: 'agent-old-2',
-          signal,
+          signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
         },
         {
@@ -4292,16 +4294,16 @@ describe('AgentSwarm tool execution contract', () => {
             item: 'src/new.ts',
             prompt: 'Review src/new.ts',
           },
-          profileName: 'coder',
+          profileName: 'explore',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/new.ts',
-          description: 'Finish review #3 (coder)',
+          description: 'Finish review #3 (explore)',
           swarmIndex: 3,
           swarmItem: 'src/new.ts',
           runInBackground: false,
-          signal,
+          signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
       ],
     });
@@ -4343,7 +4345,7 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
@@ -4390,7 +4392,7 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
@@ -4440,7 +4442,7 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
@@ -4496,7 +4498,7 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmToolInSwarmMode(ctx), {
+    const result = await runNativeTool(agentSwarmToolInSwarmMode(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
@@ -4522,18 +4524,18 @@ describe('AgentSwarm tool execution contract', () => {
   it('declares broad accesses and does not expose permission rule argument matching', async () => {
     ctx = await openTestAgent();
 
-    const execution = await agentSwarmToolInSwarmMode(ctx).resolveExecution({
+    const preparation = await prepareNativeTool(agentSwarmToolInSwarmMode(ctx), {
       description: 'Review files',
       prompt_template: 'Review {{item}}',
       items: ['src/a.ts', 'src/b.ts'],
     });
 
-    if (execution.isError === true) throw new Error('AgentSwarm resolveExecution returned an error');
-    expect(execution.accesses).toEqual(ToolAccesses.all());
-    expect(execution.approvalRule).toBe('AgentSwarm');
-    expect(execution.matchesRule).toBeUndefined();
-    expect(execution.description).toBe('Launching agent swarm: Review files');
-    expect(execution.display).toMatchObject({
+    const prepared = preparation?.prepared;
+    expect(prepared?.accesses).toEqual(ToolAccesses.all());
+    expect(prepared?.approvalRule).toBe('AgentSwarm');
+    expect(prepared?.matchesRule).toBeUndefined();
+    expect(prepared?.description).toBe('Launching agent swarm: Review files');
+    expect(prepared?.display).toMatchObject({
       kind: 'agent_call',
       agent_name: 'swarm (2 subagents)',
       prompt: 'Review files',
@@ -4543,7 +4545,7 @@ describe('AgentSwarm tool execution contract', () => {
   it('counts resumed and item-based subagents in the display name', async () => {
     ctx = await openTestAgent();
 
-    const execution = await agentSwarmToolInSwarmMode(ctx).resolveExecution({
+    const preparation = await prepareNativeTool(agentSwarmToolInSwarmMode(ctx), {
       description: 'Finish review',
       prompt_template: 'Review {{item}}',
       items: ['src/new.ts'],
@@ -4553,8 +4555,7 @@ describe('AgentSwarm tool execution contract', () => {
       },
     });
 
-    if (execution.isError === true) throw new Error('AgentSwarm resolveExecution returned an error');
-    expect(execution.display).toMatchObject({
+    expect(preparation?.prepared.display).toMatchObject({
       agent_name: 'swarm (3 subagents)',
       prompt: 'Finish review',
     });
@@ -4570,7 +4571,7 @@ describe('AgentSwarm tool execution contract', () => {
     };
     ctx = await openTestAgent(swarmServices(swarmService));
 
-    const result = await executeTool(agentSwarmTool(ctx), {
+    const result = await runNativeTool(agentSwarmTool(ctx), {
       turnId: 0,
       toolCallId: 'call_swarm',
       args: {
@@ -4620,7 +4621,7 @@ describe('AgentSwarm tool execution contract', () => {
       async (args: SessionSwarmRunArgs): Promise<readonly SessionSwarmRunResult[]> =>
         args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-coder-${String(index + 1)}`,
+          agentId: `agent-explore-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         })),
@@ -5002,8 +5003,9 @@ describe('Agent tools', () => {
       const bashTool = tools.resolve('Bash');
       expect(bashOnly).toBeDefined();
       expect(bashTool).toBeDefined();
+      if (bashTool === undefined) throw new Error('expected a registered Bash tool');
       await expect(
-        executeTool(bashTool!, {
+        runNativeTool(bashTool, {
           turnId: 0,
           toolCallId: 'call_bash',
           args: { command: 'sleep 10', run_in_background: true, description: 'watch' },
@@ -5131,7 +5133,7 @@ describe('Agent tools', () => {
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "message.appended", "turnId": 0, "step": 1, "source": "tool", "message": { "role": "tool", "content": [ { "type": "text", "text": "moon-result" } ], "toolCallId": "call_lookup", "attributes": { "source": "tool" } } } }
         [emit] context.spliced             { "time": "<time>", "agentId": "main", "start": 3, "deleteCount": 0, "messages": [ { "role": "tool", "content": [ { "type": "text", "text": "moon-result" } ], "toolCallId": "call_lookup" } ] }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "step.ended", "turnId": 0, "step": 1, "outcome": { "type": "continue" }, "timing": {}, "llmTiming": {} } }
-        [wire] context.append_loop_event   { "agentId": "main", "event": { "type": "step.end", "uuid": "<uuid-1>", "turnId": "0", "step": 1, "finishReason": "tool_use", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "messageId": "testkit-0", "providerFinishReason": "tool_calls", "rawFinishReason": "tool_calls" }, "time": "<time>" }
+        [wire] context.append_loop_event   { "agentId": "main", "event": { "type": "step.end", "uuid": "<uuid-1>", "turnId": "0", "step": 1, "finishReason": "tool_use", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "messageId": "testkit-0", "providerFinishReason": "tool_calls", "rawFinishReason": "tool_calls", "provider": "openai", "model": "mock-model" }, "time": "<time>" }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "step.started", "turnId": 0, "step": 2, "stepId": "<uuid-4>" } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.started", "provider": "openai", "model": "mock-model", "thinkingEffort": "off", "systemPromptHash": "ec9c34379c88babbc468ef2f3e0e08cd2f422c8c4a910664fb8bb394d703a575", "toolsHash": "<tools-hash>", "messageCount": 4, "turnId": 0, "step": 2 } }
         [wire] context.append_loop_event   { "agentId": "main", "event": { "type": "step.begin", "uuid": "<uuid-4>", "turnId": "0", "step": 2 }, "time": "<time>" }
@@ -5149,7 +5151,7 @@ describe('Agent tools', () => {
         [wire] usage.record                { "agentId": "main", "model": "mock-model", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "usageScope": "turn", "time": "<time>" }
         [emit] agent.status.updated        { "time": "<time>", "agentId": "main", "usage": { "byModel": { "mock-model": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" } }, "total": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "currentTurn": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" } } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "step.ended", "turnId": 0, "step": 2, "outcome": { "type": "done" }, "timing": {}, "llmTiming": {} } }
-        [wire] context.append_loop_event   { "agentId": "main", "event": { "type": "step.end", "uuid": "<uuid-4>", "turnId": "0", "step": 2, "finishReason": "end_turn", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "messageId": "testkit-1", "providerFinishReason": "completed", "rawFinishReason": "stop" }, "time": "<time>" }
+        [wire] context.append_loop_event   { "agentId": "main", "event": { "type": "step.end", "uuid": "<uuid-4>", "turnId": "0", "step": 2, "finishReason": "end_turn", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "messageId": "testkit-1", "providerFinishReason": "completed", "rawFinishReason": "stop", "provider": "openai", "model": "mock-model" }, "time": "<time>" }
         [wire] turn.ended                  { "agentId": "main", "turnId": 0, "reason": "completed", "replyModel": { "provider": "openai", "model": "mock-model" }, "modelSteps": [ { "model": "mock-model", "provider": "openai", "isKfc": false, "step": 1, "role": "step" }, { "model": "mock-model", "provider": "openai", "isKfc": false, "step": 2, "role": "step" } ], "continuation": "none", "time": "<time>" }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "turn.ended", "turnId": 0, "outcome": { "type": "done" }, "continuation": "none", "stopReason": "completed" }, "committed": { "type": "turn.ended", "time": "<time>", "agentId": "main", "turnId": 0, "reason": "completed", "replyModel": { "provider": "openai", "model": "mock-model" }, "modelSteps": [ { "model": "mock-model", "provider": "openai", "isKfc": false, "step": 1, "role": "step" }, { "model": "mock-model", "provider": "openai", "isKfc": false, "step": 2, "role": "step" } ], "continuation": "none" } }
       `);
@@ -5198,7 +5200,7 @@ describe('Agent tools', () => {
         [wire] usage.record                 { "agentId": "main", "model": "mock-model", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "usageScope": "turn", "time": "<time>" }
         [emit] agent.status.updated         { "time": "<time>", "agentId": "main", "usage": { "byModel": { "mock-model": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" } }, "total": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "currentTurn": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" } } }
         [emit] core.loop.event              { "time": "<time>", "agentId": "main", "event": { "type": "step.ended", "turnId": 1, "step": 1, "outcome": { "type": "done" }, "timing": {}, "llmTiming": {} } }
-        [wire] context.append_loop_event    { "agentId": "main", "event": { "type": "step.end", "uuid": "<uuid-6>", "turnId": "1", "step": 1, "finishReason": "end_turn", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "messageId": "testkit-2", "providerFinishReason": "completed", "rawFinishReason": "stop" }, "time": "<time>" }
+        [wire] context.append_loop_event    { "agentId": "main", "event": { "type": "step.end", "uuid": "<uuid-6>", "turnId": "1", "step": 1, "finishReason": "end_turn", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>" }, "messageId": "testkit-2", "providerFinishReason": "completed", "rawFinishReason": "stop", "provider": "openai", "model": "mock-model" }, "time": "<time>" }
         [wire] turn.ended                   { "agentId": "main", "turnId": 1, "reason": "completed", "replyModel": { "provider": "openai", "model": "mock-model" }, "modelSteps": [ { "model": "mock-model", "provider": "openai", "isKfc": false, "step": 1, "role": "step" } ], "continuation": "none", "time": "<time>" }
         [emit] core.loop.event              { "time": "<time>", "agentId": "main", "event": { "type": "turn.ended", "turnId": 1, "outcome": { "type": "done" }, "continuation": "none", "stopReason": "completed" }, "committed": { "type": "turn.ended", "time": "<time>", "agentId": "main", "turnId": 1, "reason": "completed", "replyModel": { "provider": "openai", "model": "mock-model" }, "modelSteps": [ { "model": "mock-model", "provider": "openai", "isKfc": false, "step": 1, "role": "step" } ], "continuation": "none" } }
       `);
@@ -5301,7 +5303,7 @@ function agentSwarmCall(): ReplyStep {
     description: 'Review files',
     prompt_template: 'Review {{item}}',
     items: ['src/a.ts', 'src/b.ts'],
-    subagent_type: 'coder',
+    subagent_type: 'explore',
   }, { id: 'call_swarm' });
 }
 

@@ -86,9 +86,8 @@ describe('SessionInitService', () => {
     const handles: Record<string, { id: string; accessor: { get: (id: unknown) => unknown } }> = {};
     const lifecycle = {
       _serviceBrand: undefined,
-      hooks: {
-        onWillStartAgentTask: { run: vi.fn(async () => {}) },
-      },
+      onWillStartAgentTask: () => ({ dispose: () => {} }),
+      runWillStartAgentTask: vi.fn(async () => {}),
       notifyAgentTaskStopped: vi.fn(),
       handleOf: vi.fn((agentId: string) => handles[agentId]),
       create: vi.fn(async () => stubAgentContext('agent-0', 1)),
@@ -181,7 +180,7 @@ describe('SessionInitService', () => {
     const runArgs = run.mock.calls[0]!;
     expect(runArgs[0]).toMatchObject({ agentId: 'agent-0', generation: 1 });
     expect(runArgs[1]).toMatchObject({ kind: 'prompt' });
-    expect((runArgs[1] as { prompt: string }).prompt).toContain('任务要求：');
+    expect((runArgs[1] as { prompt: string }).prompt).toContain('Task requirements:');
 
     expect(appendReminder).toHaveBeenCalledTimes(1);
     const [content, notification] = appendReminder.mock.calls[0] as [

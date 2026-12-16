@@ -18,9 +18,14 @@ import { IAgentStateService } from '#/agent/state/agentState';
 import { AgentStateService } from '#/agent/state/agentStateService';
 import { IBootstrapService } from '#/app/bootstrap/bootstrap';
 import { IConfigService } from '#/app/config/config';
+import { ILogService } from '#/_base/log/log';
+import { ISessionPermissionModeCoordinator } from '#/session/permissionMode/sessionPermissionModeCoordinator';
+import { SessionPermissionModeCoordinator } from '#/session/permissionMode/sessionPermissionModeCoordinatorService';
+import { registerAppendLogStore } from '../../persistence/appendLog';
+import { stubLog } from '../../_base/log/stubs';
+import { stubConfigService } from '../../app/config/stubs';
 import { IEventBus } from '#/app/event/eventBus';
 import { IManagedPolicyService } from '#/app/managedPolicy/managedPolicy';
-import { AppendLogStore } from '#/persistence/backends/node-fs/appendLogStore';
 import { InMemoryStorageService } from '#/persistence/backends/memory/inMemoryStorageService';
 import { IAppendLogStore } from '#/persistence/interface/appendLogStore';
 import { IFileSystemStorageService } from '#/persistence/interface/storage';
@@ -76,6 +81,12 @@ const recordingEventBus: IEventBus = {
   subscribe: () => ({ dispose: () => {} }),
 };
 
+function registerPermissionDependencies(services: TestInstantiationService): void {
+  services.set(IConfigService, stubConfigService());
+  services.set(IManagedPolicyService, stubManagedPolicyService());
+  services.set(ISessionPermissionModeCoordinator, new SyncDescriptor(SessionPermissionModeCoordinator));
+}
+
 beforeEach(() => {
   registeredInjection = undefined;
   reminderLive = false;
@@ -83,8 +94,10 @@ beforeEach(() => {
   busEvents = [];
   disposables = new DisposableStore();
   ix = disposables.add(new TestInstantiationService());
+  ix.set(ILogService, stubLog());
+  registerPermissionDependencies(ix);
   ix.stub(IFileSystemStorageService, new InMemoryStorageService());
-  ix.set(IAppendLogStore, new SyncDescriptor(AppendLogStore));
+  registerAppendLogStore(ix);
   ix.stub(IAgentReminderService, injectorStub);
   ix.stub(IBootstrapService, stubBootstrap('/tmp/kimi-home', bootstrapEnv));
   ix.set(IAgentStateService, new AgentStateService());
@@ -192,22 +205,22 @@ describe('AgentPermissionModeService (wire-backed)', () => {
 
     svc.setMode('auto');
     const autoReminder = await runRegisteredInjection();
-    expect(autoReminder).toContain('auto 权限模式已生效');
-    expect(autoReminder).toContain('`ExitPlanMode` 仍会等用户审阅计划');
+    expect(autoReminder).toContain('Auto permission mode is active');
+    expect(autoReminder).toContain('ExitPlanMode still waits for the user to review the plan');
     expect(autoReminder).not.toContain('approved automatically, without the user reviewing');
     expect(await runRegisteredInjection()).toBeUndefined();
 
     svc.setMode('manual');
-    expect(await runRegisteredInjection()).toContain('auto 权限模式已不再生效');
+    expect(await runRegisteredInjection()).toContain('Auto permission mode is no longer active');
   });
 
   it('re-announces auto mode after the live reminder is spliced out (compaction / undo)', async () => {
     svc.setMode('auto');
-    expect(await runRegisteredInjection()).toContain('auto 权限模式已生效');
+    expect(await runRegisteredInjection()).toContain('Auto permission mode is active');
     expect(await runRegisteredInjection()).toBeUndefined();
 
     spliceReminderOut();
-    expect(await runRegisteredInjection()).toContain('auto 权限模式已生效');
+    expect(await runRegisteredInjection()).toContain('Auto permission mode is active');
     expect(await runRegisteredInjection()).toBeUndefined();
   });
 
@@ -240,16 +253,16 @@ describe('AgentPermissionModeService (wire-backed)', () => {
         isNewTurn: true,
       });
 
-    expect(await run()).toContain('auto 权限模式已生效');
+    expect(await run()).toContain('Auto permission mode is active');
     expect(await run()).toBeUndefined();
     svc.setMode('manual');
-    expect(await run()).toContain('auto 权限模式已不再生效');
+    expect(await run()).toContain('Auto permission mode is no longer active');
   });
 
   it('replay rebuilds mode from a persisted record on a fresh dispatcher (silent)', async () => {
     const ix2 = disposables.add(new TestInstantiationService());
     ix2.stub(IFileSystemStorageService, new InMemoryStorageService());
-    ix2.set(IAppendLogStore, new SyncDescriptor(AppendLogStore));
+    registerAppendLogStore(ix2);
     const log2 = ix2.get(IAppendLogStore);
     registerTestAgentWire(ix2, testWireScope(SCOPE, 'permission-mode-replay'), {
       log: log2,
@@ -279,7 +292,8 @@ describe('AgentPermissionModeService (wire-backed)', () => {
     registeredInjection = undefined;
     const ix2 = disposables.add(new TestInstantiationService());
     ix2.stub(IFileSystemStorageService, new InMemoryStorageService());
-    ix2.set(IAppendLogStore, new SyncDescriptor(AppendLogStore));
+    registerAppendLogStore(ix2);
+    registerPermissionDependencies(ix2);
     ix2.stub(IAgentReminderService, injectorStub);
     ix2.stub(
       IBootstrapService,
@@ -304,7 +318,8 @@ describe('AgentPermissionModeService (wire-backed)', () => {
     registeredInjection = undefined;
     const ix2 = disposables.add(new TestInstantiationService());
     ix2.stub(IFileSystemStorageService, new InMemoryStorageService());
-    ix2.set(IAppendLogStore, new SyncDescriptor(AppendLogStore));
+    registerAppendLogStore(ix2);
+    registerPermissionDependencies(ix2);
     ix2.stub(IAgentReminderService, injectorStub);
     ix2.stub(
       IBootstrapService,
@@ -330,7 +345,8 @@ describe('AgentPermissionModeService (wire-backed)', () => {
     }): { readonly modes: IAgentPermissionModeService; readonly log: IAppendLogStore; readonly dispatcher: IEventDispatcher } {
       const ix2 = disposables.add(new TestInstantiationService());
       ix2.stub(IFileSystemStorageService, new InMemoryStorageService());
-      ix2.set(IAppendLogStore, new SyncDescriptor(AppendLogStore));
+      registerAppendLogStore(ix2);
+      registerPermissionDependencies(ix2);
       ix2.stub(IAgentReminderService, injectorStub);
       ix2.stub(IBootstrapService, stubBootstrap('/tmp/kimi-home', bootstrapEnv));
       ix2.stub(IConfigService, {

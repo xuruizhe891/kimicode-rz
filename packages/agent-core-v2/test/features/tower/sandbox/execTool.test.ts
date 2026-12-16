@@ -37,8 +37,8 @@ import { IAgentLifecycleService } from '#/session/agentLifecycle/agentLifecycle'
 import { ISessionActivityView } from '#/session/sessionActivity/sessionActivity';
 import { ISessionSubagentService, type AgentRunHandle } from '#/session/subagent/subagent';
 import { IWireService } from '#/wire/wire';
-import { ToolExecutor, isToolDetachAck, type LegacyToolAgentContext } from '#/tool/executor';
-import type { ExecutableToolContext, ExecutableToolResult } from '#/tool/toolContract';
+import { ToolExecutor, isToolDetachAck } from '@moonshot-ai/core/tool/tool-executor';
+import type { AgentToolContext } from '#/agent/toolExecutor/toolExecutor';
 
 import { stubFlag } from '../../../app/flag/stubs';
 import { stubAgentContext } from '../../../agent/agentContext/stubs';
@@ -48,7 +48,7 @@ import {
   testkitAgentFixtures,
   type TestAgentContext,
 } from '../../../harness';
-import { executeTool } from '../../../tools/fixtures/execute-tool';
+import { runNativeTool as executeTool, type NativeToolRunResult, type TestNativeToolContext } from '../../../tools/fixtures/execute-tool';
 
 const execFileAsync = promisify(execFile);
 
@@ -116,14 +116,14 @@ async function withTowerAgent(
   }
 }
 
-function outputText(result: ExecutableToolResult): string {
+function outputText(result: NativeToolRunResult): string {
   return typeof result.output === 'string'
     ? result.output
     : result.output.map((part) => (part.type === 'text' ? part.text : '')).join('');
 }
 
 function execContext(toolCallId = 'exec_1'): Pick<
-  ExecutableToolContext,
+  TestNativeToolContext<unknown>,
   'turnId' | 'toolCallId' | 'signal'
 > {
   return { turnId: 2, toolCallId, signal: new AbortController().signal };
@@ -157,7 +157,7 @@ describe('TowerExecTool', () => {
         ...execContext('exec_inactive'),
       });
       expect(inactiveCall.isError).toBe(true);
-      expect(outputText(inactiveCall)).toContain('tower 模式未生效');
+      expect(outputText(inactiveCall)).toContain('tower mode is not active');
 
       await tower.enter();
       await tower.exit();
@@ -201,9 +201,9 @@ describe('TowerExecTool', () => {
       const description = agent.get(ITowerExecTool).description;
       expect(description).toContain('findings: string');
       expect(description).toContain('checks?: string[]');
-      expect(description).toContain('是字符串,不是数组');
+      expect(description).toContain('NOT an array');
       expect(description).toContain('severity?: "low" | "medium" | "high" | "critical"');
-      expect(description).toContain('`suggested_fix` 必填');
+      expect(description).toContain('`suggested_fix` is required');
       expect(description).not.toContain('## Examples');
 
       const store = new TowerStore(repo);
@@ -496,7 +496,7 @@ describe('TowerExecTool', () => {
           const text = blockedResponse.content.map((part) => (part.type === 'text' ? part.text : '')).join('');
           const parsed = JSON.parse(text) as { ok: boolean; output: string };
           expect(parsed.ok).toBe(false);
-          expect(parsed.output).toContain('已被另一个 tower 合并或变基租用');
+          expect(parsed.output).toContain('leased by another tower merge/rebase');
         } finally {
           toolExecutor.release(blocked.taskId);
         }
@@ -533,7 +533,8 @@ describe('TowerExecTool', () => {
 
   it('still routes internal mutations through the permission gate in manual mode', async (context) => {
     const requestToolApproval = vi.fn(async () => ({
-      veto: { output: 'denied in test', isError: true as const },
+      kind: 'deny' as const,
+      result: { output: 'denied in test', isError: true as const },
     }));
     const approval = {
       _serviceBrand: undefined,
@@ -568,12 +569,14 @@ describe('TowerExecTool', () => {
       const [mission] = await store.plan([{ title: 'M1 worker flow', scope: ['src/**'], kind: 'survey' }]);
       await store.addWorktree(mission!.worktree, mission!.branch, 'main');
       const parentExecutor = agent.get(IAgentToolExecutorService);
-      const inner = new ToolExecutor<LegacyToolAgentContext>([]);
+      const inner = new ToolExecutor<AgentToolContext>([]);
       const workerExecutor: IAgentToolExecutorService = {
         _serviceBrand: undefined,
         executor: inner,
         registerHook: () => toDisposable(() => {}),
-        registerLegacyStarting: () => toDisposable(() => {}),
+        registerArgumentRewriter: () => toDisposable(() => {}),
+        registerPermitting: () => toDisposable(() => {}),
+        registerResultSettler: () => toDisposable(() => {}),
         handlers: () => parentExecutor.handlers(),
         handler: (taskId) => parentExecutor.handler(taskId),
         handlerForCall: (callId) => parentExecutor.handlerForCall(callId),
@@ -655,7 +658,7 @@ describe('TowerExecTool', () => {
       expect(state.missions.find((m) => m.id === mission!.id)?.status).toBe('completed');
       await wakeTurnEnded;
       expect(model.requests('main')).toHaveLength(1);
-      expect(model.requests('main')[0]!.userTextsSinceReply.join('\n')).toContain(`- ${mission!.id}: gate=就绪 理由=无`);
+      expect(model.requests('main')[0]!.userTextsSinceReply.join('\n')).toContain(`- ${mission!.id}: gate=READY reasons=none`);
     });
   });
 
@@ -1025,7 +1028,7 @@ describe('TowerExecTool', () => {
         };
         expect(parsed.spawns[0], text).toMatchObject({ ok: true, detached: true, agent: 'agent-fleet-1' });
         expect(parsed.spawns[1]?.ok, text).toBe(false);
-        expect(parsed.spawns[1]?.output, text).toContain('已有存活 worker "w-alpha"');
+        expect(parsed.spawns[1]?.output, text).toContain('already has live worker "w-alpha"');
         expect(parsed.spawns[2], text).toMatchObject({ ok: true, detached: true, agent: 'agent-fleet-2' });
         expect(parsed.owners).toEqual({ M1: 'w-alpha', M2: 'w-beta' });
         expect(parsed.gates).toEqual([
@@ -1079,7 +1082,7 @@ describe('TowerExecTool', () => {
         ...execContext(),
       });
       expect(inactive.isError).toBe(true);
-      expect(outputText(inactive)).toContain('tower 模式未生效');
+      expect(outputText(inactive)).toContain('tower mode is not active');
     });
   });
 
@@ -1104,7 +1107,7 @@ describe('TowerExecTool', () => {
       const directText = directResponse.content
         .map((part) => (part.type === 'text' ? part.text : ''))
         .join('');
-      expect(directText).toContain('TowerSpawn 已不再是工具');
+      expect(directText).toContain('TowerSpawn is no longer a tool');
       expect(directText).toContain('TowerExec');
 
       const viaSandbox = await executeTool(execTool, {

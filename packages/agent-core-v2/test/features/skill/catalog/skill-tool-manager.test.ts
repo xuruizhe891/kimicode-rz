@@ -153,7 +153,7 @@ describe('ToolManager SkillTool registration with inline skills', () => {
     expect(skillInfo).toMatchObject({ name: 'Skill', active: true, source: 'builtin' });
     expect(skillTool).toMatchObject({
       name: 'Skill',
-      description: expect.stringContaining('调用当前 skill 清单里已注册的一个 skill'),
+      description: expect.stringContaining('Invoke a registered skill'),
     });
   });
 });

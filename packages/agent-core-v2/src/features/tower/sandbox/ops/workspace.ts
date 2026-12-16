@@ -1,12 +1,28 @@
+import type {
+  ToolExecuteContext,
+  ToolPrepareContext,
+  ToolPreparation,
+  ToolReturn,
+} from '@moonshot-ai/core/tool/types';
 import { IAgentScopeContext } from '#/agent/scopeContext/scopeContext';
-import { IAgentToolExecutorService } from '#/agent/toolExecutor/toolExecutor';
+import {
+  type AgentCoreTool,
+  type AgentToolContext,
+  type AgentToolFields,
+  IAgentToolExecutorService,
+} from '#/agent/toolExecutor/toolExecutor';
+import {
+  failedToolReturn,
+  syntheticToolFailure,
+  textToolReturn,
+  type AgentToolPrepared,
+} from '#/agent/toolExecutor/toolPrepared';
+import { mainAgentOnlyPreparation } from '#/agent/tools/mainAgentOnly';
 import { ISessionManager } from '#/app/sessionManager/sessionManager';
 import type { TowerReanchorMissionDigest } from '#/features/tower/protocol/index';
 import { IAgentTowerService } from '#/features/tower/tower';
-import { MAIN_AGENT_ID } from '#/session/agentLifecycle/agentLifecycle';
 import { ISessionContext } from '#/session/sessionContext/sessionContext';
 import { toInputJsonSchema } from '#/tool/input-schema';
-import type { ExecutableTool, ToolExecution } from '#/tool/toolContract';
 
 import {
   TowerInitInputSchema,
@@ -21,13 +37,14 @@ import {
   newTowerStore,
   runningTowerAgentIds,
   runTowerTool,
+  towerOpPreparation,
   TOWER_MAIN_AGENT_ONLY,
   TOWER_MODE_USER_ENABLED_ONLY,
 } from './support';
 
-export class TowerInitOp implements ExecutableTool<TowerInitInput> {
+export class TowerInitOp implements AgentCoreTool<TowerInitInput> {
   readonly name = 'TowerInit' as const;
-  readonly description = '初始化 tower 工作区,或把工作区改设到新位置';
+  readonly description = 'Initialize or re-anchor the tower workspace';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerInitInputSchema);
 
   constructor(
@@ -37,89 +54,80 @@ export class TowerInitOp implements ExecutableTool<TowerInitInput> {
     @IAgentScopeContext private readonly scopeContext: IAgentScopeContext,
   ) {}
 
-  resolveExecution(args: TowerInitInput): ToolExecution {
-    if (this.scopeContext.agentId !== MAIN_AGENT_ID) {
-      return {
-        isError: true,
-        output: TOWER_MAIN_AGENT_ONLY,
-      };
-    }
-    if (!this.tower.isActive) {
-      return {
-        isError: true,
-        output: TOWER_MODE_USER_ENABLED_ONLY,
-      };
-    }
-    return {
-      description: '正在初始化 tower 工作区',
-      approvalRule: this.name,
-      execute: () =>
-        runTowerTool(async () => {
-          const store = newTowerStore(this.sessionContext);
-          await assertNoConflictingLiveTowerOwner(
-            store,
-            this.sessionContext,
-            this.sessions,
-            (owner) =>
-              `工作区 tower 由一个存活会话拥有(${owner}) —— 接管它会退役该会话的名册。请从那个会话使用 tower,或先关闭它。`,
-          );
-          const result = await store.init(this.sessionContext.sessionId, args.base);
-          return {
-            output: [
-              result.created
-                ? 'tower 工作区已初始化'
-                : 'tower 工作区已初始化 —— 保留现有状态',
-              `base 分支:${result.base}`,
-              ...(result.rebasedFrom !== undefined
-                ? [
-                    `base 已从 "${result.rebasedFrom}" 改设到 "${result.base}" —— 未关闭任务现在按 "${result.base}" 评估`,
-                  ]
-                : []),
-              ...(result.rebaseDigest?.missions.map(reanchorMissionLine) ?? []),
-              ...(result.checkout !== result.base
-                ? [
-                    result.checkout === 'HEAD'
-                      ? `提示:主检出处于游离 HEAD 状态 —— 在检出 base 之前,合并保持阻塞(git checkout ${result.base})`
-                      : `提示:主检出位于 "${result.checkout}",不是 base "${result.base}" —— 在切换过去之前,合并保持阻塞(git checkout ${result.base})`,
-                  ]
-                : []),
-              '工作区:.tower/(comms 在 .tower/comms/ 下,工作树在 .tower/worktrees/ 下)',
-              ...(result.openMissions.length > 0
-                ? [
-                    `从之前会话遗留的未关闭任务:${result.openMissions.join(', ')} —— 它们的范围仍被预留。继续它们(用 tower.spawn 派发新的 worker),或者——当它们属于无关的早期任务时——先放弃它们(tower.mission({ id, status: "abandoned" })),以便新计划可以使用那些文件。`,
-                  ]
-                : []),
-              ...(result.retiredAgents.length > 0
-                ? [
-                    `从之前的会话接管 —— 已退役其过期名册条目:${result.retiredAgents.join(', ')}。` +
-                      '它们的 agent 属于已结束的会话,无法恢复;任务与工作树会保留——用 tower.spawn 派发新的 worker 继续。',
-                  ]
-                : []),
-              '',
-              'tower 模式已生效,tower 工具集已启用。',
-              '下一步:用 tower.plan 拆分工作(每个互不重叠的文件范围一个任务),然后为每个任务 tower.spawn 一个 worker。为它们的分支指派独立 reviewer,并且只有在干净评审的合并结论为 "merge" 之后,才用 tower.merge 合并。',
-            ].join('\n'),
-          };
-        }),
-    };
+  prepare(_context: ToolPrepareContext<TowerInitInput>): ToolPreparation<AgentToolPrepared> {
+    const mainOnly = mainAgentOnlyPreparation(this.scopeContext, TOWER_MAIN_AGENT_ONLY, { approvalRule: this.name });
+    if (mainOnly !== undefined) return mainOnly;
+    if (!this.tower.isActive) return syntheticToolFailure(TOWER_MODE_USER_ENABLED_ONLY, { approvalRule: this.name });
+    return towerOpPreparation(this.name, 'Initializing tower workspace');
+  }
+
+  execute(
+    ctx: ToolExecuteContext<TowerInitInput, AgentToolContext, AgentToolFields, AgentToolPrepared>,
+  ): Promise<ToolReturn> {
+    const { args } = ctx;
+    return runTowerTool(async () => {
+      const store = newTowerStore(this.sessionContext);
+      await assertNoConflictingLiveTowerOwner(
+        store,
+        this.sessionContext,
+        this.sessions,
+        (owner) =>
+          `tower workspace is owned by a live session (${owner}) — adopting it would retire that session's roster. Use the tower from that session, or close it first.`,
+      );
+      const result = await store.init(this.sessionContext.sessionId, args.base);
+      return textToolReturn([
+        result.created
+          ? 'tower workspace initialized'
+          : 'tower workspace already initialized — existing state preserved',
+        `base branch: ${result.base}`,
+        ...(result.rebasedFrom !== undefined
+          ? [
+              `base re-anchored from "${result.rebasedFrom}" to "${result.base}" — open missions now evaluate against "${result.base}"`,
+            ]
+          : []),
+        ...(result.rebaseDigest?.missions.map(reanchorMissionLine) ?? []),
+        ...(result.checkout !== result.base
+          ? [
+              result.checkout === 'HEAD'
+                ? `note: the main checkout is in a detached HEAD state — merges stay blocked until the base is checked out (git checkout ${result.base})`
+                : `note: the main checkout is on "${result.checkout}", not base "${result.base}" — merges stay blocked until it is switched over (git checkout ${result.base})`,
+            ]
+          : []),
+        'workspace: .tower/ (comms under .tower/comms/, worktrees under .tower/worktrees/)',
+        ...(result.openMissions.length > 0
+          ? [
+              `carried-over open missions: ${result.openMissions.join(', ')} — their scopes are still reserved. Continue them (tower.spawn fresh workers), or — when they belong to an unrelated earlier task — abandon them first (tower.mission({ id, status: "abandoned" })) so a new plan can use those files.`,
+            ]
+          : []),
+        ...(result.retiredAgents.length > 0
+          ? [
+              `adopted from a previous session — retired its stale roster entries: ${result.retiredAgents.join(', ')}. ` +
+                'Their agents belong to the dead session and cannot be resumed; missions and worktrees are preserved — tower.spawn fresh workers to continue them.',
+            ]
+          : []),
+        '',
+        'Tower mode is active and the tower tool set is enabled.',
+        'Next: split the work with tower.plan (one mission per disjoint file scope), then tower.spawn a worker per mission. Assign independent reviewers for their branches, and merge with tower.merge only after a clean review with merge verdict "merge".',
+      ].join('\n'));
+    });
   }
 }
 
 function reanchorMissionLine(mission: TowerReanchorMissionDigest): string {
-  const prefix = `任务 ${mission.id}(${mission.branch}):${mission.relation}`;
+  const prefix = `mission ${mission.id} (${mission.branch}): ${mission.relation}`;
   switch (mission.relation) {
     case 'up-to-date':
-      return `${prefix} —— 该分支已包含新的 base tip;这次改设不需要变基`;
+      return `${prefix} — the branch already contains the new base tip; no rebase is required by this re-anchor`;
     case 'stale':
-      return `${prefix} —— 新的 base 不是该分支 tip 的祖先;合并之前运行 tower.rebase({ mission: "${mission.id}" })`;
+      return `${prefix} — the new base is not an ancestor of this branch tip; run tower.rebase({ mission: "${mission.id}" }) before merging`;
     case 'no-branch':
-      return `${prefix} —— 分支尚不存在;先派发,再在合并前评估它的关系`;
+      return `${prefix} — no branch exists yet; spawn first, then evaluate its relation before merging`;
   }
 }
 
-export class TowerPlanOp implements ExecutableTool<TowerPlanInput> {
+export class TowerPlanOp implements AgentCoreTool<TowerPlanInput> {
   readonly name = 'TowerPlan' as const;
-  readonly description = '规划 tower 任务';
+  readonly description = 'Plan tower missions';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerPlanInputSchema);
 
   constructor(
@@ -128,49 +136,42 @@ export class TowerPlanOp implements ExecutableTool<TowerPlanInput> {
     @IAgentScopeContext private readonly scopeContext: IAgentScopeContext,
   ) {}
 
-  resolveExecution(args: TowerPlanInput): ToolExecution {
-    if (this.scopeContext.agentId !== MAIN_AGENT_ID) {
-      return {
-        isError: true,
-        output: TOWER_MAIN_AGENT_ONLY,
-      };
-    }
-    return {
-      description: `正在规划 ${String(args.missions.length)} 个 tower 任务`,
-      approvalRule: this.name,
-      execute: () =>
-        runTowerTool(async () => {
-          if (!this.tower.isActive) {
-            return {
-              output: TOWER_MODE_USER_ENABLED_ONLY,
-              isError: true,
-            };
-          }
-          const store = newTowerStore(this.sessionContext);
-          const missions = await store.plan(args.missions);
-          const rows = missions.map(
-            (m) =>
-              `| ${m.id} | ${m.title} | ${m.kind} | ${m.branch} | ${m.worktree} | ${m.scope.join(', ')} |`,
-          );
-          return {
-            output: [
-              `已规划 ${String(missions.length)} 个任务:`,
-              '',
-              '| ID | 任务 | 类型 | 分支 | 工作树 | 范围 |',
-              '| -- | ------- | ---- | ------ | -------- | ----- |',
-              ...rows,
-              '',
-              '下一步:为每个任务 tower.spawn 一个 worker(worker 会自动获得其工作树路径与任务书)。build 任务还需要独立 reviewer。artifact 任务改为展示其关键产物,由 tower 记录对整个已提交 tip 的验收,然后才能 tower.merge。survey 任务不需要 reviewer —— 它们以零差异的 tower.merge 关闭。',
-            ].join('\n'),
-          };
-        }),
-    };
+  prepare({ args }: ToolPrepareContext<TowerPlanInput>): ToolPreparation<AgentToolPrepared> {
+    const mainOnly = mainAgentOnlyPreparation(this.scopeContext, TOWER_MAIN_AGENT_ONLY, { approvalRule: this.name });
+    if (mainOnly !== undefined) return mainOnly;
+    return towerOpPreparation(this.name, `Planning ${String(args.missions.length)} tower mission(s)`);
+  }
+
+  execute(
+    ctx: ToolExecuteContext<TowerPlanInput, AgentToolContext, AgentToolFields, AgentToolPrepared>,
+  ): Promise<ToolReturn> {
+    const { args } = ctx;
+    return runTowerTool(async () => {
+      if (!this.tower.isActive) {
+        return failedToolReturn(TOWER_MODE_USER_ENABLED_ONLY);
+      }
+      const store = newTowerStore(this.sessionContext);
+      const missions = await store.plan(args.missions);
+      const rows = missions.map(
+        (m) =>
+          `| ${m.id} | ${m.title} | ${m.kind} | ${m.branch} | ${m.worktree} | ${m.scope.join(', ')} |`,
+      );
+      return textToolReturn([
+        `planned ${String(missions.length)} mission(s):`,
+        '',
+        '| ID | Mission | Kind | Branch | Worktree | Scope |',
+        '| -- | ------- | ---- | ------ | -------- | ----- |',
+        ...rows,
+        '',
+        'Next: tower.spawn one worker per mission (workers get their worktree path and mission briefing automatically). Build missions also need independent reviewers. Artifact missions instead present their key artifacts for tower-recorded acceptance of the entire committed tip before tower.merge. Survey missions need no reviewer — they close with a zero-diff tower.merge.',
+      ].join('\n'));
+    });
   }
 }
 
-export class TowerTeardownOp implements ExecutableTool<TowerTeardownInput> {
+export class TowerTeardownOp implements AgentCoreTool<TowerTeardownInput> {
   readonly name = 'TowerTeardown' as const;
-  readonly description = '拆除 tower 工作区';
+  readonly description = 'Tear down the tower workspace';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerTeardownInputSchema);
 
   constructor(
@@ -180,44 +181,41 @@ export class TowerTeardownOp implements ExecutableTool<TowerTeardownInput> {
     @IAgentToolExecutorService private readonly tasks: IAgentToolExecutorService,
   ) {}
 
-  resolveExecution(args: TowerTeardownInput): ToolExecution {
-    if (this.scopeContext.agentId !== MAIN_AGENT_ID) {
-      return {
-        isError: true,
-        output: TOWER_MAIN_AGENT_ONLY,
-      };
-    }
-    return {
-      description: `正在拆除 tower 工作区${args.dry_run === true ? '(试运行)' : args.force === true ? '(强制)' : ''}`,
-      approvalRule: this.name,
-      execute: () =>
-        runTowerTool(async () => {
-          const store = newTowerStore(this.sessionContext);
-          await assertNoConflictingLiveTowerOwner(
-            store,
-            this.sessionContext,
-            this.sessions,
-            (owner) =>
-              `工作区 tower 由一个存活会话拥有(${owner}) —— 拆除它会拆散该会话的集群。请从那个会话使用 tower.teardown,或先关闭它。`,
-          );
-          const liveAgentIds = runningTowerAgentIds(this.tasks);
-          const report = await store.teardown({
-            force: args.force,
-            exclude: args.exclude,
-            dryRun: args.dry_run,
-            liveAgentIds,
-          });
-          return {
-            output: [
-              args.dry_run === true
-                ? 'tower 拆除(试运行 —— 未改动任何内容):'
-                : 'tower 拆除:',
-              ...report.map((line) => `- ${line}`),
-              '',
-              'tower 模式保持开启——下一个目标从 tower.init() 开始,使用者可用 /tower off 关闭该模式。.tower/comms/(状态、收件箱、发现、评审、活动日志)作为审计记录保留——只有确定时才手工删除。',
-            ].join('\n'),
-          };
-        }),
-    };
+  prepare({ args }: ToolPrepareContext<TowerTeardownInput>): ToolPreparation<AgentToolPrepared> {
+    const mainOnly = mainAgentOnlyPreparation(this.scopeContext, TOWER_MAIN_AGENT_ONLY, { approvalRule: this.name });
+    if (mainOnly !== undefined) return mainOnly;
+    const suffix = args.dry_run === true ? ' (dry run)' : args.force === true ? ' (force)' : '';
+    return towerOpPreparation(this.name, `Tearing down tower workspace${suffix}`);
+  }
+
+  execute(
+    ctx: ToolExecuteContext<TowerTeardownInput, AgentToolContext, AgentToolFields, AgentToolPrepared>,
+  ): Promise<ToolReturn> {
+    const { args } = ctx;
+    return runTowerTool(async () => {
+      const store = newTowerStore(this.sessionContext);
+      await assertNoConflictingLiveTowerOwner(
+        store,
+        this.sessionContext,
+        this.sessions,
+        (owner) =>
+          `tower workspace is owned by a live session (${owner}) — tearing it down would dismantle that session's fleet. Use tower.teardown from that session, or close it first.`,
+      );
+      const liveAgentIds = runningTowerAgentIds(this.tasks);
+      const report = await store.teardown({
+        force: args.force,
+        exclude: args.exclude,
+        dryRun: args.dry_run,
+        liveAgentIds,
+      });
+      return textToolReturn([
+        args.dry_run === true
+          ? 'tower teardown (dry run — nothing was changed):'
+          : 'tower teardown:',
+        ...report.map((line) => `- ${line}`),
+        '',
+        'Tower mode stays active — the next objective starts with tower.init(), and the human can turn the mode off with /tower off. .tower/comms/ (state, inbox, findings, reviews, activity log) is kept as the audit trail — remove it by hand only if you are sure.',
+      ].join('\n'));
+    });
   }
 }

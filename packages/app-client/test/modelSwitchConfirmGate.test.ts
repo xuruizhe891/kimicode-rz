@@ -172,8 +172,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'old',
-      hint: '缓存提示。',
-      warning: '高速提示。',
+      hint: 'Cache note.',
+      warning: 'Highspeed note.',
     });
     expect(gate.updateSession).not.toHaveBeenCalled();
 
@@ -268,8 +268,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: '高速提示。',
-      warning: '旧会话警告。',
+      hint: 'Highspeed note.',
+      warning: 'Old-session warning.',
     });
     gate.msc.settle('continue');
     await p;
@@ -289,8 +289,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: '高速提示。',
-      warning: '旧会话警告。',
+      hint: 'Highspeed note.',
+      warning: 'Old-session warning.',
     });
     expect(gate.models.draftModel).toBe('kimi-code/k3');
     gate.msc.settle('continue');
@@ -309,7 +309,7 @@ describe('model switch confirm gate', () => {
     const p = gate.client.selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: '高速提示。' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: 'Highspeed note.' });
     });
     expect(clientApiMock.getConfig).toHaveBeenCalled();
     expect(clientApiMock.getClientConfig).toHaveBeenCalled();
@@ -365,7 +365,7 @@ describe('model switch confirm gate', () => {
     const p = gate.client.selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: '缓存提示。' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: 'Cache note.' });
     });
     gate.msc.settle('cancel');
     await p;
@@ -375,7 +375,7 @@ describe('model switch confirm gate', () => {
   it('switches only after the compaction completes', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -390,43 +390,110 @@ describe('model switch confirm gate', () => {
     );
   });
 
-  it('flushes queued prompts only after the post-compaction model switch is applied', async () => {
+  it('does not queue a pre-switch compaction behind queued prompts that would run on the old model', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
-    clientApiMock.submitPrompt = vi.fn(async () => ({ promptId: 'p1', userMessageId: 'm1', status: 'running' }));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'queue' as const, promptId: 'cmd_compact' }));
     const { promptStore } = await import('../src/stores/prompt');
-    const { connectEventsIfNeeded } = await import('../src/client/useKimiWebClient');
-    connectEventsIfNeeded();
+    const { warningsStore } = await import('../src/stores/warnings');
+    promptStore().queueBySession = {
+      'sess-1': [{ promptId: 'p_queued', content: [{ type: 'text', text: 'follow up' }], createdAt: '2026-11-06T00:00:00.000Z' }],
+    };
 
-    promptStore().queuedBySession = { 'sess-1': [{ text: 'follow up', attachments: undefined }] } as never;
-    promptStore().holdCompactFlush('sess-1');
-    promptStore().noteCompactionStarted('sess-1');
+    try {
+      const p = gate.client.selectModel('kimi-code/k3-256k');
+      gate.msc.settle('compact');
+      await p;
+      expect(clientApiMock.compactSession).not.toHaveBeenCalled();
+      expect(gate.updateSession).not.toHaveBeenCalled();
+      expect(warningsStore().warnings.length).toBeGreaterThan(0);
+    } finally {
+      promptStore().queueBySession = {};
+    }
+  });
 
-    const p = gate.client.selectModel('kimi-code/k3-256k');
-    gate.msc.settle('compact');
-    await vi.waitFor(() => expect(gate.msc.hasCompactionWait('sess-1')).toBe(true));
-    expect(clientApiMock.compactSession).not.toHaveBeenCalled();
+  it('holds prompts submitted during compact-then-switch until the model update completes', async () => {
+    const gate = await freshGate();
+    activateSession(gate);
+    const { promptStore } = await import('../src/stores/prompt');
+    const order: string[] = [];
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
+    clientApiMock.submitPrompt = vi.fn(async (_sid: string, req: { promptId: string }) => {
+      order.push('submit');
+      return { promptId: req.promptId, userMessageId: req.promptId, acceptedAs: 'turn' as const, status: 'running' as const };
+    });
+    let releaseModelUpdate!: (value: Record<string, never>) => void;
+    const updateSession = vi.fn(() => {
+      order.push('update-model');
+      return new Promise<Record<string, never>>((resolve) => {
+        releaseModelUpdate = resolve;
+      });
+    });
+    clientApiMock.updateSession = updateSession;
 
-    promptStore().noteCompactionSettled('sess-1');
-    gate.msc.noteCompactionSettled('sess-1', 'completed');
-    await p;
+    try {
+      const p = gate.client.selectModel('kimi-code/k3-256k');
+      gate.msc.settle('compact');
+      await vi.waitFor(() => expect(clientApiMock.compactSession).toHaveBeenCalled());
 
-    expect(gate.updateSession).toHaveBeenCalledWith(
-      'sess-1',
-      expect.objectContaining({ model: 'kimi-code/k3-256k' }),
-    );
-    const submitPrompt = clientApiMock.submitPrompt as ReturnType<typeof vi.fn>;
-    await vi.waitFor(() => expect(submitPrompt).toHaveBeenCalled());
-    expect(gate.updateSession.mock.invocationCallOrder[0]!).toBeLessThan(
-      submitPrompt.mock.invocationCallOrder[0]!,
-    );
+      await expect(gate.client.sendPrompt(gate.client.createPromptEnvelope({ text: 'follow up' }))).resolves.toBe('queued');
+      await expect(gate.client.steerPrompt(gate.client.createPromptEnvelope({ text: 'steer while compacting' }))).resolves.toBe('queued');
+      expect(clientApiMock.submitPrompt).not.toHaveBeenCalled();
+      expect((promptStore().queuedBySession['sess-1'] ?? []).map((entry) => entry.text)).toEqual([
+        'follow up',
+        'steer while compacting',
+      ]);
+
+      promptStore().noteCompactionSettled('sess-1');
+      gate.msc.noteCompactionSettled('sess-1', 'completed');
+      await vi.waitFor(() => expect(updateSession).toHaveBeenCalled());
+      expect(clientApiMock.submitPrompt).not.toHaveBeenCalled();
+
+      releaseModelUpdate({});
+      await expect(p).resolves.toBe(true);
+      await vi.waitFor(() => expect(clientApiMock.submitPrompt).toHaveBeenCalledTimes(1));
+      expect(order).toEqual(['update-model', 'submit']);
+      expect(gate.msc.holdsPromptQueue('sess-1')).toBe(false);
+    } finally {
+      promptStore().queuedBySession = {};
+    }
+  });
+
+  it('releases the prompt queue hold when compact-then-switch is cancelled', async () => {
+    const gate = await freshGate();
+    activateSession(gate);
+    const { promptStore } = await import('../src/stores/prompt');
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
+    clientApiMock.submitPrompt = vi.fn(async (_sid: string, req: { promptId: string }) => ({
+      promptId: req.promptId,
+      userMessageId: req.promptId,
+      acceptedAs: 'turn' as const,
+      status: 'running' as const,
+    }));
+
+    try {
+      const p = gate.client.selectModel('kimi-code/k3-256k');
+      gate.msc.settle('compact');
+      await vi.waitFor(() => expect(clientApiMock.compactSession).toHaveBeenCalled());
+
+      await expect(gate.client.sendPrompt(gate.client.createPromptEnvelope({ text: 'follow up' }))).resolves.toBe('queued');
+      expect(clientApiMock.submitPrompt).not.toHaveBeenCalled();
+
+      promptStore().noteCompactionSettled('sess-1');
+      gate.msc.noteCompactionSettled('sess-1', 'cancelled');
+      await expect(p).resolves.toBe(false);
+      expect(gate.updateSession).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(clientApiMock.submitPrompt).toHaveBeenCalledTimes(1));
+      expect(gate.msc.holdsPromptQueue('sess-1')).toBe(false);
+    } finally {
+      promptStore().queuedBySession = {};
+    }
   });
 
   it('keeps the model unchanged when the compaction is cancelled', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -446,7 +513,7 @@ describe('model switch confirm gate', () => {
     clientApiMock.compactSession = vi.fn(async () => {
       calls += 1;
       if (calls > 1) throw new Error('already compacting');
-      return {};
+      return { acceptedAs: 'compact' as const, promptId: 'cmd_compact' };
     });
 
     const first = gate.client.selectModel('kimi-code/k3-256k');
@@ -499,7 +566,7 @@ describe('model switch confirm gate', () => {
   it('does not apply the switch when a newer selection superseded it during compaction', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const first = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -519,7 +586,7 @@ describe('model switch confirm gate', () => {
   it('stays silent when a superseded compaction wait settles without completing', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
     const { warningsStore } = await import('../src/stores/warnings');
 
     const first = gate.client.selectModel('kimi-code/k3-256k');
@@ -539,7 +606,7 @@ describe('model switch confirm gate', () => {
   it('does not act when the active session changed while the dialog was open', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     activateSession(gate, { id: 'sess-2' });
@@ -554,7 +621,7 @@ describe('model switch confirm gate', () => {
     const gate = await freshGate();
     const first = activateSession(gate);
     gate.sessions.setSessions([first, makeSession({ id: 'sess-2' })]);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
     const { warningsStore } = await import('../src/stores/warnings');
     warningsStore().resetWarnings();
 
@@ -579,42 +646,11 @@ describe('model switch confirm gate', () => {
     ).toHaveLength(0);
   });
 
-  it('flushes queued prompts on the original session after switching away during compaction', async () => {
-    const gate = await freshGate();
-    const first = activateSession(gate);
-    gate.sessions.setSessions([first, makeSession({ id: 'sess-2' })]);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
-    clientApiMock.submitPrompt = vi.fn(async () => ({ promptId: 'p1', userMessageId: 'm1', status: 'running' }));
-    const { promptStore } = await import('../src/stores/prompt');
-    const { connectEventsIfNeeded } = await import('../src/client/useKimiWebClient');
-    connectEventsIfNeeded();
-
-    promptStore().queuedBySession = { 'sess-1': [{ text: 'follow up', attachments: undefined }] } as never;
-    promptStore().holdCompactFlush('sess-1');
-    promptStore().noteCompactionStarted('sess-1');
-
-    const p = gate.client.selectModel('kimi-code/k3-256k');
-    gate.msc.settle('compact');
-    await vi.waitFor(() => expect(gate.msc.hasCompactionWait('sess-1')).toBe(true));
-
-    gate.sessions.setActiveSessionId('sess-2');
-    promptStore().noteCompactionSettled('sess-1');
-    gate.msc.noteCompactionSettled('sess-1', 'completed');
-    await p;
-
-    const submitPrompt = clientApiMock.submitPrompt as ReturnType<typeof vi.fn>;
-    await vi.waitFor(() => expect(submitPrompt).toHaveBeenCalled());
-    expect(submitPrompt.mock.calls[0]?.[0]).toBe('sess-1');
-    expect(gate.updateSession.mock.invocationCallOrder[0]!).toBeLessThan(
-      submitPrompt.mock.invocationCallOrder[0]!,
-    );
-  });
-
   it('does not supersede a pending compaction switch when another session selects a model', async () => {
     const gate = await freshGate();
     const first = activateSession(gate);
     gate.sessions.setSessions([first, makeSession({ id: 'sess-2' })]);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -642,7 +678,7 @@ describe('model switch confirm gate', () => {
     const gate = await freshGate();
     const first = activateSession(gate);
     gate.sessions.setSessions([first, makeSession({ id: 'sess-2' })]);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -667,7 +703,7 @@ describe('model switch confirm gate', () => {
     const gate = await freshGate();
     const first = activateSession(gate);
     gate.sessions.setSessions([first, makeSession({ id: 'sess-2' })]);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
     const { warningsStore } = await import('../src/stores/warnings');
     warningsStore().resetWarnings();
 
@@ -701,7 +737,7 @@ describe('model switch confirm gate', () => {
     const gate = await freshGate();
     const first = activateSession(gate);
     gate.sessions.setSessions([first, makeSession({ id: 'sess-2' })]);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -719,7 +755,7 @@ describe('model switch confirm gate', () => {
   it('does not overwrite a newer model synced from the server while compacting in the foreground', async () => {
     const gate = await freshGate();
     activateSession(gate);
-    clientApiMock.compactSession = vi.fn(async () => ({}));
+    clientApiMock.compactSession = vi.fn(async () => ({ acceptedAs: 'compact' as const, promptId: 'cmd_compact' }));
 
     const p = gate.client.selectModel('kimi-code/k3-256k');
     gate.msc.settle('compact');
@@ -769,8 +805,8 @@ describe('effort switch confirm gate', () => {
       fromEffort: 'high',
       toEffort: 'max',
       sessionType: 'old',
-      hint: '思考强度提示。',
-      warning: '思考强度警告。',
+      hint: 'Effort hint.',
+      warning: 'Effort warning.',
     });
     expect(cancelled.client.thinking.value).toBe('high');
     cancelled.effort.settle('cancel');
@@ -807,8 +843,8 @@ describe('effort switch confirm gate', () => {
 
     expect(gate.effort.pending).toMatchObject({
       sessionType: 'new',
-      hint: '思考强度提示。',
-      warning: '思考强度警告。',
+      hint: 'Effort hint.',
+      warning: 'Effort warning.',
     });
     gate.effort.settle('cancel');
     await pending;

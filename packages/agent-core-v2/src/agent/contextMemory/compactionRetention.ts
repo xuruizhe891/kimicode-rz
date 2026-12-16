@@ -19,11 +19,11 @@ import type { ContextMessage, PromptOrigin } from './types';
 
 export const COMPACT_USER_MESSAGE_MAX_TOKENS = 20_000;
 export const COMPACT_USER_MESSAGE_HEAD_TOKENS = 2_000;
-export const COMPACT_USER_MESSAGE_KEEP_TOKENS = 0;
 export const COMPACTION_ELISION_VARIANT = 'compaction_elision';
 export const COMPACTION_SUFFIX_ELISION_VARIANT = 'compaction_suffix_elision';
 export const HEAD_TAIL_RETENTION_STRATEGY_ID = 'head-tail-v1';
 
+const COMPACT_USER_MESSAGE_TAIL_TOKENS = COMPACT_USER_MESSAGE_MAX_TOKENS - COMPACT_USER_MESSAGE_HEAD_TOKENS;
 const MIN_TRUNCATED_INPUT_BUDGET_TOKENS = 192;
 const TRUNCATION_NOTICE_SLACK_TOKENS = 256;
 
@@ -92,8 +92,8 @@ const legacyUnversionedRetention: CompactionRetentionStrategy = {
   retain(input) {
     const selection = selectLegacyTruncatedUserMessages(
       collectCompactableUserMessages(input.history.slice(0, input.compactedCount)),
-      COMPACT_USER_MESSAGE_KEEP_TOKENS,
-      COMPACT_USER_MESSAGE_KEEP_TOKENS,
+      COMPACT_USER_MESSAGE_MAX_TOKENS,
+      COMPACT_USER_MESSAGE_HEAD_TOKENS,
       input.estimate.message,
     );
     const elision = selection.elided ? createCompactionElisionMessage(selection.omittedTokens) : undefined;
@@ -125,20 +125,63 @@ function retainHeadTail(input: CompactionRetentionInput): CompactionRetentionRes
     ? Math.max(0, input.maxTokens - summaryTokens)
     : Number.POSITIVE_INFINITY;
 
-  const selection = selectCompactionUserMessages(
-    collectCompactableUserMessages(prefix),
-    COMPACT_USER_MESSAGE_KEEP_TOKENS,
-    COMPACT_USER_MESSAGE_KEEP_TOKENS,
+  if (droppedCount === 0 && available >= COMPACT_USER_MESSAGE_MAX_TOKENS + input.estimate.messages(suffix)) {
+    const selection = selectCompactionUserMessages(
+      collectCompactableUserMessages(prefix),
+      COMPACT_USER_MESSAGE_MAX_TOKENS,
+      COMPACT_USER_MESSAGE_HEAD_TOKENS,
+      input.estimate.message,
+    );
+    return {
+      beforeSummary: withUserElision(selection, false),
+      afterSummary: suffix,
+      keptUserMessageCount: selection.head.length + selection.tail.length,
+      keptHeadUserMessageCount: selection.elided ? selection.head.length : undefined,
+    };
+  }
+
+  const unsummarized = takeUnsummarizedLeadingMessages(
+    collectCompactableUserMessages(prefix.slice(0, droppedCount)),
+    available,
     input.estimate.message,
   );
-  const beforeSummary = withUserElision(selection, droppedCount > 0);
+  const summarizedUsers = collectCompactableUserMessages(prefix.slice(droppedCount));
+  const firstUser = droppedCount === 0 ? summarizedUsers[0] : undefined;
+  const laterUsers = firstUser === undefined ? summarizedUsers : summarizedUsers.slice(1);
+  const firstUserTokens = firstUser === undefined ? 0 : input.estimate.message(firstUser);
+  const head = takePinnedLeadingMessages(
+    laterUsers,
+    available - unsummarized.usedTokens - firstUserTokens,
+    input.estimate.message,
+  );
+  const headMessages = firstUser === undefined ? head.messages : [firstUser, ...head.messages];
+  const headUsedTokens = firstUserTokens + head.usedTokens;
   const suffixSpan = retainSuffixMessages(
     suffix,
-    Math.max(0, available - input.estimate.messages(beforeSummary)),
+    Math.max(0, available - unsummarized.usedTokens - headUsedTokens),
     input.estimate,
   );
+  const tail = takeTrailingMessages(
+    laterUsers.slice(head.messages.length),
+    Math.min(
+      COMPACT_USER_MESSAGE_TAIL_TOKENS,
+      Math.max(0, available - unsummarized.usedTokens - headUsedTokens - suffixSpan.usedTokens),
+    ),
+    input.estimate.message,
+  );
+
+  const summarizedTotal = sumTokens(summarizedUsers, input.estimate.message);
+  const omittedSummarizedTokens = Math.max(0, summarizedTotal - headUsedTokens - tail.usedTokens);
+  const omittedCount = unsummarized.omittedCount +
+    (laterUsers.length - head.messages.length - tail.messages.length);
+  const selection: CompactionUserSelection<ContextMessage> = {
+    head: [...unsummarized.messages, ...headMessages],
+    tail: tail.messages,
+    elided: omittedCount > 0 || unsummarized.omittedTokens + omittedSummarizedTokens > 0,
+    omittedTokens: unsummarized.omittedTokens + omittedSummarizedTokens,
+  };
   return {
-    beforeSummary,
+    beforeSummary: withUserElision(selection, unsummarized.omittedCount > 0),
     afterSummary: suffixSpan.messages,
     keptUserMessageCount: selection.head.length + selection.tail.length,
     keptHeadUserMessageCount: selection.elided ? selection.head.length : undefined,
@@ -150,17 +193,121 @@ function withUserElision(
   droppedBeforeSummary: boolean,
 ): ContextMessage[] {
   if (!selection.elided) return [...selection.head, ...selection.tail];
-  const elision = createCompactionElisionMessage(selection.omittedTokens, { droppedBeforeSummary });
+  const elision = createCompactionElisionMessage(selection.omittedTokens, {
+    hasHead: selection.head.length > 0,
+    droppedBeforeSummary,
+  });
   return [...selection.head, elision, ...selection.tail];
 }
 
 export function selectCompactionUserMessages<T extends ContextMessage>(
   messages: readonly T[],
-  maxTokens: number = COMPACT_USER_MESSAGE_KEEP_TOKENS,
-  headTokens: number = COMPACT_USER_MESSAGE_KEEP_TOKENS,
+  maxTokens: number = COMPACT_USER_MESSAGE_MAX_TOKENS,
+  headTokens: number = COMPACT_USER_MESSAGE_HEAD_TOKENS,
   estimateMessage: (message: T) => number = estimateTokensForMessage,
 ): CompactionUserSelection<T> {
-  return selectLegacyTruncatedUserMessages(messages, maxTokens, headTokens, estimateMessage);
+  const [first, ...rest] = messages;
+  if (first === undefined) {
+    return { head: [], tail: [], elided: false, omittedTokens: 0 };
+  }
+  const restTotal = sumTokens(rest, estimateMessage);
+  if (restTotal <= maxTokens) {
+    return { head: [], tail: [first, ...rest], elided: false, omittedTokens: 0 };
+  }
+  const restHead = takeLeadingMessages(rest, Math.min(Math.max(headTokens, 0), maxTokens), estimateMessage);
+  const tail = takeTrailingMessages(
+    rest.slice(restHead.messages.length),
+    Math.max(0, maxTokens - restHead.usedTokens),
+    estimateMessage,
+  );
+  return {
+    head: [first, ...restHead.messages],
+    tail: tail.messages,
+    elided: true,
+    omittedTokens: Math.max(0, restTotal - restHead.usedTokens - tail.usedTokens),
+  };
+}
+
+function takeLeadingMessages<T extends ContextMessage>(
+  messages: readonly T[],
+  budget: number,
+  estimateMessage: (message: T) => number,
+): MessageSpan<T> {
+  const kept: T[] = [];
+  let usedTokens = 0;
+  let index = 0;
+  for (; index < messages.length; index++) {
+    const tokens = estimateMessage(messages[index]!);
+    if (tokens > budget - usedTokens) break;
+    kept.push(messages[index]!);
+    usedTokens += tokens;
+  }
+  return {
+    messages: kept,
+    usedTokens,
+    omittedTokens: sumTokens(messages.slice(index), estimateMessage),
+    omittedCount: messages.length - index,
+  };
+}
+
+function takeUnsummarizedLeadingMessages(
+  users: readonly ContextMessage[],
+  available: number,
+  estimateMessage: (message: ContextMessage) => number,
+): MessageSpan {
+  const first = users[0];
+  if (first === undefined) return { messages: [], usedTokens: 0, omittedTokens: 0, omittedCount: 0 };
+  const firstTokens = estimateMessage(first);
+  const budget = firstTokens <= COMPACT_USER_MESSAGE_HEAD_TOKENS
+    ? Math.max(available, firstTokens)
+    : available;
+  return takeLeadingMessages(users, budget, estimateMessage);
+}
+
+function takePinnedLeadingMessages(
+  users: readonly ContextMessage[],
+  budget: number,
+  estimateMessage: (message: ContextMessage) => number,
+): MessageSpan {
+  const first = users[0];
+  if (first === undefined) return { messages: [], usedTokens: 0, omittedTokens: 0, omittedCount: 0 };
+  const firstTokens = estimateMessage(first);
+  if (firstTokens > COMPACT_USER_MESSAGE_HEAD_TOKENS) {
+    return {
+      messages: [],
+      usedTokens: 0,
+      omittedTokens: sumTokens(users, estimateMessage),
+      omittedCount: users.length,
+    };
+  }
+  return takeLeadingMessages(
+    users,
+    Math.min(COMPACT_USER_MESSAGE_HEAD_TOKENS, Math.max(budget, firstTokens)),
+    estimateMessage,
+  );
+}
+
+function takeTrailingMessages<T extends ContextMessage>(
+  messages: readonly T[],
+  budget: number,
+  estimateMessage: (message: T) => number,
+): MessageSpan<T> {
+  const kept: T[] = [];
+  let usedTokens = 0;
+  let index = messages.length - 1;
+  for (; index >= 0; index--) {
+    const tokens = estimateMessage(messages[index]!);
+    if (tokens > budget - usedTokens) break;
+    kept.push(messages[index]!);
+    usedTokens += tokens;
+  }
+  kept.reverse();
+  return {
+    messages: kept,
+    usedTokens,
+    omittedTokens: sumTokens(messages.slice(0, index + 1), estimateMessage),
+    omittedCount: index + 1,
+  };
 }
 
 function retainSuffixMessages(
@@ -271,7 +418,7 @@ function sumTokens<T>(messages: readonly T[], estimateMessage: (message: T) => n
 
 export function createCompactionElisionMessage(
   omittedTokens: number,
-  options: { readonly droppedBeforeSummary?: boolean } = {},
+  options: { readonly hasHead?: boolean; readonly droppedBeforeSummary?: boolean } = {},
 ): ContextMessage {
   return {
     role: 'user',
@@ -282,15 +429,21 @@ export function createCompactionElisionMessage(
 
 export function buildCompactionElisionText(
   omittedTokens: number,
-  options: { readonly droppedBeforeSummary?: boolean } = {},
+  options: { readonly hasHead?: boolean; readonly droppedBeforeSummary?: boolean } = {},
 ): string {
+  const hasHead = options.hasHead ?? true;
   if (options.droppedBeforeSummary === true) {
     return wrapSystemReminder(
-      `本次压缩已将部分用户原始消息移出上下文，约 ${String(omittedTokens)} 个 token。其中为适配模型窗口而在摘要之前丢弃的消息不被压缩摘要覆盖；其余被移出的消息由会话末尾的压缩摘要覆盖。`,
+      `Some of this conversation's user messages (roughly ${String(omittedTokens)} tokens) were omitted during compaction. Messages dropped before summarization to fit the model window are NOT covered by the summary; the remaining omitted messages are covered by the compaction summary at the end of the conversation.`,
+    );
+  }
+  if (!hasHead) {
+    return wrapSystemReminder(
+      `Some of this conversation's earlier user messages (roughly ${String(omittedTokens)} tokens) were omitted here during compaction; any messages below this note are the most recent user input. The omitted content is covered by the compaction summary at the end of the conversation.`,
     );
   }
   return wrapSystemReminder(
-    `本次压缩已将此前的用户原始消息移出上下文，约 ${String(omittedTokens)} 个 token；压缩产物中不保留任何用户原始消息的片段。被移出的内容由会话末尾的压缩摘要覆盖。`,
+    `Some of this conversation's user messages were omitted here during compaction: the messages above this note are the oldest user input, the messages below are the most recent, and roughly ${String(omittedTokens)} tokens in between were dropped. The omitted content is covered by the compaction summary at the end of the conversation.`,
   );
 }
 
@@ -299,15 +452,15 @@ export function createCompactionSuffixElisionMessage(
   hasRetainedBelow = true,
 ): ContextMessage {
   const ending = hasRetainedBelow
-    ? '最近保留的用户输入保存在下方。'
-    : '剩余窗口内无法保留切点之后的任何消息。';
+    ? 'the most recent retained input is preserved below.'
+    : 'no post-cut messages could be retained within the remaining window.';
   return {
     role: 'user',
     content: [
       {
         type: 'text',
         text: wrapSystemReminder(
-          `本次压缩切点之后的部分消息（约 ${String(omittedTokens)} 个 token）为配合摘要适配模型上下文窗口而在此处被移出。这些被移出的消息不被压缩摘要覆盖；${ending}`,
+          `Some messages following the compaction cut point (roughly ${String(omittedTokens)} tokens) were omitted here to fit the model's context window alongside the summary. These omitted messages are NOT covered by the compaction summary; ${ending}`,
         ),
       },
     ],
@@ -359,11 +512,11 @@ export function truncatePendingUserMessage(
 
 function buildTruncatedInputNotice(omittedTokens: number, omittedChars: number): string {
   return wrapSystemReminder(
-    `压缩后为适配上下文已裁剪用户输入：中间省略约 ${String(omittedTokens)} 个 token（${String(omittedChars)} 个字符）；媒体已替换为占位符。此为摘录而非完整输入。`,
+    `User input trimmed to fit context after compaction: ~${String(omittedTokens)} tokens (${String(omittedChars)} chars) omitted from the middle; media replaced by placeholders. Treat this as an excerpt, not the complete input; full input is in the session transcript.`,
   );
 }
 
-function replaceMessageText<T extends ContextMessage>(message: T, text: string): T {
+function replaceMessageText(message: ContextMessage, text: string): ContextMessage {
   return {
     ...message,
     content: [
@@ -373,12 +526,12 @@ function replaceMessageText<T extends ContextMessage>(message: T, text: string):
   };
 }
 
-function selectLegacyTruncatedUserMessages<T extends ContextMessage>(
-  messages: readonly T[],
+function selectLegacyTruncatedUserMessages(
+  messages: readonly ContextMessage[],
   maxTokens: number,
   headTokens: number,
-  estimateMessage: (message: T) => number,
-): CompactionUserSelection<T> {
+  estimateMessage: (message: ContextMessage) => number,
+): CompactionUserSelection<ContextMessage> {
   const totalTokens = sumTokens(messages, estimateMessage);
   if (totalTokens <= maxTokens) {
     return { head: [], tail: [...messages], elided: false, omittedTokens: 0 };
@@ -386,10 +539,10 @@ function selectLegacyTruncatedUserMessages<T extends ContextMessage>(
 
   const headBudget = Math.min(Math.max(headTokens, 0), maxTokens);
   const tailBudget = maxTokens - headBudget;
-  const tail: T[] = [];
+  const tail: ContextMessage[] = [];
   let tailRemaining = tailBudget;
   let headEndExclusive = messages.length;
-  let tailBoundaryDroppedPrefix: T | null = null;
+  let tailBoundaryDroppedPrefix: ContextMessage | null = null;
   for (let i = messages.length - 1; i >= 0 && tailRemaining > 0; i--) {
     const message = messages[i]!;
     const tokens = estimateMessage(message);
@@ -413,7 +566,7 @@ function selectLegacyTruncatedUserMessages<T extends ContextMessage>(
 
   const headCandidates = messages.slice(0, headEndExclusive);
   if (tailBoundaryDroppedPrefix !== null) headCandidates.push(tailBoundaryDroppedPrefix);
-  const head: T[] = [];
+  const head: ContextMessage[] = [];
   let headRemaining = headBudget;
   for (const message of headCandidates) {
     if (headRemaining <= 0) break;
