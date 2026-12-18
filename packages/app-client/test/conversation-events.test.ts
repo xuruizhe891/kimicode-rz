@@ -594,6 +594,32 @@ describe('conversation events in the client', () => {
     await vi.waitFor(() => expect(h.client.queued.value).toEqual([]));
   });
 
+  it('reads the editable draft from the server queue after submitting the rewritten text', async () => {
+    const h = await boot();
+    const text = '> 引用';
+    const draft = '[引用](kimi-code-composer://quote/%E5%BC%95%E7%94%A8) ';
+    h.startTurn('s1', 0, 'p_first', 'first');
+    h.submitPrompt.mockImplementationOnce(async (_sid, input) => ({
+      promptId: input.promptId!, userMessageId: input.promptId!, status: 'queued', acceptedAs: 'queue',
+    }));
+
+    await expect(h.client.sendPrompt(h.client.createPromptEnvelope({ text }), draft)).resolves.toBe('queued');
+    expect(h.submitPrompt).toHaveBeenCalledOnce();
+    const request = h.submitPrompt.mock.calls[0]![1];
+    const id = h.sentPromptId(0);
+    expect(request.content).toEqual([{ type: 'text', text }]);
+    expect(request.metadata).toMatchObject({ edit_text: draft });
+    expect(h.client.queued.value).toEqual([]);
+
+    const item = { promptId: id, content: request.content, createdAt: AT, clientMetadata: request.metadata };
+    h.queue('s1', [item]);
+    expect(h.client.queued.value).toMatchObject([{ id, text, editText: draft, editable: true }]);
+
+    const updated = 'Edited on another client';
+    h.queue('s1', [{ ...item, clientMetadata: { ...request.metadata, edit_text: updated } }]);
+    expect(h.client.queued.value).toMatchObject([{ id, text, editText: updated, editable: true }]);
+  });
+
   it('keeps a queued prompt out of the transcript from submit until it leaves the server queue to run', async () => {
     const h = await boot();
     const userTexts = () => h.client.turns.value.filter((turn) => turn.role === 'user').map((turn) => turn.text);
@@ -1095,7 +1121,7 @@ describe('compaction failures', () => {
     h.frame(sessionId, failed);
   };
 
-  it('shows a compaction failure of the open session in the transcript and as one toast', async () => {
+  it('shows why a compaction failed in the transcript of the open session, without a toast', async () => {
     const h = await boot();
     const { modelSwitchConfirmStore } = await import('../src/stores/modelSwitchConfirm');
     const { promptStore } = await import('../src/stores/prompt');
@@ -1115,15 +1141,6 @@ describe('compaction failures', () => {
         error: { code: 'compaction.failed', message: REFUSED, statusCode: 400, requestId: 'req-1' },
       },
     }));
-    expect(h.warningsStore().warnings).toEqual([failure]);
-  });
-
-  it('still hides other model errors of the open session behind the transcript', async () => {
-    const h = await boot();
-    h.warningsStore().resetWarnings();
-
-    h.frame('s1', { type: 'notice', level: 'error', title: 'The example service failed.', code: 'provider.api_error' });
-
     expect(h.warningsStore().warnings).toEqual([]);
   });
 

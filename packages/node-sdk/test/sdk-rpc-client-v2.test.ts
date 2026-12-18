@@ -2780,6 +2780,32 @@ key = "${titleOAuthRef.key}"
     }
   });
 
+  it('excludes a removed registry provider and drops the registry with its last provider', async () => {
+    const { harness } = await makeHarness();
+    try {
+      await harness.setConfig({
+        providerRegistries: { corp: { url: 'https://corp.example.test/api.json', apiKey: 'sk-corp' } },
+        providers: {
+          a: { type: 'openai', baseUrl: 'https://a.example.test/v1', registry: 'corp' },
+          b: { type: 'openai', baseUrl: 'https://b.example.test/v1', registry: 'corp' },
+        },
+      });
+      const afterFirst = await harness.removeProvider('a');
+      expect(afterFirst.providerRegistries?.['corp']).toEqual({
+        url: 'https://corp.example.test/api.json',
+        apiKey: 'sk-corp',
+        exclude: ['a'],
+      });
+
+      await harness.removeProvider('b');
+      const reread = await harness.getConfig({ reload: true });
+      expect(reread.providers).toEqual({});
+      expect(reread.providerRegistries?.['corp']).toBeUndefined();
+    } finally {
+      await harness.close();
+    }
+  });
+
   it('leaves the secondary_model pool untouched on removeProvider', async () => {
     const { harness } = await makeHarness();
     try {
@@ -2793,30 +2819,44 @@ key = "${titleOAuthRef.key}"
           'b/m1': { provider: 'b', model: 'm1', maxContextSize: 100 },
         },
         secondaryModel: {
-          defaultModel: 'a/m1',
           models: { 'a/m1': 'fast', 'b/m1': 'smart' },
         },
       });
 
       const kept = await harness.removeProvider('b');
       expect(kept.secondaryModel).toEqual({
-        defaultModel: 'a/m1',
         models: { 'a/m1': 'fast', 'b/m1': 'smart' },
       });
 
-      await harness.setConfig({
-        secondaryModel: { defaultModel: 'a/m1' },
-      });
       const cleared = await harness.removeProvider('a');
       expect(cleared.secondaryModel).toEqual({
-        defaultModel: 'a/m1',
         models: { 'a/m1': 'fast', 'b/m1': 'smart' },
       });
       const reread = await harness.getConfig({ reload: true });
       expect(reread.secondaryModel).toEqual({
-        defaultModel: 'a/m1',
         models: { 'a/m1': 'fast', 'b/m1': 'smart' },
       });
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it('merges secondaryModel patches on setConfig and deletes keys, entries, or the section set to null', async () => {
+    const { harness } = await makeHarness();
+    try {
+      await harness.setConfig({
+        secondaryModel: {
+          rule: 'Cost first.',
+          models: { 'a/m1': { description: 'fast', effort: 'low' }, 'b/m1': 'smart' },
+        },
+      });
+      await harness.setConfig({
+        secondaryModel: { rule: null, models: { 'b/m1': null } },
+      });
+      const expected = { models: { 'a/m1': { description: 'fast', effort: 'low' } } };
+      expect((await harness.getConfig({ reload: true })).secondaryModel).toEqual(expected);
+
+      expect((await harness.setConfig({ secondaryModel: null })).secondaryModel).toBeUndefined();
     } finally {
       await harness.close();
     }
@@ -2842,7 +2882,14 @@ key = "${titleOAuthRef.key}"
       });
       expect(result.modelsImported).toBe(1);
       const config = await harness.getConfig({ reload: true });
-      expect(config.providers['example']).toMatchObject({ type: 'openai', apiKey: '' });
+      expect(config.providers['example']).toEqual({
+        type: 'openai',
+        baseUrl: 'https://api.example.test/v1',
+        registry: 'registry-example-test',
+      });
+      expect(config.providerRegistries).toEqual({
+        'registry-example-test': { url: 'https://registry.example.test/api.json' },
+      });
       expect(config.models?.['example/m1']).toMatchObject({ provider: 'example', model: 'm1' });
       expect(config.defaultModel).toBeUndefined();
       expect(registry.requests('catalog').map((request) => request.path)).toEqual(['/api.json']);
@@ -2866,12 +2913,9 @@ key = "${titleOAuthRef.key}"
     const { harness } = await makeHarness();
     try {
       await harness.setConfig({
+        providerRegistries: { acme: { url: catalog.url, apiKey: 'sk-registry' } },
         providers: {
-          acme: {
-            type: 'openai',
-            apiKey: 'sk-acme',
-            source: { kind: 'apiJson', url: catalog.url, apiKey: 'sk-registry' },
-          },
+          acme: { type: 'openai', registry: 'acme' },
         },
         models: {
           'acme/current': {
@@ -2925,20 +2969,20 @@ key = "${titleOAuthRef.key}"
     try {
       await harness.setConfig({
         secondaryModel: {
-          defaultModel: 'provider/fast',
+          rule: 'Cost first.',
           models: { 'provider/fast': 'fast and cheap' },
         },
       });
 
       const toml = await readFile(join(homeDir, 'config.toml'), 'utf-8');
       expect(toml).toContain('[secondary_model]');
-      expect(toml).toContain('default_model');
+      expect(toml).toContain('rule = "Cost first."');
       expect(toml).toContain('[secondary_model.models]');
       expect(toml).not.toContain('[subagent.models]');
 
       const reread = await harness.getConfig({ reload: true });
       expect(reread.secondaryModel).toEqual({
-        defaultModel: 'provider/fast',
+        rule: 'Cost first.',
         models: { 'provider/fast': 'fast and cheap' },
       });
     } finally {
@@ -3146,7 +3190,7 @@ key = "${titleOAuthRef.key}"
             expect(delegation?.description.includes('NotifyUser')).toBe(enabled && panel);
           }
           const prompt = agent.accessor.get(IAgentLoopService).getSystemPrompt();
-          expect(prompt.includes('`NotifyUser` 可用时')).toBe(enabled && panel);
+          expect(prompt.includes('When `NotifyUser` is available')).toBe(enabled && panel);
           if (offered) {
             await expect(
               prepareNativeTool(agent.accessor.get(INotifyUserTool), {
@@ -3205,7 +3249,7 @@ key = "${titleOAuthRef.key}"
             child.accessor
               .get(IAgentLoopService)
               .getSystemPrompt()
-              .includes('`NotifyUser` 可用时'),
+              .includes('When `NotifyUser` is available'),
           ).toBe(enabled && panel);
           await client.reloadSession({ sessionId: 'ses_notify' });
           current = getLiveSessionById(client.engineAccessor, 'ses_notify')!;
@@ -3233,7 +3277,7 @@ key = "${titleOAuthRef.key}"
           fresh.accessor
             .get(IAgentLoopService)
             .getSystemPrompt()
-            .includes('`NotifyUser` 可用时'),
+            .includes('When `NotifyUser` is available'),
         ).toBe(!enabled && panel);
         if (enabled || !panel) {
           expect(fresh.accessor.get(IAgentLoopService).getSystemPrompt()).not.toContain(
@@ -3563,7 +3607,7 @@ key = "${titleOAuthRef.key}"
       await expect(client.setTowerMode({ sessionId: 'ses_tower_off', enabled: true }))
         .rejects.toMatchObject({
           code: 'session.tower_mode_invalid',
-          message: expect.stringContaining('tower 实验未启用'),
+          message: expect.stringContaining('the tower experiment is disabled'),
         });
       expect((await client.getStatus({ sessionId: 'ses_tower_off' })).towerMode).toBe(false);
 
@@ -3583,17 +3627,15 @@ key = "${titleOAuthRef.key}"
     try {
       const session = await harness.createSession({ workDir });
       expect((await session.getStatus()).towerMode).toBe(false);
-      expect(await session.getTowerStatus()).toBe(
-        'tower 模式:关闭',
-      );
+      expect(await session.getTowerStatus()).toBe('Tower mode: OFF');
 
       await expect(session.setTowerMode(true)).resolves.toBeUndefined();
       expect(typeof (await session.getStatus()).towerMode).toBe('boolean');
-      expect(await session.getTowerStatus()).toBe('tower 模式:开启\ntower 尚未初始化。');
+      expect(await session.getTowerStatus()).toBe('Tower mode: ON\nTower is not initialized.');
 
       await expect(session.setTowerMode(false)).resolves.toBeUndefined();
       expect((await session.getStatus()).towerMode).toBe(false);
-      expect(await session.getTowerStatus()).toBe('tower 模式:关闭');
+      expect(await session.getTowerStatus()).toBe('Tower mode: OFF');
 
       await expect(session.setTowerMode('yes' as unknown as boolean)).rejects.toMatchObject({
         code: ErrorCodes.REQUEST_INVALID,
@@ -3635,21 +3677,21 @@ key = "${titleOAuthRef.key}"
       const status = await session.getTowerStatus();
 
       const [headline, ...bodyLines] = status.split('\n');
-      expect(headline).toBe('tower 状态——开启');
+      expect(headline).toBe('Tower status — ON');
       const body = bodyLines.join('\n');
-expect(body).toContain('base:main(模式:branch)· 你是:tower');
-      expect(body).toContain('任务:\n  M1 Build engine — planned · 负责人 — · feat/build-engine');
-      expect(body).toContain('名册:\n  (无)');
-      expect(body).toContain('评审检查:\n  M1 feat/build-engine — 被拒:not-completed');
-      expect(body).toContain('收件箱:0 条未读 / 共 0 条信息');
-      expect(body).toContain('并发:预算:');
-      expect(body).toContain('最近活动:');
+      expect(body).toContain('Base: main (mode: branch) · You are: tower');
+      expect(body).toContain('Missions:\n  M1 Build engine — planned · owner — · feat/build-engine');
+      expect(body).toContain('Roster:\n  (none)');
+      expect(body).toContain('Review gate:\n  M1 feat/build-engine — BLOCKED: not-completed');
+      expect(body).toContain('Inbox: 0 unread / 0 total message(s)');
+      expect(body).toContain('Concurrency: budget: ');
+      expect(body).toContain('Recent activity:');
       expect(body).toContain(' tower init');
 
       await session.setTowerMode(false);
       const inactiveStatus = await session.getTowerStatus();
       const [inactiveHeadline, ...inactiveBodyLines] = inactiveStatus.split('\n');
-      expect(inactiveHeadline).toBe('tower 模式:关闭');
+      expect(inactiveHeadline).toBe('Tower mode: OFF');
       const inactiveBody = inactiveBodyLines.join('\n');
       expect(inactiveBody).toContain(body);
       expect(inactiveBody).toContain(' tower release session=ses_tower_status');

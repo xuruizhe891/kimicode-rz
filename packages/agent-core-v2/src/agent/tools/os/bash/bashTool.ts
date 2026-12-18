@@ -28,7 +28,6 @@ import { ISessionContext } from '#/session/sessionContext/sessionContext';
 import { ISessionWorkspaceContext } from '#/session/workspaceContext/workspaceContext';
 import { acquireOrWhenReady, pinnedGeneration, IAgentEnvironmentService } from '#/agent/environmentBinding/agentEnvironment';
 import { EnvironmentWorkspaceView } from '#/environment/environmentWorkspaceView';
-import { IAgentToolPolicyService } from '#/agent/toolPolicy/toolPolicy';
 import { IBashParserService } from '#/app/bashParser/bashParser';
 import { analyzeBashReadOnly } from '#/agent/permissionPolicy/policies/bash-read-only';
 import {
@@ -45,7 +44,6 @@ import bashDescriptionTemplate from './bash.md?raw';
 import {
   type BashInput,
   BashInputSchema,
-  DEFAULT_BACKGROUND_TIMEOUT_S,
   DEFAULT_TIMEOUT_S,
   IBashTool,
   MAX_BACKGROUND_TIMEOUT_S,
@@ -59,18 +57,14 @@ const OUTPUT_FILE_SIZE_CHECK_MS = 5_000;
 
 const READ_ONLY_PARSE_OPTIONS = { timeoutMs: 500, maxNodes: 10_000 } as const;
 
-const BACKGROUND_GUIDANCE = `对于会话不应等待的长时间构建、测试、监视器或服务器，设置 \`run_in_background=true\` 并提供简短的 \`description\`；调用会返回任务 ID。后台命令默认超时 ${String(DEFAULT_BACKGROUND_TIMEOUT_S)} 秒，\`timeout\` 的上限是 ${String(MAX_BACKGROUND_TIMEOUT_S)} 秒；仅在任务不应受超时限制时设置 \`disable_timeout=true\`。任务完成时会自动通知你，因此应结束本轮并将控制权交还使用者，不要等待其完成。\`TaskOutput\` 只用于获取非阻塞快照，\`TaskStop\` 只用于取消。`;
-
-const NO_BACKGROUND_GUIDANCE =
-  '此代理已禁用后台执行。不要设置 `run_in_background=true`。';
+const BACKGROUND_GUIDANCE =
+  'For long-running builds, tests, watchers, or servers that the conversation should not wait on, set `run_in_background=true` with a short `description`; the call returns a task ID. Background commands run without a timeout by default. You are notified automatically when the task completes, so return control to the user instead of waiting on it. Use `TaskOutput` only for a non-blocking snapshot, and `TaskStop` only to cancel.';
 
 const TIMEOUT_MOVES_TO_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会转入后台，而不是终止；完成时会自动通知你。使用者也可以随时将正在运行的前台命令转入后台。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is moved to the background instead of being killed, and you are notified when it completes. The user can also move a running foreground command to the background at any time.';
 
 const TIMEOUT_KILLS_WITH_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会终止。使用者也可以随时将正在运行的前台命令转入后台。';
-
-const TIMEOUT_KILLS = '为可能长时间运行的命令设置 `timeout`。命令触及超时后会终止。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is killed. The user can also move a running foreground command to the background at any time.';
 
 interface BashStopContext {
   readonly reason: unknown;
@@ -87,8 +81,7 @@ function timeoutCapS(isBackground: boolean): number {
 }
 
 function normalizeTimeoutMs(timeout: number | undefined, isBackground: boolean): number {
-  const defaultSeconds = isBackground ? DEFAULT_BACKGROUND_TIMEOUT_S : DEFAULT_TIMEOUT_S;
-  const value = timeout ?? defaultSeconds;
+  const value = timeout ?? DEFAULT_TIMEOUT_S;
   return Math.min(value, timeoutCapS(isBackground)) * MS_PER_SECOND;
 }
 
@@ -110,18 +103,9 @@ export class BashTool implements IBashTool {
     @ISessionWorkspaceContext private readonly workspaceCtx: ISessionWorkspaceContext,
     @IAgentToolExecutorService private readonly toolExecutor: IAgentToolExecutorService,
     @IAgentTaskOutputService private readonly taskOutputs: IAgentTaskOutputService,
-    @IAgentToolPolicyService private readonly toolPolicy: IAgentToolPolicyService,
     @IConfigService private readonly config: IConfigService,
     @IBashParserService private readonly bashParser?: IBashParserService,
   ) {}
-
-  private allowBackground(): boolean {
-    return (
-      this.toolPolicy.isToolActive('TaskList') &&
-      this.toolPolicy.isToolActive('TaskOutput') &&
-      this.toolPolicy.isToolActive('TaskStop')
-    );
-  }
 
   private autoBackgroundOnTimeout(): boolean {
     return resolveAgentTaskConfig(this.config)?.bashAutoBackgroundOnTimeout ?? true;
@@ -129,24 +113,17 @@ export class BashTool implements IBashTool {
 
   private detachTimeoutMs(): number {
     const configuredS = resolveAgentTaskConfig(this.config)?.bashTaskTimeoutS;
-    if (configuredS === undefined) return DEFAULT_BACKGROUND_TIMEOUT_S * MS_PER_SECOND;
+    if (configuredS === undefined) return 0;
     return configuredS * MS_PER_SECOND;
   }
 
   get description(): string {
-    const allowBackground = this.allowBackground();
     return renderPrompt(bashDescriptionTemplate, {
       SHELL_NAME: this.environment.inspect().host?.shellName ?? 'sh',
-      DEFAULT_TIMEOUT_S: String(DEFAULT_TIMEOUT_S),
-      MAX_TIMEOUT_S: String(MAX_TIMEOUT_S),
-      DEFAULT_BACKGROUND_TIMEOUT_S: String(DEFAULT_BACKGROUND_TIMEOUT_S),
-      MAX_BACKGROUND_TIMEOUT_S: String(MAX_BACKGROUND_TIMEOUT_S),
-      TIMEOUT_GUIDANCE: !allowBackground
-        ? TIMEOUT_KILLS
-        : this.autoBackgroundOnTimeout()
-          ? TIMEOUT_MOVES_TO_BACKGROUND
-          : TIMEOUT_KILLS_WITH_BACKGROUND,
-      BACKGROUND_GUIDANCE: allowBackground ? BACKGROUND_GUIDANCE : NO_BACKGROUND_GUIDANCE,
+      TIMEOUT_GUIDANCE: this.autoBackgroundOnTimeout()
+        ? TIMEOUT_MOVES_TO_BACKGROUND
+        : TIMEOUT_KILLS_WITH_BACKGROUND,
+      BACKGROUND_GUIDANCE,
     });
   }
 
@@ -352,7 +329,7 @@ export class BashTool implements IBashTool {
       if (duration === undefined || duration <= 0) return;
       timeoutHandle = setTimeout(() => {
         timeoutHandle = undefined;
-        if (this.allowBackground() && this.autoBackgroundOnTimeout() && !detached) {
+        if (this.autoBackgroundOnTimeout() && !detached) {
           detachScenario = 'foreground_detached';
           detached = true;
           unfollow?.();
@@ -542,10 +519,10 @@ export class BashTool implements IBashTool {
     const output = await this.taskOutputs.readTaskOutputSnapshot(taskId, 0);
     if (output === undefined || output.outputPath.length === 0) return result;
 
-    const taskOutputHint = this.allowBackground()
-      ? `\nnext_step: Use TaskOutput(task_id="${taskId}") to query the task output.`
-      : '';
-    const taskInfo = `task_id: ${taskId}\noutput_size_bytes: ${String(output.outputSizeBytes)}${taskOutputHint}`;
+    const taskInfo =
+      `task_id: ${taskId}\n` +
+      `output_size_bytes: ${String(output.outputSizeBytes)}\n` +
+      `next_step: Use TaskOutput(task_id="${taskId}") to query the task output.`;
     const existingSuffix = ctx.fields().spill?.suffix;
     ctx.set({
       spill: {
@@ -564,11 +541,6 @@ export class BashTool implements IBashTool {
     if (signal.aborted) return failedToolReturn('Aborted before command started');
     if (args.command.length === 0) return failedToolReturn('Command cannot be empty.');
     if (args.run_in_background !== true) return undefined;
-    if (!this.allowBackground()) {
-      return failedToolReturn(
-        'Background execution is not available for this agent because TaskOutput and TaskStop are not enabled.',
-      );
-    }
     if (!args.description?.trim()) {
       return failedToolReturn('description is required when run_in_background is true.');
     }
@@ -600,13 +572,11 @@ export class BashTool implements IBashTool {
     const foregroundOutput = sliceOnCodePointBoundary(retainedOutput, DEFAULT_TOOL_RESULT_MAX_CHARS);
     let truncationNotice = '';
     if (foregroundOutput.length < retainedOutput.length) {
-      const fullOutputHint = this.allowBackground()
-        ? `use TaskOutput(task_id="${taskId}") to read the full output, including output produced after this message`
-        : 'you will be automatically notified when it completes';
       truncationNotice =
         `\n[foreground output truncated: ${String(builder.totalChars)} characters were produced ` +
         `before this task moved to the background; only the first ${String(foregroundOutput.length)} are shown. ` +
-        `The task is still running and its output keeps growing — ${fullOutputHint}.]`;
+        `The task is still running and its output keeps growing — use TaskOutput(task_id="${taskId}") ` +
+        `to read the full output, including output produced after this message.]`;
     }
     return {
       output:
@@ -621,20 +591,14 @@ export class BashTool implements IBashTool {
     scenario: 'background_started' | 'foreground_detached' | 'foreground_detached_by_user',
   ): string {
     if (scenario === 'foreground_detached' || scenario === 'foreground_detached_by_user') {
-      const avoid = this.allowBackground()
-        ? 'do NOT wait, poll, or call TaskOutput on it'
-        : 'do NOT wait or poll';
       const moved =
         scenario === 'foreground_detached_by_user'
           ? 'The user moved this task to the background.'
           : 'The task now runs in the background.';
       return (
         `next_step: ${moved} You will be automatically notified ` +
-        `when it completes — ${avoid}; continue with your current work.\n`
+        'when it completes — do NOT wait, poll, or call TaskOutput on it; continue with your current work.\n'
       );
-    }
-    if (!this.allowBackground()) {
-      return 'next_step: You will be automatically notified when it completes.\n';
     }
     return (
       'next_step: The completion arrives automatically in a later turn — do NOT wait, poll, ' +

@@ -793,7 +793,7 @@ describe('Plan service', () => {
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.message_id", "messageId": "testkit-0", "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "text", "text": "I will inspect safely." }, "block": 0, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "function", "id": "call_bash", "name": "Bash", "arguments": "", "_streamIndex": 0 }, "turnId": 0, "step": 1 } }
-        [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "tool_call_part", "argumentsPart": "{\\"command\\":\\"printf plan-safe\\",\\"timeout\\":60}", "index": 0 }, "turnId": 0, "step": 1 } }
+        [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "tool_call_part", "argumentsPart": "{\\"command\\":\\"printf plan-safe\\",\\"timeout\\":60}", "index": 0, "toolCallId": "call_bash" }, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.usage", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>", "raw": { "prompt_tokens": "<tokens>", "completion_tokens": "<tokens>", "total_tokens": "<tokens>", "cached_tokens": "<tokens>", "prompt_tokens_details": { "cached_tokens": "<tokens>" } } }, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.tool_call_end", "index": 0, "toolCall": { "type": "function", "id": "call_bash", "name": "Bash", "arguments": "{\\"command\\":\\"printf plan-safe\\",\\"timeout\\":60}" }, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.finish", "finish": { "finishReason": "tool_calls", "rawFinishReason": "tool_calls" }, "turnId": 0, "step": 1 } }
@@ -894,7 +894,7 @@ describe('Plan service', () => {
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.message_id", "messageId": "testkit-0", "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "text", "text": "I will mutate a file." }, "block": 0, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "function", "id": "call_bash", "name": "Bash", "arguments": "", "_streamIndex": 0 }, "turnId": 0, "step": 1 } }
-        [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "tool_call_part", "argumentsPart": "{\\"command\\":\\"rm forbidden.txt\\",\\"timeout\\":60}", "index": 0 }, "turnId": 0, "step": 1 } }
+        [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.part", "part": { "type": "tool_call_part", "argumentsPart": "{\\"command\\":\\"rm forbidden.txt\\",\\"timeout\\":60}", "index": 0, "toolCallId": "call_bash" }, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.usage", "usage": { "inputOther": "<tokens>", "output": "<tokens>", "inputCacheRead": "<tokens>", "inputCacheCreation": "<tokens>", "raw": { "prompt_tokens": "<tokens>", "completion_tokens": "<tokens>", "total_tokens": "<tokens>", "cached_tokens": "<tokens>", "prompt_tokens_details": { "cached_tokens": "<tokens>" } } }, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.tool_call_end", "index": 0, "toolCall": { "type": "function", "id": "call_bash", "name": "Bash", "arguments": "{\\"command\\":\\"rm forbidden.txt\\",\\"timeout\\":60}" }, "turnId": 0, "step": 1 } }
         [emit] core.loop.event             { "time": "<time>", "agentId": "main", "event": { "type": "llm.delta.finish", "finish": { "finishReason": "tool_calls", "rawFinishReason": "tool_calls" }, "turnId": 0, "step": 1 } }
@@ -953,7 +953,7 @@ describe('Plan service', () => {
 
       await injectDynamic();
       const afterFull = context.history().length;
-      expect(lastUserText(context.history())).toContain('Plan 模式已生效');
+      expect(lastUserText(context.history())).toContain('Plan mode is active');
       expect(lastUserText(context.history())).toContain('Plan file:');
 
       await injectDynamic();
@@ -963,7 +963,7 @@ describe('Plan service', () => {
       ctx.appendAssistantTurn(2, 'assistant two');
       await injectDynamic();
 
-      expect(lastUserText(context.history())).toContain('Plan 模式仍在生效');
+      expect(lastUserText(context.history())).toContain('Plan mode still active');
       expect(lastUserText(context.history())).toContain('Plan file:');
     });
 
@@ -978,8 +978,8 @@ describe('Plan service', () => {
 
       await injectDynamic();
 
-      expect(lastUserText(context.history())).toContain('重新进入 Plan 模式');
-      expect(lastUserText(context.history())).toContain('读取现有计划文件');
+      expect(lastUserText(context.history())).toContain('Re-entering Plan Mode');
+      expect(lastUserText(context.history())).toContain('Read the existing plan file');
     });
 
     it('emits one exit reminder after leaving plan mode', async () => {
@@ -989,7 +989,7 @@ describe('Plan service', () => {
       plan.exit();
       await injectDynamic();
       const afterExit = context.history().length;
-      expect(lastUserText(context.history())).toContain('Plan 模式已不再生效');
+      expect(lastUserText(context.history())).toContain('Plan mode is no longer active');
 
       await injectDynamic();
       expect(context.history()).toHaveLength(afterExit);
@@ -1006,7 +1006,7 @@ describe('Plan service', () => {
       ctx.appendUserMessage([{ type: 'text', text: 'new plan request' }]);
       await injectDynamic();
 
-      expect(lastUserText(context.history())).toContain('Plan 模式已生效');
+      expect(lastUserText(context.history())).toContain('Plan mode is active');
     });
   });
 

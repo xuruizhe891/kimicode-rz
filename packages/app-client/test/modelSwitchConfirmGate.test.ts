@@ -173,8 +173,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'old',
-      hint: '缓存提示。',
-      warning: '高速提示。',
+      hint: 'Cache note.',
+      warning: 'Highspeed note.',
     });
     expect(gate.updateSession).not.toHaveBeenCalled();
 
@@ -269,8 +269,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: '高速提示。',
-      warning: '旧会话警告。',
+      hint: 'Highspeed note.',
+      warning: 'Old-session warning.',
     });
     gate.msc.settle('continue');
     await p;
@@ -290,8 +290,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: '高速提示。',
-      warning: '旧会话警告。',
+      hint: 'Highspeed note.',
+      warning: 'Old-session warning.',
     });
     expect(gate.models.draftModel).toBe('kimi-code/k3');
     gate.msc.settle('continue');
@@ -310,7 +310,7 @@ describe('model switch confirm gate', () => {
     const p = gate.client.selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: '高速提示。' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: 'Highspeed note.' });
     });
     expect(clientApiMock.getConfig).toHaveBeenCalled();
     expect(clientApiMock.getClientConfig).toHaveBeenCalled();
@@ -366,7 +366,7 @@ describe('model switch confirm gate', () => {
     const p = gate.client.selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: '缓存提示。' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: 'Cache note.' });
     });
     gate.msc.settle('cancel');
     await p;
@@ -806,8 +806,8 @@ describe('effort switch confirm gate', () => {
       fromEffort: 'high',
       toEffort: 'max',
       sessionType: 'old',
-      hint: '思考强度提示。',
-      warning: '思考强度警告。',
+      hint: 'Effort hint.',
+      warning: 'Effort warning.',
     });
     expect(cancelled.client.thinking.value).toBe('high');
     cancelled.effort.settle('cancel');
@@ -844,8 +844,8 @@ describe('effort switch confirm gate', () => {
 
     expect(gate.effort.pending).toMatchObject({
       sessionType: 'new',
-      hint: '思考强度提示。',
-      warning: '思考强度警告。',
+      hint: 'Effort hint.',
+      warning: 'Effort warning.',
     });
     gate.effort.settle('cancel');
     await pending;

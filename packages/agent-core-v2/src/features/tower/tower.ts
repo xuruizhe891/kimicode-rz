@@ -65,19 +65,19 @@ export type TowerExitReason = 'user' | 'takeover' | 'foreign-reconcile' | 'mode-
 export function towerEnterFailureMessage(failure: TowerEnterFailure): string {
   switch (failure.reason) {
     case 'not-main-agent':
-      return 'tower 模式只支持由 tower 主会话使用';
+      return 'tower mode is only supported by the main agent';
     case 'experiment-off':
-      return 'tower 实验未启用;用 KIMI_CODE_EXPERIMENTAL_TOWER=1 或 config.toml 里的 `[experimental] tower = true` 启用它';
+      return 'the tower experiment is disabled; enable it with KIMI_CODE_EXPERIMENTAL_TOWER=1 or `[experimental] tower = true` in config.toml';
     case 'feature-not-assembled':
-      return '本进程中 tower 功能未组装;需要重启';
+      return 'the tower feature is not assembled in this process; a restart is required';
     case 'tool-unavailable':
-      return 'TowerExec 在本会话中不可用(本会话的工具允许列表早于 TowerExec,或已禁用了该工具);请新建会话来使用 tower 模式,或在工具策略中启用 TowerExec';
+      return 'TowerExec is not available in this session (its tool allowlist predates TowerExec or disables it); start a new session to use Tower mode, or enable TowerExec in the tool policy';
     case 'owned-by-live-session': {
       const owner =
         failure.ownerTitle === undefined
           ? failure.owner
           : `${failure.ownerTitle} (${failure.owner})`;
-      return `另一个存活会话拥有工作区 tower(会话 ${owner})`;
+      return `another live session owns the workspace tower (session ${owner})`;
     }
   }
 }

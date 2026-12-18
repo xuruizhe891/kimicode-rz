@@ -51,7 +51,7 @@ mergedTest('starts a merged session without ReadMediaFile in wire tools', async 
   expect(request.tools).not.toContain('ReadMediaFile');
   expect(request.tools).toContain('Read');
   expect(request.view.tools.find((tool) => tool.name === 'Read')?.description)
-    .toContain('图片或视频文件');
+    .toContain('an image, or a video file');
   const baseline = agent.get(IAgentLoopService).baselineTools();
   expect(baseline.map((tool) => tool.name)).not.toContain('ReadMediaFile');
   expect(baseline.find((tool) => tool.name === 'Read')).toEqual(
@@ -76,7 +76,7 @@ mergedTest('keeps Read text-only in wire tools when ReadMediaFile is disabled by
   expect(request.tools).not.toContain('ReadMediaFile');
   expect(request.tools).toContain('Read');
   expect(request.view.tools.find((tool) => tool.name === 'Read')?.description)
-    .toContain('从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件');
+    .toContain('Read a UTF-8 or UTF-16 text file');
   expect(JSON.stringify(request.view.tools.find((tool) => tool.name === 'Read')?.parameters))
     .toContain('Path to a text file');
   expect(request.remindersSinceReply).toEqual([]);
@@ -110,7 +110,7 @@ mergedTest('freezes merged Read on a text-only model and uses it after switching
   expect(first.tools).toContain('Read');
   expect(first.tools).not.toContain('ReadMediaFile');
   expect(first.view.tools.find((tool) => tool.name === 'Read')?.description)
-    .toContain('图片或视频文件');
+    .toContain('an image, or a video file');
 
   agent.configureRuntimeModel({
     type: 'kimi',
@@ -125,7 +125,7 @@ mergedTest('freezes merged Read on a text-only model and uses it after switching
   expect(second.tools).toContain('Read');
   expect(second.tools).not.toContain('ReadMediaFile');
   expect(second.view.tools.find((tool) => tool.name === 'Read')?.description)
-    .toContain('图片或视频文件');
+    .toContain('an image, or a video file');
 });
 
 let mergedFlag = false;
@@ -154,7 +154,7 @@ flippingTest('keeps frozen split tools executable on an OFF to ON flip', async (
     const first = model.requests('main')[0]!;
     expect(first.tools).toContain('ReadMediaFile');
     expect(first.view.tools.find((tool) => tool.name === 'Read')?.description)
-      .toContain('从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件');
+      .toContain('Read a UTF-8 or UTF-16 text file');
 
     mergedFlag = true;
     mergedFlagChanges.fire();
