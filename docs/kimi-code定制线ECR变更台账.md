@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-17 当次解析重算(新增 ECR-2612-030),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-13)在 2026-12-12 快照基础上新增 ECR-2612-026;更早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
+本表按 2026-12-18 当次解析重算(新增 ECR-2612-031),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-17)新增 ECR-2612-030;更早快照(2026-12-13)新增 ECR-2612-026;再早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 85 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030 |
+| `done` | 86 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-020、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030、2612-031 |
 | `partial-dropped` | 8 | 2608-008、2608-009、2608-010、2608-011、2608-012、2609-001、2610-007、2611-003 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 95 | — |
+| 合计 | 96 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -168,6 +168,7 @@
 | ECR-2612-028 | Edit 与 Write 工具描述按现行并行规则与上游口径修正 | 0f9084be2 | done | 提示词与工具描述中文化 |
 | ECR-2612-029 | 工具描述按现役 hook 规则修正与禁用工具引用清理 | 6d7d46cb9 | done | 提示词与工具描述中文化 |
 | ECR-2612-030 | 第 47 轮上游同步（上游 `3d53fcf622` 至 `e53db4ee83`，41 笔）与压缩、任务、子代理目录迁移路径跟随 | 6d9cccae9c | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-031 | 第 48 轮上游同步（上游 `e53db4ee83` 至 `d02365f0f2`，52 笔） | c99f104250 | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -463,6 +464,7 @@
    【2026-10-31 期后注记(合并期风险登记落实): 风险 1 成立并已修复--合并后 bashTool.ts description 变量表仅注入 SHELL_NAME/TIMEOUT_GUIDANCE/BACKGROUND_GUIDANCE, 本线 bash.md 引用的 4 个数值变量(DEFAULT_TIMEOUT_S/MAX_TIMEOUT_S/DEFAULT_BACKGROUND_TIMEOUT_S/MAX_BACKGROUND_TIMEOUT_S)无供给(快照实证描述渲染出字面占位), 已在 bashTool.ts renderPrompt 变量表补 4 变量(String() 包装), bash.test.ts 56/56 通过; 风险 2(CRLF 与 append 行为知识丢失)维持运行时报错承接, 无新增处置; 风险 3 核对收口不成立--task-wait.ts:6 WAIT_FOR_MAX_TIMEOUT_S = 90, schema .max(90) 且 describe 含 (1-90) 上限, 工具描述删 90 说明无损; 风险 4 合并选边消解--工具描述八件取本线, 并行表述固定冲突点随选边消除; 风险 5 已处置--tool.test.ts 三断言更新为只验 coder 渲染(执行契约与 AgentSwarm 八用例块 explore 改 coder, agentSwarmCall 块外 helper 同步), 156/156 通过. 合并期整体见 ECR-2610-009. 】
    【2026-12-16 期后注记(ECR-2612-028): edit.md 的「前置 Read 两句保留」与强制 Edit 句、write.md 的强制 Edit 边界已按使用者选定的 2C 方案删除;本条其余工具描述瘦身与中文化改动仍生效;风险 4 所载单一调用反向表述在 edit.md 已解除,read.md、read-merged.md、read-media.md、bash.md 的并行表述待第三项另行确认。】
    【2026-12-16 期后注记(ECR-2612-029)：read.md、read-merged.md、read-media.md 的并行表述已改为遵守当前会话并行调用规则；bash.md 的并行句同样改写，`sed`/`awk` 改为整命令禁用说明，超时与后台段恢复动态占位符并随 `bashTool.ts` 常量中文化；风险 4 所载并行表述反向定制至此全部解除。】
+   【2026-12-18 期后注记(ECR-2612-031)：上游 `a56f12b14d`（#6466）移除后台 bash 默认超时并删除 `DEFAULT_BACKGROUND_TIMEOUT_S` 常量，本线 `bash.md` 模板不再引用后台超时变量，`bashTool.ts` 的 renderPrompt 变量表相应删除 `DEFAULT_BACKGROUND_TIMEOUT_S` 与 `MAX_BACKGROUND_TIMEOUT_S` 两变量，保留 `DEFAULT_TIMEOUT_S` 与 `MAX_TIMEOUT_S`；本条判据特征串由 `MAX_BACKGROUND_TIMEOUT_S: String(` 改为 `DEFAULT_TIMEOUT_S: String(`（本线命中 1 次、上游零命中）。`NO_BACKGROUND_GUIDANCE` 与 `TIMEOUT_KILLS` 随上游 `49420785c4`（#6508）删除。】
 
 ### ECR-2611-001 提示词中文表述重写(19 件工具描述与三段系统提示词散文)
 
@@ -2673,6 +2675,26 @@
 
 ---
 
+### ECR-2612-031 第 48 轮上游同步（上游 `e53db4ee83` 至 `d02365f0f2`，52 笔）
+
+现状：done，仍生效。失效点：无。实施提交：c99f104250（feat: ECR 层重打(交集 16 件,冲突 4 件)）。
+
+1. 动机：上游 2026-12-17 至 12-18 推进 52 笔（端点 `e53db4ee83` → 新版 `d02365f0f2`），改动 687 文件 +37083/−7247。主要变更：`b3866ec20c` #5490 与 `82997c3b60` #5817 重构 secondary_model 配置（follow_main、providers、rule、per-entry effort，移除 default_model/model/default_effort 键）；`a56f12b14d` #6466 移除后台 bash 默认超时并内联小任务输出；`49420785c4` #6508 移除 bash 后台执行门控；`dba7ce9f40` #6060 新增实验性 auto review；`5787b638d9` #6472 与 `3de2880460` #6474 把 api.json 凭据存入 provider registry 并在设置中显示；`9f71aa107f` #6522 从已消费输入推导 prompt 元数据；`4037599eba` #6512 在 LLM 层解析流式 toolCallId；`b337b00811` #6489 移动端浏览器界面重设计；`ad26d70cf8` #6571 TUI 粘贴图片预览；桌面端 facade 重构系列（`48d2edbde5` 等 10 笔）；`e7d3196569` #6523 tower Windows 锁重试；`d02365f0f2` #6582 超大 prompt 请求体返回可读错误。不同步则本线 16 件定制所在文件与上游新版分叉，且 secondary_model 配置契约变更后本线中文描述与实现不一致。
+
+2. 改动内容：交集 M 16 件（冲突 4、自动合成 12）、交集 A 0 件、交集 D 0 件；上游单方面新增 174、删除 7、修改 490；上游未碰定制件 138 件写回索引。逐件处置见 `tmp/kimi-sync/当前/处置决定.md`。冲突 4 件：`bashTool.ts` 保留本线中文，BACKGROUND_GUIDANCE 按 `a56f12b14d` 新机制改写为「后台命令默认不设超时」，删除上游已删的 NO_BACKGROUND_GUIDANCE 与 TIMEOUT_KILLS，模板上下文保留 DEFAULT_TIMEOUT_S、MAX_TIMEOUT_S 并删除 DEFAULT_BACKGROUND_TIMEOUT_S、MAX_BACKGROUND_TIMEOUT_S（第三种形态，按手册 4.1）；`update-config.md` 保留本线中文全文结构，config.toml 段按 `b3866ec20c`、`82997c3b60` 新机制改写为中文（follow_main、providers、rule、`{ description, effort }`、单候选自动绑定、多候选须传 model、reviewer 继承）；`exec.md` 保留本线中文全文结构，tower.spawn 第三行按 `b3866ec20c` 新机制改写为中文（遵循最新 subagent 模型通知）；`tool.test.ts` 冲突 1 保留本线 `subagent_type: 'coder'` 并保留上游新增 `model: 'provider/smart'`，冲突 2 保留本线 `profileName: 'coder'`，model 与 thinking 跟随上游（`provider/smart`、`thinking: 'off'`）。
+
+3. 权衡记录：`b3866ec20c`、`82997c3b60`、`a56f12b14d`、`49420785c4` 同时改模型可见文本与实现，按 4.1 第三种形态只改写描述已消失行为的那一处，其余中文段落一字不动；`bashTool.ts` 的 DEFAULT_BACKGROUND_TIMEOUT_S 常量已被上游删除，本线 bash.md 模板不再引用后台超时变量，renderPrompt 变量表相应删除两变量，ECR-2610-008 判据特征串由 `MAX_BACKGROUND_TIMEOUT_S: String(` 改为 `DEFAULT_TIMEOUT_S: String(`（本线命中 1 次、上游零命中）；`tool.test.ts` 的 `supports Bash background mode without task management tools` 与 `bash.test.ts` 的 `documents foreground and background execution and aligns timeout guidance with config` 断言英文串 `moved to the background instead of being killed` 与本线中文描述失配，该串上游改动分别 4 次（`49420785c4`、`fc3b521b8b`、`cca9bae3d7`、`83e175399f`）与 3 次（`49420785c4`、`86674ac895`、`83e175399f`），按参照手册第四节三次及以上档不改，登记为已知失败；md-lag-check 扫描 62 件、可疑 22 件，逐件语义对照均为本线中文化或有意定制（去 AskUserQuestion、去命令替换等），无真滞后。
+
+4. 实施提交：上游树提交 `2da0d7d011`（`Merge origin/main into rz-custom(取上游树)`，树 `82e1b34d9e` 等于上游 `d02365f0f2` 之树）；ECR 层提交 `c99f104250`（`feat: ECR 层重打(交集 16 件,冲突 4 件)`，ECR 树 `017f1995ec`）。
+
+5. 验证证据出处（2026-12-18 当次）：`python3 kimicode-sync.py synthesis-check` 得 `Test Files 3 failed | 7 passed (10)`、`Tests 5 failed | 2154 passed (2159)`，5 条失败全部归因（tool.test.ts 英文断言失配 1 条按参照手册第四节不改；store.test.ts git 身份 2 条与 locale 1 条为既有基线；testkit-model.test.ts 3 条参数化用例为既有基线）；`python3 kimicode-sync.py verify` 八项通过（`origin/main..HEAD = 245`，定制面 154 件，四条内容级判据 1/1/5/0）；`pnpm install --frozen-lockfile` 退出码 0；`pnpm build` 退出码 0（`Web assets OK ... (787 entries)`）；`pnpm -C apps/kimi-code run smoke` 末行 `Bundle smoke passed: .../apps/kimi-code/dist/main.mjs`；压缩域定向 `pnpm -C packages/agent-core-v2 exec vitest run test/features/compaction test/agent/contextMemory --maxWorkers=6` 得 `Test Files 2 failed | 4 passed (6)`、`Tests 26 failed | 237 passed (263)`（与第 46、47 轮同值，既有基线）；两条 typecheck 退出码 0；`pnpm lint` 退出码 0（`check-comments: OK (6384 files)`、`oxlint: 6496 files have no findings`、`ratchet: 72 rules frozen at 2423 findings`）；`.d.ts` 残留差集 0（磁盘 17、被跟踪 17）；全量回归 `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run --maxWorkers=6` 日志 `/tmp/20261218-08-全量回归.log`（32577 行），汇总行 `Test Files 25 failed | 2030 passed | 7 skipped (2062)`、`Tests 77 failed | 39068 passed | 1 expected fail | 58 skipped (39204)`、`Duration 794.76s`；`python3 kimicode-sync.py failure-classify` 得 FAIL 行 86 条、唯一用例 76 条，已知根因 69 条（不保留用户原话 35、中文前缀 fake model 9、token 偏移 8、压缩模板 6、locale 4、git 身份 2、本机环境 1、本机 I/O 慢 1、Electron SUID 1、上游行为变更 1、零定制包 1），未归类 7 条逐条人工归类：5 条既有基线（`browser-overlay-locale.test.ts` jsdom 超时、`store.test.ts > snapshots` 作者身份未知、`fsService.test.ts` OpenHarmony `fdSearches` 实得 `expected 2 to be +0`、`worktreeService.test.ts > creates a detached checkout...` 检出断言、`session-lifecycle.test.ts` 压缩保留策略冲突），2 条本轮新增（`tool.test.ts > supports Bash background mode without task management tools` 与 `bash.test.ts > documents foreground and background execution and aligns timeout guidance with config`，均为断言英文串 `moved to the background instead of being killed` 与本线中文描述失配，该串上游改动分别 4 次与 3 次，按参照手册第四节三次及以上档不改，归入 6.2 根因表「本线中文标题」行）；按项目与标题计 77 条与汇总行一致（脚本按标题末段去重，两条 `KIMI_LOOP_COMPACTION_TRIGGER_RATIO` 参数化用例去重为 1 条）；与第 47 轮出包轮 75 条对比新增 2 条，其余 75 条与上一轮一致。
+
+6. 判据行：改判 1 行（`ECR-2610-008` 的 `bashTool.ts` 特征串 `MAX_BACKGROUND_TIMEOUT_S: String(` → `DEFAULT_TIMEOUT_S: String(`），新增 3 行 `ECR-2612-031` 判据（`bashTool.ts` 特征串「后台命令默认不设超时」至少 1 处；`update-config.md` 特征串「只有一个候选时自动绑定」至少 1 处；`exec.md` 特征串「中最新的 subagent 模型通知」至少 1 处），条数由 223 增至 226；已加判据行维护注记。
+
+7. 状态：done。
+
+---
+
 #### 区域六 测试适配
 
 ### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
@@ -2927,7 +2949,7 @@
 | ECR-2610-005 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-sparse-reminder.md` | `AskUserQuestion` | 零处 |
 | ECR-2610-006 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | `subagents: ['coder']` | 至少 1 处 |
 | ECR-2610-007 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | `subagents: ['coder']` | 至少 1 处 |
-| ECR-2610-008 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `MAX_BACKGROUND_TIMEOUT_S: String(` | 至少 1 处 |
+| ECR-2610-008 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `DEFAULT_TIMEOUT_S: String(` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `ADDITIONAL_DIRS_SECTION_PROSE` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `PLUGIN_SECTIONS_PROSE` | 至少 1 处 |
 | ECR-2611-002 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | `在回复里提出澄清问题` | 至少 1 处 |
@@ -3097,6 +3119,9 @@
 | ECR-2612-029 | `packages/agent-core-v2/src/features/skill/catalog/builtin/write-goal.md` | `AskUserQuestion` | 零处 |
 | ECR-2612-030 | `packages/agent-core-v2/src/features/goal/injection/goal-blocked-reminder.md` | `除非使用者明确要求继续该目标` | 至少 1 处 |
 | ECR-2612-030 | `packages/agent-core-v2/src/features/tower/tower.ts` | `本会话中不可用` | 至少 1 处 |
+| ECR-2612-031 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `后台命令默认不设超时` | 至少 1 处 |
+| ECR-2612-031 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `只有一个候选时自动绑定` | 至少 1 处 |
+| ECR-2612-031 | `packages/agent-core-v2/src/features/tower/sandbox/exec.md` | `中最新的 subagent 模型通知` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -3222,3 +3247,4 @@
 
 【2026-12-16 判据表维护注记(ECR-2612-029 立号)】判据表两行改判据、新增 23 行,条数由 198 增至 221。改判两行为 `ECR-2608-012` 的 `packages/agent-core-v2/src/agent/tools/os/read/read.md` 特征串「逐个读取」与 `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` 特征串「一次只读取一个文件」,均由「至少 1 处」改为「零处」,依据是该两处并行限制句已由 ECR-2612-029 删除并改写。新增 23 行为 `ECR-2612-029` 对 `read.md`、`read-merged.md`、`read-media.md`、`bash.md`、`bashTool.ts`、`read.ts`、`mergedDefinition.ts`、`profile-shared.ts`、`task-output.md`、`task-wait.md` 与内置技能 `update-config.md`、`custom-theme.md`、`consolidate/SKILL.md`、`import-from-cc-codex.md`、`mcp-config.md`、`write-goal.md` 的判据。新增特征串逐条对 HEAD 文件核对(脚本 `tmp/py/20261216/verify-029-criteria.py`),均为预期命中或预期零命中。同批 `ECR-2608-012` 状态行更新为 028 与 029 后的失效点说明;状态分布重算依据见本条记录。
 【2026-12-17 判据表维护注记(ECR-2612-030 立号)】判据表 24 行改路径、新增 2 行,条数由 221 增至 223。改路径依据:上游 `5a54ad8bb9`、`d3f177ff34`、`4021accfc6` 分别把压缩、子代理与 agent 任务运行时及工具迁入 `src/features/`;本线 12 件定制随迁至新路径,判据表不删行、只改路径:`ECR-2608-001` 1 行(`features/compaction/compaction-instruction.md`)、`ECR-2608-009` 1 行(`test/features/compaction/fullCompaction.test.ts`)、`ECR-2608-010` 5 行(`features/subagent/tools/agent/agent.md`、`features/task/tools/task-{list,output,stop,wait}/task-{list,output,stop,wait}.md`)、`ECR-2609-001` 1 行(`features/compaction/fullCompactionService.ts`)、`ECR-2610-001` 1 行、`ECR-2611-020` 2 行(`features/subagent/tools/agent/agent-background-{disabled,enabled}.md`)、`ECR-2611-025` 1 行、`ECR-2611-026` 3 行、`ECR-2611-030` 2 行、`ECR-2611-033` 1 行、`ECR-2612-012` 1 行、`ECR-2612-013` 1 行、`ECR-2612-018` 2 行、`ECR-2612-029` 2 行。新增 2 行为 `ECR-2612-030` 对 `goal-blocked-reminder.md` 特征串「除非使用者明确要求继续该目标」至少 1 处,与 `tower.ts` 特征串「本会话中不可用」至少 1 处。同批 `docs/kimi-code定制清单.md` 12 行路径、`docs/kimi-code定制线维护手册-v4.md` 第 358 与 378 行、`docs/kimi-code定制线参照手册.md` 第 171 行、`docs/kimi-code-tower模式说明书.md` 第 255 行与 `kimicode-sync.py` 第 592 行同步更新。
+【2026-12-18 判据表维护注记(ECR-2612-031 立号)】判据表一行改判据、新增 3 行,条数由 223 增至 226。改判一行为 `ECR-2610-008` 的 `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts`:特征串由 `MAX_BACKGROUND_TIMEOUT_S: String(` 改为 `DEFAULT_TIMEOUT_S: String(`,依据是上游 `a56f12b14d`(#6466)移除后台默认超时并删除 `DEFAULT_BACKGROUND_TIMEOUT_S` 常量,本线模板不再引用后台超时变量,renderPrompt 变量表删除 `DEFAULT_BACKGROUND_TIMEOUT_S` 与 `MAX_BACKGROUND_TIMEOUT_S` 两变量、保留 `DEFAULT_TIMEOUT_S` 与 `MAX_TIMEOUT_S`;新特征串本线命中 1 次、上游零命中。新增 3 行为 `ECR-2612-031` 对 `bashTool.ts` 特征串「后台命令默认不设超时」、`update-config.md` 特征串「只有一个候选时自动绑定」、`exec.md` 特征串「中最新的 subagent 模型通知」,均至少 1 处,三条特征串本线各命中 1 次、上游各零命中。同批 `ECR-2610-008` 条目追加 2026-12-18 期后注记。
