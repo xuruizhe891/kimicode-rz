@@ -1,1 +1,1 @@
-Set a hard budget for the current goal, only when the user clearly states one, such as "stop after 20 turns", "use no more than 500k tokens", or "finish within 30 minutes". Do not invent limits, and do not set one for vague wording such as "spend some time" or "try to be quick". Convert a compound time to one unit first: "2 hours and 3 minutes" → `value: 123, unit: "minutes"`.
+为当前目标设置一项硬性预算，只在用户明确给出时设置，例如「跑满 20 轮就停」「最多用 50 万 token」「30 分钟内完成」。不要凭空编造限额，也不要为「花点时间做」「尽量快一点」这类模糊说法设置预算。复合时长先换算成单一单位：「2 小时零 3 分钟」写为 `value: 123, unit: "minutes"`。

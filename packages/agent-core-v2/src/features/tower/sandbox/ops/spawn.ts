@@ -46,6 +46,8 @@ import {
 import { IAgentTowerService, TOWER_WORKER_PROFILE } from '#/features/tower/tower';
 import { ITowerRateLimitService } from '#/features/tower/towerRateLimit';
 import { IConfigService } from '#/app/config/config';
+import { resolveKimiHome } from '#/app/bootstrap/bootstrap';
+import { ILogService } from '#/_base/log/log';
 import { toInputJsonSchema } from '#/tool/input-schema';
 import { IAgentLifecycleService, MAIN_AGENT_ID } from '#/session/agentLifecycle/agentLifecycle';
 import { subagentLabels } from '#/session/agentLifecycle/subagentMetadata';
@@ -134,7 +136,7 @@ export interface TowerSpawnPrepared extends AgentToolPrepared {
 
 export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPrepared> {
   readonly name = 'TowerSpawn' as const;
-  readonly description = 'Spawn a tower worker or reviewer agent';
+  readonly description = '派发一个 tower worker 或 reviewer agent';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerSpawnInputSchema);
 
   private readonly callerAgentId: string;
@@ -150,6 +152,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
     @IConfigService private readonly config: IConfigService,
     @IProviderCatalogService private readonly modelCatalog: IProviderCatalogService,
     @IAgentToolExecutorService private readonly tasks: IAgentToolExecutorService,
+    @ILogService private readonly log: ILogService,
   ) {
     this.callerAgentId = scopeContext.agentId;
   }
@@ -161,7 +164,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
     return {
       type: 'execute',
       prepared: {
-        description: `Spawning tower ${args.kind} "${args.name}"`,
+        description: `正在派发 tower ${args.kind} "${args.name}"`,
         approvalRule: this.name,
       },
     };
@@ -173,6 +176,25 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
 
   private newStore(): TowerStore {
     return newTowerStore(this.sessionContext);
+  }
+
+  private async readUserSystemPrompt(): Promise<string | undefined> {
+    const path = join(resolveKimiHome(), 'SYSTEM.md');
+    try {
+      const raw = await readFile(path, 'utf8');
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) {
+        this.log.warn(`TOWER SYSTEM.md 内容为空,worker 任务书退回纯基线:${path}`);
+        return undefined;
+      }
+      return trimmed;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return undefined;
+      }
+      this.log.warn(`TOWER SYSTEM.md 读取失败,worker 任务书退回纯基线:${path}`, error);
+      return undefined;
+    }
   }
 
   async execute(
@@ -189,20 +211,20 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
       const state = await store.load();
 
       if (args.name.trim().length === 0 || args.name.trim() !== args.name) {
-        return timedToolReturn(ctx, failedToolReturn(`tower agent name "${args.name}" must not be blank or carry surrounding whitespace`));
+        return timedToolReturn(ctx, failedToolReturn(`tower agent 名称 "${args.name}" 不能为空,也不能带首尾空白`));
       }
 
       if (isReservedTowerAgentName(args.name)) {
-        return timedToolReturn(ctx, failedToolReturn(`tower agent name "${args.name}" is reserved by the tower protocol — pick a different name`));
+        return timedToolReturn(ctx, failedToolReturn(`tower agent 名称 "${args.name}" 被 tower 协议保留——请换一个名字`));
       }
 
       const existing = store.findByName(state, args.name);
       if (existing !== undefined) {
         return timedToolReturn(ctx, failedToolReturn(
-          `tower agent "${args.name}" is already registered (agent_id: ${existing.agentId}, kind: ${existing.kind}) — ` +
+          `tower agent "${args.name}" 已注册(agent_id: ${existing.agentId}, kind: ${existing.kind}) —— ` +
           (existing.kind === 'worker'
-            ? `resume it instead of spawning a duplicate: Agent(resume="${existing.agentId}", run_in_background=true, prompt="...") — foreground is only the fallback when background task tools are unavailable`
-            : 'a reviewer is one-shot: diagnose the previous round and spawn a fresh reviewer with a new name instead of resuming a roster agent'),
+            ? `请恢复它,不要重复派发:Agent(resume="${existing.agentId}", run_in_background=true, prompt="...") —— 仅当后台任务工具不可用时才用前台`
+            : 'reviewer 是一次性的:诊断上一轮,然后用新名字派发新的 reviewer,不要恢复名册里的 agent'),
         ));
       }
 
@@ -211,15 +233,15 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
       if (args.kind === 'worker') {
         const missionId = args.mission_id;
         if (missionId === undefined) {
-          return timedToolReturn(ctx, failedToolReturn('worker spawns require mission_id'));
+          return timedToolReturn(ctx, failedToolReturn('worker 派发需要 mission_id'));
         }
         mission = state.missions.find((candidate) => candidate.id === missionId);
         if (mission === undefined) {
           const known = state.missions.map((candidate) => candidate.id).join(', ');
-          return timedToolReturn(ctx, failedToolReturn(`unknown mission "${missionId}" — known missions: ${known.length > 0 ? known : '(none planned yet)'}`));
+          return timedToolReturn(ctx, failedToolReturn(`未知任务 "${missionId}" —— 已知任务:${known.length > 0 ? known : '(尚未规划任务)'}`));
         }
         if (mission.status === 'merged' || mission.status === 'abandoned') {
-          return timedToolReturn(ctx, failedToolReturn(`mission ${mission.id} is ${mission.status} — terminal missions cannot spawn workers; no worktree or agent was created`));
+          return timedToolReturn(ctx, failedToolReturn(`任务 ${mission.id} 是 ${mission.status} —— 终态任务不能派发 worker;未创建工作树或 agent`));
         }
         const assigned = mission;
         const runningIds = runningTowerAgentIds(this.tasks);
@@ -235,20 +257,20 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
         });
         if (busyOwner !== undefined) {
           return timedToolReturn(ctx, failedToolReturn(
-            `mission ${assigned.id} already has live worker "${busyOwner.name}" (agent_id: ${busyOwner.agentId}) running in worktree "${assigned.worktree}" — ` +
-            `spawning another worker would race edits and commits in the same worktree; steer it with tower.send({ to: "${busyOwner.name}", ... }) ` +
-            `or resume it in the background (Agent(resume="${busyOwner.agentId}", run_in_background=true)) instead`,
+            `任务 ${assigned.id} 已有存活 worker "${busyOwner.name}"(agent_id: ${busyOwner.agentId})在工作树 "${assigned.worktree}" 中运行 —— ` +
+            `再派发一个 worker 会在同一工作树里竞争编辑与提交;请用 tower.send({ to: "${busyOwner.name}", ... }) 引导它,` +
+            `或在后台恢复它(Agent(resume="${busyOwner.agentId}", run_in_background=true))`,
           ));
         }
       } else {
         reviewTarget = args.review_target;
         if (reviewTarget === undefined) {
-          return timedToolReturn(ctx, failedToolReturn('reviewer spawns require review_target'));
+          return timedToolReturn(ctx, failedToolReturn('reviewer 派发需要 review_target'));
         }
       }
       const own = this.profile.data();
       if (args.model !== undefined && own.modelAlias === undefined) {
-        return timedToolReturn(ctx, failedToolReturn('Caller agent has no model bound'));
+        return timedToolReturn(ctx, failedToolReturn('调用方 agent 没有绑定模型'));
       }
       let binding: SubagentBinding | undefined;
       try {
@@ -293,13 +315,13 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
         );
         mission = { ...mission, spawnBase: added.spawnBase };
         notes.push(
-          `base snapshot: ${added.spawnBase.slice(0, 7)} — the base checkout had uncommitted changes; they are committed as the branch's first commit (the checkout itself was left untouched)`,
+          `base 快照:${added.spawnBase.slice(0, 7)} —— base 检出有未提交改动;这些改动已作为该分支的第一个提交提交(检出本身未动)`,
         );
       }
     } catch (error) {
       if (error instanceof TowerProtocolError || signal.aborted) throw error;
       notes.push(
-        `worktree setup warning (continuing): ${error instanceof Error ? error.message : String(error)}`,
+        `工作树设置警告(继续):${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -337,7 +359,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
     try {
       createdContext = await this.createWorker(binding);
     } catch (error) {
-      return timedToolReturn(ctx, failedToolReturn(`tower spawn failed: ${error instanceof Error ? error.message : String(error)}`));
+      return timedToolReturn(ctx, failedToolReturn(`tower 派发失败:${error instanceof Error ? error.message : String(error)}`));
     }
     const createdAgentId = createdContext.agentId;
 
@@ -415,7 +437,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
             () => undefined,
             () => undefined,
           );
-        return timedToolReturn(ctx, failedToolReturn(`tower spawn failed: ${message}`));
+        return timedToolReturn(ctx, failedToolReturn(`tower 派发失败:${message}`));
       } finally {
         signal.removeEventListener('abort', abortBeforeStart);
       }
@@ -518,8 +540,8 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
       ...notes,
       '',
       args.kind === 'worker'
-        ? `The worker runs detached in the background; its completion arrives as a notification. Use tower.inbox.list()/tower.status() only when a decision needs them. If it dies, diagnose first: check why it died (the died entry's status/reason, its task state) before reviving. Resume with Agent(resume="${handle.agentId}", run_in_background=true, prompt="...") (foreground only when background task tools are unavailable) or reassign its work only for a transient cause (lost contact, timeout, OOM); a systematic cause (code or environment defect) is fixed or escalated to the human before any revive. A user-stopped worker is never resumed, reassigned, or replaced.`
-        : 'The reviewer runs detached in the background; its completion arrives as a notification. If it dies, diagnose first: check the death status/reason and task state. A reviewer is one-shot — do not resume it or another roster agent; after diagnosis, spawn a fresh reviewer only if the mission still needs one. A user-stopped reviewer is never replaced.',
+        ? `worker 在后台分离运行;其完成会以通知送达。只有在做决定需要时,才用 tower.inbox.list()/tower.status()。若它终止,先诊断:在恢复任何东西之前,先查清它为何终止(已终止条目的状态/原因、它的任务状态)。仅当原因属瞬时故障(失联、超时、OOM)时,才用 Agent(resume="${handle.agentId}", run_in_background=true, prompt="...") 恢复(仅当后台任务工具不可用时才用前台)或改派它的工作;系统性原因(代码或环境缺陷)须先修复或上报使用者,再做任何恢复。被使用者停止的 worker 永不恢复、不改派、不替换。`
+        : 'reviewer 在后台分离运行;其完成会以通知送达。若它终止,先诊断:检查终止状态/原因与任务状态。reviewer 是一次性的 —— 不要恢复它或名册里的其他 agent;诊断之后,只有在任务仍需要时才派发新的 reviewer。被使用者停止的 reviewer 永不替换。',
     ].join('\n');
     ctx.onDetach(() => ({ content: textToolContent(acknowledgement) }));
     ctx.detach(acknowledgement, { content: textToolContent(acknowledgement) });
@@ -605,7 +627,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
   ): Promise<SubagentHandle> {
     const requester = this.agentLifecycle.handleOf(this.callerAgentId);
     if (requester === undefined) {
-      throw new Error(`Caller agent "${this.callerAgentId}" does not exist`);
+      throw new Error(`调用方 agent "${this.callerAgentId}" 不存在`);
     }
     const agentId = createdContext.agentId;
     const created = this.agentLifecycle.handleOf(agentId)!;
@@ -654,7 +676,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
   ): Promise<string> {
     const extra =
       args.instructions !== undefined && args.instructions.trim().length > 0
-        ? `\n\n# Additional instructions from the tower\n${args.instructions.trim()}`
+        ? `\n\n# tower 的附加指令\n${args.instructions.trim()}`
         : '';
     if (mission !== undefined) {
       const missionText = await readFile(
@@ -663,56 +685,61 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
       );
       const worktreeAbs = store.abs(join(WORKTREES_DIR, mission.worktree));
       const workplace =
-        `# Your workplace\n` +
-        `- Your private git worktree: ${worktreeAbs}\n` +
-        `- Your branch: ${mission.branch} (base: ${state.base})\n` +
+        `# 你的工作场所\n` +
+        `- 你的私有 git 工作树:${worktreeAbs}\n` +
+        `- 你的分支:${mission.branch}(base:${state.base})\n` +
         (mission.spawnBase !== undefined
-          ? `- Your branch starts from snapshot commit ${mission.spawnBase.slice(0, 7)}: the base checkout's uncommitted changes (WIP), captured at spawn so you can build on them. That commit is your foundation — never revert, amend, or claim it as your own work; your own commits go on top of it.\n`
+          ? `- 你的分支起始于快照提交 ${mission.spawnBase.slice(0, 7)}:base 检出的未提交改动(WIP),在派发时被采集,供你在其上构建。该提交是你的基础——绝不恢复、改写或把它当作你自己的工作;你自己的提交叠在它之上。\n`
           : '') +
-        `- Your working directory is the main checkout, NOT your worktree — address the worktree explicitly: every Read/Write/Edit/Grep/Glob path must be absolute and under ${worktreeAbs}, and every Bash command must \`cd ${worktreeAbs}\` first. A permission guard hard-denies any Write/Edit outside it; reads are unrestricted — you may read the main checkout (${store.repoRoot}) or another agent's worktree when coordination calls for it.\n` +
+        `- 你的工作目录是主检出,不是你的工作树——请显式指定工作树:每个 Read/Write/Edit/Grep/Glob 路径必须是绝对路径且位于 ${worktreeAbs} 之下,每条 Bash 命令必须先 \`cd ${worktreeAbs}\`。你的改动属于你自己的工作树;若某个任务确实需要写到它之外,那是 tower 需要判断的范围问题,不是权限障碍——读取不受限制,协调需要时你可以读主检出(${store.repoRoot})或另一个 agent 的工作树。\n` +
         (mission.kind === 'survey'
-          ? `- Scope — what you investigate (read-only; reserves nothing): ${mission.scope.join(', ')}\n\n`
-          : `- Scope — the only files you may change: ${mission.scope.join(', ')}\n\n`);
+          ? `- 范围——你调查的内容(只读;不预留范围):${mission.scope.join(', ')}\n\n`
+          : `- 范围——你唯一可以改动的文件:${mission.scope.join(', ')}\n\n`);
+      const systemPrompt = await this.readUserSystemPrompt();
+      const systemSection =
+        systemPrompt === undefined ? '' : `# 使用者长期规则\n\n${systemPrompt}\n\n`;
       if (mission.kind === 'survey') {
         return (
-          `You are "${args.name}", a tower worker agent in a multi-agent workspace, assigned a READ-ONLY survey mission.\n\n` +
+          `你是 "${args.name}",多 agent 工作区里的 tower worker agent,被指派了一个只读的 survey 任务。\n\n` +
           workplace +
-          `# Your mission\n\n${missionText.trim()}\n\n` +
-          `# Read-only discipline\n` +
-          '- Your scope marks what you investigate, not what you may change. You MUST NOT modify, add, or delete any file in the repo, and your branch must end with zero commits — a changed file makes the merge gate reject your mission as a read-only violation.\n' +
-          '- Your deliverables are knowledge: record findings as tower.mission notes, send summaries to the tower and to dependent agents with tower.send, and file tower.finding for out-of-scope discoveries (all inside TowerExec).\n\n' +
-          `# Communication protocol\n` +
-          '- Ambiguity is escalated, not guessed: if the mission leaves substantive doubt about what to investigate, tower.send({ to: "tower", subject: "clarify-request", body: what needs pinning down }) BEFORE acting — the tower relays to the human; you never ask the user directly.\n\n' +
-          `# When the survey is done\n` +
-          '1. Call tower.inbox.list() once and fold anything new into your summary, then tower.inbox.ack(...) — tower.complete refuses while unread messages wait in your inbox.\n' +
-          '2. Call tower.complete({ report: the full survey result }). It records completed and stores survey-summary to the tower in one protocol flow — do not substitute a tower.mission status patch or a manual tower.send.\n' +
-          '3. Finish with a structured final summary: what you covered, key facts with file:line references, open questions.' +
+          `# 你的任务\n\n${missionText.trim()}\n\n` +
+          systemSection +
+          `# 只读纪律\n` +
+          '- 你的范围标明的是你调查的内容,不是你可以改动的内容。你绝不可以修改、新增或删除仓库里的任何文件,你的分支最终必须是零提交——出现改动文件会让合并检查以只读违规为由拒绝你的任务。\n' +
+          '- 你的交付物是知识:用 tower.mission 的 note 记录发现,用 tower.send 把总结发给 tower 与依赖它的 agent,范围之外的发现用 tower.finding 提交(全部在 TowerExec 内)。\n\n' +
+          `# 通信协议\n` +
+          '- 有疑问就上报,不要猜:若任务在「调查什么」上留有实质疑问,先 tower.send({ to: "tower", subject: "clarify-request", body: 需要落实的内容 }) 再行动——tower 会转达给使用者;你不要直接问使用者。\n\n' +
+          `# survey 完成后\n` +
+          '1. 调用一次 tower.inbox.list() 把新内容并入你的总结,再用 tower.inbox.ack(...)——收件箱里有未读信息时 tower.complete 会拒绝。\n' +
+          '2. 调用 tower.complete({ report: 完整的 survey 结果 })。它会在一个协议流程里记录完成并向 tower 存入 survey-summary——不要用 tower.mission 状态补丁或手工 tower.send 代替。\n' +
+          '3. 以结构化的最终总结收尾:覆盖了哪些内容、带 file:line 引用的关键事实、未决问题。' +
           extra
         );
       }
       const historySection = await this.workerHistorySection(store, mission, args.name);
       return (
-        `You are "${args.name}", a tower worker agent in a multi-agent workspace.\n\n` +
+        `你是 "${args.name}",多 agent 工作区里的 tower worker agent。\n\n` +
         workplace +
-        `# Your mission\n\n${missionText.trim()}\n\n` +
+        `# 你的任务\n\n${missionText.trim()}\n\n` +
+        systemSection +
         historySection +
-        `# Communication protocol\n` +
-        '- All protocol calls go through the TowerExec tool (`tower.*`). Found something notable outside your scope? File it with tower.finding instead of fixing it.\n' +
-        '- Keep your mission current with tower.mission: task_done as you finish tasks, note for decisions, blocker when stuck.\n' +
+        `# 通信协议\n` +
+        '- 所有协议调用都经 TowerExec 工具(`tower.*`)。在范围之外发现了值得注意的事?用 tower.finding 记录它,不要直接修。\n' +
+        '- 用 tower.mission 让你的任务保持最新:完成任务项用 task_done,记录决策用 note,受阻时用 blocker。\n' +
         (mission.kind === 'artifact'
-          ? '- Ambiguity is escalated, not guessed: if the mission and its Context leave substantive doubt about what to deliver, tower.send({ to: "tower", subject: "clarify-request", body: what needs pinning down }) BEFORE acting — the tower relays to the human; you never ask the user directly.\n\n'
-          : '- Ambiguity is escalated, not guessed: if the mission and its Context leave substantive doubt about what to build, tower.send({ to: "tower", subject: "clarify-request", body: what needs pinning down }) BEFORE acting — the tower relays to the human; you never ask the user directly.\n\n') +
-        `# When the mission is done\n` +
+          ? '- 有疑问就上报,不要猜:若任务及其 Context 在「交付什么」上留有实质疑问,先 tower.send({ to: "tower", subject: "clarify-request", body: 需要落实的内容 }) 再行动——tower 会转达给使用者;你不要直接问使用者。\n\n'
+          : '- 有疑问就上报,不要猜:若任务及其 Context 在「构建什么」上留有实质疑问,先 tower.send({ to: "tower", subject: "clarify-request", body: 需要落实的内容 }) 再行动——tower 会转达给使用者;你不要直接问使用者。\n\n') +
+        `# 任务完成后\n` +
         (mission.kind === 'artifact'
-          ? '1. `git add` + `git commit` every artifact needed for acceptance in the worktree, inside your scope. Uncommitted files are excluded from acceptance and merge.\n'
-          : "1. `git add` + `git commit` your mission's changes in the worktree (source files only — no build outputs).\n") +
-        `2. Before completing, call tower.inbox.list() once and incorporate anything new into the delivery, then tower.inbox.ack({ message_ids }) — tower.complete refuses while unread messages wait in your inbox. Re-read your mission too (tower.mission({ id: "${mission.id}" }) with no patch fields): the tower may have changed its tasks mid-flight.\n` +
+          ? '1. 在工作树里用 `git add` + `git commit` 提交验收所需的每个产物,保持在你的范围内。未提交的文件不纳入验收与合并。\n'
+          : "1. 在工作树里用 `git add` + `git commit` 提交你的任务改动(只提交源码文件——不含构建产物)。\n") +
+        `2. 完成之前,调用一次 tower.inbox.list() 并把新内容并入交付,再用 tower.inbox.ack({ message_ids })——收件箱里有未读信息时 tower.complete 会拒绝。也重读你的任务(tower.mission({ id: "${mission.id}" }) 不带任何补丁字段):tower 可能在中途改动了它的任务项。\n` +
         (mission.kind === 'artifact'
-          ? '3. Call tower.complete({ report: what you delivered and why, reconciled against the mission tasks item by item, key_artifacts: [the committed paths of the key deliverables the human should inspect] }). Every key path must be committed, exist as a file at the current tip, and stay inside your scope, but the list does not need to cover the whole diff. It records completed and stores acceptance-request to the tower in one protocol flow — do not substitute a tower.mission status patch or a manual tower.send. The tower will present those key artifacts and explain that approval authorizes the entire tip, including additional committed files; no independent reviewer is required. If you commit anything after tower.complete, run it again with the updated report and key_artifacts before the tower requests acceptance — acceptance is bound to the last completion tip.\n'
-          : '3. Call tower.complete({ report: what you changed and why, reconciled against the mission tasks item by item — the reviewer maps each task to your diff }). It records completed and stores review-request to the tower in one protocol flow — do not substitute a tower.mission status patch or a manual tower.send.\n') +
+          ? '3. 调用 tower.complete({ report: 你交付了什么、为什么,与任务项逐条对照,key_artifacts: [使用者应检查的关键交付物的已提交路径] })。每个关键路径必须已提交、在当前 tip 存在为文件、且在你的范围内,但清单不必覆盖整个 diff。它会在一个协议流程里记录完成并向 tower 存入 acceptance-request——不要用 tower.mission 状态补丁或手工 tower.send 代替。tower 会提交这些关键产物并说明批准覆盖整个 tip(含附加的已提交文件);不需要独立 reviewer。若你在 tower.complete 之后又有提交,在 tower 请求验收前用更新后的 report 与 key_artifacts 再运行一次——验收绑定到最后一次完成 tip。\n'
+          : '3. 调用 tower.complete({ report: 你改了什么、为什么,与任务项逐条对照——reviewer 会把每个任务映射到你的差异 })。它会在一个协议流程里记录完成并向 tower 存入 review-request——不要用 tower.mission 状态补丁或手工 tower.send 代替。\n') +
         (mission.kind === 'artifact'
-          ? '4. Finish with a structured final summary: key artifact paths, key decisions, open follow-ups.'
-          : '4. Finish with a structured final summary: files changed, key decisions, open follow-ups.') +
+          ? '4. 以结构化的最终总结收尾:关键产物路径、关键决策、后续跟进事项。'
+          : '4. 以结构化的最终总结收尾:改动的文件、关键决策、后续跟进事项。') +
         extra
       );
     }
@@ -722,7 +749,7 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
       targetMission !== undefined ? await store.diffBase(state, targetMission) : state.base;
     const missionSection =
       targetMission !== undefined
-        ? `# Mission under review — verify the diff against this intent, not only against code health\n\n${(
+        ? `# 受审任务——请按这个意图核对差异,不只看代码质量\n\n${(
             await readFile(
               store.abs(join(MISSIONS_DIR, missionFileName(targetMission.id, targetMission.slug))),
               'utf8',
@@ -739,31 +766,31 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
         : undefined;
     const selfReportSection =
       completionReport !== undefined
-        ? `# The author's own account (their ${targetMission?.kind === 'artifact' ? 'acceptance-request' : 'review-request'} to the tower)\n${completionReport.body.trim()}\n\n`
+        ? `# 作者自己的陈述(他给 tower 的 ${targetMission?.kind === 'artifact' ? 'acceptance-request' : 'review-request'})\n${completionReport.body.trim()}\n\n`
         : '';
     const historySection = await this.reviewHistorySection(store, target);
     const checklist =
       targetMission !== undefined
-        ? '1. Intent — does the diff deliver the mission above? Map every task to the changes; healthy code that answers the wrong requirement or silently drops a task is a finding, not a pass.\n2. Security\n3. Data integrity\n4. Performance\n5. Error handling\n6. Code quality\n\n'
-        : '1. Security\n2. Data integrity\n3. Performance\n4. Error handling\n5. Code quality\n\n';
+        ? '1. 意图——差异是否交付了上面这个任务?把每个任务映射到改动上;代码质量再好,若答错了需求或悄悄丢了一个任务项,那是发现,不是通过。\n2. 安全\n3. 数据完整性\n4. 性能\n5. 错误处理\n6. 代码质量\n\n'
+        : '1. 安全\n2. 数据完整性\n3. 性能\n4. 错误处理\n5. 代码质量\n\n';
     return (
-      `You are "${args.name}", a tower reviewer agent in a multi-agent workspace.\n\n` +
-      `# Your assignment\n` +
-      `Review branch "${target}" against base "${reviewBase}".\n` +
-      `- Work read-only in the main checkout (${store.repoRoot}): \`git diff ${reviewBase}...${target}\`, \`git log ${reviewBase}..${target}\`, and read files as needed.\n` +
-      '- Do NOT modify any code.\n\n' +
+      `你是 "${args.name}",多 agent 工作区里的 tower reviewer agent。\n\n` +
+      `# 你的指派\n` +
+      `对照 base "${reviewBase}" 审查分支 "${target}"。\n` +
+      `- 在主检出(${store.repoRoot})里只读工作:\`git diff ${reviewBase}...${target}\`、\`git log ${reviewBase}..${target}\`,并按需读文件。\n` +
+      '- 不要修改任何代码。\n\n' +
       missionSection +
       selfReportSection +
       historySection +
-      `# Review checklist (in priority order)\n` +
+      `# 审查检查表(按优先级排列)\n` +
       checklist +
-      `# When done — tower.review (inside TowerExec) is the only mandatory protocol step\n` +
-      `1. Submit your verdict via tower.review (inside TowerExec) with target (string: "${target}"), reviewed_tip (string: the exact \`git rev-parse ${target}\` commit SHA you audited${reviewTargetTip === undefined ? '' : `; ${reviewTargetTip} at spawn`}), status ("clean" | "p1-Nitems" | "p2-Nitems"), merge ("merge" | "fix-then-merge" | "hold"), findings (string — Markdown body of ## Findings, NOT an array; pass "None" when clean), checks (optional string[] of verified checklist items), and decision (string — Markdown body of ## Decision). Re-run \`git rev-parse ${target}\` before submitting: if the branch advanced mid-review, inspect the delta up to that new tip and pass that new SHA as reviewed_tip, or report to the tower with tower.send instead of approving an unreviewed tip — omitting reviewed_tip binds to your spawn tip and refuses if the branch moved. ` +
+      `# 完成后——tower.review(TowerExec 内)是唯一必须的协议步骤\n` +
+      `1. 用 tower.review(TowerExec 内)提交你的结论:target(字符串:"${target}")、reviewed_tip(字符串:你审计的确切 \`git rev-parse ${target}\` 提交 SHA${reviewTargetTip === undefined ? '' : `;派发时为 ${reviewTargetTip}`})、status("clean" | "p1-Nitems" | "p2-Nitems")、merge("merge" | "fix-then-merge" | "hold")、findings(字符串——## Findings 的 Markdown 正文,不是数组;干净时传 "None")、checks(可选的已核验清单项 string[])、decision(字符串——## Decision 的 Markdown 正文)。提交前重新运行 \`git rev-parse ${target}\`:若评审期间分支已前移,检查到新 tip 的增量并把新 SHA 作为 reviewed_tip 传入,或用 tower.send 向 tower 报告,而不是给未评审的 tip 盖章——省略 reviewed_tip 会绑定你派发时的 tip,分支一旦移动即拒绝。` +
       (targetMission?.kind === 'artifact'
-        ? 'This independent review is advisory only: it cannot replace artifact acceptance recorded by reviewer=tower on the exact branch tip. '
-        : 'Only a clean review with merge verdict "merge" on the exact branch tip lets the tower merge. ') +
-      'Standard review-result notifications are stored automatically — do not send a second manual tower.send.\n' +
-      '2. Before submitting status "clean", wait for every background verification process you launched to finish and confirm its exit result — tower.review refuses "clean" while your background tasks are still running. Then finish with a structured summary of the review.' +
+        ? '这次独立审查仅供参考:它不能替代由 reviewer=tower 在确切分支 tip 上记录的产物验收。'
+        : '只有在确切分支 tip 上的干净评审且合并结论为 "merge",tower 才能合并。') +
+      '标准的评审结果通知会自动存入——不要再发一次手工 tower.send。\n' +
+      '2. 提交 status "clean" 之前,等待你启动的所有后台验证进程结束并确认其退出结果——后台任务仍在运行时 tower.review 拒绝 "clean"。然后以结构化的审查总结收尾。' +
       extra
     );
   }
@@ -786,24 +813,24 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
         : undefined;
     if (latest === undefined && completionReport === undefined) return '';
     const parts = [
-      '# Previous work on this branch',
+      '# 本分支上的前序工作',
       mission.kind === 'artifact'
-        ? 'An earlier worker already ran on this branch — continue from its work instead of starting over, and address the latest human feedback below rather than re-opening what it already settled.'
-        : 'An earlier worker already ran on this branch — continue from its work instead of starting over, and address the review verdict below rather than re-opening what it already settled.',
+        ? '之前已有一个 worker 在此分支上运行过 —— 从它的工作继续,不要从头开始;处理下面最新的使用者反馈,不要重新开启它已经解决的议题。'
+        : '之前已有一个 worker 在此分支上运行过 —— 从它的工作继续,不要从头开始;处理下面的评审结论,不要重新开启它已经解决的议题。',
     ];
     if (latest !== undefined) {
       parts.push(
         mission.kind === 'artifact'
-          ? `## Latest feedback — round ${String(latest.round)} by ${latest.reviewer}: ${latest.status}, merge verdict "${latest.merge}"`
-          : `## Latest review — round ${String(latest.round)} by ${latest.reviewer}: ${latest.status}, merge verdict "${latest.merge}"`,
+          ? `## 最新反馈——第 ${String(latest.round)} 轮,来自 ${latest.reviewer}:${latest.status},合并结论 "${latest.merge}"`
+          : `## 最新评审——第 ${String(latest.round)} 轮,来自 ${latest.reviewer}:${latest.status},合并结论 "${latest.merge}"`,
         await reviewExcerpt(store, latest.file),
       );
     }
     if (completionReport !== undefined) {
       parts.push(
         mission.kind === 'artifact'
-          ? "## The previous worker's acceptance-request to the tower"
-          : "## The previous worker's review-request to the tower",
+          ? "## 前一个 worker 给 tower 的 acceptance-request"
+          : "## 前一个 worker 给 tower 的 review-request",
         truncateSection(completionReport.body.trim(), REVIEW_EXCERPT_MAX_CHARS),
       );
     }
@@ -816,12 +843,12 @@ export class TowerSpawnOp implements AgentCoreTool<TowerSpawnInput, TowerSpawnPr
     const recent = reviews.slice(-REVIEW_HISTORY_ROUNDS);
     const omitted = reviews.length - recent.length;
     const parts = [
-      '# Review history on this branch',
-      'Earlier review rounds already ran on this branch — verify their findings against the current tip instead of reporting them again; re-report only what still reproduces.',
+      '# 本分支上的评审历史',
+      '本分支此前已有评审轮次——对着当前 tip 复核它们的发现,不要重复报告;只报告仍能复现的部分。',
     ];
     if (omitted > 0) {
       parts.push(
-        `(${String(omitted)} earlier round(s) omitted — the full record lives in .tower/comms/reviews/.)`,
+        `(省略了 ${String(omitted)} 个较早轮次——完整记录在 .tower/comms/reviews/ 里。)`,
       );
     }
     for (const review of recent) {
