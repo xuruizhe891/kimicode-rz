@@ -1,4 +1,4 @@
-auto 权限模式已生效。只要该模式保持开启，工具审批会自动处理。
-  - 正常推进，不要为审批提示停顿。
-  - auto 模式生效期间不要向用户提问；自行决定并继续。
-  - plan 模式是例外：`ExitPlanMode` 仍会等用户审阅计划。未决问题由你自己定下来，并列入计划的 Assumptions 部分。
+Auto permission mode is active. Tool approvals will be handled automatically while this mode remains enabled.
+  - Continue normally without pausing for approval prompts.
+  - Do NOT call AskUserQuestion while auto mode is active; decide and continue.
+  - Plan mode is the exception: ExitPlanMode still waits for the user to review the plan. Settle open questions yourself and list them under Assumptions in the plan.

@@ -64,7 +64,7 @@ import {
 import { mismatch, observe, ObservedMismatch, sameRows } from './observation';
 import { MissingPlugin, MY_PLUGINS, PLUGIN_ROW, PLUGIN_ROW_NAME, readPlugins, type PluginView } from './plugin-list';
 import { terminalPrompt, waitForTerminalEcho } from './terminal-echo';
-import { waitForSessionBadge, waitForSidebarSessions } from './session-list';
+import { type SessionRowReading, type SessionTarget, waitForSessionBadge, waitForSessionTitles, waitForSidebarSessions } from './session-list';
 
 const REJECTION_NOTICE = 'was not run because the user rejected the approval request';
 const TOOL_LABELS: Readonly<Record<Exclude<ToolName, 'AskUserQuestion'>, string>> = { Read: 'Read', Edit: 'Edit', Write: 'Write', Bash: 'Run', WaitFor: 'Wait' };
@@ -98,6 +98,7 @@ const MENU_BUTTON = 'button[aria-haspopup="menu"]';
 const TO_BACKGROUND = 'To background';
 const SESSION_ID = 'data-session-id';
 const SESSION_TITLE = '.t';
+const SESSION_UNTITLED = 'untitled';
 const UNREAD_MARK = 'session-unread';
 const SESSION_BUSY = 'Loading';
 const PROJECT_ID = 'data-ws-id';
@@ -220,8 +221,8 @@ const MANUALLY_STOPPED = 'Manually stopped';
 const STOP_MARK_QUIET_MS = 200;
 const CONTINUE = 'Continue';
 const QUEUE_WAITING = /\d+ waiting to send$/;
-const STEER_RECEIPT = /^(?:Unread|Read)$/;
-const SENDING_BUBBLE = '[data-turn-id^="msg_opt_"]';
+const STEER_RECEIPT = '.u-steer-receipt';
+const COMMITTED_BUBBLE = '[data-turn-id]:not([data-turn-id=""], [data-turn-id^="msg_opt_"])';
 const RUNNING_STEER_TIP = 'Messages sent while running now steer into the current turn by default.';
 const QUESTION_MAIN = /^(?:Submit|Next question)$/;
 const QUESTION_STEPS = /^(?:Next question|Back)$/;
@@ -568,11 +569,6 @@ function missingPositions(read: ReadonlyMap<number, readonly string[]>, size: nu
   return Array.from({ length: size }, (_, index) => index + 1).filter((position) => !read.has(position));
 }
 
-interface SessionRowReading {
-  readonly id: string;
-  readonly title: string;
-}
-
 export async function readSidebar(sidebar: Locator): Promise<SessionRowReading[] | undefined> {
   const read = await sidebar.evaluateAll(
     (sidebars, selectors) => {
@@ -580,14 +576,23 @@ export async function readSidebar(sidebar: Locator): Promise<SessionRowReading[]
       return sidebars.flatMap((element) =>
         [...element.querySelectorAll(`[${selectors.id}]`)].map((row) => ({
           id: row.getAttribute(selectors.id) ?? '',
-          title: (row.querySelector(selectors.title)?.textContent ?? '').trim(),
+          ...(row.classList.contains('on') ? { active: true } : {}),
+          title: row.querySelector(selectors.title)?.classList.contains(selectors.untitled) === true
+            ? ''
+            : (row.querySelector(selectors.title)?.textContent ?? '').trim(),
         })),
       );
     },
-    { id: SESSION_ID, title: SESSION_TITLE },
+    { id: SESSION_ID, title: SESSION_TITLE, untitled: SESSION_UNTITLED },
   );
   if (read === undefined) return undefined;
-  return read.filter((row, index) => read.findIndex((other) => other.id === row.id) === index);
+  const byId = new Map<string, SessionRowReading>();
+  for (const row of read) {
+    const copy = byId.get(row.id);
+    if (!row.id || (copy && copy.title !== row.title)) return undefined;
+    if (!copy || row.active) byId.set(row.id, row);
+  }
+  return [...byId.values()];
 }
 
 function describeRows(rows: readonly SessionRowReading[], current: string | undefined): string {
@@ -817,11 +822,12 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     await this.assertEmptyInput(verb);
     const target = await this.closedSession(verb, title);
     await usingClipboard(async () => {
-      const menu = await this.sessionMenu(verb, target);
+      const menu = await this.sessionMenu(verb, target.id);
+      await this.checkSessionTarget(verb, target);
       await this.press(verb, 'Copy session ID', menu.getByRole('menuitem', { name: 'Copy session ID', exact: true }));
       await menu.getByRole('menuitem', { name: 'Copied', exact: true }).waitFor({ state: 'visible', timeout: TIMEOUTS.wait });
       await menu.waitFor({ state: 'hidden', timeout: TIMEOUTS.wait });
-      await this.pastePlainText(verb, 'kimi-code://sessions/', target);
+      await this.pastePlainText(verb, 'kimi-code://sessions/', target.id);
     });
     await this.composer().locator('.mention-session').getByText(title, { exact: true }).waitFor({ state: 'visible', timeout: TIMEOUTS.wait });
     await this.focusComposer(verb);
@@ -838,8 +844,9 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     const target = await this.closedSession(verb, title);
     const link = this.userRows().locator('.mention-session').filter({ hasText: title });
     if ((await link.count()) !== 1) throw new Error(`${verb} needs one link to the requested session.`);
+    await this.checkSessionTarget(verb, target);
     await this.press(verb, 'the session in the sent message', link);
-    await this.showOpenedSession(verb, title, target);
+    await this.showOpenedSession(verb, title, target.id);
   }
 
   async send(text: string): Promise<void> {
@@ -1004,18 +1011,7 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     await this.press('steer()', 'the message input', this.composer());
     await this.page.keyboard.type(text);
     await this.page.keyboard.press('Enter');
-    this.steered.push(text);
-    const reached = async (): Promise<boolean> => {
-      const message = this.userMessages(latest + 1, text).last();
-      if ((await message.count()) === 0 || (await this.queuedMessage(text).count()) > 0) return false;
-      const receipt = message.getByRole('status').and(this.page.locator(SHOWN)).filter({ hasText: STEER_RECEIPT });
-      const continuation = message.locator('xpath=following-sibling::*[@role="listitem"]');
-      if ((await receipt.count()) > 0 || (await continuation.count()) > 0) return true;
-      return (await message.locator(SENDING_BUBBLE).count()) === 0 && (await message.locator('.u-steer-receipt').count()) === 0;
-    };
-    if ((await this.settle(`the message ${JSON.stringify(text)} to reach the running turn`, reached)) === 'over') {
-      throw new Error(`steer() did not see ${JSON.stringify(text)} reach the turn before it ended.\n${await this.describe()}`);
-    }
+    await this.waitForSteer('steer()', latest, text);
   }
 
   async expectComposerLayout(): Promise<void> {
@@ -1403,16 +1399,7 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     const latest = await this.latestUserPosition();
     await this.press('steerQueued()', 'the message input', this.composer());
     await this.page.keyboard.press('ControlOrMeta+s');
-    this.steered.push(text);
-    const reached = async (): Promise<boolean> => {
-      if (await this.queueShown()) return false;
-      const message = this.userMessages(latest + 1, text).last();
-      if ((await message.count()) === 0) return false;
-      return (await message.locator(`.u-steer-receipt${SHOWN}.is-sending`).count()) === 0;
-    };
-    if ((await this.settle(`the queued message ${JSON.stringify(text)} to reach the running turn`, reached)) === 'over') {
-      throw new Error(`steerQueued() did not see ${JSON.stringify(text)} reach the turn before it ended.\n${await this.describe()}`);
-    }
+    await this.waitForSteer('steerQueued()', latest, text);
   }
 
   approve(options?: ApproveOptions): Promise<void> {
@@ -2491,18 +2478,22 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
 
   async deleteSession(title: string): Promise<void> {
     const target = await this.closedSession('deleteSession()', title);
-    const menu = await this.sessionMenu('deleteSession()', target);
+    const menu = await this.sessionMenu('deleteSession()', target.id);
+    await this.checkSessionTarget('deleteSession()', target);
     await this.press('deleteSession()', 'Delete', menu.getByRole('menuitem', { name: 'Delete', exact: true }));
     const confirm = this.page.getByRole('dialog', { name: DELETE_SESSION });
+    await confirm.waitFor({ state: 'visible', timeout: TIMEOUTS.wait });
+    await this.checkSessionTarget('deleteSession()', target);
     await this.press('deleteSession()', PERMANENTLY_DELETE, confirm.getByRole('button', { name: PERMANENTLY_DELETE, exact: true }));
-    await this.wait(`the sidebar to drop the session ${JSON.stringify(title)}`, async () => ((await this.sessionRow(target).count()) === 0 ? true : undefined));
+    await this.waitForRemoval(target);
   }
 
   async archiveSession(title: string): Promise<void> {
     const target = await this.closedSession('archiveSession()', title);
-    const menu = await this.sessionMenu('archiveSession()', target);
+    const menu = await this.sessionMenu('archiveSession()', target.id);
+    await this.checkSessionTarget('archiveSession()', target);
     await this.press('archiveSession()', 'Archive', menu.getByRole('menuitem', { name: 'Archive', exact: true }));
-    await this.wait(`the sidebar to drop the session ${JSON.stringify(title)}`, async () => ((await this.sessionRow(target).count()) === 0 ? true : undefined));
+    await this.waitForRemoval(target);
   }
 
   async restoreSession(title: string): Promise<void> {
@@ -2555,7 +2546,7 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
   }
 
   async expectSessionBadge(title: string, badge: SessionBadge): Promise<void> {
-    const rows = await this.sessionRows();
+    const { rows, current } = await this.titledRows(title);
     const matching = rows.filter((row) => row.title === title);
     if (matching.length !== 1) {
       const reason = matching.length === 0 ? 'no session has that title' : `${matching.length} sessions have that title`;
@@ -2579,6 +2570,7 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
         if (shown.length === 0 && (await unmarked.count()) === 0) return undefined;
         return { marks: shown, open: this.openSessionId() === target };
       }, () => this.idle(), TIMEOUTS.server);
+      await this.checkSessionTarget('expectSessionBadge()', { title, current, id: target });
     } catch (cause) {
       throw new Error(`${reasonOf(cause)}\n${await this.describe()}`, { cause });
     }
@@ -2652,16 +2644,41 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     return OPEN_SESSION.exec(this.page.url())?.[1];
   }
 
-  private async closedSession(verb: string, title: string): Promise<string> {
-    const rows = await this.sessionRows();
-    const current = this.openSessionId();
+  private async titledRows(title: string) {
+    try {
+      return await waitForSessionTitles(title, async () => this.page.isClosed() ? 'closed' : readSidebar(this.sidebar()), () => this.openSessionId(), TIMEOUTS.server);
+    } catch (cause) {
+      throw new Error(`${reasonOf(cause)}\n${await this.describe()}`, { cause });
+    }
+  }
+
+  private async checkSessionTarget(verb: string, target: SessionTarget): Promise<void> {
+    const rows = await readSidebar(this.sidebar());
+    const matches = rows?.filter(row => row.title === target.title);
+    const changed = this.openSessionId() !== target.current || rows?.some(row => row.active && row.id !== target.current);
+    if (changed || !rows || rows.some(row => !row.title) || matches?.length !== 1 || matches[0]!.id !== target.id) {
+      throw new Error(`${verb} session identity changed for ${JSON.stringify(target.title)} (expected ${target.id}).\n${await this.describe()}`);
+    }
+  }
+
+  private async waitForRemoval(target: SessionTarget): Promise<void> {
+    await this.wait(`the sidebar to drop the session ${JSON.stringify(target.title)} without switching sessions`, async () => {
+      const rows = await readSidebar(this.sidebar());
+      if (!rows || this.openSessionId() !== target.current || rows.some(row => row.active && row.id !== target.current)) return undefined;
+      if (target.current && !rows.some(row => row.id === target.current)) return undefined;
+      return rows.every(row => row.id !== target.id && row.title !== target.title) || undefined;
+    });
+  }
+
+  private async closedSession(verb: string, title: string): Promise<SessionTarget> {
+    const { rows, current } = await this.titledRows(title);
     const matching = rows.filter((row) => row.title === title);
     if (matching.length !== 1 || matching[0]!.id === current) {
       const reason =
         matching.length === 0 ? 'no session has that title' : matching.length > 1 ? `${matching.length} sessions have that title` : 'it is the open session; open another one first';
       throw new Error(`${verb} cannot pick the session ${JSON.stringify(title)}: ${reason}. The sidebar lists ${describeRows(rows, current)}.\n${await this.describe()}`);
     }
-    return matching[0]!.id;
+    return { title, id: matching[0]!.id, current };
   }
 
   private async sessionMenu(verb: string, id: string): Promise<Locator> {
@@ -2678,8 +2695,9 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
 
   async openSession(title: string): Promise<void> {
     const target = await this.otherSessionTitled('openSession()', title);
-    await this.press('openSession()', `the session ${JSON.stringify(title)} in the sidebar`, this.sessionRow(target).locator(SESSION_TITLE));
-    await this.showOpenedSession('openSession()', title, target);
+    await this.checkSessionTarget('openSession()', target);
+    await this.press('openSession()', `the session ${JSON.stringify(title)} in the sidebar`, this.sessionRow(target.id).locator(SESSION_TITLE));
+    await this.showOpenedSession('openSession()', title, target.id);
   }
 
   async openBrokenSession(title: string, problem: string): Promise<void> {
@@ -2688,14 +2706,15 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     }
     const target = await this.otherSessionTitled('openBrokenSession()', title);
     await this.closeNotices(`the notices showing ${JSON.stringify(problem)} left from earlier`, this.notices(problem));
-    await this.press('openBrokenSession()', `the session ${JSON.stringify(title)} in the sidebar`, this.sessionRow(target).locator(SESSION_TITLE));
+    await this.checkSessionTarget('openBrokenSession()', target);
+    await this.press('openBrokenSession()', `the session ${JSON.stringify(title)} in the sidebar`, this.sessionRow(target.id).locator(SESSION_TITLE));
     const shown = this.page.getByRole('status').and(this.page.locator(SHOWN));
     const prompt = firstPromptOf(title);
     let outcome: 'told' | 'opened';
     try {
       outcome = await this.wait(`a notice that the session ${JSON.stringify(title)} cannot be opened because ${JSON.stringify(problem)}`, async () => {
         if ((await this.notices(problem).count()) > 0) return 'told' as const;
-        return this.openSessionId() === target && (await this.userMessages(1, prompt).count()) > 0 ? ('opened' as const) : undefined;
+        return this.openSessionId() === target.id && (await this.userMessages(1, prompt).count()) > 0 ? ('opened' as const) : undefined;
       });
     } catch (cause) {
       throw new Error(
@@ -2708,20 +2727,11 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
     }
   }
 
-  private async otherSessionTitled(verb: string, title: string): Promise<string> {
+  private async otherSessionTitled(verb: string, title: string): Promise<SessionTarget> {
     if (await this.questionShown()) {
       throw new Error(`${verb} cannot leave the open session while a question waits for an answer; answer or dismiss it first.\n${await this.describe()}`);
     }
-    const current = this.openSessionId();
-    let previous: string | undefined;
-    const rows = await this.wait(`the sidebar to list the session ${JSON.stringify(title)}, or to stop changing`, async () => {
-      const now = await this.sessionRows();
-      if (now.some((row) => row.title === title && row.id !== current)) return now;
-      const reading = JSON.stringify(now);
-      const settled = reading === previous;
-      previous = reading;
-      return settled ? now : undefined;
-    });
+    const { rows, current } = await this.titledRows(title);
     const others = rows.filter((row) => row.title === title && row.id !== current);
     if (others.length !== 1) {
       const problem =
@@ -2732,15 +2742,15 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
             : `found no session titled ${JSON.stringify(title)} in the sidebar`;
       throw new Error(`${verb} ${problem}. The sidebar lists ${describeRows(rows, current)}.\n${await this.describe()}`);
     }
-    return others[0]!.id;
+    return { title, id: others[0]!.id, current };
   }
 
   async searchSession(query: string, title: string): Promise<void> {
     if (await this.questionShown()) {
       throw new Error(`searchSession() cannot leave the open session while a question waits for an answer; answer or dismiss it first.\n${await this.describe()}`);
     }
-    const current = this.openSessionId();
-    const titled = (await this.sessionRows()).filter((row) => row.title === title);
+    const { rows, current } = await this.titledRows(title);
+    const titled = rows.filter((row) => row.title === title);
     const target = titled.filter((row) => row.id !== current);
     await this.press('searchSession()', 'the Search button in the sidebar', this.sidebar().getByRole('button', { name: SEARCH }));
     const dialog = this.page.getByRole('dialog', { name: SEARCH_DIALOG, exact: true });
@@ -2769,6 +2779,7 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
                   : `found ${target.length} sessions titled ${JSON.stringify(title)} in the sidebar`;
         throw new Error(`searchSession() searched for ${JSON.stringify(query)} and ${problem}. The search lists ${JSON.stringify(found)}.\n${await this.describe()}`);
       }
+      await this.checkSessionTarget('searchSession()', { title, id: target[0]!.id, current });
       await this.press('searchSession()', `the result ${JSON.stringify(title)}`, results.filter({ has: this.page.locator(SEARCH_RESULT_TITLE).getByText(title, { exact: true }) }));
     } finally {
       if (await dialog.isVisible()) {
@@ -4017,6 +4028,27 @@ export class RendererSurface implements Omit<DriverActionsOn<'desktop' | 'web'>,
       .locator(`xpath=./*[@role="listitem" and number(@aria-posinset) >= ${from}]`)
       .filter({ hasNot: this.page.locator(REPLY_LIST) })
       .filter({ has: this.page.getByText(text, { exact: true }) });
+  }
+
+  private async waitForSteer(verb: 'steer()' | 'steerQueued()', latest: number, text: string): Promise<void> {
+    const message = this.userMessages(latest + 1, text).last().filter({ visible: true });
+    const receipt = this.page.getByRole('status')
+      .and(this.page.locator(`${STEER_RECEIPT}:is(.is-accepted, .is-injected)${SHOWN}`))
+      .filter({ hasText: /^(?:Unread|Read)$/ });
+    const confirmed = message.filter({ has: receipt });
+    const committed = message.filter({
+      has: this.page.locator(COMMITTED_BUBBLE).filter({ visible: true }),
+      hasNot: this.page.locator(STEER_RECEIPT),
+    });
+    const delivered = confirmed.or(committed);
+    const reached = async (): Promise<boolean> => {
+      const queued = verb === 'steerQueued()' ? await this.queueShown() : (await this.queuedMessage(text).count()) > 0;
+      return !queued && (await delivered.count()) === 1;
+    };
+    if ((await this.settle(`the message ${JSON.stringify(text)} to reach the running turn`, reached)) === 'over') {
+      throw new Error(`${verb} did not see ${JSON.stringify(text)} reach the turn before it ended.\n${await this.describe()}`);
+    }
+    this.steered.push(text);
   }
 
   private async latestUserPosition(): Promise<number> {

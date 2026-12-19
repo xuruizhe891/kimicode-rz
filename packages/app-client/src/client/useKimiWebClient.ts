@@ -67,7 +67,7 @@ import {
   sessionPlansOf,
 } from '@moonshot-ai/app-core/client';
 import {
-  findPromptMessage,
+  findPromptTurn,
   turnResult,
   undoableOpener,
   type CompactionItem,
@@ -125,7 +125,6 @@ import { persistComposerDraftSnapshot } from '../lib/composerDraftLifecycle';
 import { configureWorkspaceHooks } from '../lib/workspaceHooks';
 import { workspaceModeActions } from '../lib/workspaceModeActions';
 import { closeSessionBusyWindow, openSessionBusyWindow } from '../lib/perfTracking';
-import { waitForSessionExecution, type SessionExecutionState } from '../lib/sessionExecutionReadiness';
 import { useSessionAdmin } from './useSessionAdmin';
 import { sessionsStore } from '../stores/sessions';
 import { sessionListStore, setSessionListHooks } from '../stores/sessionList';
@@ -258,6 +257,7 @@ const {
   isMainCompactingOrStarting,
   activeMainConversation,
   sessionExecutionState,
+  awaitSessionExecutionState,
   mainWaitForWaiting,
   openerPromptId,
   hasLoadedMessages,
@@ -365,6 +365,7 @@ function canUsePromptPrediction(sessionId: string): boolean {
 
 const promptPredictionController = createPromptPrediction({
   api: getClientApi,
+  activeSessionId: () => sessionsStore().activeSessionId,
   isActiveSession: (sessionId) => sessionId === sessionsStore().activeSessionId,
   canPredict: canUsePromptPrediction,
   hasEmptyInput: hasEmptyPromptPredictionInput,
@@ -1305,7 +1306,7 @@ function unechoedOptimisticMessages(sid: string): AppMessage[] {
   const turns = entry?.view.turns ?? [];
   return optimistic.filter((message) => {
     const promptId = promptIdOf(message);
-    return promptId === undefined || findPromptMessage(turns, promptId) === undefined;
+    return promptId === undefined || findPromptTurn(turns, promptId) === undefined;
   });
 }
 
@@ -1353,7 +1354,7 @@ function pruneSettledOptimisticPrompts(sid: string): void {
     const promptId = promptIdOf(message);
     if (promptId === undefined) return false;
     if (queued.has(promptId) || isAwaitingServerQueue(message) || isUnlaunchedAcceptedSteer(message)) return true;
-    return findPromptMessage(turns, promptId) !== undefined;
+    return findPromptTurn(turns, promptId) !== undefined;
   });
   if (remaining.length !== current.length) promptStore().setOptimisticMessages(sid, remaining);
 }
@@ -1448,6 +1449,11 @@ function onMainPage(entry: ConversationEntry, previous: readonly ConversationTur
     else if (fresh) settleMainTurnEnd(entry, turn);
     else phases.set(turn.turn_id, 'settled');
   }
+  const tail = entry.view.turns.findLast((turn) => turn.kind === 'agent');
+  if (tail !== undefined) {
+    if (tail.status === 'running') promptPredictionController.handleTurnStarted(sessionId);
+    else promptPredictionController.reduceTurnEnded(sessionId, tail);
+  }
   if (
     initial ||
     mainTurnRunning(sessionId) ||
@@ -1470,6 +1476,7 @@ function onMainPage(entry: ConversationEntry, previous: readonly ConversationTur
 
 function onMainTurnsRemoved(entry: ConversationEntry, turnIds: readonly string[]): void {
   promptStore().settleContinueTurnStart(entry.sessionId);
+  promptPredictionController.handleTurnsRemoved(entry.sessionId, turnIds);
   const phases = turnPhasesOf(entry);
   for (const turnId of turnIds) phases.delete(turnId);
   clearTurnFileHistorySession(entry.sessionId);
@@ -1492,6 +1499,7 @@ function settleMainTurnEnd(entry: ConversationEntry, turn: ConversationTurn): vo
   turnPhasesOf(entry).set(turn.turn_id, 'settled');
   pruneEchoedPrompts(sessionId);
   promptPipeline.resumeQueueIfIdle(sessionId);
+  promptPredictionController.reduceTurnEnded(sessionId, turn);
   if (isBusinessMembershipRevokedCode(turn.error?.provider_error_code) && isLocalManagedSession(sessionId)) {
     void authStore().handleBusinessMembershipRevoked();
   }
@@ -1501,8 +1509,6 @@ function settleMainTurnEnd(entry: ConversationEntry, turn: ConversationTurn): vo
     firstTurn: turn.ordinal === 0,
     promptId: openerPromptId(turn),
     ratingTurnId: turn.turn_id,
-    predictionSourceId: turn.turn_id,
-    predictionTurnId: turn.ordinal,
     continuation: turn.continuation,
   });
 }
@@ -1569,7 +1575,7 @@ function onMainNotice(sessionId: string, notice: ConversationNotice): void {
   if (notice.level === 'error') {
     const compactionFailure = failedCompactionErrorDue.delete(sessionId);
     if (!compactionFailure && isModelTurnErrorNotice(notice)) return;
-    if (sessionId === sessionsStore().activeSessionId && notice.code !== 'compaction.failed') return;
+    if (sessionId === sessionsStore().activeSessionId) return;
     const toast = buildAgentErrorNotice(notice, t);
     warningsStore().pushWarning(compactionFailure ? { ...toast, title: t('warnings.agentError.compactionFailed') } : toast);
     return;
@@ -2377,7 +2383,7 @@ const promptPipeline = usePromptPipeline({
   mapSendAuthFailure,
   isMainTurnRunning: mainTurnRunning,
   hasUnechoedPrompt: (sessionId) => unechoedOptimisticMessages(sessionId).length > 0,
-  transcriptHasPrompt: (sessionId, promptId) => findPromptMessage(mainTurnsOf(sessionId), promptId) !== undefined,
+  transcriptHasPrompt: (sessionId, promptId) => findPromptTurn(mainTurnsOf(sessionId), promptId) !== undefined,
   isCompacting: isMainCompactingOrStarting,
   isQueueHeld: (sessionId) => modelSwitchConfirmStore().holdsPromptQueue(sessionId),
   isMainWaitForWaiting: mainWaitForWaiting,
@@ -2770,8 +2776,6 @@ function onMainTurnEnd(
     firstTurn: boolean;
     promptId?: string;
     ratingTurnId?: string;
-    predictionSourceId?: string;
-    predictionTurnId?: number;
     continuation?: ConversationContinuation;
   },
 ): void {
@@ -2813,10 +2817,6 @@ function onMainTurnEnd(
         void sessionSelection.selectSession(sid, { source: 'notification' });
       },
     });
-  }
-
-  if (opts.predictionSourceId !== undefined && opts.predictionTurnId !== undefined && Number.isSafeInteger(opts.predictionTurnId)) {
-    promptPredictionController.handleTurnEnded(sid, opts.predictionSourceId, opts.predictionTurnId, status === 'idle');
   }
 }
 
@@ -2942,16 +2942,8 @@ export function useKimiWebClient() {
       };
       return Object.assign(release, { ready: mainConversations.whenLoaded(entry) });
     },
-    getSessionExecutionState(sessionId: string): SessionExecutionState {
-      return sessionExecutionState(sessionId);
-    },
-    awaitSessionExecutionState(sessionId: string, timeoutMs: number): Promise<SessionExecutionState> {
-      return waitForSessionExecution({
-        read: () => sessionExecutionState(sessionId),
-        turnActive: () => isMainTurnActive(sessionId),
-        timeoutMs,
-      });
-    },
+    getSessionExecutionState: sessionExecutionState,
+    awaitSessionExecutionState,
     connection,
     loading,
     sessionLoading,
