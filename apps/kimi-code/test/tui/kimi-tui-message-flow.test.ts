@@ -9460,7 +9460,7 @@ max_context_size = 262144
         expect(driver!.state.appState.streamingPhase).not.toBe('idle');
       });
       expect(firstLiveRequest.remindersSinceReply.join('\n')).toContain(
-        'If the user does ask you to work on it, call UpdateGoal with `active` before resuming goal-driven work.',
+        '若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。',
       );
       expect(driver.state.appState.goal?.status).toBe('blocked');
 

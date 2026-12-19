@@ -1,195 +1,122 @@
 ---
 name: import-from-cc-codex
-description: Import Claude Code and Codex instructions, skills, and MCP settings into Kimi Code.
+description: 把 Claude Code 与 Codex 的 instructions、skills 与 MCP 设置导入 Kimi Code。
 disable-model-invocation: true
 ---
 
-# Import from Claude Code and Codex
+# 从 Claude Code 与 Codex 导入
 
-The user invoked `/import-from-cc-codex` (or `/skill:import-from-cc-codex`).
-Help them migrate selected local Claude Code and Codex assets into Kimi Code.
-This skill is intentionally conservative: it imports only instructions, skills,
-and MCP server declarations, with a user preview before any write.
+用户执行了 `/import-from-cc-codex`（或 `/skill:import-from-cc-codex`）。帮助用户把选定的本地 Claude Code 与 Codex 资产迁移到 Kimi Code。本技能刻意采取保守策略：只导入 instructions、skills 与 MCP server 声明，且在任何写入之前都先让用户预览。
 
-## Non-negotiable rules
+## 必须遵守的规则
 
-- Do **not** migrate `.agents` content (`~/.agents/**`, `<project>/.agents/**`).
-  Kimi Code already reads `~/.agents/skills`, `~/.agents/AGENTS.md`, and
-  `<project root>/.agents/skills`; Codex now stores its own skills and plugins
-  there too.
-- Do **not** migrate Claude custom commands (`.claude/commands/**`), custom
-  agents/subagents (`.claude/agents/**`, `.codex/agents/**`), hooks, plugins
-  (`.claude-plugin/**`, `.agents/plugins/**`, `$CODEX_HOME/plugins/**`), output
-  styles, permissions/settings, auto-memory, or Codex `requirements.toml` /
-  profile overlays (`$CODEX_HOME/<profile>.config.toml`).
-- Do **not** migrate credentials, OAuth tokens, sessions, history, or logs.
-- Do **not** run or install anything from the source directories.
-- Do **not** write anything until the user has chosen what to migrate, reviewed
-  the final preview, and explicitly confirmed applying it.
-- Only write under Kimi Code targets:
-  - User-global: `$KIMI_CODE_HOME` if set, otherwise `~/.kimi-code`.
-  - Project instructions: `<dir>/.kimi-code/AGENTS.md`, where `<dir>` is the
-    project root or one of the directories between the project root and the
-    current working directory. The project root is the nearest parent
-    directory containing `.git`; if no `.git` exists, use the current working
-    directory.
-  - Project skills: `<project root>/.kimi-code/skills/`.
-  - Project-local MCP: `<project root>/.kimi-code/mcp.json`, because Kimi
-    reads the Kimi-specific MCP file at the project root, not
-    `.kimi-code/mcp.json` files in its subdirectories.
-- Preserve existing Kimi files. Never overwrite existing skills or replace an
-  existing AGENTS.md / mcp.json wholesale.
+- **不得**迁移 `.agents` 内容（`~/.agents/**`、`<project>/.agents/**`）。Kimi Code 已经读取 `~/.agents/skills`、`~/.agents/AGENTS.md` 与 `<project root>/.agents/skills`；Codex 现在也把自己的 skills 与 plugins 存放在该处。
+- **不得**迁移 Claude 的自定义命令（`.claude/commands/**`）、自定义 agent 与 subagent（`.claude/agents/**`、`.codex/agents/**`）、hooks、plugins（`.claude-plugin/**`、`.agents/plugins/**`、`$CODEX_HOME/plugins/**`）、输出样式、权限与设置、自动记忆，以及 Codex 的 `requirements.toml` 与 profile 覆盖层（`$CODEX_HOME/<profile>.config.toml`）。
+- **不得**迁移凭证、OAuth token、会话、历史记录或日志。
+- **不得**运行或安装源目录中的任何内容。
+- **不得**在用户选定要迁移的内容、审阅最终预览并明确确认应用之前写入任何内容。
+- 只能在 Kimi Code 的目标位置写入：
+  - 用户全局：已设置时用 `$KIMI_CODE_HOME`，否则用 `~/.kimi-code`。
+  - 项目 instructions：`<dir>/.kimi-code/AGENTS.md`，其中 `<dir>` 是项目根，或项目根与当前工作目录之间的某个目录。项目根是最近的、包含 `.git` 的上级目录；若不存在 `.git`，则用当前工作目录。
+  - 项目 skills：`<project root>/.kimi-code/skills/`。
+  - 项目本地 MCP：`<project root>/.kimi-code/mcp.json`，因为 Kimi 读取项目根下的 Kimi 专属 MCP 文件，不读取其子目录中的 `.kimi-code/mcp.json`。
+- 保留 Kimi 的既有文件。绝不覆盖已有 skill，也不整体替换既有的 `AGENTS.md` 或 `mcp.json`。
 
-## Source locations
+## 源位置
 
-Resolve paths explicitly; `~` is the real OS home.
+路径须显式解析；`~` 指真实的操作系统 home 目录。
 
-- Claude Code config dir: `$CLAUDE_CONFIG_DIR` if set, otherwise `~/.claude`.
-  Call it `<claude home>` below. Claude's user config file is
-  `<claude home>/.claude.json` when `CLAUDE_CONFIG_DIR` is set, otherwise
-  `~/.claude.json`.
-- Codex home: `$CODEX_HOME` if set, otherwise `~/.codex`. Call it
-  `<codex home>` below.
-- Kimi home: `$KIMI_CODE_HOME` if set, otherwise `~/.kimi-code`.
+- Claude Code 配置目录：已设置时用 `$CLAUDE_CONFIG_DIR`，否则用 `~/.claude`。下文称其为 `<claude home>`。设置了 `CLAUDE_CONFIG_DIR` 时，Claude 的用户配置文件是 `<claude home>/.claude.json`；否则是 `~/.claude.json`。
+- Codex home：已设置时用 `$CODEX_HOME`，否则用 `~/.codex`。下文称其为 `<codex home>`。
+- Kimi home：已设置时用 `$KIMI_CODE_HOME`，否则用 `~/.kimi-code`。
 
-Check the environment variables with Bash before scanning; do not assume the
-defaults.
+扫描之前先用 Bash 检查这些环境变量，不得假定其取默认值。
 
-## Conversation flow
+## 对话流程
 
-### 1. Ask what to migrate first
+### 1. 先询问要迁移什么
 
-Before reading source files, ask the user which categories to migrate. Use
-`AskUserQuestion` when available; otherwise ask in plain text and stop. Offer a
-multi-select choice:
+读取源文件之前，先用纯文本提问并停止，询问用户要迁移哪些类别。提供多选：
 
-- Instructions (`CLAUDE.md`, Claude rules, Codex `AGENTS.override.md`)
-- Skills
-- MCP settings
-- All of the above
+- instructions（`CLAUDE.md`、Claude rules、Codex 的 `AGENTS.override.md`）
+- skills
+- MCP 设置
+- 以上全部
 
-If the user already gave a preference in the invocation arguments, present it as
-the default/recommended choice, but still ask for confirmation of the categories.
-If the user dismisses or refuses the question, stop.
+若用户已在调用参数中给出偏好，将其作为默认与推荐选项呈现，但仍须就类别向用户确认。用户忽略或拒绝该提问时停止。
 
-### 2. Scan only the chosen categories
+### 2. 只扫描选定的类别
 
-User-level sources:
+用户级来源：
 
-- Claude instructions:
+- Claude instructions：
   - `<claude home>/CLAUDE.md`
-  - `<claude home>/rules/*.md` (recursive)
-- Claude skills:
+  - `<claude home>/rules/*.md`（递归）
+- Claude skills：
   - `<claude home>/skills/`
-- Claude MCP candidates:
-  - `<claude home>/.claude.json` (or `~/.claude.json`) only when MCP is
-    selected. Claude Code stores user-level and project-local MCP declarations
-    there; do not read it for instruction/skill-only imports.
-- Codex instructions:
-  - `<codex home>/AGENTS.override.md` if present and non-empty, otherwise
-    `<codex home>/AGENTS.md`. Codex reads only the first one that qualifies.
-- Codex skills:
-  - `<codex home>/skills/`, skipping the `.system` directory (Codex-bundled
-    system skills).
-- Codex MCP candidates:
+- Claude MCP 候选：
+  - 仅在选定 MCP 时读取 `<claude home>/.claude.json`（或 `~/.claude.json`）。Claude Code 在该文件中存放用户级与项目本地的 MCP 声明；只导入 instructions 或 skills 时不要读取它。
+- Codex instructions：
+  - 存在且非空时用 `<codex home>/AGENTS.override.md`，否则用 `<codex home>/AGENTS.md`。Codex 只读取两者中第一个符合条件的文件。
+- Codex skills：
+  - `<codex home>/skills/`，跳过 `.system` 目录（Codex 内置的系统 skills）。
+- Codex MCP 候选：
   - `<codex home>/config.toml`
 
-Project-level sources. Walk every directory from the project root down to the
-current working directory (inclusive); both Claude Code and Codex load
-instructions from each level.
+项目级来源。从项目根逐级向下走到当前工作目录（含两端），逐层扫描；Claude Code 与 Codex 都会从每一层加载 instructions。
 
-- Claude instructions, per directory `<dir>`:
+- Claude instructions，对每个目录 `<dir>`：
   - `<dir>/CLAUDE.md`
   - `<dir>/.claude/CLAUDE.md`
-  - `<dir>/CLAUDE.local.md` (private, usually gitignored)
-  - `<dir>/.claude/rules/*.md` (recursive)
-- Claude skills, per directory `<dir>`:
+  - `<dir>/CLAUDE.local.md`（私有，通常被 git 忽略）
+  - `<dir>/.claude/rules/*.md`（递归）
+- Claude skills，对每个目录 `<dir>`：
   - `<dir>/.claude/skills/`
-- Codex skills, per directory `<dir>`:
-  - `<dir>/.codex/skills/` (still supported by Codex project config layers)
-- Codex instructions, per directory `<dir>`. Codex takes the first file that
-  exists in this order and ignores the rest for that directory:
+- Codex skills，对每个目录 `<dir>`：
+  - `<dir>/.codex/skills/`（Codex 的项目配置层仍支持该位置）
+- Codex instructions，对每个目录 `<dir>`。Codex 按下列顺序取该目录中第一个存在的文件，忽略其余：
   - `<dir>/AGENTS.override.md`
-  - `<dir>/AGENTS.md` (Kimi-readable; never imported, but its presence means
-    the fallback names below are inactive in `<dir>`)
-  - any filename listed under `project_doc_fallback_filenames` in a Codex
-    `config.toml`, only when neither file above exists in `<dir>` and the
-    name is not already covered by another source in this list
-- Codex MCP candidates, per directory `<dir>`:
-  - `<dir>/.codex/config.toml` (Codex applies these layers only when the
-    project is trusted; import them regardless, the user chose them)
+  - `<dir>/AGENTS.md`（Kimi 可读；永不导入，但它存在即意味着下列回退文件名在 `<dir>` 中不生效）
+  - Codex `config.toml` 中 `project_doc_fallback_filenames` 列出的任何文件名，仅当上述两个文件在 `<dir>` 中都不存在、且该名称未被本清单中其他来源覆盖时使用
+- Codex MCP 候选，对每个目录 `<dir>`：
+  - `<dir>/.codex/config.toml`（Codex 仅在项目被信任时应用这些层；无论是否信任都照常导入，因为用户已选定它们）
 
-Do not scan `AGENTS.md` / `agents.md`, `.agents/**`, or project-root
-`.mcp.json` in this skill: Kimi already reads plain `AGENTS.md` files,
-`<project root>/.agents/skills`, `~/.agents/skills`, `~/.agents/AGENTS.md`,
-and the project-root `.mcp.json`. `.claude/AGENTS.md`, `.codex/AGENTS.md`,
-and `.codex/CLAUDE.md` are not standalone instruction entrypoints; do not
-scan them independently. Follow them when a supported instruction source
-resolves to them through a symlink or an `@path` import.
+本技能不扫描 `AGENTS.md`、`agents.md`、`.agents/**` 与项目根的 `.mcp.json`：Kimi 已经读取普通的 `AGENTS.md` 文件、`<project root>/.agents/skills`、`~/.agents/skills`、`~/.agents/AGENTS.md` 与项目根的 `.mcp.json`。`.claude/AGENTS.md`、`.codex/AGENTS.md` 与 `.codex/CLAUDE.md` 不是独立的 instruction 入口，不要单独扫描。当受支持的 instruction 来源通过符号链接或 `@path` 导入解析到这些文件时，按其内容处理。
 
-Claude Code also reads `CLAUDE.md`, `.claude/CLAUDE.md`, `.claude/rules/`, and
-`CLAUDE.local.md` from every directory above the project root, up to the
-filesystem root (its `.claude/skills/` walk stops at the git root). Do not
-import those; if any exist, list them under warnings as "outside the project,
-not imported" so the user can decide.
+Claude Code 还会从项目根之上的每一级目录读取 `CLAUDE.md`、`.claude/CLAUDE.md`、`.claude/rules/` 与 `CLAUDE.local.md`，直到文件系统根（其 `.claude/skills/` 的遍历止于 git 根）。这些内容不得导入；若存在，列入警告并标注「位于项目之外，未导入」，由用户决定如何处理。
 
-### 3. Build an import plan
+### 3. 构建导入方案
 
-Create a plan with three sections: instructions, skills, and MCP. Include exact
-source and target paths.
+方案分三部分：instructions、skills 与 MCP，须写明确切的源路径与目标路径。
 
-#### Instructions plan
+#### Instructions 方案
 
-Map user-level instruction sources to:
+用户级 instruction 来源映射到：
 
-- `$KIMI_CODE_HOME/AGENTS.md`, or `~/.kimi-code/AGENTS.md` if the env var is not
-  set.
+- `$KIMI_CODE_HOME/AGENTS.md`；未设置该环境变量时映射到 `~/.kimi-code/AGENTS.md`。
 
-Map project-level instruction sources found in `<dir>` to:
+在 `<dir>` 中发现的项目级 instruction 来源映射到：
 
 - `<dir>/.kimi-code/AGENTS.md`
 
-Kimi reads `.kimi-code/AGENTS.md` at each level from the project root to the
-current working directory, so the imported file keeps the directory scope it
-had in Claude Code or Codex.
+Kimi 从项目根到当前工作目录逐级读取 `.kimi-code/AGENTS.md`，因此导入后的文件保持它在 Claude Code 或 Codex 中的目录作用域。
 
-Plan all selected instruction sources, including symlinks and `@AGENTS.md`
-imports. Check content duplication after applying the import, as described
-below; a matching filename or source content alone is not proof of coverage.
+须为全部选定的 instruction 来源制定方案，包括符号链接与 `@AGENTS.md` 导入。应用导入之后须按后文说明检查内容重复；文件名匹配或源内容匹配本身并不构成覆盖关系的证据。
 
-When importing an `AGENTS.override.md`, warn that Codex used it *instead of*
-the `AGENTS.md` in the same directory, while Kimi will read both; ask the user
-to check the two for conflicting instructions.
+导入 `AGENTS.override.md` 时须提醒：Codex 用它**替代**同目录的 `AGENTS.md`，而 Kimi 会同时读取两者；请用户检查两者是否存在相互冲突的指令。
 
-Claude rules (`rules/*.md`) may carry a `paths:` frontmatter list of globs that
-scopes the rule to matching files. Kimi has no path-scoped rules:
+Claude rules（`rules/*.md`）的 frontmatter 可含 `paths:` 列表，用 glob 把规则限定到匹配的文件。Kimi 没有按路径限定的规则：
 
-- If the rule has no `paths`, import its body (without the frontmatter) into
-  the target for the directory that owns the `rules/` folder.
-- If its frontmatter contains `paths`, skip it and report the source path and
-  globs. Explain that a directory-level AGENTS.md cannot preserve file-pattern
-  conditions, and that the rule needs manual adaptation. This also applies to
-  user-level rules and empty `paths` lists; do not automatically broaden or
-  narrow their scope.
+- 规则不含 `paths` 时，把其正文（不含 frontmatter）导入到拥有该 `rules/` 文件夹的目录所对应的目标文件。
+- frontmatter 含 `paths` 时，跳过该规则，并报告源路径与 glob。须说明目录级 `AGENTS.md` 无法保留按文件模式限定的条件，该规则需要人工改写。此项同样适用于用户级规则与空的 `paths` 列表；不得自动放宽或收窄其作用范围。
 
-Claude Code expands `@path` import lines (`@./docs/style.md`, `@~/notes.md`)
-inside `CLAUDE.md` files, ignoring `@` inside fenced code blocks, inline code
-spans, and HTML comments. Kimi does not expand imports at all. For each
-imported block that contains such lines, inline the referenced file's content
-in place of the line when the file exists, is a text file, and lives inside
-the project root or the user's home; otherwise leave the line unchanged and
-warn that Kimi will not expand it. Follow imports at most 5 levels deep, and
-never follow a path outside those boundaries.
-Resolve relative imports from the file containing the import, including
-`@AGENTS.md` and `@./AGENTS.md`.
+Claude Code 会在 `CLAUDE.md` 文件中展开 `@path` 导入行（`@./docs/style.md`、`@~/notes.md`），并忽略围栏代码块、行内代码片段与 HTML 注释中的 `@`。Kimi 完全不展开导入。对每个含此类行的导入块，当被引用的文件存在、是文本文件、且位于项目根或用户 home 之内时，用该文件内容就地替换该行；否则保持该行不变，并提醒 Kimi 不会展开它。导入层级最多向下追踪 5 层，绝不追踪这些边界之外的路径。相对路径导入按包含该导入语句的文件解析，包括 `@AGENTS.md` 与 `@./AGENTS.md`。
 
-Warn when a `CLAUDE.local.md` is imported: `.kimi-code/AGENTS.md` is not
-private by convention, so the user may want to gitignore `.kimi-code/`.
+导入 `CLAUDE.local.md` 时须提醒：`.kimi-code/AGENTS.md` 按惯例并不私密，用户可能需要把 `.kimi-code/` 加入 git 忽略。
 
-Append imported instruction content as marked blocks. Do not duplicate a block
-that already exists in the target file.
+导入的 instruction 内容以带标记的块追加。目标文件中已存在的块不得重复追加。
 
-Use this marker shape:
+标记形式如下：
 
 ```md
 <!-- Imported from Claude Code: /absolute/source/path -->
@@ -199,86 +126,51 @@ Use this marker shape:
 <!-- End imported from Claude Code: /absolute/source/path -->
 ```
 
-For Codex, use `Imported from Codex` / `End imported from Codex`.
+对 Codex 使用 `Imported from Codex` 与 `End imported from Codex`。
 
-If a source file is empty, skip it and report it as skipped. If the target exists
-and cannot be read as UTF-8 text, stop before writing and report the blocker.
+源文件为空时跳过并报告为已跳过。目标文件存在但无法按 UTF-8 文本读取时，写入之前停止并报告该阻塞项。
 
-#### Skills plan
+#### Skills 方案
 
-Map user-level skill sources to:
+用户级 skill 来源映射到：
 
-- `$KIMI_CODE_HOME/skills/`, or `~/.kimi-code/skills/` if the env var is not set.
+- `$KIMI_CODE_HOME/skills/`；未设置该环境变量时映射到 `~/.kimi-code/skills/`。
 
-Map project-level skill sources (from any `<dir>/.claude/skills/` or
-`<dir>/.codex/skills/`) to:
+项目级 skill 来源（来自任意 `<dir>/.claude/skills/` 或 `<dir>/.codex/skills/`）映射到：
 
 - `<project root>/.kimi-code/skills/`
 
-Both Claude Code and Codex load only directory bundles: `<skill-name>/SKILL.md`
-(the directory may be a symlink). A loose `<name>.md` file under a skills
-directory is ignored by both tools, so do not import it; report it as skipped.
+Claude Code 与 Codex 都只加载目录形式的技能包：`<skill-name>/SKILL.md`（目录可以是符号链接）。skills 目录下的散放 `<name>.md` 文件会被这两个工具忽略，因此不得导入，须报告为已跳过。
 
-Copy the entire directory bundle. Preserve supporting files inside bundles. Do
-not copy hidden directories, `node_modules`, or caches. Skip these entries and
-report them:
+复制整个目录技能包。保留技能包内的辅助文件。不得复制隐藏目录、`node_modules` 或缓存。跳过下列条目并报告：
 
-- `<claude home>/skills/synced/` (the claude.ai account-sync root; its
-  contents are a read-only cache).
-- `<codex home>/skills/.system/`.
+- `<claude home>/skills/synced/`（claude.ai 的账号同步根目录，其内容为只读缓存）。
+- `<codex home>/skills/.system/`。
 
-A bundle that contains `.claude-plugin/plugin.json` is a plugin-managed skill.
-Claude Code loads it unless that plugin is disabled under `enabledPlugins` in
-its settings. Import it like any other bundle (the hidden `.claude-plugin/`
-directory is not copied), but warn that it is plugin-managed and may have been
-disabled in Claude Code.
+含 `.claude-plugin/plugin.json` 的技能包属插件管理的 skill。除非该插件在其设置的 `enabledPlugins` 中被禁用，Claude Code 会加载它。按普通技能包导入即可（隐藏的 `.claude-plugin/` 目录不复制），但须提醒该技能包由插件管理，可能在 Claude Code 中已被禁用。
 
-Before planning a copy:
+规划复制之前：
 
-- Read a bundle's `SKILL.md` enough to verify that it has frontmatter with
-  non-empty `name` and `description`, because Kimi requires those fields for
-  directory skills. Claude Code falls back to the directory name when `name` is
-  missing; Kimi does not.
-- If the target top-level entry already exists, skip it; do not overwrite.
-- If two source entries would write the same target path, keep the first one in
-  this order and report the later one as skipped:
-  1. project Claude (closest directory to the current working directory first)
-  2. project Codex (closest directory to the current working directory first)
-  3. user Claude
-  4. user Codex
-- Warn when a `SKILL.md` uses fields or syntax that Kimi does not interpret
-  the same way. Preserve the file; do not rewrite it unless the user
-  explicitly asks.
-  - Kimi honors `name`, `description`, `when_to_use` (or `when-to-use`),
-    `disable-model-invocation`, and `arguments` (a list or a space-separated
-    string of argument names). Argument placeholders use the same syntax as
-    in Claude Code (the dollar-prefixed `ARGUMENTS` placeholder, its `[N]`
-    indexed form, positional `$N`, and declared argument names), so they need
-    no warning. Kimi's skill-directory and session-ID placeholders are named
-    `KIMI_SKILL_DIR` and `KIMI_SESSION_ID`, written in the same dollar-brace
-    form as Claude's `${CLAUDE_SKILL_DIR}`.
-  - Claude-only: `allowed-tools`, `disallowed-tools`, `context: fork`, `agent`,
-    `background`, `model`, `effort`, `hooks`, `paths`, `user-invocable`,
-    `argument-hint`, `${CLAUDE_SKILL_DIR}` (suggest Kimi's `KIMI_SKILL_DIR`
-    placeholder), `${CLAUDE_SESSION_ID}` (suggest Kimi's `KIMI_SESSION_ID`
-    placeholder), `${CLAUDE_PROJECT_DIR}`, `${CLAUDE_EFFORT}`, and dynamic
-    shell injection with ``!`command` ``.
-  - Codex-only: `agents/openai.yaml` metadata inside the bundle.
-- If the user would rather not copy, mention once that Kimi can also read the
-  source directory in place through `extra_skill_dirs` in `config.toml`; do
-  not configure it from this skill.
+- 须读取技能包的 `SKILL.md` 到足以确认其 frontmatter 含非空的 `name` 与 `description`，因为 Kimi 要求目录型 skill 具备这两个字段。Claude Code 在缺少 `name` 时回退到目录名，Kimi 不做此回退。
+- 目标的顶层条目已存在时跳过，不得覆盖。
+- 两个源条目会写入同一目标路径时，按下列顺序保留第一个，并把后一个报告为已跳过：
+  1. 项目级 Claude（最接近当前工作目录的目录优先）
+  2. 项目级 Codex（最接近当前工作目录的目录优先）
+  3. 用户级 Claude
+  4. 用户级 Codex
+- `SKILL.md` 使用了 Kimi 解释方式不同的字段或语法时须提醒。保留该文件，除非用户明确要求，否则不得改写。
+  - Kimi 支持 `name`、`description`、`when_to_use`（或 `when-to-use`）、`disable-model-invocation` 与 `arguments`（参数名列表或空白分隔的字符串）。参数占位符使用与 Claude Code 相同的语法（带美元符号前缀的 `ARGUMENTS` 占位符、其 `[N]` 索引形式、位置参数 `$N` 与已声明的参数名），因此无需提醒。Kimi 的 skill 目录与会话 ID 占位符名为 `KIMI_SKILL_DIR` 与 `KIMI_SESSION_ID`，写法与 Claude 的 `${CLAUDE_SKILL_DIR}` 同为美元符号加花括号形式。
+  - 仅 Claude 支持：`allowed-tools`、`disallowed-tools`、`context: fork`、`agent`、`background`、`model`、`effort`、`hooks`、`paths`、`user-invocable`、`argument-hint`、`${CLAUDE_SKILL_DIR}`（建议改用 Kimi 的 `KIMI_SKILL_DIR` 占位符）、`${CLAUDE_SESSION_ID}`（建议改用 Kimi 的 `KIMI_SESSION_ID` 占位符）、`${CLAUDE_PROJECT_DIR}`、`${CLAUDE_EFFORT}`，以及 ``!`command` `` 形式的动态 shell 注入。
+  - 仅 Codex 支持：技能包内的 `agents/openai.yaml` 元数据。
+- 用户若不愿复制，说明一次：Kimi 也可以通过 `config.toml` 的 `extra_skill_dirs` 就地读取源目录；但不得在本技能中配置该项。
 
-Do not convert `.claude/commands/*.md`. Commands are out of scope.
+不得转换 `.claude/commands/*.md`，命令不在本技能范围内。
 
-#### MCP plan
+#### MCP 方案
 
-Do not edit `mcp.json` directly in this import skill. Prepare MCP entries for
-manual follow-up with `/mcp-config`; that built-in skill is user-invocable only,
-so you must not try to call it through the `Skill` tool.
+本导入技能不直接编辑 `mcp.json`。须准备 MCP 条目，交由用户手动以 `/mcp-config` 跟进；该内置 skill 仅限用户主动调用，因此不得尝试通过 `Skill` 工具调用它。
 
-For the preview, collect MCP candidates and normalize them into Kimi's MCP shape
-when possible. Kimi infers the transport from `command` (stdio) vs `url`
-(http); write `"transport": "sse"` only for SSE servers:
+为预览收集 MCP 候选，并在可能时归一化为 Kimi 的 MCP 结构。Kimi 依据 `command`（stdio）与 `url`（http）推断 transport；仅对 SSE server 写 `"transport": "sse"`：
 
 ```json
 {
@@ -305,183 +197,113 @@ when possible. Kimi infers the transport from `command` (stdio) vs `url`
 }
 ```
 
-Kimi's stdio servers inherit the parent process environment and then apply
-`env` on top, so pass-through declarations (Codex `env_vars`, Claude
-`"KEY": "${KEY}"`) need no Kimi equivalent; drop them and note that the
-variable is inherited.
+Kimi 的 stdio server 继承父进程环境，再叠加 `env`，因此透传式声明（Codex 的 `env_vars`、Claude 的 `"KEY": "${KEY}"`）不需要对应的 Kimi 写法；删除它们，并注明该变量为继承所得。
 
-Kimi does not expand `${VAR}` or `${VAR:-default}` placeholders in `mcp.json`.
-Apply these rules to placeholders found in Claude entries:
+Kimi 不展开 `mcp.json` 中的 `${VAR}` 或 `${VAR:-default}` 占位符。对 Claude 条目中的占位符按下列规则处理：
 
-- An `Authorization: Bearer ${VAR}` header becomes `bearerTokenEnvVar: "VAR"`.
-- `"KEY": "${KEY}"` in `env` is dropped (inherited, see above).
-- Any other placeholder in `command`, `args`, `env`, `url`, or `headers` blocks
-  that entry: list the variable names and tell the user to substitute real
-  values by hand. Never substitute a secret's current value into the preview.
+- `Authorization: Bearer ${VAR}` 头改写为 `bearerTokenEnvVar: "VAR"`。
+- `env` 中的 `"KEY": "${KEY}"` 删除（继承所得，见上文）。
+- `command`、`args`、`env`、`url` 或 `headers` 中其他任何占位符会阻断该条目：列出涉及的变量名，告知用户手工填入真实值。绝不得把机密的当前取值代入预览。
 
-Claude Code MCP (user file `.claude.json`):
+Claude Code MCP（用户文件 `.claude.json`）：
 
-- Read it only if MCP was selected.
-- Top-level `mcpServers` holds user-scope servers.
-- `projects["<absolute path>"].mcpServers` holds local-scope servers for one
-  project. Claude keys this by the git repository root when the project is a
-  repository, otherwise by the directory it was launched from; look up the
-  project root first, then the current working directory (compare resolved
-  paths).
-- Read `disabledMcpServers` from that project's object before normalizing
-  candidates. Skip any Claude user-scope or local-scope candidate whose name
-  is listed there, and report it as "disabled in the source project; not
-  imported". This is a project-specific choice, so do not turn it into a
-  user-global `enabled: false` entry or silently re-enable the server.
-- Entry shape: optional `type` (`stdio` default, `sse`, `http`,
-  `streamable-http`), `command`, `args`, `env`, `url`, `headers`, `timeout`
-  (milliseconds per tool call), `alwaysLoad`, `tools`, `role`,
-  `request_timeout_ms`, `headersHelper`.
-- Map Claude fields to Kimi fields:
-  - `type: stdio` or absent with `command` -> stdio entry
-  - `type: http` / `streamable-http` -> http entry
-  - `type: sse` -> `transport: "sse"`
-  - `command`, `args`, `env`, `url`, `headers` -> same names
-  - `timeout` -> `toolTimeoutMs`
-  - `alwaysLoad: true` -> `deferred: false`
-- Drop entries with `type` `ws`, `sdk`, `claudeai-proxy`, `sse-ide`, or
-  `ws-ide` and report them; Kimi has no such transports.
-- Drop `tools` (per-tool permission policy), `role`, `request_timeout_ms`, and
-  `headersHelper`, and report them.
-- Do not import project-root `.mcp.json`; Kimi already reads it. Warn,
-  however, when `.claude/settings.json` or `.claude/settings.local.json`
-  lists one of its servers under `disabledMcpjsonServers`: Claude rejected
-  that server, while Kimi will start every `.mcp.json` server. Suggest a
-  complete server entry with `"enabled": false` in
-  `<project root>/.kimi-code/mcp.json`; an entry containing only `enabled`
-  is invalid.
+- 仅在选定 MCP 时读取。
+- 顶层 `mcpServers` 存放用户作用域的 server。
+- `projects["<absolute path>"].mcpServers` 存放某个项目的本地作用域 server。项目是 git 仓库时，Claude 以该仓库根为键；否则以启动该项目的目录为键；先查项目根，再查当前工作目录（比较解析后的路径）。
+- 归一化候选之前，先读取该项目对象中的 `disabledMcpServers`。名称列于其中的 Claude 用户作用域或本地作用域候选一律跳过，并报告为「在源项目中已禁用，未导入」。这是项目专属的选择，因此不得转成用户全局的 `enabled: false` 条目，也不得静默重新启用该 server。
+- 条目结构：可选 `type`（默认 `stdio`，或 `sse`、`http`、`streamable-http`）、`command`、`args`、`env`、`url`、`headers`、`timeout`（每次工具调用的毫秒数）、`alwaysLoad`、`tools`、`role`、`request_timeout_ms`、`headersHelper`。
+- Claude 字段映射到 Kimi 字段：
+  - `type: stdio` 或缺失 `type` 且有 `command` → stdio 条目
+  - `type: http` 或 `streamable-http` → http 条目
+  - `type: sse` → `transport: "sse"`
+  - `command`、`args`、`env`、`url`、`headers` → 同名字段
+  - `timeout` → `toolTimeoutMs`
+  - `alwaysLoad: true` → `deferred: false`
+- `type` 为 `ws`、`sdk`、`claudeai-proxy`、`sse-ide` 或 `ws-ide` 的条目须丢弃并报告；Kimi 没有这些 transport。
+- `tools`（逐工具的权限策略）、`role`、`request_timeout_ms` 与 `headersHelper` 须丢弃并报告。
+- 不得导入项目根的 `.mcp.json`，Kimi 已经读取它。但当 `.claude/settings.json` 或 `.claude/settings.local.json` 把其中某个 server 列在 `disabledMcpjsonServers` 中时须警告：Claude 拒绝该 server，而 Kimi 会启动 `.mcp.json` 中的每一个 server。建议在 `<project root>/.kimi-code/mcp.json` 中给出完整的 server 条目并设 `"enabled": false`；只含 `enabled` 的条目不合法。
 
-Codex MCP (`config.toml`):
+Codex MCP（`config.toml`）：
 
-- Read selected `config.toml` files only if MCP was selected.
-- Look for `[mcp_servers.<name>]` tables.
-- Map Codex fields to Kimi fields:
-  - `command` -> `command`
-  - `args` -> `args`
-  - `env` -> `env`
-  - `cwd` -> `cwd`
-  - `url` -> `url`
-  - `bearer_token_env_var` -> `bearerTokenEnvVar`
-  - `http_headers` -> `headers`
-  - `auth = "oauth"` -> `auth: "oauth"` (also Codex's default; omit when absent)
-  - `enabled` -> `enabled`
-  - `enabled_tools` -> `enabledTools`
-  - `disabled_tools` -> `disabledTools`
-  - `startup_timeout_sec` (may be fractional) -> `startupTimeoutMs`
-  - `startup_timeout_ms` -> `startupTimeoutMs`
-  - `tool_timeout_sec` -> `toolTimeoutMs`
-- Drop the entry and report it when `environment_id` is set to anything other
-  than `local` (the server runs in a Codex remote environment) or when `auth`
-  is `chatgpt` or `ema_auth` (OpenAI-specific sign-in flows).
-- Never copy a literal `bearer_token` (current Codex rejects it too); tell the
-  user to move it into an environment variable and use `bearerTokenEnvVar`.
-- Drop unsupported Codex-only fields and report them: `required`,
-  `startup_readiness`, `supports_parallel_tool_calls`,
-  `tool_input_schema_max_bytes`, `omit_tools_from`,
-  `default_tools_approval_mode`, `tools.<tool>.approval_mode`,
-  `tools.<tool>.output_token_limit`, `env_http_headers`,
-  `http_headers_helper`, `scopes`, `oauth.*`, `oauth_resource`, and the
-  legacy `name`.
-- Every timeout must end up as an integer between 1 and 2147483647
-  milliseconds.
+- 仅在选定 MCP 时读取选定的 `config.toml` 文件。
+- 查找 `[mcp_servers.<name>]` 表。
+- Codex 字段映射到 Kimi 字段：
+  - `command` → `command`
+  - `args` → `args`
+  - `env` → `env`
+  - `cwd` → `cwd`
+  - `url` → `url`
+  - `bearer_token_env_var` → `bearerTokenEnvVar`
+  - `http_headers` → `headers`
+  - `auth = "oauth"` → `auth: "oauth"`（同时是 Codex 的默认值；缺省时省略）
+  - `enabled` → `enabled`
+  - `enabled_tools` → `enabledTools`
+  - `disabled_tools` → `disabledTools`
+  - `startup_timeout_sec`（可为小数）→ `startupTimeoutMs`
+  - `startup_timeout_ms` → `startupTimeoutMs`
+  - `tool_timeout_sec` → `toolTimeoutMs`
+- `environment_id` 被设为 `local` 以外的值（该 server 运行在 Codex 的远程环境中），或 `auth` 为 `chatgpt` 或 `ema_auth`（OpenAI 专属的登录流程）时，丢弃该条目并报告。
+- 绝不复制字面的 `bearer_token`（当前 Codex 同样拒绝该字段）；告知用户把它移入环境变量并使用 `bearerTokenEnvVar`。
+- 丢弃不受支持的 Codex 专属字段并报告：`required`、`startup_readiness`、`supports_parallel_tool_calls`、`tool_input_schema_max_bytes`、`omit_tools_from`、`default_tools_approval_mode`、`tools.<tool>.approval_mode`、`tools.<tool>.output_token_limit`、`env_http_headers`、`http_headers_helper`、`scopes`、`oauth.*`、`oauth_resource`，以及旧版的 `name`。
+- 每个超时值最终必须是 1 到 2147483647 之间的整数毫秒数。
 
-For each MCP candidate, choose the target scope in the preview:
+对每个 MCP 候选，在预览中选择目标作用域：
 
-- User-level source -> user-global MCP target (`$KIMI_CODE_HOME/mcp.json` or
-  `~/.kimi-code/mcp.json`).
-- Project-level source (Claude local scope, `<dir>/.codex/config.toml`) ->
-  project-local Kimi MCP target (`<project root>/.kimi-code/mcp.json`). If
-  `<cwd>` is not the project root, say in the preview that Kimi loads it for
-  sessions anywhere in this git checkout, while a project opened directly at
-  `<cwd>` (for example one created for this folder in the desktop app) reads
-  `<cwd>/.kimi-code/mcp.json` instead.
+- 用户级来源 → 用户全局 MCP 目标（`$KIMI_CODE_HOME/mcp.json` 或 `~/.kimi-code/mcp.json`）。
+- 项目级来源（Claude 本地作用域、`<dir>/.codex/config.toml`）→ 项目本地 Kimi MCP 目标（`<project root>/.kimi-code/mcp.json`）。`<cwd>` 不是项目根时，须在预览中说明：Kimi 会为这个 git 检出范围内的任意会话加载该文件，而直接在 `<cwd>` 打开的项目（例如在桌面应用中为该文件夹创建的项目）读取的是 `<cwd>/.kimi-code/mcp.json`。
 
-Warn that stdio MCP entries spawn commands at session start, and the user should
-only import MCP servers they trust. Warn if an MCP entry contains apparent
-literal secrets in `env`, `headers`, or token-like fields; prefer env-var
-references.
+须提醒：stdio MCP 条目会在会话开始时启动命令，用户只应导入其信任的 MCP server。MCP 条目的 `env`、`headers` 或类似 token 的字段中另有明显的字面机密时须警告，优先改用环境变量引用。
 
-After the user confirms applying the final preview, do not write MCP config and
-do not invoke `mcp-config` programmatically. Instead, finish the non-MCP writes
-and show a copy-pasteable manual follow-up for the user, including:
+用户确认应用最终预览之后，不得写入 MCP 配置，也不得以编程方式调用 `mcp-config`。改为完成 MCP 之外的写入，并向用户展示可直接复制粘贴的手动跟进内容，包括：
 
-- the `/mcp-config` command they should run,
-- target scope and target path,
-- the normalized JSON entry or entries to add,
-- collision policy: keep existing Kimi entries on name conflict,
-- the reminder that unrelated entries must be preserved.
+- 用户应执行的 `/mcp-config` 命令；
+- 目标作用域与目标路径；
+- 需新增的归一化后的 JSON 条目；
+- 冲突处理：名称冲突时保留 Kimi 的既有条目；
+- 提醒：无关条目必须保留。
 
-Make it clear that MCP import is pending until the user manually runs
-`/mcp-config` with the prepared entries.
+须明确说明：在用户手工执行 `/mcp-config` 并带入准备好的条目之前，MCP 导入处于待处理状态。
 
-### 4. Show the final preview and stop
+### 4. 展示最终预览并停止
 
-After scanning, show a concise final preview grouped by target file/directory:
+扫描完成后，按目标文件或目录分组展示一份简洁的最终预览：
 
-- Will append instruction blocks
-- Will copy skill bundles
-- Will leave these MCP entries pending for a manual `/mcp-config` follow-up
-- Already present / skipped, including path-scoped rules and disabled MCP
-  candidates with their reasons
-- Newly appended instruction blocks will be checked for duplication after
-  import; only proven duplicates added by this import may be removed
-- Warnings and blockers
+- 将追加的 instruction 块；
+- 将复制的 skill 技能包；
+- 将留待用户手动以 `/mcp-config` 跟进处理的 MCP 条目；
+- 已存在或已跳过的条目，含按路径限定的规则与被禁用的 MCP 候选及其原因；
+- 新追加的 instruction 块会在导入后检查重复；只有经证实属本次导入新增的重复块才可删除；
+- 警告与阻塞项。
 
-Then ask for explicit confirmation before writing. Use a clear choice such as:
+随后在写入之前请求用户明确确认。使用清晰的选项，例如：
 
-- Apply import
-- Cancel
+- 应用导入
+- 取消
 
-If there are blockers, do not offer apply; explain what must be fixed first.
+存在阻塞项时，不得提供应用选项；须说明必须先解决哪些问题。
 
-### 5. Apply only after confirmation
+### 5. 仅在确认之后应用
 
-When the user confirms:
+用户确认后：
 
-- Create target directories with private permissions where possible.
-- Append instruction blocks without duplicating existing imported source blocks.
-- Copy skills without overwriting existing target entries.
-- Do not write MCP entries. Show the prepared `/mcp-config` follow-up command
-  and mark MCP import as pending user action.
+- 尽可能以私有权限创建目标目录。
+- 追加 instruction 块，不得与既有已导入的源块重复。
+- 复制 skills，不得覆盖既有的目标条目。
+- 不写入 MCP 条目。展示准备好的 `/mcp-config` 跟进命令，并把 MCP 导入标记为待用户操作。
 
-### 6. Check instruction duplication after import
+### 6. 导入后检查 instruction 重复
 
-Before the final report, read back the instruction targets and check each
-newly appended block against content Kimi actually loads in the same or a
-broader scope:
+在最终报告之前，读回各 instruction 目标，逐一核对每个新追加的块与 Kimi 在同一或更大作用域中实际加载的内容：
 
-- User-global instructions: `<kimi home>/AGENTS.md` and the first readable,
-  non-empty `~/.agents/AGENTS.md` or `~/.agents/agents.md`.
-- Project instructions: those global files, plus each directory from the
-  project root to the target's owning directory. At each level Kimi reads
-  `.kimi-code/AGENTS.md` and the first readable, non-empty `AGENTS.md` or
-  `agents.md`.
+- 用户全局 instructions：`<kimi home>/AGENTS.md`，以及第一个可读且非空的 `~/.agents/AGENTS.md` 或 `~/.agents/agents.md`。
+- 项目 instructions：上述全局文件，以及从项目根到目标所属目录的每一层。每一层 Kimi 读取 `.kimi-code/AGENTS.md`，以及第一个可读且非空的 `AGENTS.md` 或 `agents.md`。
 
-Compare trimmed, expanded block bodies with retained instruction content or
-other retained block bodies. Remove only a block appended by this import
-whose content is exactly duplicated by another retained copy in the same or
-a broader scope. Preserve all pre-existing content and keep at least one
-covering copy. A project file cannot cover a global block, and a descendant
-file cannot cover an ancestor's block. An AGENTS.md beside a source in
-`.claude` or `.codex` is not automatically loaded by Kimi.
+把去空白后的块正文与保留的 instruction 内容或其他保留块正文逐一比较。只删除本次导入追加、且其内容被同一或更大作用域中另一份保留副本完全重复的块。保留全部既有内容，并至少保留一份覆盖该内容的副本。项目文件不能覆盖全局块，下级文件不能覆盖上级块。`.claude` 或 `.codex` 中源文件旁的 `AGENTS.md` 不会被 Kimi 自动加载。
 
-If content is merely similar, conflicts, or its loading scope is uncertain,
-keep the new block and report the uncertainty. Re-read targets after cleanup
-to verify that each imported instruction remains covered, and report every
-removed block with the path of the retained copy.
+若内容仅相似、存在冲突，或其加载作用域不确定，保留新块并报告该不确定性。清理完成后须重新读取目标，确认每条导入的 instruction 仍有覆盖，并逐块报告被删除的块及其保留副本路径。
 
-Report exactly what changed, what was skipped and why, and the duplication
-check results. Tell the user to start a new session (for example `/new`) or
-restart Kimi Code for newly imported skills and instructions to be picked up;
-MCP import remains pending the manual `/mcp-config` follow-up.
+须准确报告改动了什么、跳过了什么及原因，以及重复检查结果。告知用户新建会话（例如 `/new`）或重启 Kimi Code，新导入的 skills 与 instructions 才会被采用；MCP 导入仍需用户手动执行 `/mcp-config` 跟进。
 
-## Output style
+## 输出风格
 
-Be brief but precise. Use absolute paths in previews and summaries. Prefer a
-small table or bullet list over long prose. If nothing is found for a selected
-category, say so and do not treat it as an error.
+简洁而精确。预览与汇总中使用绝对路径。优先使用小型表格或项目符号列表，避免长篇散文。选定的类别中未发现任何内容时，如实说明，不得视为错误。

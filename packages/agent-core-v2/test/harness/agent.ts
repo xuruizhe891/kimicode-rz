@@ -1380,6 +1380,7 @@ export class AgentTestContext {
             reg.definePartialInstance(ISessionManager, {
               onDidCreateSession: Event.None as Event<SessionCreatedEvent & IWaitUntil>,
               onWillCloseSession: Event.None as Event<SessionWillCloseEvent & IWaitUntil>,
+              get: () => undefined,
             });
             reg.defineInstance(ISessionNotify, {
               _serviceBrand: undefined,
