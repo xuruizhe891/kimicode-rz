@@ -185,6 +185,8 @@
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts`，影响第 54、113、128 行断言 | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
 | `packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts`，影响第 178 行 `toContain` 与第 179 行正则 | `The directory listing of current working directory is:` | `当前工作目录的目录列表如下：` | 2026-12-11 |
 | `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts`，影响第 9328 至 9330 行断言 | `If the user does ask you to work on it, call UpdateGoal with \`active\` before resuming goal-driven work.` | ``若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。`` | 2026-12-17 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md`，影响 `modelSystemPrompt.test.ts`、`model-system-prompt.test.ts` 的切片与断言 | `# Environment` | `# 运行环境` | 2026-12-23 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/system.md`，影响 `model-system-prompt.test.ts` 与 `modelSystemPrompt.test.ts` 的 `# Tool use` 断言 | `# Tool use` | `# 工具使用` | 2026-12-23 |
 
 **本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
 
@@ -250,6 +252,8 @@
 | 本线双常量致条数偏移 | 实得条数比期望多或少，且实得文本含本线中文省略标记 | 定制面内之测试改断言，见第四节第一类；零定制包之测试不改，登记为已知失败 |
 | 本线中文提示词长度致 token 数偏移 | 实得 token 数与期望不符，差值等于中英文文本估算差 | 改断言数字为本线实得值，见第四节第二类 |
 | 本线中文标题 | 断言英文特征串，如 `'Available skills'`，实得为中文 | 不改测试，同零定制面原则，登记为已知失败 |
+| 本线 tower 守卫拦截危险命令样例 | 失败位于 `toolApproval/toolPermissions.test.ts`，实得错误含「不允许对 tower 协议路径执行」；本线 `bashGuard` 在审批前拦截 `rm -rf /`（根路径是 tower 根目录的祖先） | 登记为已知失败，不改守卫（拦截属有意保护），不改测试 |
+| 本线中文化致上游新增测试失配 | 上游新增 `modelSystemPrompt.test.ts`、`model-system-prompt.test.ts`、`turn-failure.test.ts` 断言 `# Environment`、`You are Kimi Code CLI`、`Plan mode is active` 等英文串，本线对应为中文 | 按第四节「零至二次」档改断言为本线中文实得值，并记入英文串对照表 |
 | i18n 选中文 | 断言匹配固定英文文案，实得为中文资源 | 登记为已知失败 |
 | locale，git 输出中文 | 断言英文串，如 `/already exists/`，本机 git 输出中文 | 登记为环境差异，见第二节第二条 |
 | `KIMI_CODE_NO_AUTO_UPDATE` | 更新用例全红，`env -u` 后全过 | 跑测试去掉该变量，见第二节第四条 |

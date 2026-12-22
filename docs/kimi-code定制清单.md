@@ -87,7 +87,6 @@
 |---|---|
 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-disabled.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-enabled.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/subagent/tools/agent/agent.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | 工具描述中文化 |
@@ -108,6 +107,7 @@
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 源码中文常量 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/project-information.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | 工具描述中文化 |
@@ -198,7 +198,7 @@
 
 | 路径 | 类别 |
 |---|---|
-| `packages/app-client/src/client/useKimiWebClient.ts` | 引擎行为限制 |
+| `packages/app-client/src/composables/useMainTurnLifecycle.ts` | 引擎行为限制 |
 | `packages/app-client/test/modelSwitchConfirmGate.test.ts` | 测试适配 |
 
 ### 4.6 其他测试文件（26 件，其余测试文件）
@@ -232,6 +232,10 @@
 | `tests/scenarios/prompt-cache.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | 测试适配 |
 | `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/agent/profile/modelSystemPrompt.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/model-system-prompt.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/swarm-mode.test.ts` | 测试适配 |
+| `packages/acp-server/test/turn-failure.test.ts` | 测试适配 |
 
 ### 4.7 仓库基建（11 件，仓库基建）
 
