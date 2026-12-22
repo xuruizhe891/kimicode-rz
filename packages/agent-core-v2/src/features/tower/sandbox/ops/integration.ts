@@ -38,7 +38,7 @@ import {
 
 export class TowerMergeOp implements AgentCoreTool<TowerMergeInput> {
   readonly name = 'TowerMerge' as const;
-  readonly description = '把一个 tower 任务分支合并进 base 分支';
+  readonly description = 'Merge a tower mission branch into the base branch';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerMergeInputSchema);
 
   constructor(
@@ -51,7 +51,7 @@ export class TowerMergeOp implements AgentCoreTool<TowerMergeInput> {
   prepare({ args }: ToolPrepareContext<TowerMergeInput>): ToolPreparation<AgentToolPrepared> {
     const mainOnly = mainAgentOnlyPreparation(this.scopeContext, TOWER_MAIN_AGENT_ONLY, { approvalRule: this.name });
     if (mainOnly !== undefined) return mainOnly;
-    return towerOpPreparation(this.name, `正在合并 tower 分支:${args.branch}`);
+    return towerOpPreparation(this.name, `Merging tower branch: ${args.branch}`);
   }
 
   execute(
@@ -75,12 +75,12 @@ export class TowerMergeOp implements AgentCoreTool<TowerMergeInput> {
       } = result;
       if (status === 'advanced') {
         if (result.noop === true) {
-          return failedToolReturn(`SURVEY 未关闭:在任务可以关闭之前,${args.branch} 已从评估的零差异 tip ${evaluatedBranchTip} 前移到 ${currentBranchTip} —— 未执行 git merge,任务也没有被标记为 merged;请重新评估新的 tip`);
+          return failedToolReturn(`SURVEY NOT CLOSED: ${args.branch} advanced from the evaluated zero-diff tip ${evaluatedBranchTip} to ${currentBranchTip} before the mission could be closed — no git merge was performed and the mission was not marked merged; re-evaluate the new tip`);
         }
         return failedToolReturn([
-          `部分合并:只合并了 ${args.branch} 中被评估的提交 ${evaluatedBranchTip}(合并提交 ${mergeCommit})。`,
-          `${args.branch} 在合并期间前移到 ${currentBranchTip};更新的 tip 与 ${evaluatedBranchTip} 之后的任何提交都未被合并。`,
-          '该任务没有被标记为 merged。审阅新的确切 tip 后重试 tower.merge;artifact 任务则需要在该 tip 上重新做产物验收。不要把这次部分合并当作已完成任务的合并。',
+          `PARTIAL MERGE: only the evaluated commit ${evaluatedBranchTip} of ${args.branch} was merged (merge commit ${mergeCommit}).`,
+          `${args.branch} advanced during the merge to ${currentBranchTip}; that newer tip and any commits after ${evaluatedBranchTip} were NOT merged.`,
+          'The mission was not marked merged. Review the new exact tip, then retry tower.merge; an artifact mission instead needs fresh artifact acceptance on that tip. Do not treat the partial merge as a completed mission merge.',
         ].join('\n'));
       }
       const after = await store.load();
@@ -90,32 +90,32 @@ export class TowerMergeOp implements AgentCoreTool<TowerMergeInput> {
           (mission) => mission.status === 'merged' || mission.status === 'abandoned',
         );
       const teardownHint =
-        '所有任务现已合并或放弃——可以执行 tower.teardown() 了(分支与 .tower/comms/ 会保留;有未提交改动的工作树受保护)。';
+        'Every mission is now merged or abandoned — ready for tower.teardown() (branches and .tower/comms/ are kept; dirty worktrees are protected).';
       if (status === 'noop') {
         return textToolReturn([
-          `${args.branch} 是只读 survey,分支零差异 —— 任务已标记为 merged,不需要 git merge。`,
+          `${args.branch} is a read-only survey with a zero-diff branch — mission marked merged, no git merge needed.`,
           allClosed
             ? teardownHint
-            : '按依赖流顺序继续处理剩余任务。',
+            : 'Continue with the remaining missions in Dependency Flow order.',
         ].join('\n'));
       }
       const lines = [
-        `已合并 ${args.branch}(合并提交 ${mergeCommit.slice(0, 7)})`,
-        `完整提交:${mergeCommit}`,
+        `merged ${args.branch} (merge commit ${mergeCommit.slice(0, 7)})`,
+        `full commit: ${mergeCommit}`,
       ];
       if (conflictsWith.length > 0) {
         lines.push(
           '',
-          '这些未合并的分支改动了相同的文件,现在很可能与 base 冲突:',
+          'These unmerged branches changed the same files and now likely conflict with the base:',
           ...conflictsWith.map(
             (conflict) => `- ${conflict.branch}: ${conflict.files.join(', ')}`,
           ),
-          '对每个受影响的任务,按随后的结构化拒绝处理:在其 worker 空闲时执行 tower.rebase(或请 worker 在回合中进行变基)。无冲突的变基保留 build 评审绑定;artifact 任务在 tip 移动后则需要重新做产物验收。真正的冲突必须先解决才能再次合并。',
+          'For each affected mission, follow the next structured refusal: tower.rebase while its worker is idle (or ask the worker to rebase mid-turn). Conflict-free rebase preserves build review binding; artifact missions instead require fresh artifact acceptance after the tip moves. Real conflicts must be resolved before another merge.',
         );
       } else if (allClosed) {
-        lines.push(`该任务现已标记为 merged。${teardownHint}`);
+        lines.push(`The mission is now marked merged. ${teardownHint}`);
       } else {
-        lines.push('该任务现已标记为 merged。按依赖流顺序继续处理剩余任务。');
+        lines.push('The mission is now marked merged. Continue with the remaining missions in Dependency Flow order.');
       }
       return textToolReturn(lines.join('\n'));
     });
@@ -124,7 +124,7 @@ export class TowerMergeOp implements AgentCoreTool<TowerMergeInput> {
 
 export class TowerRebaseOp implements AgentCoreTool<TowerRebaseInput> {
   readonly name = 'TowerRebase' as const;
-  readonly description = '把一个 tower 任务分支变基到 base 分支上';
+  readonly description = 'Rebase a tower mission branch onto the base branch';
   readonly parameters: Record<string, unknown> = toInputJsonSchema(TowerRebaseInputSchema);
 
   constructor(
@@ -137,7 +137,7 @@ export class TowerRebaseOp implements AgentCoreTool<TowerRebaseInput> {
   prepare({ args }: ToolPrepareContext<TowerRebaseInput>): ToolPreparation<AgentToolPrepared> {
     const mainOnly = mainAgentOnlyPreparation(this.scopeContext, TOWER_MAIN_AGENT_ONLY, { approvalRule: this.name });
     if (mainOnly !== undefined) return mainOnly;
-    return towerOpPreparation(this.name, `正在把 tower 任务变基到 base:${args.mission}`);
+    return towerOpPreparation(this.name, `Rebasing tower mission onto base: ${args.mission}`);
   }
 
   execute(
@@ -149,7 +149,7 @@ export class TowerRebaseOp implements AgentCoreTool<TowerRebaseInput> {
       const state = await store.load();
       const mission = state.missions.find((candidate) => candidate.id === args.mission.trim());
       if (mission === undefined) {
-        return failedToolReturn(`未知任务 "${args.mission}" —— 已知:${state.missions.map((candidate) => candidate.id).join(', ') || '(无)'}`);
+        return failedToolReturn(`unknown mission "${args.mission}" — known: ${state.missions.map((candidate) => candidate.id).join(', ') || '(none)'}`);
       }
       const result = await this.tower.withBranchLease(mission.branch, () =>
         store.rebaseMission(TOWER_NAME, mission.id, {
@@ -157,22 +157,22 @@ export class TowerRebaseOp implements AgentCoreTool<TowerRebaseInput> {
         }),
       );
       if (result.status === 'up-to-date') {
-        return textToolReturn(`任务 ${mission.id}(${mission.branch})已与 base "${state.base}" 一致 —— 重试 tower.merge;若它因其他原因被拒绝,该拒绝会说明缺少什么`);
+        return textToolReturn(`mission ${mission.id} (${mission.branch}) is already up to date with base "${state.base}" — retry tower.merge; if it was refused for another reason, that refusal tells you what is missing`);
       }
       if (result.status === 'conflict') {
         return textToolReturn([
-          `把任务 ${mission.id}(${mission.branch})变基到 "${state.base}" 时发生冲突并已中止 —— 该任务已标记为 blocked。`,
-          `冲突文件:${result.files?.join(', ') || '(未报告)'}`,
+          `rebase of mission ${mission.id} (${mission.branch}) onto "${state.base}" conflicted and was aborted — the mission is marked blocked.`,
+          `conflicted files: ${result.files?.join(', ') || '(none reported)'}`,
           mission.kind === 'artifact'
-            ? `在后台恢复该 worker(仅当后台任务工具不可用时才用前台),让它在自己的工作树里解决冲突;前移后的 tip 随后需要重新做产物验收。`
-            : `在后台恢复该 worker(仅当后台任务工具不可用时才用前台),让它在自己的工作树里解决冲突并请求新的评审。`,
+            ? `resume the worker in the background (foreground only when background task tools are unavailable) so it resolves the conflicts in its worktree; the moved tip then needs fresh artifact acceptance.`
+            : `resume the worker in the background (foreground only when background task tools are unavailable) so it resolves the conflicts in its worktree and requests a fresh review.`,
         ].join('\n'));
       }
       return textToolReturn([
-        `已将任务 ${mission.id}(${mission.branch})变基到 "${state.base}":${result.fromCommit!.slice(0, 7)} → ${result.toCommit!.slice(0, 7)}。`,
+        `rebased mission ${mission.id} (${mission.branch}) onto "${state.base}": ${result.fromCommit!.slice(0, 7)} → ${result.toCommit!.slice(0, 7)}.`,
         mission.kind === 'artifact'
-          ? '变基前的验收不会延续——让 worker 在变基后的 tip 上用当前报告与 key_artifacts 运行 tower.complete,把该新请求作为整个 tip 的重新产物验收提出,用 tower.review 记录,然后重试 tower.merge。'
-          : '变基前的干净评审若合并结论为 "merge",其批准会通过无冲突变基的评审豁免继续有效,包括连续的多个无冲突变基 —— 重试 tower.merge。',
+          ? 'The pre-rebase acceptance does not carry over — have the worker run tower.complete with the current report and key_artifacts at the rebased tip, present that new request for fresh artifact acceptance of the entire tip, record it with tower.review, then retry tower.merge.'
+          : 'A pre-rebase clean review with merge verdict "merge" keeps its approval through the clean-rebase waiver, including chained conflict-free rebases — retry tower.merge.',
       ].join('\n'));
     });
   }

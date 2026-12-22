@@ -42,10 +42,12 @@ import { sliceOnCodePointBoundary } from '#/_base/text/code-points';
 import { isAbortError, userCancellationReason } from '#/_base/utils/abort';
 import bashDescriptionTemplate from './bash.md?raw';
 import {
+  BASH_INTERRUPTED_BY_USER,
   type BashInput,
   BashInputSchema,
   DEFAULT_TIMEOUT_S,
   IBashTool,
+  isBashUserCancellation,
   MAX_BACKGROUND_TIMEOUT_S,
   MAX_TIMEOUT_S,
 } from './bash';
@@ -58,13 +60,13 @@ const OUTPUT_FILE_SIZE_CHECK_MS = 5_000;
 const READ_ONLY_PARSE_OPTIONS = { timeoutMs: 500, maxNodes: 10_000 } as const;
 
 const BACKGROUND_GUIDANCE =
-  '对于会话不应等待的长时间构建、测试、监视器或服务器，设置 `run_in_background=true` 并提供简短的 `description`；调用会返回任务 ID。后台命令默认不设超时。任务完成时会自动通知你，因此应结束本轮并将控制权交还使用者，不要等待其完成。`TaskOutput` 只用于获取非阻塞快照，`TaskStop` 只用于取消。';
+  'For long-running builds, tests, watchers, or servers that the conversation should not wait on, set `run_in_background=true` with a short `description`; the call returns a task ID. Background commands run without a timeout by default. You are notified automatically when the task completes, so return control to the user instead of waiting on it. Use `TaskOutput` only for a non-blocking snapshot, and `TaskStop` only to cancel.';
 
 const TIMEOUT_MOVES_TO_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会转入后台，而不是终止；完成时会自动通知你。使用者也可以随时将正在运行的前台命令转入后台。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is moved to the background instead of being killed, and you are notified when it completes. The user can also move a running foreground command to the background at any time.';
 
 const TIMEOUT_KILLS_WITH_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会终止。使用者也可以随时将正在运行的前台命令转入后台。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is killed. The user can also move a running foreground command to the background at any time.';
 
 interface BashStopContext {
   readonly reason: unknown;
@@ -120,8 +122,6 @@ export class BashTool implements IBashTool {
   get description(): string {
     return renderPrompt(bashDescriptionTemplate, {
       SHELL_NAME: this.environment.inspect().host?.shellName ?? 'sh',
-      DEFAULT_TIMEOUT_S: String(DEFAULT_TIMEOUT_S),
-      MAX_TIMEOUT_S: String(MAX_TIMEOUT_S),
       TIMEOUT_GUIDANCE: this.autoBackgroundOnTimeout()
         ? TIMEOUT_MOVES_TO_BACKGROUND
         : TIMEOUT_KILLS_WITH_BACKGROUND,
@@ -385,6 +385,25 @@ export class BashTool implements IBashTool {
       };
     });
     const stop = ({ reason, abandon }: BashStopContext): void => {
+      if (!detached && isBashUserCancellation(reason)) {
+        prepared.interruptionResult = (abort) => {
+          if (builder.nChars === 0) return undefined;
+          if (builder.nChars <= DEFAULT_TOOL_RESULT_MAX_CHARS) {
+            return abort.type === 'abandoned' ? builder.error(abort.reason) : undefined;
+          }
+          const log = ctx.output(0);
+          const saved = log.error === undefined && ctx.snapshot().outputError === undefined && log.totalBytes > 0;
+          const notice = abort.type === 'stopped' ? BASH_INTERRUPTED_BY_USER : abort.reason;
+          return {
+            ...builder.error(''),
+            spill: {
+              totalChars: builder.totalChars,
+              outputPath: saved ? log.path : undefined,
+              separateNotice: ctx.context.origin === 'shellCommand' ? undefined : notice,
+            },
+          };
+        };
+      }
       if (typeof reason === 'string') stopReason = reason;
       else if (isAbortError(reason)) stopReason = userCancellationReason().message;
       else if (reason instanceof Error) stopReason = reason.message;
@@ -471,6 +490,7 @@ export class BashTool implements IBashTool {
   ): Promise<ToolReturn> {
     const exitCode = current.exitCode;
     const result = this.buildCompletionReturn(ctx, builder, foregroundTimeoutMs, current, exitCode);
+    if (ctx.prepared.interruptionResult !== undefined) return result;
     return this.addOutputReference(ctx, taskId, result, totalChars);
   }
 
@@ -494,7 +514,7 @@ export class BashTool implements IBashTool {
       current.status === 'killed' &&
       current.stopReason === userCancellationReason().message
     ) {
-      return builder.toErrorToolReturn(ctx, 'Interrupted by user', { brief: 'Interrupted by user' });
+      return builder.toErrorToolReturn(ctx, BASH_INTERRUPTED_BY_USER, { brief: BASH_INTERRUPTED_BY_USER });
     }
     if (
       (current.status === 'failed' || current.status === 'killed') &&
@@ -523,8 +543,8 @@ export class BashTool implements IBashTool {
 
     const taskInfo =
       `task_id: ${taskId}\n` +
-      `output_size_bytes: ${String(output.outputSizeBytes)}\n` +
-      `next_step: Use TaskOutput(task_id="${taskId}") to query the task output.`;
+      `output_size_bytes: ${String(output.outputSizeBytes)}` +
+      (ctx.snapshot().detached ? `\nnext_step: Use TaskOutput(task_id="${taskId}") to query the task output.` : '');
     const existingSuffix = ctx.fields().spill?.suffix;
     ctx.set({
       spill: {

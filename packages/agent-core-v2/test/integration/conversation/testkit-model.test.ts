@@ -1,6 +1,4 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { delimiter, join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
 
@@ -12,8 +10,9 @@ import {
   readMcpStarts,
   solidPng,
   startFakeMcpHttpServer,
+  startHttpFixture,
 } from '@moonshot-ai/testkit/fixtures';
-import { agent as subagent, call, createFakeModel, held, reply, say, thinkSigned, withUsage } from '@moonshot-ai/testkit/model';
+import { agent as subagent, call, createFakeModel, createGoal, held, reply, say, thinkSigned, withUsage } from '@moonshot-ai/testkit/model';
 import { verifyModelOnce } from '@moonshot-ai/testkit/vitest';
 import { expect, test as base, vi } from 'vitest';
 
@@ -45,6 +44,25 @@ import {
 const test = base.extend<TestkitAgentFixtures>(testkitAgentFixtures());
 
 const completed = expect.objectContaining({ event: 'turn.ended', args: expect.objectContaining({ reason: 'completed' }) });
+
+for (const mode of ['manual', 'yolo'] as const) {
+  test(`rejecting a proposed goal in ${mode} leaves no goal and accepts the next prompt`, async ({ agent, model }) => {
+    await agent.rpc.setPermission({ mode });
+    model.script(createGoal('Compare ticket prices.'), say('Understood.'), say('Ready.'));
+    await agent.rpc.prompt({ input: [{ type: 'text', text: 'Propose the fare comparison.' }] });
+    const pending = await agent.takeApprovalRequest();
+    expect((await agent.rpc.getGoal({})).goal).toBeNull();
+    pending.respond({ decision: 'rejected' });
+    expect(await agent.untilTurnEnd()).toContainEqual(completed);
+    expect((await agent.rpc.getGoal({})).goal).toBeNull();
+    expect(model.requests('main')[1]!.texts('tool').at(-1)).toContain('user rejected');
+    await agent.rpc.prompt({ input: [{ type: 'text', text: 'Can we continue?' }] });
+    expect(await agent.untilTurnEnd()).toContainEqual(completed);
+    const requests = model.requests('main');
+    expect(requests).toHaveLength(3);
+    expect(requests[2]!.userTextsSinceReply.at(-1)).toBe('Can we continue?');
+  });
+}
 
 test('completes a turn using an MCP server launched through a PATH shim, including .cmd on Windows', async ({ model }) => {
   const home = await createTestHome('mcp-path-shim');
@@ -173,8 +191,8 @@ test('sends a workspace directory listing with VCS metadata and node_modules col
     const requests = model.requests('main');
     expect(requests).toHaveLength(1);
     const system = requests[0]!.view.system;
-    expect(system).toContain('当前工作目录的目录列表如下：');
-    const listingMatch = /当前工作目录的目录列表如下：\n\n```\n([\s\S]*?)\n```/.exec(system);
+    expect(system).toContain('The directory listing of current working directory is:');
+    const listingMatch = /The directory listing of current working directory is:\n\n```\n([\s\S]*?)\n```/.exec(system);
     expect(listingMatch?.[1]).toBe(
       [
         '├── .git/',
@@ -820,13 +838,12 @@ base('localizes a remote MCP resource_link image before handing it to the model 
   const home = await createTestHome('mcp-remote-image');
   const png = solidPng(2, 2);
   let imageHits = 0;
-  const imageHttp = createServer((req, res) => {
+  const imageHttp = await startHttpFixture((_req, res) => {
     imageHits += 1;
     res.writeHead(200, { 'content-type': 'application/octet-stream' });
     res.end(png);
   });
-  await new Promise<void>((resolve) => imageHttp.listen(0, '127.0.0.1', resolve));
-  const imageUrl = `http://127.0.0.1:${String((imageHttp.address() as AddressInfo).port)}/pet.png`;
+  const imageUrl = `${imageHttp.origin}/pet.png`;
   const mcpServer = await startFakeMcpHttpServer({
     name: 'canva',
     tools: [{ name: 'generate-image' }],
@@ -895,7 +912,7 @@ base('localizes a remote MCP resource_link image before handing it to the model 
     } finally {
       await manager.shutdown();
       await mcpServer.close();
-      await new Promise<void>((resolve, reject) => imageHttp.close((err) => err ? reject(err) : resolve()));
+      await imageHttp.close();
       await model.close();
       await home.remove();
     }
