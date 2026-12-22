@@ -70,7 +70,6 @@ import {
 } from '@moonshot-ai/testkit/model';
 import { IFileSystemStorageService } from '#/persistence/interface/storage';
 import { InMemoryStorageService } from '#/persistence/backends/memory/inMemoryStorageService';
-import { ISessionTokenCountingService } from '#/features/tokenCounting/session/sessionTokenCounting';
 import { renderCompactionInstruction } from '#/features/compaction/compactionInstruction';
 import { IAgentToolSelectAnnouncementsService } from '#/features/toolSelect/toolSelectAnnouncements';
 import { IAgentToolSelectService } from '#/features/toolSelect/toolSelect';
@@ -4241,12 +4240,6 @@ type MutableKimiConfig = {
     models?: Record<string, { maxOutputSize?: number }>;
   };
 };
-
-function textMessage(role: 'user' | 'assistant', text: string): Message {
-  return role === 'assistant'
-    ? { role, content: [{ type: 'text', text }], toolCalls: [] }
-    : { role, content: [{ type: 'text', text }] };
-}
 
 function mcpTool(
   name: string,
