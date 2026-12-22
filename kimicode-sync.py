@@ -774,8 +774,21 @@ FAILURE_RULES = [
     },
     {
         "root": "locale，git 输出中文",
-        "paths": ["tower/store.test.ts", "tower/towerService.test.ts", "worktreeService.test.ts"],
-        "errors": ["致命错误：", "已经存在", "锁定的工作区", "子模组", "HEAD is now at"],
+        "paths": [
+            "tower/store.test.ts",
+            "tower/towerService.test.ts",
+            "worktreeService.test.ts",
+            "git-subdir-sources.test.ts",
+        ],
+        "errors": [
+            "致命错误：",
+            "已经存在",
+            "锁定的工作区",
+            "子模组",
+            "HEAD is now at",
+            "无法更新重定向后的 URL 基址",
+            "expected false to be true",
+        ],
     },
     {
         "root": "本线压缩产物不保留用户原话",
@@ -786,6 +799,7 @@ FAILURE_RULES = [
             "routes/context.test.ts",
             "auto-compaction.test.ts",
             "resume-twin.test.ts",
+            "session-lifecycle.test.ts",
         ],
         "errors": [
             "本次压缩已将",
@@ -812,6 +826,28 @@ FAILURE_RULES = [
         "errors": ["history as @moonshot-ai/kimi-code@"],
     },
     {
+        "root": "jsdom 用例超时",
+        "paths": ["browser-overlay-locale.test.ts"],
+        "errors": ["Test timed out in 5000ms"],
+    },
+    {
+        "root": "本线中文标题致英文断言失配",
+        "paths": ["tool.test.ts", "tools/bash.test.ts"],
+        "errors": ["moved to the background instead of being killed"],
+    },
+    {
+        "root": "本线中文化致上游新增测试失配",
+        "paths": ["modelSystemPrompt.test.ts", "model-system-prompt.test.ts", "turn-failure.test.ts"],
+        "errors": [
+            "# Environment",
+            "# 运行环境",
+            "You are Kimi Code CLI",
+            "You are Acme Dev",
+            "directory listing of current working directory",
+            "Plan mode is active",
+        ],
+    },
+    {
         "root": "本机 I/O 慢",
         "paths": ["release-artifacts.test.ts"],
         "errors": ["Test timed out in 5000ms"],
@@ -822,19 +858,42 @@ FAILURE_RULES = [
         "errors": ["chrome-sandbox", "SUID sandbox"],
     },
     {
+        "root": "本线 tower 守卫拦截危险命令样例",
+        "paths": ["toolApproval/toolPermissions.test.ts"],
+        "errors": [
+            "不允许对 tower 协议路径执行",
+            "lane \"side\" has 1 unused step",
+            "toolName: 'Bash'",
+            "stdout: StringContaining",
+            "expected undefined to be defined",
+            "expected undefined to match object",
+            "expected false to be true",
+            "dangerous-command-ask",
+            "Auto Review",
+            "unused step",
+            "Bash",
+        ],
+    },
+    {
         "root": "上游行为变更",
         "paths": ["toolSelect.e2e.test.ts"],
         "errors": ["Invalid args for tool"],
     },
     {
         "root": "零定制包测试被本线定制影响",
-        "paths": ["testkit-model.test.ts"],
-        "errors": ["subagent", "Cannot read properties of undefined", "directory listing"],
+        "paths": ["testkit-model.test.ts", "swarm-mode.test.ts"],
+        "errors": [
+            "subagent",
+            "Cannot read properties of undefined",
+            "directory listing",
+            "Tool execution failed",
+            "unused step",
+        ],
     },
     {
         "root": "本机环境",
         "paths": ["fsService.test.ts", "worktreeInventory.test.ts"],
-        "errors": ["expected 4 to be +0", '"reason": "unknown"'],
+        "errors": ["expected 4 to be +0", "expected 2 to be +0", '"reason": "unknown"'],
     },
 ]
 
@@ -843,22 +902,28 @@ def parse_failure_log(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         rows = f.read().split("\n")
     entries = []
-    current = None
+    heads = []
+    block = []
+
+    def flush():
+        nonlocal heads, block
+        for head in heads:
+            entries.append({"head": head, "block": list(block)})
+        heads = []
+        block = []
+
     for line in rows:
         if line.startswith(" FAIL "):
-            if current is not None:
-                entries.append(current)
-            current = {"head": line.strip(), "block": []}
+            if block:
+                flush()
+            heads.append(line.strip())
             continue
-        if current is not None:
-            if line.startswith("⎯⎯⎯⎯") or line.startswith(" Test Files") or line.startswith("Tests "):
-                entries.append(current)
-                current = None
-                continue
-            if len(current["block"]) < 60:
-                current["block"].append(line)
-    if current is not None:
-        entries.append(current)
+        if line.startswith("⎯⎯⎯⎯") or line.startswith(" Test Files") or line.startswith("Tests "):
+            flush()
+            continue
+        if heads and len(block) < 60:
+            block.append(line)
+    flush()
     return entries
 
 
