@@ -21,7 +21,7 @@ const completed = expect.objectContaining({ event: 'turn.ended', args: expect.ob
 test('sends the cloud built-in instructions ahead of the local runtime context for the main agent and keeps subagents local', async ({ agent, model }) => {
   await agent.rpc.setModel({ model: MOCK_PROVIDER.model });
   model.script(
-    subagent({ prompt: 'Inspect the workspace.', description: 'scout', subagent_type: 'explore' }),
+    subagent({ prompt: 'Inspect the workspace.', description: 'scout', subagent_type: 'coder' }),
     say('Done.'),
   );
   model.lane('subagent').script(say('Nothing unusual.'));
@@ -30,11 +30,11 @@ test('sends the cloud built-in instructions ahead of the local runtime context f
   expect(await agent.untilTurnEnd()).toContainEqual(completed);
 
   const mainSystem = model.requests('main')[0]!.view.system;
-  expect(mainSystem.startsWith(`${CLOUD_INSTRUCTIONS}\n\n# Environment\n`)).toBe(true);
-  expect(mainSystem).toContain('The directory listing of current working directory is:');
-  expect(mainSystem).not.toContain('# Tool use');
+  expect(mainSystem.startsWith(`${CLOUD_INSTRUCTIONS}\n\n# 运行环境\n`)).toBe(true);
+  expect(mainSystem).toContain('当前工作目录的目录列表如下：');
+  expect(mainSystem).not.toContain('# 工具使用');
 
   const exploreSystem = model.requests('subagent')[0]!.view.system;
   expect(exploreSystem).not.toContain(CLOUD_INSTRUCTIONS);
-  expect(exploreSystem).toContain('# Tool use');
+  expect(exploreSystem).toContain('# 工具使用');
 });
