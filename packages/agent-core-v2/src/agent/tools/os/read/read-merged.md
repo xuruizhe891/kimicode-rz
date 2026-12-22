@@ -1,14 +1,17 @@
-Read a UTF-8 or UTF-16 text file, an image, or a video file from the active environment's filesystem, or a `kimi-file://` attachment of this session.
+从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件、图片或视频文件，或读取本会话的 `kimi-file://` 附件。
 
-The path may be a `kimi-file://` attachment reference. Its bytes come from the current session's storage, independently of the workspace environment. Next Read keeps the reference so pagination also works after a fork. For an unsupported binary attachment, the error includes a server-local path when available; a converter must be able to access that filesystem.
+路径可能是 `kimi-file://` 附件引用。这类引用的字节来自当前会话的存储，独立于工作区环境。Next Read 会保留该引用，fork 之后分页同样可用。不支持的二进制附件，错误信息在可用时会带一个服务器本地路径，转换器必须能访问那个文件系统。
 
-If the user provides a concrete file path, call Read directly. Do not `Glob`, `ls`, or otherwise pre-check known file paths; missing or invalid file paths return errors you can handle.
+用户提供了一个具体文件路径时，直接调用 Read。不要用 `Glob`、`ls` 或其他方式预检查已知路径。路径缺失或无效时，本工具会返回一个你可以处理的错误。
 
-When you need several files, prefer to read them in parallel: emit multiple `Read` calls in a single response instead of reading one file per turn.
+需要读取多个文件时，须遵守当前会话的并行调用规则。
 
-- Images and videos up to ${MAX_MEDIA_MEGABYTES}MB are returned directly when the current model supports that input type. After generating or editing media via commands or scripts, read the result back before continuing.
-- Large images are downsampled or re-encoded to fit model limits; to inspect fine detail, use Bash or an image-processing tool to crop the region into a separate file and Read it.
-- Text output is `<line-number>\t<content>` per line. A `<system>` status block may follow; it is not part of the file.
-- Text results are bounded by `max_chars`: ${DEFAULT_MAX_CHARS} by default, up to ${MAX_CHARS}. `line_offset`, `column_offset`, `n_lines` and `max_chars` apply only to text files.
-- If the status block reports an incomplete range, continue with its `Next Read` arguments exactly. Do not answer from a partial page when the task requires the remaining content.
-- After a successful `Edit`/`Write`, do not re-read solely to prove the write landed.
+输出与参数规则：
+
+- 图片与视频在当前模型支持该输入类型时直接返回，上限 ${MAX_MEDIA_MEGABYTES}MB。用命令或脚本生成、编辑媒体之后，继续之前先把结果读取回来核对。
+- 大图会被降采样或重新编码以适配模型限制；要查看细节，用 Bash 或图像处理工具把目标区域裁剪到单独文件再用 Read 读取。
+- 文本输出格式是每行 `<行号>\t<内容>`。其后可能附加一个 `<system>` 状态块，它不是文件本身的一部分。
+- 文本结果以 `max_chars` 为界：默认 ${DEFAULT_MAX_CHARS} 字符，单次最多 ${MAX_CHARS}。`line_offset`、`column_offset`、`n_lines` 与 `max_chars` 只适用于文本文件。
+- 状态块报告的范围不完整时，严格按它给出的 `Next Read` 参数续读。任务需要剩余内容时，不要只凭当前这一页作答。
+- `Edit` 或 `Write` 成功之后，不要只是为了证明写入生效而重新读取。
+- 需要用 Bash 从终端输出里取回被截断的内容时，注意 `sed`、`awk` 在本环境整命令禁用，截断与排除式筛选规则见 Bash 工具描述；被拦时按拦截提示处理。

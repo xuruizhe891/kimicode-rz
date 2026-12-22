@@ -1,16 +1,16 @@
-Show the end user a progress update without ending your turn. Main-agent and subagent updates are shown to the user as they arrive, with source labels added automatically. The title is shown on its own wherever space is tight, and the user can open the full message from it. Updates stay visible after the work ends.
+向最终用户展示一条进度更新，而不结束你的回合。主会话与子代理的更新在到达时即展示给用户，来源标签自动添加。空间紧张处只显示标题本身，用户可以从标题打开完整消息。工作结束后更新仍然可见。
 
-**When to use:**
-1. Early in a multi-step task, describe your approach so the user can follow your work.
-2. Report meaningful findings and phase conclusions, distinguishing confirmed results from hypotheses.
-3. Before a long-running step, say what you are waiting for and why.
-4. When blocked, explain the blocker and your next step.
+**何时使用：**
+1. 多步骤任务的早期，说明你的做法，让用户能跟上你的工作。
+2. 报告有实质意义的发现与阶段性结论，把已确认的结果与假设区分开。
+3. 开始一个长时间运行的步骤之前，说明你在等什么、为什么等。
+4. 被阻塞时，解释阻塞原因与你的下一步。
 
-**How to use:**
-- Write the `title` without Markdown or a trailing period.
-- Write the `message` the way you would update a colleague in chat: open with two to four sentences of evidence and reasoning, then give details as bullet points, short paragraphs, or key-value lines with file paths and error excerpts. Avoid tables and wide code blocks; updates can be shown in a narrow column. Keep it self-contained, and avoid repeating unchanged status or narrating individual tool calls.
-- When working as a subagent, describe only your own subtask. Its completion does not mean the whole task is complete.
-- Do not add an agent name or source prefix; the UI supplies it.
-- Batch the update with your next tool calls when possible.
-- This tool informs the end user; it does not automatically send a message to your parent agent. Keep all important findings in your final reply or final handoff to the parent.
-- Do not use an update to ask questions, request decisions, or deliver the final answer. Subagents must leave questions for the parent agent in their handoff.
+**怎么用：**
+- `title` 不写 Markdown，不加句末句号。
+- `message` 按你在聊天里向同事更新进度的写法：开头用两到四句给出证据与推理，然后以要点、短段落或「键值行 + 文件路径 + 错误摘录」的形式给细节。避免表格与过宽的代码块；更新可能显示在窄栏里。内容要自成一体，不要重复未变化的状态，也不要逐条叙述单个工具调用。
+- 作为子代理工作时，只描述你自己的子任务。它的完成不等于整个任务完成。
+- 不要添加 agent 名称或来源前缀；界面会自己加。
+- 可能时把更新与你接下来的工具调用合并成一次。
+- 本工具是告知最终用户的；它不会自动给上级 agent 发消息。所有重要发现都要放在最终回复或交给上级的最终交接内容里。
+- 不要用更新来提问、请求决定或交付最终答案。子代理必须把问题留在交给上级的交接内容里。

@@ -1,5 +1,13 @@
-Perform exact replacements in existing files.
+对现有文件执行精确替换。
 
-- Drop the line-number prefix and tab; match only file content.
-- `old_string` must be unique unless `replace_all` is set.
-- If `old_string` is ambiguous, add surrounding context.
+匹配规则：
+
+- `old_string` 与 `new_string` 取自 Read 输出的视图内容。
+- 去掉行号前缀与制表符，只匹配文件的实际内容。
+- `old_string` 在文件中必须唯一，除非设置了 `replace_all`。
+- `old_string` 存在歧义时，补充周围的上下文加以区分。
+
+调用规则：
+
+- 同一次回复中可以发出多个 Edit 调用，须遵守当前会话的并行调用规则；这些调用按消息顺序依次执行。
+- 同一个文件可以连续执行多次 Edit；若 `old_string` 因前一次修改而不再匹配，按报错提示先重新读取该文件再试。
