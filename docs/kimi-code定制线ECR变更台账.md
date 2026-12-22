@@ -3072,7 +3072,7 @@
 | ECR-2611-022 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `TOWER_MODE_FULL_REFRESH_TURNS = 40` | 至少 1 处 |
 | ECR-2612-026 | `packages/agent-core-v2/src/features/tower/injection/towerModeInjection.ts` | `findLastFullInjection` | 至少 1 处 |
 | ECR-2611-025 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `overflowOnlyCompactionStrategy` | 零处 |
-| ECR-2611-026 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `ISessionTokenCountingService` | 至少 1 处 |
+| ECR-2611-026 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | `ISessionTokenCountingService` | 零处 |
 | ECR-2611-026 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `attempt.summaryOutputTokens` | 至少 1 处 |
 | ECR-2611-026 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `contextSummary = recoveryFooter` | 零处 |
 | ECR-2611-026 | `packages/agent-core-v2/test/harness/snapshots.ts` | `auto 权限模式已生效` | 至少 1 处 |
@@ -3115,7 +3115,7 @@
 | ECR-2611-030 | `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | `-` | 中文至少 1203 字 |
 | ECR-2611-030 | `packages/agent-core-v2/src/features/compaction/context-recovery-footer.md` | `-` | 中文至少 344 字 |
 | ECR-2611-033 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | `return usageAnchored ?? estimated;` | 至少 1 处 |
-| ECR-2611-035 | `packages/agent-core-v2/src/features/notify/sessionNotify.ts` | `includes(NOTIFY_USER_GUIDANCE)` | 至少 1 处 |
+| ECR-2611-035 | `packages/agent-core-v2/src/features/notify/sessionNotify.ts` | `可用时，主动使用它` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `压缩已完成，继续压缩开始前正在进行的工作。` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `（无可用摘要）` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/features/notify/notifyUserNudge.ts` | `你已经连续` | 至少 1 处 |
@@ -3323,3 +3323,5 @@
 【2026-12-19 判据表维护注记(ECR-2612-032 立号)】本轮判据表零改动,条数保持 226,既有 226 条全部通过(`python3 kimicode-ecr-check.py` 退出码 0)。依据:本轮同步未新增定制,交集冲突件 `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` 按定制内容类重打本线既有三处(页脚摘除与 `usageAnchored ?? estimated`),已有判据 `ECR-2609-001`(`contextSummary = recoveryFooter` 零处)、`ECR-2611-026`(`attempt.summaryOutputTokens` 至少 1 处、`contextSummary = recoveryFooter` 零处)、`ECR-2611-033`(`return usageAnchored ?? estimated;` 至少 1 处)覆盖并通过;其余交集件 `towerService.ts`、`useKimiWebClient.ts`、测试件与棘轮基线的既有判据(`ECR-2611-017`、`ECR-2612-013`、`ECR-2611-034`、`ECR-2608-009` 等)均通过。同批 `ECR-2609-001` 条目追加 2026-12-19 期后注记。
 
 【2026-12-23 判据表维护注记(ECR-2612-033 立号)】判据表两行改判据、新增一行,条数由 226 增至 227。改判两行:`ECR-2611-020` 的 `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-disabled.md` 由「中文至少 45 字」改为「路径不存在」,依据是上游 `02577dda3c`(#6647)删除该文件,按手册 4.4 不恢复;`ECR-2611-034` 的路径由 `packages/app-client/src/client/useKimiWebClient.ts` 改为 `packages/app-client/src/composables/useMainTurnLifecycle.ts`,特征串不变,依据是上游 #6677 至 #6683 七笔 hooks 重构把 `onMainNotice` 迁入新文件、本线例外随之迁移。新增一行为 `ECR-2612-033` 的 `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md`,特征串「专用工具会跳过版本控制元数据」,判据「至少 1 处」;该文件为上游 `a0a1afabbb`(#6563)从 `system.md` 拆出的新增文件,本线中文化后成为新定制件,特征串于上游同路径副本实测零命中(`git show 93c9c80260:<路径> | grep -c` 退出码 1)、本线 HEAD 命中 1 次。同批 `ECR-2611-020` 改判 `partial-dropped` 并追加期后注记,`ECR-2611-034` 追加期后注记。加行后 `python3 kimicode-ecr-check.py` 退出码 0(227 条全部通过)。
+
+【2026-12-23 判据表维护注记（ECR-2612-033 出包前复验）】两条判据随实现与测试清理改形态，条数仍 227。其一，`ECR-2611-026` 的 `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` 特征 `ISessionTokenCountingService` 由「至少 1 处」改为「零处」：上游 `000d2953e9`(#6724) 改写该测试后三路合成残留的未使用导入已清理，该特征不再存在；语义改为「这处残留未复活」。其二，`ECR-2611-035` 的 `packages/agent-core-v2/src/features/notify/sessionNotify.ts` 特征由 `includes(NOTIFY_USER_GUIDANCE)` 改为 `可用时，主动使用它`（该串不含反引号，避免判据行正则失配）：上游 `a0a1afabbb`(#6563) 删除该常量，本线历史会话判定改用中文字面串，定制仍在但载体变化。改后 `python3 kimicode-ecr-check.py --quiet` 退出码 0（227 条全部通过）。
