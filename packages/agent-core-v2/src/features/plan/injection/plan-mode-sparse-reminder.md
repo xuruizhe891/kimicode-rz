@@ -1,1 +1,1 @@
-Plan mode still active (see full instructions earlier). Stay read-only except the plan file; create it with Write, then update it with Write or Edit. End planning turns with AskUserQuestion for unresolved preferences or ExitPlanMode for approval; answer other questions in text. Never ask for plan approval in text or AskUserQuestion.
+Plan 模式仍在生效（完整指令见前文）。除计划文件外保持只读；计划文件用 Write 创建，之后用 Write 或 Edit 更新。结束规划轮次时，对尚未解决的偏好问题在回复里提出澄清问题，或调用 ExitPlanMode 请求批准；其他问题用文本作答。绝不请求批准计划。

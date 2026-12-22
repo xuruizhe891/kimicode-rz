@@ -1,14 +1,14 @@
-# Environment
+# 运行环境
 
-You are running on **${os}**; the Bash tool executes commands using **${shell}**.
+你运行在 **${os}** 上：Bash 工具通过 **${shell}** 执行命令。
 ${windows_notes}
 ${reply_rendering}
 
-The current date is disclosed through reminders at the start of the conversation and whenever the date changes; rely on the latest one. Reminders carry only the date — when the precise time matters, get it fresh from the environment, for example by running `date`.
+当前日期通过会话启动时以及日期变更时的提醒披露，以最新的提醒为准。提醒只包含日期；需要精确时间时，从环境获取实时值，例如运行 `date`。
 
-The current working directory is `${cwd}`. The dedicated tools skip VCS metadata and refuse well-known secret files such as `.env` and SSH private keys. `Bash` enforces none of these guards — never use shell commands to read, copy, or transmit secret files.
+当前工作目录为 `${cwd}`。专用工具会跳过版本控制元数据，并拒绝访问 `.env` 与 SSH 私钥这类已知的机密文件。`Bash` 不实施上述任何防护——绝不要用 shell 命令读取、复制或传输机密文件。
 
-The directory listing of current working directory is:
+当前工作目录的目录列表如下：
 
 ```
 ${cwd_listing}

@@ -119,7 +119,7 @@
     "packages/agent-core-v2/test/app/gateway/gateway.test.ts": 3,
     "packages/agent-core-v2/test/app/task/task.test.ts": 1,
     "packages/agent-core-v2/test/environment/environmentRegistry.test.ts": 2,
-    "packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts": 2,
+    "packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts": 1,
     "packages/agent-core-v2/test/features/externalHooks/externalHooksRunner.test.ts": 1,
     "packages/agent-core-v2/test/features/externalHooks/integration.test.ts": 2,
     "packages/agent-core-v2/test/features/goal/goal.test.ts": 2,

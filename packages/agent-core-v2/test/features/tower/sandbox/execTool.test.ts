@@ -157,7 +157,7 @@ describe('TowerExecTool', () => {
         ...execContext('exec_inactive'),
       });
       expect(inactiveCall.isError).toBe(true);
-      expect(outputText(inactiveCall)).toContain('tower mode is not active');
+      expect(outputText(inactiveCall)).toContain('tower 模式未生效');
 
       await tower.enter();
       await tower.exit();
@@ -201,9 +201,9 @@ describe('TowerExecTool', () => {
       const description = agent.get(ITowerExecTool).description;
       expect(description).toContain('findings: string');
       expect(description).toContain('checks?: string[]');
-      expect(description).toContain('NOT an array');
+      expect(description).toContain('是字符串,不是数组');
       expect(description).toContain('severity?: "low" | "medium" | "high" | "critical"');
-      expect(description).toContain('`suggested_fix` is required');
+      expect(description).toContain('`suggested_fix` 必填');
       expect(description).not.toContain('## Examples');
 
       const store = new TowerStore(repo);
@@ -496,7 +496,7 @@ describe('TowerExecTool', () => {
           const text = blockedResponse.content.map((part) => (part.type === 'text' ? part.text : '')).join('');
           const parsed = JSON.parse(text) as { ok: boolean; output: string };
           expect(parsed.ok).toBe(false);
-          expect(parsed.output).toContain('leased by another tower merge/rebase');
+          expect(parsed.output).toContain('已被另一个 tower 合并或变基租用');
         } finally {
           toolExecutor.release(blocked.taskId);
         }
@@ -659,7 +659,7 @@ describe('TowerExecTool', () => {
       expect(state.missions.find((m) => m.id === mission!.id)?.status).toBe('completed');
       await wakeTurnEnded;
       expect(model.requests('main')).toHaveLength(1);
-      expect(model.requests('main')[0]!.userTextsSinceReply.join('\n')).toContain(`- ${mission!.id}: gate=READY reasons=none`);
+      expect(model.requests('main')[0]!.userTextsSinceReply.join('\n')).toContain(`- ${mission!.id}: gate=就绪 理由=无`);
     });
   });
 
@@ -1029,7 +1029,7 @@ describe('TowerExecTool', () => {
         };
         expect(parsed.spawns[0], text).toMatchObject({ ok: true, detached: true, agent: 'agent-fleet-1' });
         expect(parsed.spawns[1]?.ok, text).toBe(false);
-        expect(parsed.spawns[1]?.output, text).toContain('already has live worker "w-alpha"');
+        expect(parsed.spawns[1]?.output, text).toContain('已有存活 worker "w-alpha"');
         expect(parsed.spawns[2], text).toMatchObject({ ok: true, detached: true, agent: 'agent-fleet-2' });
         expect(parsed.owners).toEqual({ M1: 'w-alpha', M2: 'w-beta' });
         expect(parsed.gates).toEqual([
@@ -1083,7 +1083,7 @@ describe('TowerExecTool', () => {
         ...execContext(),
       });
       expect(inactive.isError).toBe(true);
-      expect(outputText(inactive)).toContain('tower mode is not active');
+      expect(outputText(inactive)).toContain('tower 模式未生效');
     });
   });
 
@@ -1108,7 +1108,7 @@ describe('TowerExecTool', () => {
       const directText = directResponse.content
         .map((part) => (part.type === 'text' ? part.text : ''))
         .join('');
-      expect(directText).toContain('TowerSpawn is no longer a tool');
+      expect(directText).toContain('TowerSpawn 已不再是工具');
       expect(directText).toContain('TowerExec');
 
       const viaSandbox = await executeTool(execTool, {

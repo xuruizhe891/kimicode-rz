@@ -1,1 +1,1 @@
-List this session's cron tasks. Read-only. `stale: true` marks a recurring task whose next fire is its last. After a context compaction, call this instead of guessing ids.
+列出本会话的定时任务。本工具只读。`stale: true` 表示该重复任务的下一次触发是最后一次。上下文压缩之后，用本工具查询，不要猜测 id。
