@@ -53,6 +53,7 @@ import type { AgentToolResultData } from '#/agent/toolExecutor/toolResult';
 import type { ToolPreparation, ToolReturn } from '@moonshot-ai/core/tool/types';
 
 import { IAgentIdentity } from '#/app/agentIdentity/agentIdentity';
+import { ISessionNotify } from '#/features/notify/sessionNotify';
 
 import { deferredAgentIdentityStub } from '../../app/agentIdentity/stubs';
 import { hostPathClass } from '../../mcpCore/stubs';
@@ -164,8 +165,8 @@ describe('AgentProfileService.bind', () => {
       await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
       const prompt = svc.getSystemPrompt();
-      expect(prompt).toContain('当前工作目录的目录列表如下：');
-      const listingMatch = /当前工作目录的目录列表如下：\n\n```\n([\s\S]*?)\n```/.exec(
+      expect(prompt).toContain('The directory listing of current working directory is:');
+      const listingMatch = /The directory listing of current working directory is:\n\n```\n([\s\S]*?)\n```/.exec(
         prompt,
       );
       expect(listingMatch?.[1]).toBe(
@@ -274,7 +275,7 @@ describe('AgentProfileService.bind', () => {
 
     await ctx.get(IAgentLoopService).bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
   });
 
   it('recomputes the bound subagent allowlist when the catalog gains a profile after bind', async () => {
@@ -305,7 +306,7 @@ describe('AgentProfileService.bind', () => {
 
     await svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
     await svc.applyBindingSnapshot({ ...svc.bindingSnapshot(), thinkingLevel: 'off' });
-    expect(svc.data().subagents).toEqual(['coder']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -326,7 +327,7 @@ describe('AgentProfileService.bind', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await ctx.get(IWireService).flush();
 
-    expect(svc.data().subagents).toEqual(['coder', 'code-reviewer']);
+    expect(svc.data().subagents).toEqual(['coder', 'explore', 'plan', 'code-reviewer']);
     expect(svc.bindingSnapshot().thinkingLevel).toBe('off');
     expect(svc.getEffectiveThinkingLevel()).toBe('high');
 
@@ -381,6 +382,36 @@ describe('AgentProfileService.bind', () => {
     await ctx.get(IAgentLoopService).bindProfile({ profile: 'wild-main', model: MOCK_MODEL });
 
     expect(svc.data().subagents).toEqual(['*']);
+  });
+
+  it('waits for the session notify state before the first bind is journaled', async () => {
+    let releaseNotify!: () => void;
+    const notifyReady = new Promise<void>((resolve) => {
+      releaseNotify = resolve;
+    });
+    let readyAwaited = false;
+    ctx = await openTestAgent(
+      sessionService(ISessionNotify, {
+        _serviceBrand: undefined,
+        enabled: false,
+        get ready() {
+          readyAwaited = true;
+          return notifyReady;
+        },
+      }),
+      hostEnvironmentServices(homeDir),
+    );
+    const svc = ctx.get(IAgentLoopService);
+
+    const binding = svc.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: MOCK_MODEL });
+    await vi.waitFor(() => {
+      expect(readyAwaited).toBe(true);
+    });
+    expect(svc.isRunnable()).toBe(false);
+
+    releaseNotify();
+    await binding;
+    expect(svc.isRunnable()).toBe(true);
   });
 
   it('waits for the identity freeze instead of racing it', async () => {

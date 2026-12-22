@@ -12,9 +12,7 @@ import {
   registerAgentProfile,
 } from '#/app/agentProfileCatalog/contribution';
 import {
-  DEFAULT_REPLY_STYLE_GUIDE,
-  NOTIFY_USER_GUIDANCE,
-  PLAN_MODE_GUIDANCE,
+  DEFAULT_REPLY_RENDERING,
   renderAgentProfilePrompt,
   profileCanDelegate,
   renderPromptTemplateResult,
@@ -22,7 +20,6 @@ import {
   rootDelegationExtras,
   subagentAllowlistFor,
   systemPromptVars,
-  TODO_LIST_GUIDANCE,
   withoutDelegatingTargets,
 } from '#/app/agentProfileCatalog/profile-shared';
 import {
@@ -30,6 +27,8 @@ import {
   renderOrganizationInstructions,
 } from '#/app/agentProfileCatalog/organizationInstructions';
 import NOTIFY_USER_DESCRIPTION from '../../../src/features/notify/tools/notify-user/notify-user.md?raw';
+import EXIT_PLAN_MODE_DESCRIPTION from '../../../src/features/plan/tools/exit-plan-mode/exit-plan-mode.md?raw';
+import TODO_LIST_DESCRIPTION from '../../../src/features/todo/tools/todo-list/todo-list.md?raw';
 
 type AssertFalse<T extends false> = T;
 
@@ -66,6 +65,7 @@ describe('systemPromptVars', () => {
     expect(vars['additional_dirs_section']).toContain('/extra');
     expect(vars['skills_section']).toContain('# Skills');
     expect(vars['skills_section']).toContain('SKILLS');
+    expect(vars['skills_section']).toContain('invoke them with the `Skill` tool');
   });
 
   it('renders missing context fields as empty strings', () => {
@@ -89,8 +89,8 @@ describe('systemPromptVars', () => {
     expect(vars['skills']).toBe('SKILLS');
     expect(vars['skills_section']).toContain('# Skills');
     expect(vars['skills_section']).toContain('SKILLS');
-    expect(vars['skills_section']).toContain('使用用户主动发起的 skill 命令');
-    expect(vars['skills_section']).not.toContain('再用 `Skill` 工具调用它');
+    expect(vars['skills_section']).toContain('use a user-initiated skill command');
+    expect(vars['skills_section']).not.toContain('invoke them with the `Skill` tool');
   });
 
   it('does not use context skillActive to hide the listing', () => {
@@ -102,7 +102,7 @@ describe('systemPromptVars', () => {
   it('composes Windows notes only on Windows', () => {
     expect(
       systemPromptVars({ osKind: 'Windows' }, { skillActive: true })['windows_notes'],
-    ).toContain('重要：你运行在 Windows 上');
+    ).toContain('IMPORTANT: You are on Windows');
     expect(systemPromptVars({ osKind: 'macOS' }, { skillActive: true })['windows_notes']).toBe('');
   });
 
@@ -118,17 +118,19 @@ describe('systemPromptVars', () => {
     const vars = systemPromptVars({}, { skillActive: true });
 
     expect(vars['product_name']).toBe('Kimi Code CLI');
-    expect(vars['reply_style_guide']).toBe(DEFAULT_REPLY_STYLE_GUIDE);
+    expect(vars['reply_rendering']).toBe(DEFAULT_REPLY_RENDERING);
+    expect(vars['reply_style_guide']).toBe(DEFAULT_REPLY_RENDERING);
   });
 
   it('lets the context override host-identity variables', () => {
     const vars = systemPromptVars(
-      { productName: 'Kimi Desktop', replyStyleGuide: 'GUI_STYLE' },
+      { productName: 'Kimi Desktop', replyRendering: 'GUI_RENDERING' },
       { skillActive: true },
     );
 
     expect(vars['product_name']).toBe('Kimi Desktop');
-    expect(vars['reply_style_guide']).toBe('GUI_STYLE');
+    expect(vars['reply_rendering']).toBe('GUI_RENDERING');
+    expect(vars['reply_style_guide']).toBe('GUI_RENDERING');
   });
 });
 
@@ -219,33 +221,33 @@ describe('renderSystemPromptResult', () => {
     const readOnly = renderSystemPromptResult('', {}, { skillActive: false, readOnly: true }).text;
 
     expect(full).toContain('# Project information');
-    expect(full).toContain('当前适用的 `AGENTS.md` 指令如下：');
+    expect(full).toContain('The applicable `AGENTS.md` instructions are:');
     expect(readOnly).not.toContain('# Project information');
-    expect(readOnly).not.toContain('当前适用的 `AGENTS.md` 指令如下：');
+    expect(readOnly).not.toContain('The applicable `AGENTS.md` instructions are:');
   });
 
   it('switches coding and change-work guidance for read-only profiles', () => {
     const full = renderSystemPromptResult('', {}, { skillActive: false }).text;
     const readOnly = renderSystemPromptResult('', {}, { skillActive: false, readOnly: true }).text;
 
-    expect(full).toContain('# 编码');
-    expect(full).toContain('在宣布某项改动完成之前');
-    expect(readOnly).not.toContain('# 编码');
-    expect(readOnly).not.toContain('在宣布某项改动完成之前');
-    expect(readOnly).not.toContain('标准做法受阻时');
-    expect(readOnly).not.toContain('在项目内运行测试或构建之后');
-    expect(readOnly).toContain('# 交付工作');
-    expect(readOnly).toContain('区分已确认的发现与推测');
-    expect(readOnly).toContain('# 上下文管理');
+    expect(full).toContain('# Coding');
+    expect(full).toContain('Before you call a change done');
+    expect(readOnly).not.toContain('# Coding');
+    expect(readOnly).not.toContain('Before you call a change done');
+    expect(readOnly).not.toContain('When the standard way is blocked');
+    expect(readOnly).not.toContain('After you run tests or builds');
+    expect(readOnly).toContain('# Delivering work');
+    expect(readOnly).toContain('distinguish confirmed findings from hypotheses');
+    expect(readOnly).toContain('# Context management');
   });
 
   it('keeps the AGENTS.md maintenance sentence only for profiles that can change files', () => {
     const full = renderSystemPromptResult('', { agentsMd: 'AGENTS' }, { skillActive: false }).text;
     const readOnly = renderSystemPromptResult('', { agentsMd: 'AGENTS' }, { skillActive: false, readOnly: true }).text;
 
-    expect(full).toContain('若你改动了任何由 `AGENTS.md` 描述的内容，同步更新对应的 `AGENTS.md`。');
-    expect(readOnly).not.toContain('若你改动了任何由 `AGENTS.md` 描述的内容');
-    expect(readOnly).toContain('检查该目录是否自带更具体的 `AGENTS.md` 指引。\n');
+    expect(full).toContain('If you change anything an `AGENTS.md` documents, update that `AGENTS.md` to match.');
+    expect(readOnly).not.toContain('If you change anything an `AGENTS.md` documents');
+    expect(readOnly).toContain('with more specific guidance.\n');
     expect(readOnly).toContain('AGENTS');
   });
 
@@ -259,10 +261,10 @@ describe('renderSystemPromptResult', () => {
   it('shows Windows notes only on Windows', () => {
     expect(
       renderSystemPromptResult('', { osKind: 'Windows' }, { skillActive: true }).text,
-    ).toContain('重要：你运行在 Windows 上');
+    ).toContain('IMPORTANT: You are on Windows');
     expect(
       renderSystemPromptResult('', { osKind: 'macOS' }, { skillActive: true }).text,
-    ).not.toContain('重要：你运行在 Windows 上');
+    ).not.toContain('IMPORTANT: You are on Windows');
   });
 
   it('shows the additional directories section only when directories exist', () => {
@@ -310,21 +312,21 @@ describe('renderSystemPromptResult', () => {
   it('renders the host identity from the context, defaulting to the CLI text', () => {
     const fallback = renderSystemPromptResult('', {}, { skillActive: true }).text;
     expect(fallback).toContain('Kimi Code CLI');
-    expect(fallback).toContain(DEFAULT_REPLY_STYLE_GUIDE);
+    expect(fallback).toContain(DEFAULT_REPLY_RENDERING);
 
     const overridden = renderSystemPromptResult(
       '',
-      { productName: 'Kimi Desktop', replyStyleGuide: 'GUI_STYLE' },
+      { productName: 'Kimi Desktop', replyRendering: 'GUI_RENDERING' },
       { skillActive: true },
     ).text;
     expect(overridden).toContain('Kimi Desktop');
-    expect(overridden).toContain('GUI_STYLE');
+    expect(overridden).toContain('GUI_RENDERING');
     expect(overridden).not.toContain('Kimi Code CLI');
   });
 
   it('places the writing rules in the communication section for full and read-only profiles', () => {
     const communicationSection = (prompt: string) =>
-      prompt.slice(prompt.indexOf('# 与使用者沟通'), prompt.indexOf('# 工具使用'));
+      prompt.slice(prompt.indexOf('# Communicating with the user'), prompt.indexOf('# Tool use'));
     const full = communicationSection(renderSystemPromptResult('', {}, { skillActive: true }).text);
     const readOnly = communicationSection(
       renderSystemPromptResult('', {}, { skillActive: true, readOnly: true }).text,
@@ -332,11 +334,11 @@ describe('renderSystemPromptResult', () => {
 
     for (const section of [full, readOnly]) {
       expect(section).toContain(
-        '在面向使用者的全部回复、进度说明与最终回答中，一律遵循以下规则：\n1. 直接陈述你做了什么',
+        'Follow these rules in all user-facing responses, progress notes and final answers alike:\n1. State what you did',
       );
-      expect(section).toContain('绝不使用防御性的对照句式');
+      expect(section).toContain('NEVER use defensive contrastive framing');
       expect(section).toContain(
-        '只陈述一次，平实而具体。\n\n当你掌握证据表明使用者有误时',
+        'state it once, plainly and specifically.\n\nWhen you have evidence the user is wrong',
       );
     }
   });
@@ -579,77 +581,86 @@ describe('withoutDelegatingTargets', () => {
   });
 });
 
-describe('systemPromptVars notify_user_guidance', () => {
-  it('injects the NotifyUser guidance only when the context marks the tool active', () => {
-    const active = systemPromptVars({ notifyUserActive: true }, { skillActive: false });
-    expect(active['notify_user_guidance']).toBe(` ${NOTIFY_USER_GUIDANCE}`);
-    expect(NOTIFY_USER_GUIDANCE).toContain('主动使用它');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('作为子代理工作时，只描述你自己的子任务');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('不会自动给上级 agent 发消息');
+describe('tool guidance', () => {
+  it('keeps the NotifyUser, TodoList, and plan mode guidance out of the system prompt', () => {
+    const text = renderSystemPromptResult('', {}, { skillActive: false }).text;
 
-    expect(systemPromptVars({ notifyUserActive: false }, { skillActive: false })['notify_user_guidance']).toBe('');
-    expect(systemPromptVars({}, { skillActive: false })['notify_user_guidance']).toBe('');
+    expect(text).not.toContain('NotifyUser');
+    expect(text).not.toContain('TodoList');
+    expect(text).not.toContain('Plan mode');
+    expect(text).toContain("don't narrate every tool call. Everything the user needs");
+    expect(text).toContain('only if the user asked for a fix.\n\nBefore you call a change done');
+    expect(text).toMatch(/[^\n]\n\nBefore you finalize a reply/);
+  });
+
+  it('carries the guidance in the tool descriptions', () => {
+    expect(NOTIFY_USER_DESCRIPTION).toContain('Use it proactively to keep the end user informed while you work');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('When working as a subagent, describe only your own subtask');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('does not automatically send a message to your parent agent');
+    expect(TODO_LIST_DESCRIPTION).toContain('As soon as a task is finished, mark it `done`, before you start the next one');
+    expect(TODO_LIST_DESCRIPTION).toContain('Before you write your final message, make sure the list matches what you actually did');
+    expect(EXIT_PLAN_MODE_DESCRIPTION).toContain('only the user can turn on');
+    expect(EXIT_PLAN_MODE_DESCRIPTION).toContain('you cannot enter it yourself');
+    expect(EXIT_PLAN_MODE_DESCRIPTION).toContain('wait for their go-ahead before changing code');
+    expect(EXIT_PLAN_MODE_DESCRIPTION).not.toContain('EnterPlanMode');
+  });
+
+  it('renders the retired guidance variables as empty strings for custom templates', () => {
+    const vars = systemPromptVars({}, { skillActive: false });
+
+    expect(vars['notify_user_guidance']).toBe('');
+    expect(vars['todo_list_guidance']).toBe('');
   });
 });
 
-describe('systemPromptVars todo_list_guidance', () => {
-  it('adds the TodoList guidance paragraph only when the context marks the tool active', () => {
-    expect(systemPromptVars({ todoListActive: true }, { skillActive: false })['todo_list_guidance']).toBe(
-      `${TODO_LIST_GUIDANCE}\n\n`,
-    );
-    expect(systemPromptVars({ todoListActive: false }, { skillActive: false })['todo_list_guidance']).toBe('');
-    expect(systemPromptVars({}, { skillActive: false })['todo_list_guidance']).toBe('');
+describe('built-in instructions and runtime context', () => {
+  const context: AgentProfileContext = { cwd: '/work', osKind: 'Linux', cwdListing: 'a.ts' };
+
+  it('joins the built-in instructions and the runtime context with one blank line', () => {
+    const text = renderSystemPromptResult('', context, { skillActive: false }).text;
+
+    expect(text).toContain('do not guess.\n\n# Environment\n\nYou are running on **Linux**');
   });
 
-  it('places the guidance as its own paragraph in the builtin template', () => {
-    const withTodo = renderSystemPromptResult('', { todoListActive: true }, { skillActive: false }).text;
-    const withoutTodo = renderSystemPromptResult('', {}, { skillActive: false }).text;
+  it('uses supplied built-in instructions verbatim ahead of the local runtime context', () => {
+    const local = renderSystemPromptResult('', context, { skillActive: false }).text;
+    const runtimeContext = local.slice(local.indexOf('# Environment\n'));
 
-    expect(withTodo).toContain(`\n\n${TODO_LIST_GUIDANCE}\n\n在最终定稿回复之前`);
-    expect(withoutTodo).not.toContain(TODO_LIST_GUIDANCE);
-    expect(withoutTodo).toMatch(/[^\n]\n\n在最终定稿回复之前/);
-  });
-});
-
-describe('systemPromptVars plan_mode_guidance', () => {
-  it('places the plan mode guidance after the opening of Delivering work only when plan mode is available', () => {
-    const withPlan = renderSystemPromptResult('', { planModeAvailable: true }, { skillActive: false }).text;
-    const withoutPlan = renderSystemPromptResult('', {}, { skillActive: false }).text;
-    const readOnly = renderSystemPromptResult('', { planModeAvailable: true }, { skillActive: false, readOnly: true }).text;
-
-    expect(withPlan).toContain(
-      `只有使用者要求修复时才动手修复。\n\n${PLAN_MODE_GUIDANCE}\n\n在宣布某项改动完成之前`,
-    );
-    expect(withoutPlan).not.toContain(PLAN_MODE_GUIDANCE);
-    expect(withoutPlan).toContain('只有使用者要求修复时才动手修复。\n\n在宣布某项改动完成之前');
-    expect(readOnly).not.toContain(PLAN_MODE_GUIDANCE);
-  });
-
-  it('tells the model that only the user turns plan mode on and to wait after planning first', () => {
-    expect(PLAN_MODE_GUIDANCE).toContain('只有使用者能打开它');
-    expect(PLAN_MODE_GUIDANCE).toContain('你无法自行进入');
-    expect(PLAN_MODE_GUIDANCE).toContain('等待其明确同意再改动代码');
-    expect(PLAN_MODE_GUIDANCE).not.toContain('EnterPlanMode');
-  });
-});
-
-describe('renderAgentProfilePrompt', () => {
-  it('adds guidance to custom prompts only when the tool is active', () => {
-    const profile = normalizeAgentProfile({ name: 'custom', renderSystemPrompt: () => ({ text: 'Custom instructions.', environment: { cwd: '/work' } }) });
-    expect(renderAgentProfilePrompt(profile, {}).text).toBe('Custom instructions.');
-    expect(renderAgentProfilePrompt(profile, { notifyUserActive: true }).text).toBe(`Custom instructions.\n\n${NOTIFY_USER_GUIDANCE}`);
-  });
-
-  it('keeps the normal system prompt guidance once', () => {
-    const profile = normalizeAgentProfile({
-      name: 'custom',
-      renderSystemPrompt: (context) => renderSystemPromptResult('', context, { skillActive: false }),
+    const rendered = renderSystemPromptResult('', context, {
+      skillActive: false,
+      builtinInstructions: 'You are ${product_name} at ${cwd}.\n\n',
     });
-    const rendered = renderAgentProfilePrompt(profile, { notifyUserActive: true });
-    expect(rendered.text.split(NOTIFY_USER_GUIDANCE)).toHaveLength(2);
+
+    expect(rendered.text).toBe(`You are \${product_name} at \${cwd}.\n\n${runtimeContext}`);
+  });
+
+  it('keeps the host reply rendering in the runtime context and the writing style in the built-in instructions', () => {
+    const { text } = renderSystemPromptResult(
+      '',
+      { ...context, replyRendering: 'GUI_RENDERING' },
+      { skillActive: false },
+    );
+    const split = text.indexOf('# Environment\n');
+    const builtinInstructions = text.slice(0, split);
+    const runtimeContext = text.slice(split);
+
+    expect(runtimeContext).toContain(
+      'executes commands using **',
+    );
+    expect(runtimeContext).toContain('GUI_RENDERING\n\nThe current date');
+    expect(builtinInstructions).not.toContain('GUI_RENDERING');
+    expect(builtinInstructions).toContain(
+      'Do not use emoji unless the user does first or asks for it.',
+    );
+
+    const cloud = renderSystemPromptResult(
+      '',
+      { ...context, replyRendering: 'GUI_RENDERING' },
+      { skillActive: false, builtinInstructions: 'cloud' },
+    );
+    expect(cloud.text).toContain('GUI_RENDERING');
   });
 });
-
 
 describe('organization instructions', () => {
   it('renders the fixed block and escapes XML text characters', () => {

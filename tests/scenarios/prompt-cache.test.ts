@@ -45,12 +45,11 @@ const PROFILES: readonly Profile[] = [
         KIMI_CODE_EXPERIMENTAL_NOTIFY_USER: '1',
         KIMI_CODE_EXPERIMENTAL_SESSION_MENTIONS: '1',
         KIMI_CODE_EXPERIMENTAL_SIDEBAR_MULTI_TAB: '1',
-        KIMI_CODE_EXPERIMENTAL_WAIT_FOR: '1',
         KIMI_CODE_EXPERIMENTAL_TOWER: '1',
       },
     },
     roleMetadata: true,
-    takesEffect: (first) => expect(first.tools).toEqual(expect.arrayContaining(['NotifyUser', 'WaitFor'])),
+    takesEffect: (first) => expect(first.tools).toEqual(expect.arrayContaining(['NotifyUser', 'TaskOutput'])),
   },
   {
     name: 'progressive tool loading',
@@ -204,7 +203,7 @@ const CHANGES: readonly Change[] = [
   {
     name: 'turning plan mode on',
     apply: agentConfig({ plan_mode: true }),
-    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toContain('Plan 模式已生效'),
+    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toContain('Plan mode is active'),
   },
   {
     name: 'turning swarm mode on',
@@ -219,7 +218,7 @@ const CHANGES: readonly Change[] = [
     options: { env: { KIMI_CODE_EXPERIMENTAL_TOWER: '1' } },
     apply: agentConfig({ tower_mode: true }),
     takesEffect: (_applied, next, first) => {
-      expect(next.remindersSinceReply.join('\n')).toContain('tower 模式已生效');
+      expect(next.remindersSinceReply.join('\n')).toContain('Tower mode is active');
       expect(next.remindersSinceReply.join('\n')).not.toContain('<tools_added>');
       expect(next.view.tools.map((tool) => tool.name)).toContain('TowerExec');
       expect(next.view.tools.map((tool) => tool.name)).toEqual(
@@ -233,15 +232,18 @@ const CHANGES: readonly Change[] = [
     takesEffect: (applied) => expect(applied).toMatchObject({ agent: { permission_mode: 'manual' } }),
   },
   {
-    name: 'turning an experimental feature off and reloading the session',
+    name: 'turning a next-session experimental feature off and reloading the session',
     prepare: async (kap) => {
-      await kap.rest.post('/api/v1/config', { experimental: { cli: { wait_for: true } } });
+      await kap.rest.post('/api/v1/config', { experimental: { cli: { notify_user: true } } });
     },
     apply: async (kap, sessionId) => {
-      await kap.rest.post('/api/v1/config', { experimental: { cli: { wait_for: false } } });
+      await kap.rest.post('/api/v1/config', { experimental: { cli: { notify_user: false } } });
       return kap.rest.post(`/api/v1/sessions/${sessionId}:reload`);
     },
-    takesEffect: (_applied, next) => expect(next.remindersSinceReply.join('\n')).toMatch(/<tools_removed>\s*WaitFor\s*<\/tools_removed>/),
+    takesEffect: (_applied, next, first) => {
+      expect(first.view.tools.map((tool) => tool.name)).toContain('NotifyUser');
+      expect(next.view.tools.map((tool) => tool.name)).toEqual(first.view.tools.map((tool) => tool.name));
+    },
   },
   {
     name: 'enabling a plugin',
@@ -288,7 +290,7 @@ describe('a goal started between two turns', () => {
     await turn(kap, session.id, 'Work on the goal.');
 
     const goalTurn = model.requests('main')[1];
-    expect(goalTurn?.remindersSinceReply.join('\n')).toMatch(/生效的目标下工作[\s\S]*Write one haiku about caches\./);
+    expect(goalTurn?.remindersSinceReply.join('\n')).toMatch(/active goal[\s\S]*Write one haiku about caches\./);
     expect(model.promptCache().filter((entry) => entry.role === 'main').map(({ baseline }) => baseline)).toEqual([undefined, 0, 1]);
     expect(model.promptCacheProblems()).toEqual([]);
   });

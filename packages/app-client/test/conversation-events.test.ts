@@ -1250,7 +1250,7 @@ describe('compaction failures', () => {
     h.frame(sessionId, failed);
   };
 
-  it('shows a compaction failure of the open session in the transcript and as one toast', async () => {
+  it('shows why a compaction failed in the transcript of the open session, without a toast', async () => {
     const h = await boot();
     const { modelSwitchConfirmStore } = await import('../src/stores/modelSwitchConfirm');
     const { promptStore } = await import('../src/stores/prompt');
@@ -1270,15 +1270,6 @@ describe('compaction failures', () => {
         error: { code: 'compaction.failed', message: REFUSED, statusCode: 400, requestId: 'req-1' },
       },
     }));
-    expect(h.warningsStore().warnings).toEqual([failure]);
-  });
-
-  it('still hides other model errors of the open session behind the transcript', async () => {
-    const h = await boot();
-    h.warningsStore().resetWarnings();
-
-    h.frame('s1', { type: 'notice', level: 'error', title: 'The example service failed.', code: 'provider.api_error' });
-
     expect(h.warningsStore().warnings).toEqual([]);
   });
 

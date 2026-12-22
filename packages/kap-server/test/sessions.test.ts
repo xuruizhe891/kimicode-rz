@@ -1532,6 +1532,9 @@ describe('server-v2 /api/v1/sessions', () => {
       getManagedUserInfo: async () => ({ kind: 'error', message: 'unused' }),
       listManagedWorkspaces: async () => ({ kind: 'error', message: 'unused' }),
       switchManagedWorkspace: async () => ({ kind: 'error', message: 'unused' }),
+      listQuotaResetCards: async () => ({ kind: 'error', message: 'unused' }),
+      getQuotaResetCardEligibility: async () => ({ kind: 'error', message: 'unused' }),
+      useQuotaResetCard: async () => ({ kind: 'error', message: 'unused' }),
       resolveTokenProvider: () => ({ getAccessToken: async () => 'test-token' }),
       getCachedAccessToken: async () => 'test-token',
       getTelemetryIdentity: async () => null,
@@ -1992,7 +1995,7 @@ describe('server-v2 /api/v1/sessions', () => {
       agent_config: { tower_mode: true },
     });
     expect(on.body.code).toBe(40935);
-    expect(on.body.msg).toContain('tower 实验未启用');
+    expect(on.body.msg).toContain('the tower experiment is disabled');
     expect(on.body.msg).toContain('KIMI_CODE_EXPERIMENTAL_TOWER=1');
     expect(readAgentState(await mainAgentOf(id), false).tower_mode).toBe(false);
 
@@ -2411,6 +2414,7 @@ describe('server-v2 /api/v1/sessions', () => {
     try {
       const created = await postJson<SessionWire>('/api/v1/sessions', { cwd: worktree });
       const id = created.body.data.id;
+      await settleSessionIndexReadModel(server as RunningServer);
       await closeSessionById((server as RunningServer).core.accessor, id);
       git(main, 'worktree', 'remove', '--force', worktree);
 

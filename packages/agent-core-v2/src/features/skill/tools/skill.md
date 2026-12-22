@@ -1,3 +1,3 @@
-调用当前 skill 清单里已注册的一个 skill。强制要求：清单里有 skill 匹配用户请求时，你必须调用本工具（而不是自由文本作答）。不要为了调用而读取 skill 的文件；只有要检查或编辑该 skill 时才直接读文件。skill 加载之后，其指令里的相对路径按 `<skill-loaded>` 块的 `dir` 属性解析。
+Invoke a registered skill from the current skill listing. BLOCKING REQUIREMENT: when a skill from the listing matches the user's request, you MUST call this tool (not free-form text). Do not read a skill's file to invoke it; read the file directly only to inspect or edit the skill. Once a skill is loaded, resolve relative paths in its instructions against the `dir` attribute of its `<skill-loaded>` block.
 
-不要为了重复已完成的工作再次调用同一个 skill：该 skill 的 `<skill-loaded>` 块以同样的 `args` 已在对话里出现时，直接按那些指令做，不要再调用工具。需要以不同参数使用该 skill 时才再次调用 —— 已加载的块是按早先的 `args` 展开的，不会反映新的输入。
+Do not re-invoke a skill to repeat work already done: if a `<skill-loaded>` block for it with the same `args` is already present in the conversation, follow those instructions directly instead of calling the tool again. Do call the tool again when you need the skill with different arguments — the loaded block was expanded with the earlier `args` and will not reflect new inputs.

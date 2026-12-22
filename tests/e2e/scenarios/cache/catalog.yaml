@@ -245,12 +245,12 @@ entries:
         test: tests/e2e/scenarios/cache/reload-keeps-the-prefix.spec.ts
 
   - id: B9
-    operation: Turn an experimental feature on or off with /experiments in the middle of a session
+    operation: Turn a next-session experimental feature on or off with /experiments in the middle of a session
     promise: keeps
     coverage:
       - kind: kap
         test: tests/scenarios/prompt-cache.test.ts
-        case: turning an experimental feature off and reloading the session
+        case: turning a next-session experimental feature off and reloading the session
 
   - id: B10
     operation: Change the subagent model with /secondary-model between two turns
@@ -1261,6 +1261,11 @@ sources:
     name: builtinProductSkills
     affects: request
     entries: [C4]
+
+  - kind: config
+    name: cloudInstructions
+    affects: request
+    gap: The setting is read only when the main agent binds, so changing it in the middle of a session leaves that session's system prompt as it was bound; the next new session starts with the bundled or the cloud built-in instructions accordingly. No scenario toggles it yet.
 
   - kind: config
     name: cron

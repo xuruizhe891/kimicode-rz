@@ -59,7 +59,7 @@ describe('NotifyUserTool', () => {
 
     expect(NOTIFY_USER_TOOL_NAME).toBe('NotifyUser');
     expect(tool.name).toBe(NOTIFY_USER_TOOL_NAME);
-    expect(tool.description).toContain('何时使用');
+    expect(tool.description).toContain('When to use');
     expect(
       NotifyUserInputSchema.safeParse({
         title: 'Reading the parser first',
