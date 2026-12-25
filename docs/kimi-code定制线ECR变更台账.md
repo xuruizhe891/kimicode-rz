@@ -2783,6 +2783,7 @@
    2. 17 件自动合成核对本线定制在位：`profile-shared.ts`（`DEFAULT_REPLY_RENDERING` 2 处）、`workerProfile.ts`（`CODER_ROLE` 中文段）、`towerService.ts`（中文文案 4 处）等；测试件新增失败 4 类共 12 条已改断言。
    3. D 件 4 件：`test/features/plan/plan.test.ts` 由 `d5587227cf`（#6848）删除，按 4.4 令删除生效；3 件 app-client 定制随 #6801 迁至 `apps/desktop/src/renderer/client/composables/useMainTurnLifecycle.ts` 与 `apps/desktop/tests/renderer/client/`，按 4.3 重建，单跑 112 条全过。
    4. 连带处置：`bash.md` 第 18 行删除已不再注入的 `${DEFAULT_TIMEOUT_S}` 与 `${MAX_TIMEOUT_S}`（该件不在同步清单，`finish` 后单独提交）。
+   5. 全量回归后另修 3 件零定制包测试断言：`goals.test.ts`（`call TaskOutput with a positive timeout` 串上游改动 1 次）、`plan-mode.test.ts`（`planNotes()` 前缀匹配与第 393、413 行，`plan exists` 串上游改动 1 次）、`towerTodoState.e2e.test.ts`（`TodoList is not available while tower mode is active` 串上游改动 1 次）；三件由此进入定制面。`bash.test.ts` 两条按「三次及以上」档不改（`moved to the background instead of being killed` 上游改动 4 次），登记为已知失败。
 
 3. 权衡记录：
    1. 分批理由：单轮交集 38 件已超手册 3.1 阈值，使用者决定分批；切分点经全量搜索取两批交集均衡且均不超过 30 件的唯一区间。代价是两轮各跑一次 plan、preview、synthesis-check、verify 与备份，且部分件在两批各处置一次（合计 52 次对单批 38 次）。

@@ -187,6 +187,9 @@
 | `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts`，影响第 9328 至 9330 行断言 | `If the user does ask you to work on it, call UpdateGoal with \`active\` before resuming goal-driven work.` | ``若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。`` | 2026-12-17 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md`，影响 `modelSystemPrompt.test.ts`、`model-system-prompt.test.ts` 的切片与断言 | `# Environment` | `# 运行环境` | 2026-12-23 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md`，影响 `model-system-prompt.test.ts` 与 `modelSystemPrompt.test.ts` 的 `# Tool use` 断言 | `# Tool use` | `# 工具使用` | 2026-12-23 |
+| `packages/agent-core-v2/test/integration/conversation/goals.test.ts`，影响 `userTextsSinceReply` 断言 | `call TaskOutput with a positive timeout to wait for them inside this turn` | `在该轮内调用 TaskOutput 并传入正的 timeout` | 2026-12-25 |
+| `packages/agent-core-v2/test/integration/conversation/plan-mode.test.ts`，影响 `planNotes()` 前缀匹配与第 393、413 行断言 | `Plan mode is active`、`Plan mode still active`、`Plan mode is no longer active`、`Re-entering Plan Mode`、`Read the existing plan file` | `Plan 模式已生效`、`Plan 模式仍在生效`、`Plan 模式已不再生效`、`重新进入 Plan 模式`、`读取现有计划文件` | 2026-12-25 |
+| `packages/agent-core-v2/test/features/tower/towerTodoState.e2e.test.ts`，影响第 112 行断言 | `TodoList is not available while tower mode is active` | `tower 模式生效期间 TodoList 不可用` | 2026-12-25 |
 
 **本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
 
