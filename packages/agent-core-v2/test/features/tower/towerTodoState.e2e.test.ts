@@ -109,7 +109,7 @@ describe('tower mode todo lifecycle end-to-end', () => {
 
             const mainRequests = model.requests('main');
             const toolTexts = mainRequests.flatMap((request) => request.texts('tool')).join('\n');
-            expect(toolTexts).toContain('TodoList is not available while tower mode is active');
+            expect(toolTexts).toContain('tower 模式生效期间 TodoList 不可用');
             expect(todoService.get()).toEqual([]);
             expect(clientTodoCache).toEqual([]);
 

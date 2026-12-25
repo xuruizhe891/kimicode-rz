@@ -1,8 +1,10 @@
-Create, append to, or replace a file entirely.
+创建文件、向文件末尾追加内容，或者完整替换一个文件。
 
-- Use Write only for new files, complete replacements, or content with little continuity.
-- Do not create unsolicited documentation files (`*.md` write-ups, `README`s, summaries) just because a task finished — write one only when the user asks for it, or when a task or project instruction requires it (e.g. the plan-mode plan file, created with Write when plan mode directs you to, or a changeset the repo mandates).
-- Read before overwriting an existing file.
-- Write ignores the Read/Edit line-number view. NEVER include line prefixes.
-- Write outputs content literally, including supplied line endings: \n stays LF, \r\n stays CRLF.
-- For new content too large for one call, overwrite the first chunk, then append subsequent chunks. Never chunk Write to modify an existing file.
+- 只有以下三种情况用 Write：文件还不存在；你要完整替换一个文件；新内容与旧内容几乎没有延续性。
+- 缺失的父目录会自动创建，效果等同 `mkdir(parents=True, exist_ok=True)`。
+- 不要仅仅因为任务做完了就随手创建文档文件，例如 `*.md` 说明、README、总结。只有用户明确要求时才创建，或者任务与项目规程要求时才创建。后者例如计划模式的计划文件、仓库规程强制要求的 changeset。
+- 覆盖已有文件之前，先读取它。
+- 本工具忽略 Read 与 Edit 输出里的行号视图。绝不要把行号前缀写进内容。
+- 本工具按字面输出内容，包括你给定的行结尾：`\n` 保持 LF，`\r\n` 保持 CRLF。
+- 新内容的体量超出单次调用容量时，先覆盖写入第一块，再用追加模式补写后续分块。绝不要用分块写入的方式去修改一个已经存在的文件。
+- 写入内容的单行不要超过 1500 字符。接近上限时及时换行。超长行在 Read 输出里会被行中截断，影响后续的阅读与编辑定位。

@@ -3258,7 +3258,7 @@ key = "${titleOAuthRef.key}"
               .get(IAgentToolActivationService)
               .activeToolDescriptions()
               .find((tool) => tool.name === 'NotifyUser')
-              ?.description.includes('Use it proactively') ?? false,
+              ?.description.includes('主动使用它') ?? false,
           ).toBe(enabled && panel);
           if (offered) {
             await expect(
@@ -3703,7 +3703,7 @@ key = "${titleOAuthRef.key}"
       await expect(client.setTowerMode({ sessionId: 'ses_tower_off', enabled: true }))
         .rejects.toMatchObject({
           code: 'session.tower_mode_invalid',
-          message: expect.stringContaining('the tower experiment is disabled'),
+          message: expect.stringContaining('tower 实验未启用'),
         });
       expect((await client.getStatus({ sessionId: 'ses_tower_off' })).towerMode).toBe(false);
 
@@ -3723,15 +3723,17 @@ key = "${titleOAuthRef.key}"
     try {
       const session = await harness.createSession({ workDir });
       expect((await session.getStatus()).towerMode).toBe(false);
-      expect(await session.getTowerStatus()).toBe('Tower mode: OFF');
+      expect(await session.getTowerStatus()).toBe(
+        'tower 模式:关闭',
+      );
 
       await expect(session.setTowerMode(true)).resolves.toBeUndefined();
       expect(typeof (await session.getStatus()).towerMode).toBe('boolean');
-      expect(await session.getTowerStatus()).toBe('Tower mode: ON\nTower is not initialized.');
+      expect(await session.getTowerStatus()).toBe('tower 模式:开启\ntower 尚未初始化。');
 
       await expect(session.setTowerMode(false)).resolves.toBeUndefined();
       expect((await session.getStatus()).towerMode).toBe(false);
-      expect(await session.getTowerStatus()).toBe('Tower mode: OFF');
+      expect(await session.getTowerStatus()).toBe('tower 模式:关闭');
 
       await expect(session.setTowerMode('yes' as unknown as boolean)).rejects.toMatchObject({
         code: ErrorCodes.REQUEST_INVALID,
@@ -3773,21 +3775,21 @@ key = "${titleOAuthRef.key}"
       const status = await session.getTowerStatus();
 
       const [headline, ...bodyLines] = status.split('\n');
-      expect(headline).toBe('Tower status — ON');
+      expect(headline).toBe('tower 状态——开启');
       const body = bodyLines.join('\n');
-      expect(body).toContain('Base: main (mode: branch) · You are: tower');
-      expect(body).toContain('Missions:\n  M1 Build engine — planned · owner — · feat/build-engine');
-      expect(body).toContain('Roster:\n  (none)');
-      expect(body).toContain('Review gate:\n  M1 feat/build-engine — BLOCKED: not-completed');
-      expect(body).toContain('Inbox: 0 unread / 0 total message(s)');
-      expect(body).toContain('Concurrency: budget: ');
-      expect(body).toContain('Recent activity:');
+expect(body).toContain('base:main(模式:branch)· 你是:tower');
+      expect(body).toContain('任务:\n  M1 Build engine — planned · 负责人 — · feat/build-engine');
+      expect(body).toContain('名册:\n  (无)');
+      expect(body).toContain('评审检查:\n  M1 feat/build-engine — 被拒:not-completed');
+      expect(body).toContain('收件箱:0 条未读 / 共 0 条信息');
+      expect(body).toContain('并发:预算:');
+      expect(body).toContain('最近活动:');
       expect(body).toContain(' tower init');
 
       await session.setTowerMode(false);
       const inactiveStatus = await session.getTowerStatus();
       const [inactiveHeadline, ...inactiveBodyLines] = inactiveStatus.split('\n');
-      expect(inactiveHeadline).toBe('Tower mode: OFF');
+      expect(inactiveHeadline).toBe('tower 模式:关闭');
       const inactiveBody = inactiveBodyLines.join('\n');
       expect(inactiveBody).toContain(body);
       expect(inactiveBody).toContain(' tower release session=ses_tower_status');

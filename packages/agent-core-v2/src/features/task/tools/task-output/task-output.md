@@ -1,7 +1,7 @@
-Read incremental output of a background task, or wait for background tasks to finish inside the current turn.
+读取后台任务的增量输出，或在当前回合内等待后台任务完成。
 
-Use when your next step genuinely needs a running task's output or completion. Otherwise rely on automatic completion notifications instead of polling or waiting right after dispatching work.
+仅在下一步确实需要运行中任务的输出或完成结果时使用。否则，依赖自动送达的完成通知，不要在派发工作之后立即轮询或等待。
 
-- `timeout` (seconds, `0`-`1500`, hard cap 25 min, default `0`): `0` returns an immediate snapshot (requires `task_id`); a positive value waits until completion or timeout (not an error). Omit `task_id` with `timeout > 0` to wait for any currently running task.
-- Calls with `task_id` return `[old_output]` (up to 20 lines of already-seen context) and `[new_output]` (bytes since your last read; first read returns the last 32 KiB). Use `Read` on `output_path` for earlier history.
-- Interrupting a wait (e.g. new user input) never stops tasks. Prefer other work over repeated waits, which keep the user waiting.
+- `timeout`（秒，`0` 至 `1500`，硬上限 25 分钟，默认 `0`）：`0` 返回即时快照（需要 `task_id`）；正数表示等待至完成或超时（超时不算错误）。传 `timeout > 0` 时省略 `task_id`，可等待任意当前运行中的任务。
+- 带 `task_id` 的调用返回 `[old_output]`（最多 20 行已经见过的上下文）与 `[new_output]`（自你上次读取以来的字节；首次读取返回最后 32 KiB）。需要更早的历史时，用 `Read` 读取 `output_path`。
+- 打断一次等待（例如新的使用者输入）绝不会停止任务。与其反复等待而让使用者一直等，优先去做其他工作。

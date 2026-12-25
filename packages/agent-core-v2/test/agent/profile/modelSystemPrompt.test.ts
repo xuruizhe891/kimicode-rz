@@ -147,7 +147,7 @@ describe('model system prompt', () => {
 
     await loop.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: 'first-model' });
 
-    expect(loop.getSystemPrompt()).toMatch(/^You are Kimi Code CLI, an interactive general AI agent/);
+    expect(loop.getSystemPrompt()).toMatch(/^你是 Kimi Code CLI，运行于使用者本地计算机的交互式通用 AI 智能体/);
   });
 
   it('keeps the local built-in instructions when the identity name is customized', async () => {
@@ -158,7 +158,7 @@ describe('model system prompt', () => {
 
     await loop.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: 'first-model' });
 
-    expect(loop.getSystemPrompt()).toMatch(/^You are Acme Dev, an interactive general AI agent/);
+    expect(loop.getSystemPrompt()).toMatch(/^你是 Acme Dev，运行于使用者本地计算机的交互式通用 AI 智能体/);
   });
 
   it('keeps a SYSTEM.md-style override that replaces the whole prompt on its own text', async () => {
@@ -194,7 +194,7 @@ describe('model system prompt', () => {
       .accessor.get(IAgentLoopService)
       .getSystemPrompt();
 
-    expect(childPrompt).toMatch(/^You are Kimi Code CLI, an interactive general AI agent/);
+    expect(childPrompt).toMatch(/^你是 Kimi Code CLI，运行于使用者本地计算机的交互式通用 AI 智能体/);
   });
 
   it('keeps the bound system prompt on a model switch', async () => {
