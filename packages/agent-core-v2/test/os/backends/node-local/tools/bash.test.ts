@@ -377,7 +377,6 @@ async function executeTool(
     return {
       ...(fields['brief'] === undefined ? {} : { brief: fields['brief'] }),
       ...(fields['spill'] === undefined ? {} : { spill: fields['spill'] }),
-      ...(fields['spillExempt'] === undefined ? {} : { spillExempt: fields['spillExempt'] }),
       ...(fields['truncated'] === undefined ? {} : { truncated: fields['truncated'] }),
       ...(final.stopTurn === undefined ? {} : { stopTurn: final.stopTurn }),
       ...(final.stopTurnReason === undefined ? {} : { stopTurnReason: final.stopTurnReason }),
@@ -553,12 +552,11 @@ describe('BashTool', () => {
         command: 'watch',
         run_in_background: true,
         description: 'watch files',
-        disable_timeout: true,
       }).success,
     ).toBe(true);
   });
 
-  it('describes the cwd, command, run_in_background, description, and disable_timeout parameters', () => {
+  it('describes the cwd, command, run_in_background, and description parameters', () => {
     const { runner } = createTestRunner(processWithOutput());
     const tool = bashTool(runner);
     const properties = (tool.parameters as { properties: Record<string, { description?: string }> })
@@ -569,12 +567,12 @@ describe('BashTool', () => {
       'command',
       'run_in_background',
       'description',
-      'disable_timeout',
     ] as const) {
       const description = properties[name]?.description;
       expect(description, `${name} should have a non-empty description`).toBeTruthy();
       expect((description ?? '').trim().length).toBeGreaterThan(0);
     }
+    expect(properties).not.toHaveProperty('disable_timeout');
   });
 
   it('exposes a default timeout in the JSON Schema', () => {
@@ -836,60 +834,6 @@ describe('BashTool', () => {
     }
   });
 
-  it('reports a timed-out command with the timeout message when auto-background is disabled', async () => {
-    vi.useFakeTimers();
-    try {
-      let resolveWait: (code: number) => void = () => {};
-      const waitPromise = new Promise<number>((resolve) => {
-        resolveWait = resolve;
-      });
-      const proc = processWithOutput({
-        wait: async () => waitPromise,
-        kill: async () => {
-          resolveWait(143);
-        },
-      });
-      const { runner } = createTestRunner(proc);
-      const tool = bashTool(
-        runner,
-        createTestEnv(),
-        createTestCtx(),
-        createTaskChannel().service,
-        stubConfig({ task: { bashAutoBackgroundOnTimeout: false } }),
-      );
-
-      const running = executeTool(tool, context({ command: 'sleep 2', timeout: 1 }));
-      await vi.advanceTimersByTimeAsync(1000);
-      await vi.advanceTimersByTimeAsync(250);
-      const result = await running;
-
-      expect(result).toMatchObject({ isError: true, brief: 'Killed by timeout (1s)' });
-      expect(result.output).toContain('Command killed by timeout (1s)');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('reports timeout instead of premature close when cleanup destroys open output streams', async () => {
-    vi.useRealTimers();
-    const proc = processWithOpenStreamsThatExitOnKill();
-    const { runner } = createTestRunner(proc);
-    const tool = bashTool(
-      runner,
-      createTestEnv(),
-      createTestCtx(),
-      createTaskChannel().service,
-      stubConfig({ task: { bashAutoBackgroundOnTimeout: false } }),
-    );
-
-    const result = await executeTool(tool, context({ command: 'sleep 2', timeout: 1 }));
-
-    expect(proc.kill).toHaveBeenCalledWith('SIGTERM');
-    expect(result).toMatchObject({ isError: true, brief: 'Killed by timeout (1s)' });
-    expect(result.output).toContain('Command killed by timeout (1s)');
-    expect(result.output).not.toContain('Premature close');
-  });
-
   it('reports a stream read error as a tool error even when the process exits with code 0', async () => {
     vi.useRealTimers();
     const proc = processWithStreamError({
@@ -984,6 +928,28 @@ describe('BashTool', () => {
 
     expect(result.output).toBe('x'.repeat(10_000_000));
     expect(result.spill?.totalChars).toBe(10 * 1024 * 1024 + 1);
+  });
+
+  it('ends a command that streams more than 16 MiB with the output-limit message', async () => {
+    vi.useRealTimers();
+    const proc = processWithOpenStreamsThatExitOnKill();
+    const { runner } = createTestRunner(proc);
+    const tool = bashTool(
+      runner,
+      createTestEnv(),
+      createTestCtx(),
+      createTaskChannel().service,
+    );
+    const stdout = proc.stdout as PassThrough;
+    for (let written = 0; written < 17; written += 1) stdout.write(Buffer.alloc(1024 * 1024, 'x'));
+
+    const result = await executeTool(tool, context({ command: 'yes', timeout: 2 }));
+
+    expect(proc.kill).toHaveBeenCalledWith('SIGTERM');
+    expect(result.isError).toBe(true);
+    expect(`${result.output as string}\n${result.spill?.suffix ?? ''}`).toContain(
+      'Output limit exceeded: the command produced more than 16 MiB and was terminated.',
+    );
   });
 
   it('does not shape output inline at the tool layer', async () => {
@@ -1140,21 +1106,21 @@ describe('BashTool', () => {
     expect(args[1]).toBe("cd '/workspace' && ls 2>nul");
   });
 
-  it('documents foreground and background execution and aligns timeout guidance with config', () => {
+  it('documents foreground timeout promotion to background and background execution', () => {
+    const timeoutParamDescription = (tool: {
+      readonly parameters: Record<string, unknown>;
+    }): string | undefined =>
+      (tool.parameters as { properties: { timeout: { description?: string } } }).properties.timeout
+        .description;
+
     const { runner } = createTestRunner(processWithOutput());
     const defaultTool = bashTool(runner);
     expect(defaultTool.description).toContain('run_in_background=true');
     expect(defaultTool.description).toContain('moved to the background instead of being killed');
-
-    const killOnTimeout = bashTool(
-      runner,
-      createTestEnv(),
-      createTestCtx(),
-      createTaskChannel().service,
-      stubConfig({ task: { bashAutoBackgroundOnTimeout: false } }),
+    expect(defaultTool.description).not.toContain('return control to the user instead of waiting');
+    expect(timeoutParamDescription(defaultTool)).toContain(
+      'A foreground command that hits its timeout is moved to the background instead of being killed.',
     );
-    expect(killOnTimeout.description).toContain('run_in_background=true');
-    expect(killOnTimeout.description).toContain('A foreground command that hits its timeout is killed.');
   });
 
   it('resolves the detach timeout from the bashTaskTimeoutS config', async () => {
@@ -1836,6 +1802,25 @@ describe('BashTool background mode', () => {
     expect(info.stopReason?.includes('pid 125') ?? false).toBe(kept);
   });
 
+  it('says how to find a kept command on Windows, where the pid is only its launcher', async () => {
+    const { proc } = pendingProcess();
+    const { runner } = createTestRunner({ ...proc, exitCode: null, unref: vi.fn(), outputFile: 'C:\\nonexistent\\output.log' });
+    const { service } = createTaskChannel();
+    const tool = bashTool(runner, createTestEnv(windowsBashEnv), createTestCtx(), service, stubConfig({ task: { keepAliveOnExit: true } }));
+    const started = executeTool(tool, context({ command: 'npm run dev', run_in_background: true, description: 'dev server' }));
+    await vi.waitFor(() => expect(proc.wait).toHaveBeenCalled());
+    const handler = [...channelsByTool.get(tool)!.handlers.values()][0]!;
+
+    void handler.stop(CLOSED);
+    await handler.wait();
+    await started;
+
+    const { stopReason } = agentTaskInfo(handler as Parameters<typeof agentTaskInfo>[0]);
+    expect(stopReason).toContain('left this command running');
+    expect(stopReason).toContain('taskkill //T //F //PID <pid>');
+    expect(stopReason).not.toContain('125');
+  });
+
   it('timeout-stops a background task when an explicit timeout is passed', async () => {
     vi.useFakeTimers();
     try {
@@ -1890,40 +1875,6 @@ describe('BashTool background mode', () => {
       await vi.advanceTimersByTimeAsync(30_000);
 
       expect(proc.kill).toHaveBeenCalledWith('SIGTERM');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('keeps a background task running past its timeout when disable_timeout is true', async () => {
-    vi.useFakeTimers();
-    try {
-      const proc = processThatNeverExits();
-      const { runner } = createTestRunner(proc);
-      const { service } = createTaskChannel();
-      const tool = bashTool(
-        runner,
-        createTestEnv(),
-        createTestCtx(),
-        service,
-        stubConfig({ task: { bashTaskTimeoutS: 60 } }),
-      );
-
-      const result = await executeTool(
-        tool,
-        context({
-          command: 'sleep 999',
-          run_in_background: true,
-          description: 'disable timeout override',
-          timeout: 30,
-          disable_timeout: true,
-        }),
-      );
-      expect(result).toMatchObject({ isError: false });
-
-      await vi.advanceTimersByTimeAsync(600_000 + 10_000);
-
-      expect(proc.kill).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

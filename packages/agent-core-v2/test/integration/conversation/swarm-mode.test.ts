@@ -82,7 +82,7 @@ it('a swarm runs one subagent per item, reports each of them, and can continue t
   model().scriptFor('Review src/b.ts', httpError(400, { message: 'Bad request.' }), say('b is fine now'), say('b again'));
   model().scriptFor('Review "c" & <d>, only "c" & <d>', say('c is fine'));
 
-  const [first] = await ask(swarm({ subagent_type: 'coder' }));
+  const [first] = await ask(swarm({ subagent_type: 'plan' }));
   expect(report(first)).toEqual([
     '<summary>completed: 1, failed: 1</summary>',
     HINT,
@@ -116,11 +116,11 @@ it('a swarm runs one subagent per item, reports each of them, and can continue t
     ? [args as { readonly subagentName: string; readonly description: string; readonly swarmIndex: number }]
     : []);
   expect(started.map(({ subagentName, description, swarmIndex }) => [description, swarmIndex, subagentName]).toSorted()).toEqual([
-    ['Resume review #1 (resume)', 1, 'coder'],
-    ['Review files #1 (coder)', 1, 'coder'],
-    ['Review files #1 (resume)', 1, 'coder'],
-    ['Review files #2 (coder)', 2, 'coder'],
-    ['Review files #2 (resume)', 2, 'coder'],
+    ['Resume review #1 (resume)', 1, 'plan'],
+    ['Review files #1 (plan)', 1, 'plan'],
+    ['Review files #1 (resume)', 1, 'plan'],
+    ['Review files #2 (plan)', 2, 'plan'],
+    ['Review files #2 (resume)', 2, 'plan'],
     ['Review files #3 (coder)', 3, 'coder'],
   ]);
 });

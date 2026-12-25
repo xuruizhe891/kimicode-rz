@@ -40,13 +40,13 @@ import { ToolOutputAccumulator } from '#/tool/output-accumulator';
 import { toInputJsonSchema } from '#/tool/input-schema';
 import { literalRulePattern, matchesGlobRuleSubject } from '#/tool/rule-match';
 import { renderPrompt } from '#/_base/utils/render-prompt';
-import { sliceOnCodePointBoundary } from '#/_base/text/code-points';
+import { sliceOnCodePointBoundary } from '@moonshot-ai/core/utils/code-points';
 import { isAbortError, userCancellationReason } from '#/_base/utils/abort';
 import bashDescriptionTemplate from './bash.md?raw';
 import {
   BASH_INTERRUPTED_BY_USER,
   type BashInput,
-  BashInputSchema,
+  createBashInputSchema,
   DEFAULT_TIMEOUT_S,
   IBashTool,
   isBashUserCancellation,
@@ -62,13 +62,10 @@ const OUTPUT_FILE_SIZE_CHECK_MS = 5_000;
 const READ_ONLY_PARSE_OPTIONS = { timeoutMs: 500, maxNodes: 10_000 } as const;
 
 const BACKGROUND_GUIDANCE =
-  '对于会话不应等待的长时间构建、测试、监视器或服务器，设置 `run_in_background=true` 并提供简短的 `description`；调用会返回任务 ID。后台命令默认不设超时。任务完成时会自动通知你，因此应结束本轮并将控制权交还使用者，不要等待其完成。用 `TaskList` 查看运行中的任务，用 `TaskOutput` 等待或读取增量输出（`timeout: 0` 获取快照），`TaskStop` 只用于取消。不要为此使用 `&` 或 `nohup`：这类进程不是你能检查或停止的任务，并且会随会话结束。';
+  'For long-running builds, tests, watchers, or servers that the conversation should not wait on, set `run_in_background=true` with a short `description`; the call returns a task ID. Background commands run without a timeout by default. You are notified automatically when the task completes. Use `TaskList` to check running tasks, `TaskOutput` to wait or read incremental output (`timeout: 0` for a snapshot), and `TaskStop` only to cancel. Do not use `&` or `nohup` for this: such processes are not tasks you can check or stop, and they end with the session.';
 
 const TIMEOUT_MOVES_TO_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会转入后台，而不是终止；完成时会自动通知你。使用者也可以随时将正在运行的前台命令转入后台。';
-
-const TIMEOUT_KILLS_WITH_BACKGROUND =
-  '为可能长时间运行的命令设置 `timeout`。前台命令触及超时后会终止。使用者也可以随时将正在运行的前台命令转入后台。';
+  'Set `timeout` for possibly long-running commands. A foreground command that hits its timeout is moved to the background instead of being killed, and you are notified when it completes. The user can also move a running foreground command to the background at any time.';
 
 interface BashStopContext {
   readonly reason: unknown;
@@ -99,7 +96,7 @@ async function disposeProcess(proc: IHostProcess): Promise<void> {
 export class BashTool implements IBashTool {
   declare readonly _serviceBrand: undefined;
   readonly name = 'Bash' as const;
-  readonly parameters: Record<string, unknown> = toInputJsonSchema(BashInputSchema);
+  readonly parameters: Record<string, unknown> = toInputJsonSchema(createBashInputSchema());
 
   constructor(
     @IAgentEnvironmentService private readonly environment: IAgentEnvironmentService,
@@ -111,10 +108,6 @@ export class BashTool implements IBashTool {
     @IBashParserService private readonly bashParser?: IBashParserService,
   ) {}
 
-  private autoBackgroundOnTimeout(): boolean {
-    return resolveAgentTaskConfig(this.config)?.bashAutoBackgroundOnTimeout ?? true;
-  }
-
   private detachTimeoutMs(): number {
     const configuredS = resolveAgentTaskConfig(this.config)?.bashTaskTimeoutS;
     if (configuredS === undefined) return 0;
@@ -124,11 +117,7 @@ export class BashTool implements IBashTool {
   get description(): string {
     return renderPrompt(bashDescriptionTemplate, {
       SHELL_NAME: this.environment.inspect().host?.shellName ?? 'sh',
-      DEFAULT_TIMEOUT_S: String(DEFAULT_TIMEOUT_S),
-      MAX_TIMEOUT_S: String(MAX_TIMEOUT_S),
-      TIMEOUT_GUIDANCE: this.autoBackgroundOnTimeout()
-        ? TIMEOUT_MOVES_TO_BACKGROUND
-        : TIMEOUT_KILLS_WITH_BACKGROUND,
+      TIMEOUT_GUIDANCE: TIMEOUT_MOVES_TO_BACKGROUND,
       BACKGROUND_GUIDANCE,
     });
   }
@@ -240,11 +229,9 @@ export class BashTool implements IBashTool {
     const command = view.host.osKind === 'Windows' ? rewriteWindowsNullRedirect(args.command) : args.command;
     const description = startsInBackground ? args.description!.trim() : foregroundDescription(args);
     const timeoutMs = startsInBackground
-      ? args.disable_timeout
-        ? undefined
-        : args.timeout === undefined
-          ? this.detachTimeoutMs()
-          : normalizeTimeoutMs(args.timeout, true)
+      ? args.timeout === undefined
+        ? this.detachTimeoutMs()
+        : normalizeTimeoutMs(args.timeout, true)
       : foregroundTimeoutMs;
     const candidateOutputFile = this.taskOutputs.openExternalFile === undefined
       ? undefined
@@ -346,7 +333,7 @@ export class BashTool implements IBashTool {
       if (duration === undefined || duration <= 0) return;
       timeoutHandle = setTimeout(() => {
         timeoutHandle = undefined;
-        if (this.autoBackgroundOnTimeout() && !detached) {
+        if (!detached) {
           detachScenario = 'foreground_detached';
           detached = true;
           unfollow?.();
@@ -402,7 +389,7 @@ export class BashTool implements IBashTool {
     const stop = ({ reason, abandon }: BashStopContext): void => {
       if (proc.exitCode === null && leavesRunning(reason)) {
         leftRunning = true;
-        stopReason = `The session closed and left this command running (pid ${String(proc.pid)}). It is no longer tracked; stop it with kill when it is not needed.`;
+        stopReason = view.host.osKind === 'Windows' ? KEPT_ON_WINDOWS : `The session closed and left this command running (pid ${String(proc.pid)}). It is no longer tracked; stop it with kill when it is not needed.`;
         setFields('running', null);
         proc.unref?.();
         lease.dispose();
@@ -482,7 +469,7 @@ export class BashTool implements IBashTool {
         taskId,
         proc,
         resultBuilder,
-        timeoutMs ?? foregroundTimeoutMs,
+        timeoutMs,
         {
           status,
           stopReason,
@@ -708,6 +695,10 @@ async function hydrateBuilderFromFile(path: string, builder: ToolOutputAccumulat
 function shellQuote(s: string): string {
   return `'${s.replaceAll("'", "'\\''")}'`;
 }
+
+// `proc.pid` is Git Bash's launcher there, which ends with this process while the command goes on.
+const KEPT_ON_WINDOWS =
+  'The session closed and left this command running. It is no longer tracked. When it is not needed, find its Windows process ID by its port or command line, then stop it with `taskkill //T //F //PID <pid>`.';
 
 const WINDOWS_NUL_REDIRECT = /(\d?&?>+\s*)[Nn][Uu][Ll](?=\s|$|[|&;)\n])/g;
 

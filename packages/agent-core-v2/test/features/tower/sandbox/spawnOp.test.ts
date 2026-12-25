@@ -18,6 +18,7 @@ import { STATE_FILE, TowerProtocolError, TowerStore } from '#/features/tower/pro
 import type { TowerState } from '#/features/tower/protocol/index';
 import { IAgentTowerService } from '#/features/tower/tower';
 import { ITowerRateLimitService } from '#/features/tower/towerRateLimit';
+import type { ProfileUpdateData } from '#/agent/profile/profile';
 import { IAgentToolExecutorService, type AgentToolContext, type AgentToolExecutionHandler } from '#/agent/toolExecutor/toolExecutor';
 import {
   ToolExecutor as HandlerToolExecutor,
@@ -27,6 +28,7 @@ import type { ToolExecutionResponse } from '@moonshot-ai/core/tool/types';
 import { runNativeTool } from '../../../tools/fixtures/execute-tool';
 import type { TowerSpawnInput } from '#/features/tower/sandbox/schemas';
 import { TowerSpawnOp } from '#/features/tower/sandbox/ops/spawn';
+import { TOWER_WORKER_PROFILE_DEF } from '#/features/tower/workerProfile';
 import { TOWER_MODE_USER_ENABLED_ONLY } from '#/features/tower/sandbox/ops/support';
 import { IConfigService } from '#/app/config/config';
 import { IEventBus } from '#/app/event/eventBus';
@@ -91,6 +93,9 @@ describe('TowerSpawnOp', () => {
   let thinkingEnabled: boolean | undefined;
   let modelMeta: Record<string, Partial<Model>>;
   let createdSetMode: Mock<(mode: PermissionMode) => void>;
+  let createdLoopUpdate: Mock<(changed: ProfileUpdateData) => void>;
+  let callerActiveToolNames: readonly string[] | undefined;
+  let callerDisallowedTools: readonly string[];
   let createdThinkingEffort: string;
   let createdLoopStub: unknown;
   let liveRunningAgentIds: string[];
@@ -123,9 +128,21 @@ describe('TowerSpawnOp', () => {
     thinkingEnabled = undefined;
     modelMeta = {};
     createdSetMode = vi.fn();
+    createdLoopUpdate = vi.fn();
+    callerActiveToolNames = undefined;
+    callerDisallowedTools = [];
     createdThinkingEffort = 'off';
     liveRunningAgentIds = [];
     createdLoopStub = {
+      data: () => ({
+        profileName: 'tower-worker',
+        modelAlias: callerModelAlias,
+        thinkingLevel: 'off',
+        activeToolNames: TOWER_WORKER_PROFILE_DEF.tools,
+        disallowedTools: [],
+      }),
+      update: createdLoopUpdate,
+      settledTools: () => undefined,
       getEffectiveThinkingLevel: () => createdThinkingEffort,
       snapshot: () => ({ state: 'idle', queue: [] }),
       cancel: () => false,
@@ -226,7 +243,13 @@ describe('TowerSpawnOp', () => {
         })),
     } as unknown as IAgentToolExecutorService);
     ix.stub(IAgentLoopService, {
-      data: () => ({ profileName: 'agent', modelAlias: callerModelAlias, thinkingLevel: 'off' }),
+      data: () => ({
+        profileName: 'agent',
+        modelAlias: callerModelAlias,
+        thinkingLevel: 'off',
+        activeToolNames: callerActiveToolNames,
+        disallowedTools: callerDisallowedTools,
+      }),
     } as unknown as IAgentLoopService);
     ix.stub(IConfigService, {
       get: ((domain: string) =>
@@ -361,8 +384,8 @@ describe('TowerSpawnOp', () => {
       const result = await execute(WORKER_ARGS);
 
       expect(result.isError).toBe(true);
-      expect(result.output).toContain(`任务 M1 是 ${status}`);
-      expect(result.output).toContain('终态任务不能派发 worker');
+      expect(result.output).toContain(`mission M1 is ${status}`);
+      expect(result.output).toContain('terminal missions cannot spawn workers');
       expect(createAgent).not.toHaveBeenCalled();
       expect(runAgent).not.toHaveBeenCalled();
       expect(lastHandler?.snapshot().fields.task).toBeUndefined();
@@ -400,7 +423,7 @@ describe('TowerSpawnOp', () => {
     });
 
     expect(result).toMatchObject({
-      output: 'tower 编排工具只支持主 agent 使用。',
+      output: 'Tower orchestration tools are only supported by the main agent.',
       isError: true,
     });
     expect(createAgent).not.toHaveBeenCalled();
@@ -426,7 +449,7 @@ describe('TowerSpawnOp', () => {
 
     const result = await execute(WORKER_ARGS);
 
-    expect(result).toEqual({ output: 'tower 派发失败:provider unavailable', isError: true });
+    expect(result).toEqual({ output: 'tower spawn failed: provider unavailable', isError: true });
     const state = await store.load();
     const mission = state.missions.find((m) => m.id === 'M1');
     expect(mission?.status).toBe('planned');
@@ -523,8 +546,8 @@ describe('TowerSpawnOp', () => {
 
     const refused = await execute({ name: 'w-second', kind: 'worker', mission_id: 'M1' });
     expect(refused.isError).toBe(true);
-    expect(refused.output).toContain('已有存活 worker "w-first"');
-    expect(refused.output).toContain('同一工作树');
+    expect(refused.output).toContain('already has live worker "w-first"');
+    expect(refused.output).toContain('same worktree');
     expect(createAgent).not.toHaveBeenCalled();
     expect(runAgent).not.toHaveBeenCalled();
     expect((await store.load()).missions[0]?.owner).toBe('w-first');
@@ -590,11 +613,11 @@ describe('TowerSpawnOp', () => {
         decision: 'audited spawn tip',
       };
       await expect(store.submitReview('reviewer-a', baseInput)).rejects.toThrow(
-        /本次评审开始或审计之后/,
+        /advanced since this review started/,
       );
       await expect(
         store.submitReview('reviewer-a', { ...baseInput, reviewedTip: spawnTip }),
-      ).rejects.toThrow(/本次评审开始或审计之后/);
+      ).rejects.toThrow(/advanced since this review started/);
       expect(await store.reviewsFor('feat/build-gemm')).toHaveLength(0);
 
       const submitted = await store.submitReview('reviewer-a', {
@@ -646,7 +669,7 @@ describe('TowerSpawnOp', () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('tower 派发失败:turn rejected');
+    expect(result.output).toContain('tower spawn failed: turn rejected');
     const entry = (await store.load()).roster.agents.find((agent) => agent.agentId === 'agent-7');
     expect(entry).toMatchObject({
       name: 'agent-build',
@@ -664,11 +687,11 @@ describe('TowerSpawnOp', () => {
     expect(result.output).toContain(`task_id: ${lastHandler!.taskId}`);
     expect(result.output).toContain('status: running');
     expect(result.output).toContain(`worktree: ${worktreeAbs}`);
-    expect(result.output).toContain('先诊断:在恢复任何东西之前,先查清它为何终止');
-    expect(result.output).toContain('失联、超时、OOM');
-    expect(result.output).toContain('须先修复或上报使用者,再做任何恢复');
+    expect(result.output).toContain('diagnose first: check why it died');
+    expect(result.output).toContain('lost contact, timeout, OOM');
+    expect(result.output).toContain('fixed or escalated to the human before any revive');
     expect(result.output).toMatch(
-      /先诊断[\s\S]*Agent\(resume="agent-7", run_in_background=true/,
+      /diagnose first[\s\S]*Agent\(resume="agent-7", run_in_background=true/,
     );
 
     expect(createAgent).toHaveBeenCalledWith({
@@ -780,11 +803,102 @@ describe('TowerSpawnOp', () => {
     });
   });
 
+  describe('a worker that ends before its work is done', () => {
+    beforeEach(() => {
+      runAgent.mockImplementation(
+        async (agent: AgentContext, _request: unknown, options: { signal: AbortSignal }) =>
+          ({
+            agentId: agent.agentId,
+            turn: undefined,
+            completion: new Promise((resolve, reject) => {
+              options.signal.addEventListener('abort', () => { reject(options.signal.reason as Error); }, { once: true });
+              void completion.promise.then(resolve, reject);
+            }),
+          }) as unknown as AgentRunHandle,
+      );
+    });
+
+    it('is stopped and marked as timed out once it used up its time', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      subagentTimeoutMs = 60_000;
+      await execute(WORKER_ARGS);
+
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(lastHandler?.snapshot().status).toBe('running');
+      await vi.advanceTimersByTimeAsync(1);
+      vi.useRealTimers();
+
+      await expect(lastHandler?.wait()).resolves.toMatchObject({ content: [{ type: 'text', text: 'Timed out' }], outcome: { type: 'failed' } });
+      expect(lastHandler?.snapshot().fields.task).toMatchObject({ timedOut: true, stopReason: 'Timed out' });
+      const [entry] = (await store.load()).roster.agents;
+      expect(entry).toMatchObject({ name: 'agent-build', deathStatus: 'timed_out', deathReason: 'Timed out' });
+      expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { reason: 'The user stopped this worker.', shown: 'The user stopped this worker.' },
+      { reason: new Error('Stopped from the task list'), shown: 'Stopped from the task list' },
+      { reason: { code: 'user' }, shown: '{"code":"user"}' },
+    ])('frees its place and tells the roster why the user stopped it: $shown', async ({ reason, shown }) => {
+      await execute(WORKER_ARGS);
+      const cancel = vi.fn(() => true);
+      createdLoopStub = { snapshot: () => ({ queue: [] }), cancel };
+
+      void lastHandler?.stop(reason);
+      await lastHandler?.wait();
+
+      expect(lastHandler?.snapshot().fields.task).toMatchObject({ stopReason: shown });
+      expect(cancel).toHaveBeenCalledWith(undefined, shown);
+      const [entry] = (await store.load()).roster.agents;
+      expect(entry).toMatchObject({ name: 'agent-build', deathReason: shown });
+      expect(release).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('pins the spawned agent to the auto permission mode', async () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBeUndefined();
     expect(createdSetMode).toHaveBeenCalledWith('auto');
+  });
+
+  it('leaves worker tools untouched when the caller has no profile tool restrictions', async () => {
+    const result = await execute(WORKER_ARGS);
+
+    expect(result.isError).toBeUndefined();
+    expect(createdLoopUpdate).not.toHaveBeenCalled();
+  });
+
+  it('applies caller disallowedTools to spawned workers and reviewers', async () => {
+    callerDisallowedTools = ['Bash', 'Write', 'Edit'];
+
+    for (const kind of ['worker', 'reviewer'] as const) {
+      createdLoopUpdate.mockClear();
+      const args = kind === 'worker' ? WORKER_ARGS : argsFor('reviewer');
+      const result = await execute(args);
+      expect(result.isError).toBeUndefined();
+      expect(createdLoopUpdate).toHaveBeenCalledTimes(1);
+      expect(createdLoopUpdate).toHaveBeenCalledWith({
+        disallowedTools: ['Bash', 'Write', 'Edit'],
+      });
+    }
+  });
+
+  it('intersects caller tools allowlist with worker tools while keeping tower protocol tools', async () => {
+    callerActiveToolNames = ['Read', 'Grep', 'TowerExec', 'mcp__github__*'];
+
+    const result = await execute(WORKER_ARGS);
+
+    expect(result.isError).toBeUndefined();
+    expect(createdLoopUpdate).toHaveBeenCalledTimes(1);
+    const update = createdLoopUpdate.mock.calls[0]![0];
+    expect(update.disallowedTools).toBeUndefined();
+    for (const name of ['Read', 'Grep', 'TowerExec', 'TowerComplete', 'TowerSend', 'mcp__github__*']) {
+      expect(update.activeToolNames, name).toContain(name);
+    }
+    for (const name of ['Bash', 'Write', 'Edit', 'mcp__*']) {
+      expect(update.activeToolNames, name).not.toContain(name);
+    }
   });
 
   it('carries the bound model and the spawned agent thinking effort into the registered task info', async () => {
@@ -1088,7 +1202,7 @@ describe('TowerSpawnOp', () => {
 
     const result = await execute({ ...WORKER_ARGS, model: 'smart/slow' });
 
-    expect(result).toEqual({ output: '调用方 agent 没有绑定模型', isError: true });
+    expect(result).toEqual({ output: 'Caller agent has no model bound', isError: true });
     await expectNoWorkerSpawnSideEffects();
   });
 
@@ -1107,6 +1221,7 @@ describe('TowerSpawnOp', () => {
   it('formats object death reasons and cancels untracked queued turns when a spawned worker dies', async () => {
     const cancellations: unknown[] = [];
     createdLoopStub = {
+      ...(createdLoopStub as Record<string, unknown>),
       getEffectiveThinkingLevel: () => createdThinkingEffort,
       snapshot: () => ({
         state: 'running',
@@ -1156,8 +1271,8 @@ describe('TowerSpawnOp', () => {
       binding: { profile: 'tower-worker', model: 'kimi-code', thinking: 'off' },
       labels: { parentAgentId: 'main' },
     });
-    expect(result.output).toContain('reviewer 是一次性的 —— 不要恢复它');
-    expect(result.output).toContain('只有在任务仍需要时才派发新的 reviewer');
+    expect(result.output).toContain('A reviewer is one-shot');
+    expect(result.output).toContain('spawn a fresh reviewer only if the mission still needs one');
     expect(result.output).not.toContain('Agent(resume=');
     const state = await store.load();
     const entry = state.roster.agents.find((agent) => agent.name === 'reviewer-a');
@@ -1208,7 +1323,7 @@ describe('TowerSpawnOp', () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('已注册');
+    expect(result.output).toContain('already registered');
     expect(result.output).toContain('Agent(resume="agent-old", run_in_background=true');
     expect(createAgent).not.toHaveBeenCalled();
   });
@@ -1230,8 +1345,8 @@ describe('TowerSpawnOp', () => {
     });
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('reviewer 是一次性的:诊断上一轮');
-    expect(result.output).toContain('用新名字派发新的 reviewer');
+    expect(result.output).toContain('a reviewer is one-shot');
+    expect(result.output).toContain('spawn a fresh reviewer with a new name');
     expect(result.output).not.toContain('Agent(resume=');
     expect(createAgent).not.toHaveBeenCalled();
   });
@@ -1240,7 +1355,7 @@ describe('TowerSpawnOp', () => {
     const result = await execute({ ...WORKER_ARGS, name: 'tower' });
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('保留');
+    expect(result.output).toContain('reserved');
     expect(createAgent).not.toHaveBeenCalled();
     expect(lastHandler?.snapshot().fields.task).toBeUndefined();
     expect((await store.load()).roster.agents).toEqual([]);
@@ -1250,11 +1365,24 @@ describe('TowerSpawnOp', () => {
     expect(stdout.trim()).toBe('');
   });
 
+  it.each([
+    { args: { kind: 'worker' as const, name: 'w1' }, reason: 'worker spawns require mission_id' },
+    { args: { kind: 'worker' as const, name: 'w1', mission_id: 'M9' }, reason: 'unknown mission "M9" — known missions: ' },
+    { args: { kind: 'reviewer' as const, name: 'r1' }, reason: 'reviewer spawns require review_target' },
+  ])('tells the model what is wrong with the spawn, before any side effects: $reason', async ({ args, reason }) => {
+    const result = await execute(args);
+
+    expect(result.isError).toBe(true);
+    expect(result.output).toContain(reason);
+    expect(createAgent).not.toHaveBeenCalled();
+    expect((await store.load()).roster.agents).toEqual([]);
+  });
+
   it('refuses a whitespace-padded name before any side effects', async () => {
     const result = await execute({ ...WORKER_ARGS, name: ' tower ' });
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('首尾空白');
+    expect(result.output).toContain('whitespace');
     expect(createAgent).not.toHaveBeenCalled();
     expect(lastHandler?.snapshot().fields.task).toBeUndefined();
     expect((await store.load()).roster.agents).toEqual([]);
@@ -1266,8 +1394,8 @@ describe('TowerSpawnOp', () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBe(true);
-    expect(result.output).toContain('不归任何 tower 任务所有');
-    expect(result.output).not.toContain('工作树设置警告');
+    expect(result.output).toContain('not owned by any tower mission');
+    expect(result.output).not.toContain('worktree setup warning');
     expect(createAgent).not.toHaveBeenCalled();
     expect(lastHandler?.snapshot().fields.task).toBeUndefined();
     const state = await store.load();
@@ -1281,12 +1409,12 @@ describe('TowerSpawnOp', () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBeUndefined();
-    expect(result.output).toContain('base 快照:');
+    expect(result.output).toContain('base snapshot:');
     const worktreeAbs = join(repo, '.tower/worktrees/wt-1');
     expect(await readFile(join(worktreeAbs, 'wip.ts'), 'utf8')).toBe('export const wip = 1;\n');
     expect(runAgent).toHaveBeenCalledWith(
       expect.objectContaining({ agentId: 'agent-7' }),
-      { kind: 'prompt', prompt: expect.stringContaining('快照提交') },
+      { kind: 'prompt', prompt: expect.stringContaining('snapshot commit') },
       { signal: expect.any(AbortSignal) },
     );
     const mission = (await store.load()).missions.find((m) => m.id === 'M1');
@@ -1317,7 +1445,7 @@ describe('TowerSpawnOp', () => {
     expect(result.isError).toBeUndefined();
     expect(runAgent).toHaveBeenLastCalledWith(
       expect.objectContaining({ agentId: 'agent-7' }),
-      { kind: 'prompt', prompt: expect.stringContaining('对照 base "main"') },
+      { kind: 'prompt', prompt: expect.stringContaining('against base "main"') },
       { signal: expect.any(AbortSignal) },
     );
   });
@@ -1326,7 +1454,7 @@ describe('TowerSpawnOp', () => {
     const result = await execute(WORKER_ARGS);
 
     expect(result.isError).toBeUndefined();
-    expect(result.output).not.toContain('base 快照:');
+    expect(result.output).not.toContain('base snapshot:');
     const mission = (await store.load()).missions.find((m) => m.id === 'M1');
     expect(mission?.spawnBase).toBeUndefined();
   });
@@ -1345,9 +1473,9 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('## 上下文 —— 使用者原话,逐字抄录');
+    expect(prompt).toContain("## Context — the user's own words, verbatim");
     expect(prompt).toContain('Keep the tone friendly. Do not document internals.');
-    expect(prompt).toContain('有疑问就上报,不要猜');
+    expect(prompt).toContain('Ambiguity is escalated, not guessed');
     expect(prompt).toContain('subject: "clarify-request"');
   });
 
@@ -1356,15 +1484,15 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 任务完成后');
+    expect(prompt).toContain('# When the mission is done');
     expect(prompt).toContain(
-      '调用一次 tower.inbox.list() 并把新内容并入交付',
+      'call tower.inbox.list() once and incorporate anything new into the delivery',
     );
     expect(prompt).toContain(
-      '收件箱里有未读信息时 tower.complete 会拒绝',
+      'tower.complete refuses while unread messages wait in your inbox',
     );
-    expect(prompt).toContain('也重读你的任务(tower.mission({ id: "M1" }) 不带任何补丁字段)');
-    expect(prompt).toContain('调用 tower.complete({ report: 你改了什么、为什么');
+    expect(prompt).toContain('Re-read your mission too (tower.mission({ id: "M1" }) with no patch fields)');
+    expect(prompt).toContain('Call tower.complete({ report: what you changed and why');
     expect(prompt).not.toContain('Mark the mission completed: TowerMission');
   });
 
@@ -1377,9 +1505,9 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# survey 完成后');
-    expect(prompt).toContain('调用一次 tower.inbox.list() 把新内容并入你的总结');
-    expect(prompt).toContain('调用 tower.complete({ report: 完整的 survey 结果 })');
+    expect(prompt).toContain('# When the survey is done');
+    expect(prompt).toContain('Call tower.inbox.list() once and fold anything new into your summary');
+    expect(prompt).toContain('Call tower.complete({ report: the full survey result })');
     expect(prompt).not.toContain('subject="survey-summary"');
   });
 
@@ -1392,14 +1520,14 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('git commit` 提交验收所需的每个产物');
-    expect(prompt).toContain('未提交的文件不纳入验收与合并');
-    expect(prompt).toContain('key_artifacts: [使用者应检查的关键交付物的已提交路径]');
-    expect(prompt).toContain('清单不必覆盖整个 diff');
-    expect(prompt).toContain('向 tower 存入 acceptance-request');
-    expect(prompt).toContain('批准覆盖整个 tip');
-    expect(prompt).toContain('不需要独立 reviewer');
-    expect(prompt).toContain('验收绑定到最后一次完成 tip');
+    expect(prompt).toContain('git commit` every artifact needed for acceptance');
+    expect(prompt).toContain('Uncommitted files are excluded from acceptance and merge');
+    expect(prompt).toContain('key_artifacts: [the committed paths of the key deliverables');
+    expect(prompt).toContain('does not need to cover the whole diff');
+    expect(prompt).toContain('stores acceptance-request to the tower');
+    expect(prompt).toContain('approval authorizes the entire tip');
+    expect(prompt).toContain('no independent reviewer is required');
+    expect(prompt).toContain('acceptance is bound to the last completion tip');
     expect(prompt).not.toContain('source files only — no build outputs');
     expect(prompt).not.toContain('READ-ONLY survey mission');
     expect(prompt).not.toContain('zero commits');
@@ -1428,13 +1556,13 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 本分支上的前序工作');
-    expect(prompt).toContain('最新反馈——第 1 轮,来自 tower:p1-1items');
+    expect(prompt).toContain('# Previous work on this branch');
+    expect(prompt).toContain('Latest feedback — round 1 by tower: p1-1items');
     expect(prompt).toContain('the summary needs a correction');
     expect(prompt).toContain('human requested changes');
-    expect(prompt).toContain('前一个 worker 给 tower 的 acceptance-request');
+    expect(prompt).toContain("The previous worker's acceptance-request to the tower");
     expect(prompt).toContain('artifacts/report.html');
-    expect(prompt).not.toContain('前一个 worker 给 tower 的 review-request');
+    expect(prompt).not.toContain("The previous worker's review-request to the tower");
   });
 
   it('briefs the reviewer with the mission text and the worker self-report', async () => {
@@ -1462,17 +1590,17 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 受审任务');
-    expect(prompt).toContain('# 任务 M2:Docs polish');
+    expect(prompt).toContain('# Mission under review');
+    expect(prompt).toContain('# Mission M2: Docs polish');
     expect(prompt).toContain('- [ ] rewrite the intro');
     expect(prompt).toContain('Keep the tone friendly. Do not document internals.');
-    expect(prompt).toContain('# 作者自己的陈述');
+    expect(prompt).toContain("# The author's own account");
     expect(prompt).toContain('Rewrote the intro; tone kept friendly, internals left out.');
-    expect(prompt).toContain('1. 意图');
-    expect(prompt).toContain('findings(字符串——## Findings 的 Markdown 正文,不是数组');
-    expect(prompt).toContain('checks(可选的已核验清单项 string[])');
-    expect(prompt).toContain('decision(字符串——## Decision 的 Markdown 正文)');
-    expect(prompt).toContain('标准的评审结果通知会自动存入');
+    expect(prompt).toContain('1. Intent');
+    expect(prompt).toContain('findings (string — Markdown body of ## Findings, NOT an array');
+    expect(prompt).toContain('checks (optional string[]');
+    expect(prompt).toContain('decision (string — Markdown body of ## Decision');
+    expect(prompt).toContain('Standard review-result notifications are stored automatically');
     expect(prompt).not.toContain('Notify the author with TowerSend');
   });
 
@@ -1485,8 +1613,8 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).not.toContain('# 受审任务');
-    expect(prompt).toContain('1. 安全\n2. 数据完整性');
+    expect(prompt).not.toContain('# Mission under review');
+    expect(prompt).toContain('1. Security\n2. Data integrity');
   });
 
   it('briefs the reviewer with the live mission when a closed mission shares the branch', async () => {
@@ -1517,7 +1645,7 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 任务 M2:Build gemm respin');
+    expect(prompt).toContain('# Mission M2: Build gemm respin');
     expect(prompt).toContain('- [ ] redo the kernel');
     expect(prompt).not.toContain('# Mission M1: Build gemm');
   });
@@ -1550,11 +1678,11 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 本分支上的前序工作');
-    expect(prompt).toContain('最新评审——第 1 轮,来自 rev:p1-2items,合并结论 "fix-then-merge"');
+    expect(prompt).toContain('# Previous work on this branch');
+    expect(prompt).toContain('Latest review — round 1 by rev: p1-2items, merge verdict "fix-then-merge"');
     expect(prompt).toContain('the kernel leaks memory');
     expect(prompt).toContain('fix the leak first');
-    expect(prompt).toContain('前一个 worker 给 tower 的 review-request');
+    expect(prompt).toContain("The previous worker's review-request to the tower");
     expect(prompt).toContain('Built the kernel; all tasks ticked.');
   });
 
@@ -1571,7 +1699,7 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 本分支上的前序工作');
+    expect(prompt).toContain('# Previous work on this branch');
     expect(prompt).toContain('Built the kernel; all tasks ticked.');
     expect(prompt).not.toContain('Latest review');
   });
@@ -1581,7 +1709,7 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).not.toContain('# 本分支上的前序工作');
+    expect(prompt).not.toContain('# Previous work on this branch');
   });
 
   it('briefs the reviewer with the branch review history', async () => {
@@ -1611,7 +1739,7 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).toContain('# 本分支上的评审历史');
+    expect(prompt).toContain('# Review history on this branch');
     expect(prompt).toContain('Round 1 by rev-1: p2-1items, merge verdict "fix-then-merge"');
     expect(prompt).toContain('rename the helper');
     expect(prompt).toContain('small fix needed');
@@ -1629,6 +1757,6 @@ describe('TowerSpawnOp', () => {
 
     expect(result.isError).toBeUndefined();
     const prompt = lastPrompt();
-    expect(prompt).not.toContain('# 本分支上的评审历史');
+    expect(prompt).not.toContain('# Review history on this branch');
   });
 });
