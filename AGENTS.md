@@ -27,7 +27,7 @@
 ## 项目地图
 
 - `apps/kimi-code`：CLI / TUI 应用，TUI 主路径经由 `@moonshot-ai/kimi-code-sdk` 调用核心能力。
-- `apps/desktop`：Electron 桌面应用，与浏览器 Web UI 共用 `apps/desktop/src/renderer`；Web 产物于 CLI 构建阶段同步，详见 `apps/kimi-code/AGENTS.md`。
+- `apps/desktop`：Electron 桌面应用，与浏览器 Web UI 共用 `apps/desktop/src/renderer`；原 `packages/app-*` 七个渲染端包已由上游展平为 `apps/desktop/src/renderer` 下的 `core`、`client`、`components`、`editor`、`i18n`、`markdown`、`ui` 各层；Web 产物于 CLI 构建阶段同步，详见 `apps/kimi-code/AGENTS.md`。
 - `apps/vis`、`apps/vis/server`、`apps/vis/web`：会话与回放可视化调试工具。
 - `apps/vscode`：VS Code 扩展。
 - `docs`：使用者文档站（VitePress），中英文页面分置于 `docs/zh/` 与 `docs/en/`。
@@ -41,13 +41,6 @@
 - `packages/remote-control`：Kimi Remote Control 隧道客户端，负责向中继注册本机并转发本地服务流量，内置全机范围单实例锁；供 `kap-server`（`/api/v1/remote-control` 开关）与 CLI（`kimi web --remote-control`）调用。
 - `packages/klient`：客户端 SDK，契约驱动的 `agent-core-v2` 门面，按子路径（`@moonshot-ai/klient/ipc|memory`）选择传输层；配套 e2e 测试套件同置于此。
 - `packages/tree-sitter-bash`：纯 TypeScript 实现的 bash 解析器，仅执行语法解析而不作安全裁决；调用方须将中止或含 `hasError` 的语法树判定为“无法分析”并执行降级处理，与原版 tree-sitter-bash 的差异见该包 README 的 `Known differences from tree-sitter-bash` 节。
-- `packages/app-core`：桌面端与 Web 端共用的 KAP 客户端及会话逻辑。
-- `packages/app-client`：渲染端状态管理、面板及 Vue 组合式函数。
-- `packages/app-components`：对话、设置等产品级界面组件。
-- `packages/app-composer`：消息编辑器及其输入、发送逻辑。
-- `packages/app-i18n`：渲染端国际化本地化资源。
-- `packages/app-markdown`：Markdown 渲染模块。
-- `packages/app-ui`：基础界面组件与样式库。
 - `packages/vite-preset`：共享 Vite 构建配置。
 - `packages/acp-server`：Agent Client Protocol（ACP）宿主，直接基于 `agent-core-v2` 构建。
 - `packages/product`：客户端与宿主共用的 Kimi Code 产品业务逻辑。
@@ -64,7 +57,7 @@
 | 检查项             | 执行命令                                             | 适用说明                                                                                                                                                                                                                 |
 | ------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 代码规范与仓库检查 | `pnpm lint`                                          | 须以退出码 0 通过。涵盖注释检查、oxlint、`agent-core-v2` 导入边界检查及 `scripts/checks/` 下的守卫、棘轮与说明文件检查。若未改动代码处报错，先执行 `pnpm install` 同步 lockfile 依赖后重试，排除旧依赖引发的类型感知误报 |
-| 单项目类型检查     | `pnpm exec tsc -p <目录>/tsconfig.json --noEmit`     | CI 独立检查 CLI 及各子包；`packages/app-*` 随桌面端经 `pnpm --filter kimi-code-app run typecheck` 检查；`pnpm typecheck` 将先构建各基础库                                                                                |
+| 单项目类型检查     | `pnpm exec tsc -p <目录>/tsconfig.json --noEmit`     | CI 独立检查 CLI 及各子包；桌面端渲染层（`apps/desktop/src/renderer`）经 `pnpm --filter kimi-code-app run typecheck` 检查；`pnpm typecheck` 将先构建各基础库                                                                                |
 | 受影响单元测试     | `pnpm exec vitest run --reporter=agent <文件或目录>` | 仅输出失败项，默认不执行全量测试                                                                                                                                                                                         |
 | pi-tui 测试        | `pnpm --filter @moonshot-ai/pi-tui test`             | 基于 `node --test` 运行                                                                                                                                                                                                  |
 | 定制线台账校验     | `python3 kimicode-ecr-check.py --quiet`              | 退出码 0 表示全部判据通过；用于核验台账判据表全部行及上游引用 hash，条数以脚本当次打印的「判据条数」为准，凡修改定制面文件后均须运行                                                                                            |
