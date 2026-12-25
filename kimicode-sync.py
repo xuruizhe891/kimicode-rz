@@ -800,6 +800,7 @@ FAILURE_RULES = [
             "auto-compaction.test.ts",
             "resume-twin.test.ts",
             "session-lifecycle.test.ts",
+            "stopped-turns.test.ts",
         ],
         "errors": [
             "本次压缩已将",
@@ -822,8 +823,8 @@ FAILURE_RULES = [
     },
     {
         "root": "本线压缩模板与工具顺序",
-        "paths": ["released-sessions.test.ts"],
-        "errors": ["history as @moonshot-ai/kimi-code@"],
+        "paths": ["released-sessions.test.ts", "turn-reports.test.ts"],
+        "errors": ["history as @moonshot-ai/kimi-code@", "had no scripted step", "Test timed out in 30000ms"],
     },
     {
         "root": "jsdom 用例超时",
@@ -834,6 +835,22 @@ FAILURE_RULES = [
         "root": "本线中文标题致英文断言失配",
         "paths": ["tool.test.ts", "tools/bash.test.ts"],
         "errors": ["moved to the background instead of being killed"],
+    },
+    {
+        "root": "本线中文标题致英文断言失配",
+        "paths": ["tower/store.test.ts", "towerTodoState.e2e.test.ts", "goals.test.ts", "plan-mode.test.ts"],
+        "errors": [
+            "detached HEAD",
+            "TodoList is not available while tower",
+            "call TaskOutput with a positive timeout",
+            "plan exists",
+            "deeply equal [ 'full'",
+        ],
+    },
+    {
+        "root": "i18n 选中文",
+        "paths": ["useTrayAttention.test.ts"],
+        "errors": ["setLocale.mock.calls"],
     },
     {
         "root": "本线中文化致上游新增测试失配",
@@ -854,7 +871,7 @@ FAILURE_RULES = [
     },
     {
         "root": "Electron SUID 沙箱",
-        "paths": ["browser-local-file-probe.test.ts"],
+        "paths": ["browser-local-file-probe.test.ts", "window-view-stack-e2e.test.ts"],
         "errors": ["chrome-sandbox", "SUID sandbox"],
     },
     {
