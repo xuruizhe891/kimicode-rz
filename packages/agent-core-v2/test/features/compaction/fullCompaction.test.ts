@@ -5506,7 +5506,7 @@ describe('FullCompaction degenerate summary validation and recovery', () => {
     reportCachedTokens: true,
     requirePromptCacheKey: true,
     roleOf: (facts) =>
-      facts.view.messages.some((message) => message.text.includes('Create a handoff summary for the'))
+      facts.view.messages.some((message) => message.text.includes('本次对话即将被压缩'))
         ? 'compaction'
         : undefined,
   });
