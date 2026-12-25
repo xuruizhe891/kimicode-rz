@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-23 当次解析重算(新增 ECR-2612-033;ECR-2611-020 因上游删除 agent-background-disabled.md 改判 `partial-dropped`),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-19)新增 ECR-2612-032;更早快照(2026-12-18)新增 ECR-2612-031;再早快照(2026-12-17)新增 ECR-2612-030;再早快照(2026-12-13)新增 ECR-2612-026;再早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
+本表按 2026-12-25 当次解析重算(新增 ECR-2612-034;ECR-2611-020 因上游删除 agent-background-disabled.md 改判 `partial-dropped`),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-19)新增 ECR-2612-032;更早快照(2026-12-18)新增 ECR-2612-031;再早快照(2026-12-17)新增 ECR-2612-030;再早快照(2026-12-13)新增 ECR-2612-026;再早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 87 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030、2612-031、2612-032、2612-033 |
+| `done` | 88 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030、2612-031、2612-032、2612-033、2612-034 |
 | `partial-dropped` | 9 | 2608-008、2608-009、2608-010、2608-011、2608-012、2609-001、2610-007、2611-003、2611-020 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 98 | — |
+| 合计 | 99 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -171,6 +171,7 @@
 | ECR-2612-031 | 第 48 轮上游同步（上游 `e53db4ee83` 至 `d02365f0f2`，52 笔） | c99f104250 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-032 | 第 49 轮上游同步（上游 `d02365f0f2` 至 `bfc92de513`，14 笔） | 340b1baab6 | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-033 | 第 50 轮上游同步（上游 `bfc92de513` 至 `93c9c80260`，126 笔，分两批）与提示词机制迁移中文化 | 29e858fd6f | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-034 | 第 51 轮上游同步第一批（上游 `93c9c80260` 至 `3afb31273c`，119 笔） | 2eb295fd4e | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -338,6 +339,7 @@
 7. 状态:done.期后注记(2026-11-29):本改动推翻上游断言一处,该断言原意即「活跃会话的压缩失败不推 toast」,故本笔属行为变更,须在提交正文「影响范围」段显式声明。
 
 【2026-12-23 期后注记(第 50 轮同步第二批):上游 dcc3cbf029(#6681)等七笔桌面端 hooks 重构把 onMainNotice 由 packages/app-client/src/client/useKimiWebClient.ts 迁至 packages/app-client/src/composables/useMainTurnLifecycle.ts。本线例外随迁:旧文件中该函数整块删除(三路合成时上游侧为空),新位置第 244 行补回 `notice.code !== 'compaction.failed'`;判据表该行路径同步改为 useMainTurnLifecycle.ts,特征串不变。conversation-events.test.ts 的本线用例保留,未变。】
+【2026-12-25 期后注记(第 51 轮第一批):上游 `a27b18226e`(#6801)把全部 7 个 `packages/app-*` 包展平至 `apps/desktop/src/renderer` 与 `apps/desktop/tests/renderer`(该笔 1706 条重命名)。本线定制按手册 4.3 随迁:例外判断补回 `apps/desktop/src/renderer/client/composables/useMainTurnLifecycle.ts` 第 247 行;两件测试在 `apps/desktop/tests/renderer/client/` 同名文件重建(`conversation-events.test.ts` 的用例名、`toEqual([failure])` 断言与守卫用例,`modelSwitchConfirmGate.test.ts` 的 20 处中文提示断言)。判据表三行路径同步改为新址,特征串不变。新址两件单跑 112 条全过(`/tmp/20261225-36-新址测试2.txt`)。】
 
 ### ECR-2611-036 三处面向模型的英文提示中文化
 
@@ -470,6 +472,7 @@
    【2026-12-16 期后注记(ECR-2612-028): edit.md 的「前置 Read 两句保留」与强制 Edit 句、write.md 的强制 Edit 边界已按使用者选定的 2C 方案删除;本条其余工具描述瘦身与中文化改动仍生效;风险 4 所载单一调用反向表述在 edit.md 已解除,read.md、read-merged.md、read-media.md、bash.md 的并行表述待第三项另行确认。】
    【2026-12-16 期后注记(ECR-2612-029)：read.md、read-merged.md、read-media.md 的并行表述已改为遵守当前会话并行调用规则；bash.md 的并行句同样改写，`sed`/`awk` 改为整命令禁用说明，超时与后台段恢复动态占位符并随 `bashTool.ts` 常量中文化；风险 4 所载并行表述反向定制至此全部解除。】
    【2026-12-18 期后注记(ECR-2612-031)：上游 `a56f12b14d`（#6466）移除后台 bash 默认超时并删除 `DEFAULT_BACKGROUND_TIMEOUT_S` 常量，本线 `bash.md` 模板不再引用后台超时变量，`bashTool.ts` 的 renderPrompt 变量表相应删除 `DEFAULT_BACKGROUND_TIMEOUT_S` 与 `MAX_BACKGROUND_TIMEOUT_S` 两变量，保留 `DEFAULT_TIMEOUT_S` 与 `MAX_TIMEOUT_S`；本条判据特征串由 `MAX_BACKGROUND_TIMEOUT_S: String(` 改为 `DEFAULT_TIMEOUT_S: String(`（本线命中 1 次、上游零命中）。`NO_BACKGROUND_GUIDANCE` 与 `TIMEOUT_KILLS` 随上游 `49420785c4`（#6508）删除。】
+   【2026-12-25 期后注记(第 51 轮第一批):上游 `673a0f7bf3`(#6774)清理后台任务提示并简化超时行为,删除 `autoBackgroundOnTimeout()` 分支与 `TIMEOUT_KILLS_WITH_BACKGROUND`,工具描述不再注入 `DEFAULT_TIMEOUT_S` 与 `MAX_TIMEOUT_S`;本线按 4.1 第三种形态保留中文 `BACKGROUND_GUIDANCE`(只删上游已整句删除的「因此应结束本轮并将控制权交还使用者」),跟随删除 `TIMEOUT_KILLS_WITH_BACKGROUND` 与两个注入,`bash.md` 第 18 行删除「前台命令的 `timeout` 默认 ${DEFAULT_TIMEOUT_S} 秒，上限 ${MAX_TIMEOUT_S} 秒」句。本条 2026-10-31 补的四变量注入至此全部退出;判据特征串 `DEFAULT_TIMEOUT_S: String(` 由「至少 1 处」改为「零处」。】
 
 ### ECR-2611-001 提示词中文表述重写(19 件工具描述与三段系统提示词散文)
 
@@ -512,6 +515,7 @@
 5. 验证证据出处(2026-11-10 当次):7 个文件 grep AskUserQuestion 命中数全部为 0。期望文本更新后,用不更新快照的模式重跑 test/agent/loop、test/features/plan、test/tool/tool.test.ts,10 个文件 339 个用例全部通过(日志 `/tmp/20261110-复跑验证-2610-005重做.log`)。更新期望文本那一轮的 1 个失败是第 3 条说的断言还没改的状态,改完就通过。
 6. 状态:done。与 ECR-2610-005 互引:原条目的状态随本条完成按维护手册 2.10 实施纪律段重新判定为 done(旧写作"手册 2.2 第 5 条",该节是旧版手册的实施纪律).
    【2026-12-05 期后注记(第 36 轮上游同步): 本条判据行原以 `test/features/plan/plan.test.ts` 的「与上游不同」为形态. 本轮该件经 `take-upstream` 取上游全文后,其内容与上游逐字相同,判据不再成立. 核实该件在本线的实质定制仅为 token 计数快照与子代理名替换,不承载本条 `AskUserQuestion` 清理语义(清理落在 `planModeInjection.test.ts`,该件已自动合成保留). 处置:判据表该行删除,本条状态维持 `done`(清理本身在 `planModeInjection.test.ts` 仍生效). 】
+   【2026-12-25 期后注记(第 51 轮第一批):上游 `d5587227cf`(#6848)把 plan 覆盖改为 conversation 集成测试,删除 `packages/agent-core-v2/test/features/plan/plan.test.ts`。按手册 4.4 令删除生效、ECR 层不恢复;判据表该行由「至少 1 处」改为「路径不存在」。`AskUserQuestion` 清理的判据仍由 `planModeInjection.test.ts` 一行(特征串「在回复里提出澄清问题」)承载。】
 
 ### ECR-2611-005 skill 清单在 Skill 工具禁用时仍注入(跟随上游 11d9fda8e 并中文化)
 
@@ -2140,6 +2144,8 @@
 
 8. 期后注记(2026-12-04 出包):产物 `kimi-code-linux-x64.zip` 66720568 字节,sha256 `d1e832ea092f0638136063942586f112e921b4e01984b5f731337f1fb4ef006a`;解包二进制 191302848 字节,sha256 `398896b1ec030d6771fe2e0051ba2273753309b5b1170799b4c6fc481ab29ab5`,与构建产物同值;`--version` 为 `2.9.0-custom`;时效复验 7213 件跟踪文件晚于产物者 0 件。出包轮全量回归 `Tests 91 failed | 32371 passed | 42 skipped`、`Test Files 18 failed | 1712 passed | 7 skipped`,与同步轮集合差为零(两轮 FAIL 条目各 90 条、共有 90 条)。出包记录见 `tmp/ai-sessions/20261204-03-出包记录.md`。版本行未递进,与手册 5.2 前置条件 0.5 存在偏离,依据使用者当次指令,已在出包记录第一节登记。现役程序仍为旧版,替换须由使用者亲手施行(手册 5.4)。
 
+【2026-12-25 期后注记(第 51 轮第一批):上游 `80264186bb`(#6769)把 Read 媒体工具转正并重写 `read-media-merged.test.ts`,冲突处置取上游新结构(`const initial = model.requests('main')[0]!`)、删除本线旧用例块,该文件中本条特征串由 2 处降为 1 处;判据由「至少 2 处」改为「至少 1 处」。】
+
 ### ECR-2612-006 第 36 轮上游同步(上游 `de1460e71`,72 笔)
 
 现状:done.失效点:无(同步本身完成).实施提交:见第 4 条。
@@ -2766,6 +2772,44 @@
 
 ---
 
+### ECR-2612-034 第 51 轮上游同步第一批（上游 `93c9c80260` 至 `3afb31273c`，119 笔）
+
+现状：done，仍生效。失效点：无。实施提交：上游树提交 `8bc2782197`、ECR 层提交 `2eb295fd4e`。
+
+1. 动机：上游自 2026-12-23 起推进 247 笔（端点 `93c9c80260` → 新版 `a25e1374ea`，后续 fetch 复为 `24a51a0a32`），改动 6631 文件 +572880/−380234，其中两笔为整目录级重构：`a27b18226e`（#6801）把全部 7 个 `packages/app-*` 包展平至 `apps/desktop/src/renderer` 与 `apps/desktop/tests/renderer`（该笔 1706 条重命名、2108 文件）；`885e1d5659`（#7016）静态化内置系统提示、把动态上下文改为 state reminders 并删除 `runtime-context.md`。不同步则本线 38 件定制所在文件与上游新版分叉。
+
+2. 改动内容：按使用者决定分两批合入。切分点取 `3afb31273c`（第 119 笔，#6989），系使两批交集均不超过手册 3.1 的三十件阈值的均衡切分（实测第一批 29、第二批 29，候选仅 3 个，`/tmp/20261225-05-搜切分点.py`）。第一批 119 笔、5688 文件 +494007/−360489；交集 M 25 件（冲突 8、自动合成 17）、A 0、D 4；上游单方面新增 2446、删除 1996、修改 1221；未碰定制件 129 件写回。逐件处置见 `tmp/kimi-sync/当前/处置决定.md`。
+   1. 8 件冲突：`package.json` 取 `2.11.0-custom`；`bashTool.ts` 按 #6774 新机制重译中文 `BACKGROUND_GUIDANCE`（只删上游整句删除的「因此应结束本轮并将控制权交还使用者，不要等待其完成」）、删除 `TIMEOUT_KILLS_WITH_BACKGROUND`、`description` 只注入 `TIMEOUT_GUIDANCE` 与 `BACKGROUND_GUIDANCE`；`agent.md` 保留本线中文全文并逐句核对；`spawn.ts` 保留上游新增 `IEventDispatcher` 导入并补回本线 `resolveKimiHome` 与 `ILogService` 导入；`sessionInit.test.ts`、`read-media-merged.test.ts`、`tool.test.ts`、`session-prompt-events.test.ts` 取上游新结构，英文断言改本线中文实得值。
+   2. 17 件自动合成核对本线定制在位：`profile-shared.ts`（`DEFAULT_REPLY_RENDERING` 2 处）、`workerProfile.ts`（`CODER_ROLE` 中文段）、`towerService.ts`（中文文案 4 处）等；测试件新增失败 4 类共 12 条已改断言。
+   3. D 件 4 件：`test/features/plan/plan.test.ts` 由 `d5587227cf`（#6848）删除，按 4.4 令删除生效；3 件 app-client 定制随 #6801 迁至 `apps/desktop/src/renderer/client/composables/useMainTurnLifecycle.ts` 与 `apps/desktop/tests/renderer/client/`，按 4.3 重建，单跑 112 条全过。
+   4. 连带处置：`bash.md` 第 18 行删除已不再注入的 `${DEFAULT_TIMEOUT_S}` 与 `${MAX_TIMEOUT_S}`（该件不在同步清单，`finish` 后单独提交）。
+
+3. 权衡记录：
+   1. 分批理由：单轮交集 38 件已超手册 3.1 阈值，使用者决定分批；切分点经全量搜索取两批交集均衡且均不超过 30 件的唯一区间。代价是两轮各跑一次 plan、preview、synthesis-check、verify 与备份，且部分件在两批各处置一次（合计 52 次对单批 38 次）。
+   2. 提示词处置沿用第 50 轮口径「保留中文、只按新机制改写被上游改动的那一节」（使用者本轮重申），与 4.1 第三种形态一致。
+   3. app-* 展平属整目录改名（R 行 1706 条不小于 5），按 4.3 判为位置移动而非 4.4 删除；旧地址令删除生效、定制写至新址，定制件数上限不增。3 件中引擎行为限制一件经使用者当次批准（第五类），两件测试适配属第六类自行处理并事后报告。
+   4. `bashTool.ts` 的超时注入（ECR-2610-008 于 2026-10-31 补的四变量）随 #6774 全部退出；判据改「零处」而非删行，语义为「这处注入未复活」。
+   5. 语义校验首跑 27 条失败降至 15 条，全部可归因且无一指向本线代码；`store.test.ts` 的 `detached HEAD` 一条上游改动 4 次，按「三次及以上」档登记已知失败。
+
+4. 实施提交：上游树提交 `8bc2782197c25eef430cf50b480157b19b154b10`（树 `f986e5726f` 等于 `3afb31273c` 之树）、ECR 层提交 `2eb295fd4efbfacaba4c0716ac0025c33ee11b74`（ECR 树 `8c5aa5dc56`）。
+
+5. 验证证据出处（2026-12-25 当次）：
+   - plan：端点 `93c9c80260`、新版 `3afb31273c`、119 笔、5688 件、交集 M 25 / A 0 / D 4、未碰 129；`merge-base --all` 唯一。
+   - preview：自动合成 17、冲突 8。
+   - apply：上游树 `f986e5726f`、上游树提交 `8bc2782197`、移走 1996、写出 2446、覆盖 1221、自动合成 17、冲突 8、写回 129，八段与 plan 相等。
+   - synthesis-check：首跑 `Test Files 6 failed | 12 passed (18)`、`Tests 27 failed | 2575 passed (2602)`；处置后终检 `Test Files 5 failed | 13 passed (18)`、`Tests 15 failed | 2587 passed (2602)`（`/tmp/20261225-27-synth终检.txt`）。
+   - finish：8 件处置完、零缺失、ECR 树 `8c5aa5dc56`、ECR 提交 `2eb295fd4e`、`update-ref` 退出码 0、刷新后 status 0 行。
+   - verify 八项通过（`origin/main..HEAD = 266`，定制面 154 件，内容级判据 1/1/5/0，`/tmp/20261225-31-verify1.txt`）；第二父树 `f986e5726f` 与树提交之树相同。
+   - 新址两件单跑 `Test Files 2 passed (2)`、`Tests 112 passed (112)`（`/tmp/20261225-36-新址测试2.txt`）；`pnpm install --frozen-lockfile` 退出码 0（`/tmp/20261225-35-install.txt`）。
+
+6. 判据行：判据表四类六行改判据、另新增六行，条数由 227 增至 233。`ECR-2610-008` 的 `bashTool.ts` 特征串由「至少 1 处」改为「零处」；`ECR-2611-002` 的 `plan.test.ts` 行改为「路径不存在」；`ECR-2611-034` 三行路径改为 `apps/desktop/...` 新址、特征串不变；`ECR-2612-005` 的 `read-media-merged.test.ts` 由「至少 2 处」改为「至少 1 处」。上述四条各追加 2026-12-25 期后注记。新增六行为 `ECR-2611-030` 的 `goalInjection.ts`（特征「预算提示：你的预算接近用尽」）与 `compactionInstruction.ts`（特征「可选的使用者指令：」）、`ECR-2611-023` 的 `towerRateLimitService.ts`（特征「tower 并发预算已耗尽」）、`protocol/git.ts`（特征「执行失败：」）、`tower/flag.ts`（特征「启用 tower 模式」）、`protocol/frontmatter.ts`（特征「的值必须是单行」），均「至少 1 处」；六串对 `origin/main` 同路径副本实测零命中、本线各命中 1 次（`/tmp/20261225-14-特征串核对.py`）。依据是使用者当次要求核查覆盖面，实测 154 件定制面中 51 件无判据行，其中 6 件属源码中文常量、需补守护。`ECR-2611-005` 四行「与上游相同」在第一批后仍不通过，因上游在 `3afb31273c..24a51a0a32` 之间又改了这四件，第二批合入后应恢复。
+
+7. 状态：done。
+
+8. 出包记录：待本轮出包后补记；私有仓 CI 通道本轮未触发。
+
+---
+
 #### 区域六 测试适配
 
 ### ECR-2611-025 清理 fullCompaction 测试未用声明并降棘轮基线
@@ -3020,11 +3064,11 @@
 | ECR-2610-005 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-sparse-reminder.md` | `AskUserQuestion` | 零处 |
 | ECR-2610-006 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | `subagents: ['coder']` | 至少 1 处 |
 | ECR-2610-007 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | `subagents: ['coder']` | 至少 1 处 |
-| ECR-2610-008 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `DEFAULT_TIMEOUT_S: String(` | 至少 1 处 |
+| ECR-2610-008 | `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | `DEFAULT_TIMEOUT_S: String(` | 零处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `ADDITIONAL_DIRS_SECTION_PROSE` | 至少 1 处 |
 | ECR-2611-001 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `PLUGIN_SECTIONS_PROSE` | 至少 1 处 |
 | ECR-2611-002 | `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | `在回复里提出澄清问题` | 至少 1 处 |
-| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `Plan 模式已生效` | 至少 1 处 |
+| ECR-2611-002 | `packages/agent-core-v2/test/features/plan/plan.test.ts` | `Plan 模式已生效` | 路径不存在 |
 | ECR-2611-004 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | `compaction_elision` | 至少 1 处 |
 | ECR-2611-004 | `packages/agent-core-v2/test/harness/snapshots.ts` | `本次对话即将被压缩` | 至少 1 处 |
 | ECR-2611-005 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | `SKILLS_SECTION_INACTIVE_PROSE` | 至少 1 处 |
@@ -3119,14 +3163,14 @@
 | ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `压缩已完成，继续压缩开始前正在进行的工作。` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | `（无可用摘要）` | 至少 1 处 |
 | ECR-2611-036 | `packages/agent-core-v2/src/features/notify/notifyUserNudge.ts` | `你已经连续` | 至少 1 处 |
-| ECR-2611-034 | `packages/app-client/src/composables/useMainTurnLifecycle.ts` | `notice.code !== 'compaction.failed'` | 至少 1 处 |
-| ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `shows a compaction failure of the open session in the transcript and as one toast` | 至少 1 处 |
-| ECR-2611-034 | `packages/app-client/test/conversation-events.test.ts` | `still hides other model errors of the open session behind the transcript` | 至少 1 处 |
+| ECR-2611-034 | `apps/desktop/src/renderer/client/composables/useMainTurnLifecycle.ts` | `notice.code !== 'compaction.failed'` | 至少 1 处 |
+| ECR-2611-034 | `apps/desktop/tests/renderer/client/conversation-events.test.ts` | `shows a compaction failure of the open session in the transcript and as one toast` | 至少 1 处 |
+| ECR-2611-034 | `apps/desktop/tests/renderer/client/conversation-events.test.ts` | `still hides other model errors of the open session behind the transcript` | 至少 1 处 |
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_preview` | 至少 1 处 |
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_synthesis_check` | 至少 1 处 |
 | ECR-2611-038 | `kimicode-sync.py` | `def cmd_custom_diff` | 至少 1 处 |
 | ECR-2612-003 | `AGENTS.md` | `定义于根` | 至少 1 处 |
-| ECR-2612-005 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 至少 2 处 |
+| ECR-2612-005 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 至少 1 处 |
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/exec.md` | `这是唯一的 tower 工具` | 至少 1 处 |
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/worker-exec.md` | `这是唯一的 tower 协议工具` | 至少 1 处 |
 | ECR-2612-007 | `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` | `评审检查` | 至少 1 处 |
@@ -3194,6 +3238,12 @@
 | ECR-2612-031 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | `只有一个候选时自动绑定` | 至少 1 处 |
 | ECR-2612-031 | `packages/agent-core-v2/src/features/tower/sandbox/exec.md` | `中最新的 subagent 模型通知` | 至少 1 处 |
 | ECR-2612-033 | `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md` | `专用工具会跳过版本控制元数据` | 至少 1 处 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/goal/injection/goalInjection.ts` | `预算提示：你的预算接近用尽` | 至少 1 处 |
+| ECR-2611-030 | `packages/agent-core-v2/src/features/compaction/compactionInstruction.ts` | `可选的使用者指令：` | 至少 1 处 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/towerRateLimitService.ts` | `tower 并发预算已耗尽` | 至少 1 处 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/git.ts` | `执行失败：` | 至少 1 处 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/flag.ts` | `启用 tower 模式` | 至少 1 处 |
+| ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/frontmatter.ts` | `的值必须是单行` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -3325,3 +3375,5 @@
 【2026-12-23 判据表维护注记(ECR-2612-033 立号)】判据表两行改判据、新增一行,条数由 226 增至 227。改判两行:`ECR-2611-020` 的 `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-disabled.md` 由「中文至少 45 字」改为「路径不存在」,依据是上游 `02577dda3c`(#6647)删除该文件,按手册 4.4 不恢复;`ECR-2611-034` 的路径由 `packages/app-client/src/client/useKimiWebClient.ts` 改为 `packages/app-client/src/composables/useMainTurnLifecycle.ts`,特征串不变,依据是上游 #6677 至 #6683 七笔 hooks 重构把 `onMainNotice` 迁入新文件、本线例外随之迁移。新增一行为 `ECR-2612-033` 的 `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md`,特征串「专用工具会跳过版本控制元数据」,判据「至少 1 处」;该文件为上游 `a0a1afabbb`(#6563)从 `system.md` 拆出的新增文件,本线中文化后成为新定制件,特征串于上游同路径副本实测零命中(`git show 93c9c80260:<路径> | grep -c` 退出码 1)、本线 HEAD 命中 1 次。同批 `ECR-2611-020` 改判 `partial-dropped` 并追加期后注记,`ECR-2611-034` 追加期后注记。加行后 `python3 kimicode-ecr-check.py` 退出码 0(227 条全部通过)。
 
 【2026-12-23 判据表维护注记（ECR-2612-033 出包前复验）】两条判据随实现与测试清理改形态，条数仍 227。其一，`ECR-2611-026` 的 `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` 特征 `ISessionTokenCountingService` 由「至少 1 处」改为「零处」：上游 `000d2953e9`(#6724) 改写该测试后三路合成残留的未使用导入已清理，该特征不再存在；语义改为「这处残留未复活」。其二，`ECR-2611-035` 的 `packages/agent-core-v2/src/features/notify/sessionNotify.ts` 特征由 `includes(NOTIFY_USER_GUIDANCE)` 改为 `可用时，主动使用它`（该串不含反引号，避免判据行正则失配）：上游 `a0a1afabbb`(#6563) 删除该常量，本线历史会话判定改用中文字面串，定制仍在但载体变化。改后 `python3 kimicode-ecr-check.py --quiet` 退出码 0（227 条全部通过）。
+【2026-12-25 判据表维护注记（ECR-2612-034 立号）】判据表四类六行改判据，条数仍 227。其一，`ECR-2610-008` 的 `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` 特征 `DEFAULT_TIMEOUT_S: String(` 由「至少 1 处」改为「零处」，依据上游 `673a0f7bf3`(#6774) 删除超时注入机制、本线跟随删除（四变量注入自 2026-10-31 至此全部退出）。其二，`ECR-2611-002` 的 `packages/agent-core-v2/test/features/plan/plan.test.ts` 由「至少 1 处」改为「路径不存在」，依据上游 `d5587227cf`(#6848) 删除该文件、按手册 4.4 不恢复。其三，`ECR-2611-034` 三行路径由 `packages/app-client/...` 改为 `apps/desktop/src/renderer/client/composables/useMainTurnLifecycle.ts` 与 `apps/desktop/tests/renderer/client/conversation-events.test.ts`，特征串不变，依据上游 `a27b18226e`(#6801) 展平 app-* 包、本线定制按 4.3 随迁。其四，`ECR-2612-005` 的 `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` 由「至少 2 处」改为「至少 1 处」，依据上游 `80264186bb`(#6769) 重写该测试、冲突处置取上游新结构后本线特征串只剩 1 处。四条条目各追加 2026-12-25 期后注记。改后复跑 `python3 kimicode-ecr-check.py` 报 7 条不通过：`ECR-2611-005` 四行「与上游相同」因上游在 `3afb31273c..24a51a0a32` 之间又改这四件（第二批合入后应恢复），`ECR-2611-034` 三行因新址定制当时未提交（提交后应通过）。
+【2026-12-25 判据表维护注记（覆盖面补齐）】按使用者当次要求核查判据覆盖面：定制面 154 件中 103 件有判据行、51 件无。51 件分四类：`docs/` 本线文档 12 件（判据表只覆盖源码与测试文件，按既有口径不设）；脚本与基建 7 件（`kimicode-ecr-check.py`、`kimicode-ledger-field-check.py`、`kimicode-package.py`、`kimicode-backup-repo.sh`、`kimicode-ledger-fields.json`、`oxlint-ratchet.json`、`instructions.json`，同口径不设）；测试适配 32 件（判据由所适配条目的源码判据承载，按「测试适配随其所适配之条目登记」不单设）；源码中文常量 6 件（本轮补齐：`goalInjection.ts`、`compactionInstruction.ts`、`towerRateLimitService.ts`、`protocol/git.ts`、`tower/flag.ts`、`protocol/frontmatter.ts`）。补行依据为六串对 `origin/main` 同路径副本零命中、本线各命中 1 次。条数由 227 增至 233。
