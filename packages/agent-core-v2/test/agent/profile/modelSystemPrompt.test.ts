@@ -68,7 +68,7 @@ function recordingTelemetry(events: { event: string; properties: unknown }[]): I
 }
 
 function runtimeContextOf(systemPrompt: string): string {
-  return systemPrompt.slice(systemPrompt.indexOf('# Environment\n'));
+  return systemPrompt.slice(systemPrompt.indexOf('# 运行环境\n'));
 }
 
 describe('model system prompt', () => {
@@ -140,7 +140,7 @@ describe('model system prompt', () => {
     expect(prompt).toBe(
       `You are \${product_name} from the cloud.\n\n${runtimeContextOf(prompt)}`,
     );
-    expect(runtimeContextOf(prompt)).toContain('The directory listing of current working directory is:');
+    expect(runtimeContextOf(prompt)).toContain('当前工作目录的目录列表如下：');
     expect(events).toContainEqual({
       event: 'model_system_prompt_applied',
       properties: { model: 'first-model', config_version: 7 },
@@ -152,7 +152,7 @@ describe('model system prompt', () => {
 
     await loop.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: 'first-model' });
 
-    expect(loop.getSystemPrompt()).toMatch(/^You are Kimi Code CLI, an interactive general AI agent/);
+    expect(loop.getSystemPrompt()).toMatch(/^你是 Kimi Code CLI，运行于使用者本地计算机的交互式通用 AI 智能体/);
   });
 
   it('keeps the local built-in instructions when the identity name is customized', async () => {
@@ -163,7 +163,7 @@ describe('model system prompt', () => {
 
     await loop.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: 'first-model' });
 
-    expect(loop.getSystemPrompt()).toMatch(/^You are Acme Dev, an interactive general AI agent/);
+    expect(loop.getSystemPrompt()).toMatch(/^你是 Acme Dev，运行于使用者本地计算机的交互式通用 AI 智能体/);
   });
 
   it('keeps a SYSTEM.md-style override that replaces the whole prompt on its own text', async () => {
@@ -184,7 +184,7 @@ describe('model system prompt', () => {
 
     await loop.bindProfile({ profile: DEFAULT_AGENT_PROFILE_NAME, model: 'first-model' });
 
-    expect(loop.getSystemPrompt()).toMatch(/^Custom main agent\.\n\nCLOUD INSTRUCTIONS\n\n# Environment\n/);
+    expect(loop.getSystemPrompt()).toMatch(/^Custom main agent\.\n\nCLOUD INSTRUCTIONS\n\n# 运行环境\n/);
     expect(appliedEvents(events)).toHaveLength(1);
   });
 
@@ -199,7 +199,7 @@ describe('model system prompt', () => {
       .accessor.get(IAgentLoopService)
       .getSystemPrompt();
 
-    expect(childPrompt).toMatch(/^You are Kimi Code CLI, an interactive general AI agent/);
+    expect(childPrompt).toMatch(/^你是 Kimi Code CLI，运行于使用者本地计算机的交互式通用 AI 智能体/);
   });
 
   it('keeps the bound system prompt on a model switch', async () => {

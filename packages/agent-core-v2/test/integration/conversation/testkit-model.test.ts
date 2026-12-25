@@ -191,8 +191,8 @@ test('sends a workspace directory listing with VCS metadata and node_modules col
     const requests = model.requests('main');
     expect(requests).toHaveLength(1);
     const system = requests[0]!.view.system;
-    expect(system).toContain('The directory listing of current working directory is:');
-    const listingMatch = /The directory listing of current working directory is:\n\n```\n([\s\S]*?)\n```/.exec(system);
+    expect(system).toContain('当前工作目录的目录列表如下：');
+    const listingMatch = /当前工作目录的目录列表如下：\n\n```\n([\s\S]*?)\n```/.exec(system);
     expect(listingMatch?.[1]).toBe(
       [
         '├── .git/',

@@ -290,8 +290,8 @@ describe('Session.prompt events', () => {
           reason: 'completed',
         }),
       );
-      expect(systemPromptOf(model.requests()[0])).toContain('You are Kimi Code CLI');
-      expect(systemPromptOf(model.requests()[0])).toContain('Available skills');
+      expect(systemPromptOf(model.requests()[0])).toContain('你是 Kimi Code CLI');
+      expect(systemPromptOf(model.requests()[0])).toContain('当前可用的 skill');
     } finally {
       await harness.close();
     }
@@ -354,19 +354,19 @@ describe('Session.prompt events', () => {
           sessionId: session.id,
           agentId: 'main',
           origin: { kind: 'user' },
-          prompt: expect.stringContaining('Task requirements:'),
+          prompt: expect.stringContaining('任务要求：'),
         }),
       );
       expect(events).toContainEqual(
         expect.objectContaining({
           type: 'session.meta.updated',
           patch: expect.objectContaining({
-            lastPrompt: expect.stringContaining('Task requirements:'),
+            lastPrompt: expect.stringContaining('任务要求：'),
           }),
         }),
       );
       expect(model.requests()).toHaveLength(1);
-      expect(historyOf(model.requests()[0])).toContain('Task requirements:');
+      expect(historyOf(model.requests()[0])).toContain('任务要求：');
     } finally {
       await harness.close();
     }

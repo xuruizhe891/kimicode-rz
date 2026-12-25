@@ -67,13 +67,14 @@ describe('SessionInitService', () => {
     ];
     expect(message.role).toBe('user');
     expect(message.content).toHaveLength(1);
-    expect(message.content[0]?.text).toContain('Task requirements:');
+    expect(message.content[0]?.text).toContain('任务要求：');
     expect(message.attributes.origin).toBeUndefined();
     expect(message.attributes.promptId).toMatch(/^msg_/);
   });
 
   it('refreshes AGENTS.md changes before the turn following a finished /init turn', async () => {
     ix.get(ISessionInitService).generateAgentsMd();
+
 
     const [message] = submit.mock.calls[0] as [{ attributes: { promptId: string } }];
     const initPromptId = message.attributes.promptId;

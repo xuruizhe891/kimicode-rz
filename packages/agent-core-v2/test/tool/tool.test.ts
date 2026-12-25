@@ -701,9 +701,9 @@ describe('Agent tool description', () => {
 
     const description = agentDescription();
 
-    expect(description).toContain('Launch a subagent to handle a task in its own context.');
-    expect(description).toContain('Agent type descriptions in the latest system reminder guide selection');
-    expect(description).toContain('With `run_in_background=true`');
+    expect(description).toContain('启动一个子代理去处理某项任务，在它自己的上下文里运行。');
+    expect(description).toContain('下文的 agent 类型描述只在启动已获授权后用于选择类型');
+    expect(description).toContain('设 `run_in_background=true` 时');
     expect(description).not.toContain('Available agent types');
     expect(description).not.toContain('Tools:');
     expect(description).not.toContain('ReadMediaFile');
@@ -929,7 +929,7 @@ describe('subagent roles reminder', () => {
     expect(first).toContain('Available agent types (pass via subagent_type):');
     expect(first).not.toContain('replaces any earlier one');
     expect(first).toContain('- coder:');
-    expect(first).toContain('- explore:');
+    expect(first).not.toContain('- explore:');
     expect(first).not.toContain('- agent:');
     expect(first).not.toContain('Tools:');
     expect(first).not.toContain('ReadMediaFile');
@@ -2119,12 +2119,12 @@ describe('Agent tool execution contract', () => {
     const result = await executeAgentTool(context, {
       prompt: 'Investigate',
       description: 'Find cause',
-      subagent_type: 'explore',
+      subagent_type: 'coder',
     });
 
     expect(lifecycle.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        binding: expect.objectContaining({ profile: 'explore' }),
+        binding: expect.objectContaining({ profile: 'coder' }),
         labels: expect.objectContaining({ parentAgentId: 'main' }),
       }),
     );
@@ -2134,7 +2134,7 @@ describe('Agent tool execution contract', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(result.output).toContain('agent_id: agent-child');
-    expect(result.output).toContain('actual_subagent_type: explore');
+    expect(result.output).toContain('actual_subagent_type: coder');
     expect(result.output).toContain('child result');
   });
 
@@ -2148,7 +2148,7 @@ describe('Agent tool execution contract', () => {
     await executeAgentTool(context, {
       prompt: 'Investigate',
       description: 'Find cause',
-      subagent_type: 'explore',
+      subagent_type: 'coder',
     });
 
     const spawned = lifecycle.publishedEvents.filter(
@@ -3993,7 +3993,7 @@ describe('AgentSwarmToolInputSchema', () => {
     description: 'Review files',
     prompt_template: 'Review {{item}}',
     items: ['src/a.ts', 'src/b.ts'],
-    subagent_type: 'explore',
+    subagent_type: 'coder',
   };
 
   it('accepts item-based swarms up to 128 subagents', () => {
@@ -4112,7 +4112,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-explore-${String(index + 1)}`,
+          agentId: `agent-coder-${String(index + 1)}`,
           status: 'completed' as const,
           result: index === 0 ? 'explore result a' : 'explore result b',
         }));
@@ -4133,7 +4133,7 @@ describe('AgentSwarm tool execution contract', () => {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'explore',
+        subagent_type: 'coder',
       },
       signal,
     });
@@ -4144,38 +4144,38 @@ describe('AgentSwarm tool execution contract', () => {
         {
           kind: 'spawn',
           data: { kind: 'spawn', index: 1, item: 'src/a.ts', prompt: 'Review src/a.ts' },
-          profileName: 'explore',
+          profileName: 'coder',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/a.ts',
-          description: 'Review files #1 (explore)',
+          description: 'Review files #1 (coder)',
           swarmIndex: 1,
           swarmItem: 'src/a.ts',
           runInBackground: false,
           signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
         {
           kind: 'spawn',
           data: { kind: 'spawn', index: 2, item: 'src/b.ts', prompt: 'Review src/b.ts' },
-          profileName: 'explore',
+          profileName: 'coder',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/b.ts',
-          description: 'Review files #2 (explore)',
+          description: 'Review files #2 (coder)',
           swarmIndex: 2,
           swarmItem: 'src/b.ts',
           runInBackground: false,
           signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
       ],
     });
     expect(result.output).toBe([
       '<agent_swarm_result>',
       '<summary>completed: 2</summary>',
-      '<subagent agent_id="agent-explore-1" item="src/a.ts" outcome="completed">explore result a</subagent>',
-      '<subagent agent_id="agent-explore-2" item="src/b.ts" outcome="completed">explore result b</subagent>',
+      '<subagent agent_id="agent-coder-1" item="src/a.ts" outcome="completed">explore result a</subagent>',
+      '<subagent agent_id="agent-coder-2" item="src/b.ts" outcome="completed">explore result b</subagent>',
       '</agent_swarm_result>',
     ].join('\n'));
     expect(result.isError).toBeUndefined();
@@ -4188,7 +4188,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-explore-${String(index + 1)}`,
+          agentId: `agent-coder-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         }));
@@ -4219,7 +4219,7 @@ describe('AgentSwarm tool execution contract', () => {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'explore',
+        subagent_type: 'coder',
         model: 'provider/smart',
       },
       signal,
@@ -4230,11 +4230,11 @@ describe('AgentSwarm tool execution contract', () => {
         tasks: [
           expect.objectContaining({
             kind: 'spawn',
-            plan: { profileName: 'explore', model: 'provider/smart', modelSource: 'secondary_pool', thinking: 'off' },
+            plan: { profileName: 'coder', model: 'provider/smart', modelSource: 'secondary_pool', thinking: 'off' },
           }),
           expect.objectContaining({
             kind: 'spawn',
-            plan: { profileName: 'explore', model: 'provider/smart', modelSource: 'secondary_pool', thinking: 'off' },
+            plan: { profileName: 'coder', model: 'provider/smart', modelSource: 'secondary_pool', thinking: 'off' },
           }),
         ],
       }),
@@ -4248,7 +4248,7 @@ describe('AgentSwarm tool execution contract', () => {
       ): Promise<readonly SessionSwarmRunResult[]> => {
         return args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-explore-${String(index + 1)}`,
+          agentId: `agent-coder-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         }));
@@ -4279,7 +4279,7 @@ describe('AgentSwarm tool execution contract', () => {
         description: 'Review files',
         prompt_template: 'Review {{item}}',
         items: ['src/a.ts', 'src/b.ts'],
-        subagent_type: 'explore',
+        subagent_type: 'coder',
         model: 'primary',
       },
       signal,
@@ -4353,7 +4353,7 @@ describe('AgentSwarm tool execution contract', () => {
       toolCallId: 'call_swarm',
       args: {
         description: 'Finish review',
-        subagent_type: 'explore',
+        subagent_type: 'coder',
         prompt_template: 'Review {{item}}',
         items: ['src/new.ts'],
         resume_agent_ids: {
@@ -4423,16 +4423,16 @@ describe('AgentSwarm tool execution contract', () => {
             item: 'src/new.ts',
             prompt: 'Review src/new.ts',
           },
-          profileName: 'explore',
+          profileName: 'coder',
           parentToolCallId: 'call_swarm',
           prompt: 'Review src/new.ts',
-          description: 'Finish review #3 (explore)',
+          description: 'Finish review #3 (coder)',
           swarmIndex: 3,
           swarmItem: 'src/new.ts',
           runInBackground: false,
           signal: expect.any(AbortSignal),
           timeout: DEFAULT_SUBAGENT_TIMEOUT_MS,
-          plan: { profileName: 'explore', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
+          plan: { profileName: 'coder', model: 'mock-model', modelSource: 'inherited', thinking: 'off' },
         },
       ],
     });
@@ -4750,7 +4750,7 @@ describe('AgentSwarm tool execution contract', () => {
       async (args: SessionSwarmRunArgs): Promise<readonly SessionSwarmRunResult[]> =>
         args.tasks.map((task, index) => ({
           task,
-          agentId: `agent-explore-${String(index + 1)}`,
+          agentId: `agent-coder-${String(index + 1)}`,
           status: 'completed' as const,
           result: 'ok',
         })),
@@ -4883,6 +4883,6 @@ function agentSwarmCall(): ReplyStep {
     description: 'Review files',
     prompt_template: 'Review {{item}}',
     items: ['src/a.ts', 'src/b.ts'],
-    subagent_type: 'explore',
+    subagent_type: 'coder',
   }, { id: 'call_swarm' });
 }

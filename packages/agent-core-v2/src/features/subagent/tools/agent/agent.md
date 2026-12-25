@@ -1,15 +1,17 @@
-Launch a subagent to handle a task in its own context.
+启动一个子代理去处理某项任务，在它自己的上下文里运行。
 
-Do not launch a subagent unless the user explicitly asks for one, including delegation, parallel agents, or a named agent type. Explicit instructions in AGENTS.md or a skill, and user-enabled multi-agent modes, also authorize launching. Large or multi-part tasks and requests for depth, thoroughness, research, or investigation do not; do that work yourself. Agent type descriptions in the latest system reminder guide selection only after authorization. Resuming already-authorized work needs no new request. Each subagent starts cold and re-derives context, costing time and tokens.
+除使用者明确要求之外，不要启动子代理。这里的「明确要求」包括要求委派、要求并行 agent，或指名要求某一种 agent 类型。`AGENTS.md` 或 skill 中的明确指令，以及使用者已启用的多 agent 模式，也构成启动授权。大型或多部分任务，以及对深度、彻底性、研究或调查的要求，都不构成授权；这些工作由你自己完成。下文的 agent 类型描述只在启动已获授权后用于选择类型。继续已经获得授权的工作，不需要新的请求。每个子代理都从零上下文开始，重新推导上下文，消耗时间与 token。
 
-Writing the prompt:
-- Brief it like a colleague who just walked into the room: state the goal, list what you already know, hand over the specifics.
-- Lookups: put exact paths or commands you already know in the prompt.
-- Investigations (figure out X, find why Y): give the question, not prescribed steps — fixed steps become dead weight when the premise is wrong.
-- Do not delegate understanding. If the task hinges on a file path or line number, find it yourself first and write it into the prompt.
+撰写任务说明时：
 
-Usage notes:
-- When the task continues earlier work a subagent already did, prefer resuming that agent (pass its `resume` id) over spawning a fresh instance — the resumed agent keeps its prior context.
-- A subagent's result is only visible to you, not to the user. When the user needs to see what a subagent produced, summarize the relevant parts yourself in your own reply.
+- 子代理从零上下文开始，它没有看过这段对话。写任务说明要像给一位刚进门的同事交代工作：说明目标，列出你已经掌握的情况，把具体细节交底清楚。
+- 查证类事项（读哪个文件、跑哪个测试）：把确切的路径或命令直接写进任务说明。不要让子代理去搜寻你早就知道的东西。
+- 调查类事项（弄清某件事是什么、查明某个现象的原因）：给出问题本身，不要规定步骤。前提判断错了的时候，固定的步骤反而成为负担。
+- 不要把自己的理解工作外包出去。如果任务的成败系于某个文件路径或某个行号，你先自己找到它，再写进任务说明。
 
-Once a subagent is running, leave that scope to it: do not redo its searches or reads in parallel, and do not abandon it midway and finish the job manually. Both undo the context savings the delegation was meant to buy.
+使用注意：
+
+- 任务延续某个子代理此前的工作时，优先恢复那个代理（传入它的 `resume` 编号），不要新起一个实例。被恢复的代理保留着它原有的上下文。
+- 子代理的产出只有你能看到，用户看不到。用户需要查看子代理产出时，由你在自己的回复里概述相关部分。
+
+子代理一旦运行起来，就把那个范围交给它。不要并行重做它的搜索或读取，也不要半途弃之不管改为自己收尾。这两种做法都会抵消委派本来能节省的上下文。

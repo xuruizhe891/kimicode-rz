@@ -767,9 +767,10 @@ describe('context fold across compaction', () => {
       ...assistantStep('s3', 'a3'),
     ];
     const live = foldLive(records);
-    expect(live).toHaveLength(6);
-    expect(live[2]!.origin).toEqual({ kind: 'compaction_summary' });
-    expect(live[3]!.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
+    expect(live).toHaveLength(5);
+    expect(live[0]!.origin).toEqual({ kind: 'injection', variant: 'compaction_elision' });
+    expect(live[1]!.origin).toEqual({ kind: 'compaction_summary' });
+    expect(live[2]!.origin).toEqual({ kind: 'injection', variant: 'compaction_continuation' });
   });
 
   it('settles a frame left open by a failed attempt when compaction lands mid-fold', () => {
