@@ -15,7 +15,7 @@
 
 stdout 与 stderr 合并成一个字符串返回。输出过长时可能被截断。命令以非零码退出时，输出末尾会附带一行 `Command failed with exit code: N`。
 
-不要运行交互式命令，也不要运行可能永不结束的命令。${TIMEOUT_GUIDANCE}前台命令的 `timeout` 默认 ${DEFAULT_TIMEOUT_S} 秒，上限 ${MAX_TIMEOUT_S} 秒。
+不要运行交互式命令，也不要运行可能永不结束的命令。${TIMEOUT_GUIDANCE}
 
 ${BACKGROUND_GUIDANCE}
 
