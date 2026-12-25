@@ -7,6 +7,8 @@ import { OAuthUnauthorizedError, RetryableRefreshError } from '@moonshot-ai/kimi
 import { KIMI_REGION_PROFILES } from '#/features/serviceRegion/profile';
 import { gt, valid } from 'semver';
 
+import { homeRelativePath } from '#/_base/utils/paths';
+
 import { isRemoteOrGitPluginSource } from './source';
 
 export function isMissingMarketplaceTokenError(error: unknown): boolean {
@@ -528,7 +530,7 @@ function parseLocale(value: unknown, id: string): PluginMarketplaceLocale | unde
       throw new TypeError(`Plugin marketplace entry ${id} locale "${key}" must be an object.`);
     }
     locale[key] = {
-      displayName: stringField(block, 'displayName'),
+      displayName: stringField(block, 'displayName') ?? stringField(block, 'name'),
       cliDescription: stringField(block, 'cliDescription'),
       longDescription: stringField(block, 'longDescription'),
       shortDescription: stringField(block, 'shortDescription'),
@@ -569,7 +571,7 @@ function resolveEntrySource(source: string, location: MarketplaceLocation): stri
     return trimmed;
   }
   if (trimmed.startsWith('file://')) return fileURLToPath(trimmed);
-  if (trimmed === '~' || trimmed.startsWith('~/')) {
+  if (homeRelativePath(trimmed, homedir()) !== undefined) {
     return resolveLocalPath(trimmed, '');
   }
   if (isAbsolute(trimmed)) return trimmed;
@@ -580,8 +582,8 @@ function resolveEntrySource(source: string, location: MarketplaceLocation): stri
 }
 
 function resolveLocalPath(input: string, workDir: string): string {
-  if (input === '~') return homedir();
-  if (input.startsWith('~/')) return join(homedir(), input.slice(2));
+  const inHome = homeRelativePath(input, homedir());
+  if (inHome !== undefined) return join(homedir(), inHome);
   return isAbsolute(input) ? input : resolve(workDir, input);
 }
 

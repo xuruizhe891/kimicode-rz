@@ -19,7 +19,6 @@ import {
   renderSystemPromptResult,
   rootDelegationExtras,
   subagentAllowlistFor,
-  systemPromptVars,
   withoutDelegatingTargets,
 } from '#/app/agentProfileCatalog/profile-shared';
 import {
@@ -36,112 +35,23 @@ type RenderlessInputIsNotAssignable = AssertFalse<
   [{ name: string }] extends [AgentProfileInput] ? true : false
 >;
 
-describe('systemPromptVars', () => {
-  it('builds the full variable table from the context', () => {
-    const vars = systemPromptVars(
-      {
-        skills: 'SKILLS',
-        agentsMd: 'AGENTS',
-        cwd: '/work',
-        cwdListing: 'LISTING',
-        osKind: 'macOS',
-        shellName: 'zsh',
-        shellPath: '/bin/zsh',
-        additionalDirsInfo: '/extra',
-      },
-      { skillActive: true },
-    );
-
-    expect(vars['role_additional']).toBe('');
-    expect(vars['os']).toBe('macOS');
-    expect(vars['windows_notes']).toBe('');
-    expect(vars['shell']).toBe('zsh (`/bin/zsh`)');
-    expect(vars['cwd']).toBe('/work');
-    expect(vars['cwd_listing']).toBe('LISTING');
-    expect(vars['agents_md']).toBe('AGENTS');
-    expect(vars['additional_dirs_info']).toBe('/extra');
-    expect(vars['skills']).toBe('SKILLS');
-    expect(vars['additional_dirs_section']).toContain('## Additional Directories');
-    expect(vars['additional_dirs_section']).toContain('/extra');
-    expect(vars['skills_section']).toContain('# Skills');
-    expect(vars['skills_section']).toContain('SKILLS');
-  });
-
-  it('renders missing context fields as empty strings', () => {
-    const vars = systemPromptVars({}, { skillActive: true });
-
-    expect(vars['cwd']).toBe('');
-    expect(vars['cwd_listing']).toBe('');
-    expect(vars['shell']).toBe('');
-    expect(vars['agents_md']).toBe('');
-    expect(vars['additional_dirs_info']).toBe('');
-    expect(vars['additional_dirs_section']).toBe('');
-    expect(vars['skills']).toBe('');
-    expect(vars['skills_section']).toBe('');
-    expect(vars['windows_notes']).toBe('');
-    expect(vars['role_additional']).toBe('');
-  });
-
-  it('keeps skills and the skills section when the Skill tool is off', () => {
-    const vars = systemPromptVars({ skills: 'SKILLS' }, { skillActive: false });
-
-    expect(vars['skills']).toBe('SKILLS');
-    expect(vars['skills_section']).toContain('# Skills');
-    expect(vars['skills_section']).toContain('SKILLS');
-    expect(vars['skills_section']).toContain('使用用户主动发起的 skill 命令');
-    expect(vars['skills_section']).not.toContain('再用 `Skill` 工具调用它');
-  });
-
-  it('does not use context skillActive to hide the listing', () => {
-    const vars = systemPromptVars({ skills: 'SKILLS', skillActive: false }, { skillActive: true });
-
-    expect(vars['skills']).toBe('SKILLS');
-  });
-
-  it('composes Windows notes only on Windows', () => {
-    expect(
-      systemPromptVars({ osKind: 'Windows' }, { skillActive: true })['windows_notes'],
-    ).toContain('重要：你运行在 Windows 上');
-    expect(systemPromptVars({ osKind: 'macOS' }, { skillActive: true })['windows_notes']).toBe('');
-  });
-
-  it('composes the plugin instructions section only when sections exist', () => {
-    const vars = systemPromptVars({ pluginSections: 'PLUGIN_A' }, { skillActive: true });
-
-    expect(vars['plugin_sections']).toContain('# Plugin Instructions');
-    expect(vars['plugin_sections']).toContain('PLUGIN_A');
-    expect(systemPromptVars({}, { skillActive: true })['plugin_sections']).toBe('');
-  });
-
-  it('defaults host-identity variables to the CLI text', () => {
-    const vars = systemPromptVars({}, { skillActive: true });
-
-    expect(vars['product_name']).toBe('Kimi Code CLI');
-    expect(vars['reply_rendering']).toBe(DEFAULT_REPLY_RENDERING);
-    expect(vars['reply_style_guide']).toBe(DEFAULT_REPLY_RENDERING);
-  });
-
-  it('lets the context override host-identity variables', () => {
-    const vars = systemPromptVars(
-      { productName: 'Kimi Desktop', replyRendering: 'GUI_RENDERING' },
-      { skillActive: true },
-    );
-
-    expect(vars['product_name']).toBe('Kimi Desktop');
-    expect(vars['reply_rendering']).toBe('GUI_RENDERING');
-    expect(vars['reply_style_guide']).toBe('GUI_RENDERING');
-  });
-});
-
 describe('renderPromptTemplateResult', () => {
-  it('substitutes known variables and keeps unknown placeholders verbatim', () => {
+  it('expands only ${base_prompt} and keeps every other placeholder literal', () => {
+    const context = {
+      cwd: '/work',
+      productName: 'Custom Product',
+      replyRendering: 'CUSTOM REPLY',
+      agentsMd: 'AGENTS',
+      skills: 'SKILLS',
+    };
     const out = renderPromptTemplateResult(
-      'cwd=${cwd} unknown=${nope} bare=$cwd dollar=$${cwd}',
-      { cwd: '/work' },
-      { skillActive: true },
+      'product=${product_name} reply=${reply_rendering} cwd=${cwd} agents=${agents_md} skills=${skills} unknown=${nope} bare=$cwd dollar=$${cwd}',
+      context,
     ).text;
 
-    expect(out).toBe('cwd=/work unknown=${nope} bare=$cwd dollar=$/work');
+    expect(out).toBe(
+      'product=${product_name} reply=${reply_rendering} cwd=${cwd} agents=${agents_md} skills=${skills} unknown=${nope} bare=$cwd dollar=$${cwd}',
+    );
   });
 
   it('resolves ${base_prompt} lazily and only when the template references it', () => {
@@ -154,45 +64,31 @@ describe('renderPromptTemplateResult', () => {
       };
     };
 
-    expect(
-      renderPromptTemplateResult('no base here', {}, { skillActive: true }, basePrompt).text,
-    ).toBe('no base here');
+    expect(renderPromptTemplateResult('no base here', {}, basePrompt).text).toBe('no base here');
     expect(calls).toBe(0);
 
     expect(
-      renderPromptTemplateResult('wrap\n\n${base_prompt}', {}, { skillActive: true }, basePrompt)
-        .text,
-    ).toBe('wrap\n\nBASE');
+      renderPromptTemplateResult('wrap ${cwd}\n\n${base_prompt}', { cwd: '/work' }, basePrompt).text,
+    ).toBe('wrap ${cwd}\n\nBASE');
     expect(calls).toBe(1);
   });
 
   it('keeps ${base_prompt} verbatim when no base prompt is provided', () => {
-    expect(renderPromptTemplateResult('${base_prompt}', {}, { skillActive: true }).text).toBe(
-      '${base_prompt}',
-    );
+    expect(renderPromptTemplateResult('${base_prompt}', {}).text).toBe('${base_prompt}');
   });
 
   it('keeps ${now} verbatim as an unknown placeholder', () => {
-    const result = renderPromptTemplateResult(
-      'date=${now} agents=${agents_md}',
-      { cwd: '/work', agentsMd: 'AGENTS' },
-      { skillActive: true },
-    );
+    const result = renderPromptTemplateResult('date=${now} agents=${agents_md}', { cwd: '/work' });
 
-    expect(result.text).toBe('date=${now} agents=AGENTS');
+    expect(result.text).toBe('date=${now} agents=${agents_md}');
     expect(result.environment).toEqual({ cwd: '/work' });
   });
 
   it('merges environment metadata from a structured base_prompt render', () => {
-    const result = renderPromptTemplateResult(
-      'custom\n\n${base_prompt}',
-      { cwd: '/work' },
-      { skillActive: true },
-      () => ({
-        text: 'BASE',
-        environment: { cwd: '/base' },
-      }),
-    );
+    const result = renderPromptTemplateResult('custom\n\n${base_prompt}', { cwd: '/work' }, () => ({
+      text: 'BASE',
+      environment: { cwd: '/base' },
+    }));
 
     expect(result.text).toBe('custom\n\nBASE');
     expect(result.environment).toEqual({ cwd: '/work' });
@@ -200,123 +96,71 @@ describe('renderPromptTemplateResult', () => {
 });
 
 describe('renderSystemPromptResult', () => {
-  it('places the role text at the role slot and injects context sections', () => {
-    const prompt = renderSystemPromptResult(
-      'ROLE_TEXT',
-      { agentsMd: 'AGENTS', skills: 'SKILLS', cwd: '/work' },
-      { skillActive: true },
-    ).text;
+  it('places the role text at the role slot and renders no runtime context suffix', () => {
+    const runtimeContext = {
+      agentsMd: 'INJECTED_AGENTS_SENTINEL',
+      skills: 'INJECTED_SKILLS_SENTINEL',
+      cwd: '/work/sentinel',
+      cwdListing: 'INJECTED_LISTING_SENTINEL',
+      osKind: 'macOS',
+    };
+    const prompt = renderSystemPromptResult('ROLE_TEXT', runtimeContext, {}).text;
 
     expect(prompt).toContain('ROLE_TEXT');
-    expect(prompt).toContain('AGENTS');
-    expect(prompt).toContain('/work');
-    expect(prompt).toContain('# Project information');
-    expect(prompt).toContain('# Skills');
-    expect(prompt).toContain('SKILLS');
+    expect(prompt).not.toContain('INJECTED_AGENTS_SENTINEL');
+    expect(prompt).not.toContain('INJECTED_SKILLS_SENTINEL');
+    expect(prompt).not.toContain('INJECTED_LISTING_SENTINEL');
+    expect(prompt).not.toContain('/work/sentinel');
+    expect(prompt).not.toContain('# Project information');
+    expect(prompt).not.toContain('# Skills');
+    expect(prompt).not.toContain('# Environment');
+    expect(prompt).not.toContain('The current working directory is');
   });
 
-  it('omits the empty project information section only for read-only profiles', () => {
-    const full = renderSystemPromptResult('', {}, { skillActive: false }).text;
-    const readOnly = renderSystemPromptResult('', {}, { skillActive: false, readOnly: true }).text;
+  it('is byte-identical across different runtime contexts for the same profile and host', () => {
+    const first = renderSystemPromptResult('ROLE', { cwd: '/one' }, {});
+    const second = renderSystemPromptResult(
+      'ROLE',
+      { cwd: '/two', productName: undefined, replyRendering: undefined },
+      {},
+    );
 
-    expect(full).toContain('# Project information');
-    expect(full).toContain('当前适用的 `AGENTS.md` 指令如下：');
-    expect(readOnly).not.toContain('# Project information');
-    expect(readOnly).not.toContain('当前适用的 `AGENTS.md` 指令如下：');
+    expect(first.text).toBe(second.text);
+    expect(first.environment).not.toEqual(second.environment);
   });
 
   it('switches coding and change-work guidance for read-only profiles', () => {
-    const full = renderSystemPromptResult('', {}, { skillActive: false }).text;
-    const readOnly = renderSystemPromptResult('', {}, { skillActive: false, readOnly: true }).text;
+    const full = renderSystemPromptResult('', {}).text;
+    const readOnly = renderSystemPromptResult('', {}, { readOnly: true }).text;
 
-    expect(full).toContain('# 编码');
-    expect(full).toContain('在宣布某项改动完成之前');
-    expect(readOnly).not.toContain('# 编码');
-    expect(readOnly).not.toContain('在宣布某项改动完成之前');
-    expect(readOnly).not.toContain('标准做法受阻时');
-    expect(readOnly).not.toContain('在项目内运行测试或构建之后');
-    expect(readOnly).toContain('# 交付工作');
-    expect(readOnly).toContain('区分已确认的发现与推测');
-    expect(readOnly).toContain('# 上下文管理');
+    expect(full).toContain('# Coding');
+    expect(full).toContain('Before you call a change done');
+    expect(readOnly).not.toContain('# Coding');
+    expect(readOnly).not.toContain('Before you call a change done');
+    expect(readOnly).not.toContain('When the standard way is blocked');
+    expect(readOnly).not.toContain('After you run tests or builds');
+    expect(readOnly).toContain('# Delivering work');
+    expect(readOnly).toContain('distinguish confirmed findings from hypotheses');
+    expect(readOnly).toContain('# Context management');
   });
 
-  it('keeps the AGENTS.md maintenance sentence only for profiles that can change files', () => {
-    const full = renderSystemPromptResult('', { agentsMd: 'AGENTS' }, { skillActive: false }).text;
-    const readOnly = renderSystemPromptResult('', { agentsMd: 'AGENTS' }, { skillActive: false, readOnly: true }).text;
-
-    expect(full).toContain('若你改动了任何由 `AGENTS.md` 描述的内容，同步更新对应的 `AGENTS.md`。');
-    expect(readOnly).not.toContain('若你改动了任何由 `AGENTS.md` 描述的内容');
-    expect(readOnly).toContain('检查该目录是否自带更具体的 `AGENTS.md` 指引。\n');
-    expect(readOnly).toContain('AGENTS');
-  });
-
-  it('includes the skills section when the profile disables the Skill tool', () => {
-    const prompt = renderSystemPromptResult('', { skills: 'SKILLS' }, { skillActive: false }).text;
-
-    expect(prompt).toContain('# Skills');
-    expect(prompt).toContain('SKILLS');
-  });
-
-  it('shows Windows notes only on Windows', () => {
-    expect(
-      renderSystemPromptResult('', { osKind: 'Windows' }, { skillActive: true }).text,
-    ).toContain('重要：你运行在 Windows 上');
-    expect(
-      renderSystemPromptResult('', { osKind: 'macOS' }, { skillActive: true }).text,
-    ).not.toContain('重要：你运行在 Windows 上');
-  });
-
-  it('shows the additional directories section only when directories exist', () => {
-    expect(
-      renderSystemPromptResult('', { additionalDirsInfo: '/extra' }, { skillActive: true }).text,
-    ).toContain('## Additional Directories');
-    expect(renderSystemPromptResult('', {}, { skillActive: true }).text).not.toContain(
-      '## Additional Directories',
-    );
-  });
-
-  it('shows the plugin instructions section only when plugin sections exist', () => {
-    const prompt = renderSystemPromptResult(
-      '',
-      { pluginSections: 'PLUGIN_A' },
-      { skillActive: true },
-    ).text;
-
-    expect(prompt).toContain('# Plugin Instructions');
-    expect(prompt).toContain('PLUGIN_A');
-    expect(renderSystemPromptResult('', {}, { skillActive: true }).text).not.toContain(
-      '# Plugin Instructions',
-    );
-  });
-
-  it('renders the builtin template with no leftover placeholders', () => {
-    const prompt = renderSystemPromptResult(
-      'ROLE_TEXT',
-      {
-        skills: 'SKILLS',
-        agentsMd: 'AGENTS',
-        cwd: '/work',
-        cwdListing: 'LISTING',
-        osKind: 'Windows',
-        shellName: 'cmd',
-        shellPath: 'C:\\cmd.exe',
-        additionalDirsInfo: '/extra',
-      },
-      { skillActive: true },
-    ).text;
+  it('renders the builtin template with no leftover placeholders and trimmed end', () => {
+    const prompt = renderSystemPromptResult('', { cwd: '/work' }).text;
 
     expect(prompt).not.toMatch(/\$\{[A-Za-z_][A-Za-z0-9_]*\}/);
+    expect(prompt).toBe(prompt.trimEnd());
+    expect(prompt).toContain('The current date is disclosed through reminders');
+    expect(prompt).toContain('refuse well-known secret files such as `.env`');
   });
 
   it('renders the host identity from the context, defaulting to the CLI text', () => {
-    const fallback = renderSystemPromptResult('', {}, { skillActive: true }).text;
+    const fallback = renderSystemPromptResult('', {}).text;
     expect(fallback).toContain('Kimi Code CLI');
     expect(fallback).toContain(DEFAULT_REPLY_RENDERING);
 
     const overridden = renderSystemPromptResult(
       '',
       { productName: 'Kimi Desktop', replyRendering: 'GUI_RENDERING' },
-      { skillActive: true },
     ).text;
     expect(overridden).toContain('Kimi Desktop');
     expect(overridden).toContain('GUI_RENDERING');
@@ -325,19 +169,17 @@ describe('renderSystemPromptResult', () => {
 
   it('places the writing rules in the communication section for full and read-only profiles', () => {
     const communicationSection = (prompt: string) =>
-      prompt.slice(prompt.indexOf('# 与使用者沟通'), prompt.indexOf('# 工具使用'));
-    const full = communicationSection(renderSystemPromptResult('', {}, { skillActive: true }).text);
-    const readOnly = communicationSection(
-      renderSystemPromptResult('', {}, { skillActive: true, readOnly: true }).text,
-    );
+      prompt.slice(prompt.indexOf('# Communicating with the user'), prompt.indexOf('# Tool use'));
+    const full = communicationSection(renderSystemPromptResult('', {}).text);
+    const readOnly = communicationSection(renderSystemPromptResult('', {}, { readOnly: true }).text);
 
     for (const section of [full, readOnly]) {
       expect(section).toContain(
-        '在面向使用者的全部回复、进度说明与最终回答中，一律遵循以下规则：\n1. 直接陈述你做了什么',
+        'Follow these rules in all user-facing responses, progress notes and final answers alike:\n1. State what you did',
       );
-      expect(section).toContain('绝不使用防御性的对照句式');
+      expect(section).toContain('NEVER use defensive contrastive framing');
       expect(section).toContain(
-        '只陈述一次，平实而具体。\n\n当你掌握证据表明使用者有误时',
+        'state it once, plainly and specifically.\n\nWhen you have evidence the user is wrong',
       );
     }
   });
@@ -582,20 +424,20 @@ describe('withoutDelegatingTargets', () => {
 
 describe('tool guidance', () => {
   it('keeps the NotifyUser, TodoList, and plan mode guidance out of the system prompt', () => {
-    const text = renderSystemPromptResult('', {}, { skillActive: false }).text;
+    const text = renderSystemPromptResult('', {}).text;
 
     expect(text).not.toContain('NotifyUser');
     expect(text).not.toContain('TodoList');
     expect(text).not.toContain('Plan mode');
-    expect(text).toContain('不要逐一解说每次工具调用。本轮使用者需要的全部内容');
-    expect(text).toContain('只有使用者要求修复时才动手修复。\n\n在宣布某项改动完成之前');
-    expect(text).toMatch(/[^\n]\n\n在最终定稿回复之前/);
+    expect(text).toContain("don't narrate every tool call. Everything the user needs");
+    expect(text).toContain('only if the user asked for a fix.\n\nBefore you call a change done');
+    expect(text).toMatch(/[^\n]\n\nBefore you finalize a reply/);
   });
 
   it('carries the guidance in the tool descriptions', () => {
-    expect(NOTIFY_USER_DESCRIPTION).toContain('主动使用它，让最终用户在你工作期间获知进展');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('作为子代理工作时，只描述你自己的子任务');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('不会自动给上级 agent 发消息');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('Use it proactively to keep the end user informed while you work');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('When working as a subagent, describe only your own subtask');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('does not automatically send a message to your parent agent');
     expect(TODO_LIST_DESCRIPTION).toContain('As soon as a task is finished, mark it `done`, before you start the next one');
     expect(TODO_LIST_DESCRIPTION).toContain('Before you write your final message, make sure the list matches what you actually did');
     expect(EXIT_PLAN_MODE_DESCRIPTION).toContain('only the user can turn on');
@@ -603,61 +445,24 @@ describe('tool guidance', () => {
     expect(EXIT_PLAN_MODE_DESCRIPTION).toContain('wait for their go-ahead before changing code');
     expect(EXIT_PLAN_MODE_DESCRIPTION).not.toContain('EnterPlanMode');
   });
-
-  it('renders the retired guidance variables as empty strings for custom templates', () => {
-    const vars = systemPromptVars({}, { skillActive: false });
-
-    expect(vars['notify_user_guidance']).toBe('');
-    expect(vars['todo_list_guidance']).toBe('');
-  });
 });
 
-describe('built-in instructions and runtime context', () => {
-  const context: AgentProfileContext = { cwd: '/work', osKind: 'Linux', cwdListing: 'a.ts' };
+describe('builtin system prompt text', () => {
+  it('returns builtinInstructions trimmed without appending runtime context', () => {
+    const rendered = renderSystemPromptResult(
+      '',
+      { cwd: '/work' },
+      { builtinInstructions: 'You are ${product_name} at ${cwd}.\n\n' },
+    );
 
-  it('joins the built-in instructions and the runtime context with one blank line', () => {
-    const text = renderSystemPromptResult('', context, { skillActive: false }).text;
-
-    expect(text).toContain('不要猜测。\n\n# 运行环境\n\n你运行在 **Linux** 上');
+    expect(rendered.text).toBe('You are ${product_name} at ${cwd}.');
+    expect(rendered.builtinInstructionsApplied).toBe(true);
   });
 
-  it('uses supplied built-in instructions verbatim ahead of the local runtime context', () => {
-    const local = renderSystemPromptResult('', context, { skillActive: false }).text;
-    const runtimeContext = local.slice(local.indexOf('# 运行环境\n'));
-
-    const rendered = renderSystemPromptResult('', context, {
-      skillActive: false,
-      builtinInstructions: 'You are ${product_name} at ${cwd}.\n\n',
-    });
-
-    expect(rendered.text).toBe(`You are \${product_name} at \${cwd}.\n\n${runtimeContext}`);
-  });
-
-  it('keeps the host reply rendering in the runtime context and the writing style in the built-in instructions', () => {
-    const { text } = renderSystemPromptResult(
-      '',
-      { ...context, replyRendering: 'GUI_RENDERING' },
-      { skillActive: false },
-    );
-    const split = text.indexOf('# 运行环境\n');
-    const builtinInstructions = text.slice(0, split);
-    const runtimeContext = text.slice(split);
-
-    expect(runtimeContext).toContain(
-      '执行命令',
-    );
-    expect(runtimeContext).toContain('GUI_RENDERING\n\n当前日期');
-    expect(builtinInstructions).not.toContain('GUI_RENDERING');
-    expect(builtinInstructions).toContain(
-      '除非使用者先用 emoji 或明确要求，否则不要使用 emoji。',
-    );
-
-    const cloud = renderSystemPromptResult(
-      '',
-      { ...context, replyRendering: 'GUI_RENDERING' },
-      { skillActive: false, builtinInstructions: 'cloud' },
-    );
-    expect(cloud.text).toContain('GUI_RENDERING');
+  it('keeps reply_rendering in the builtin template for non-cloud profiles', () => {
+    const { text } = renderSystemPromptResult('', { replyRendering: 'GUI_RENDERING' });
+    expect(text).toContain('GUI_RENDERING');
+    expect(text).not.toContain('# Environment');
   });
 });
 
@@ -676,71 +481,23 @@ describe('organization instructions', () => {
     expect(renderOrganizationInstructions(' \n ')).toBe('');
   });
 
-  it('places organization instructions before project and skill context', () => {
-    const prompt = renderSystemPromptResult('', {
-      organizationInstructions: 'ORGANIZATION',
-      agentsMd: 'PROJECT',
-      skills: 'SKILL',
-    }, { skillActive: true }).text;
-
-    expect(prompt.indexOf(ORGANIZATION_INSTRUCTIONS_HINT)).toBeGreaterThan(-1);
-    expect(prompt.indexOf(ORGANIZATION_INSTRUCTIONS_HINT)).toBeLessThan(prompt.indexOf('PROJECT'));
-    expect(prompt.indexOf(ORGANIZATION_INSTRUCTIONS_HINT)).toBeLessThan(prompt.indexOf('SKILL'));
-  });
-
-  it('injects organization instructions once into a fully custom profile', () => {
-    const profile = normalizeAgentProfile({
+  it('appends organization instructions to rendered and custom system prompts', () => {
+    const custom = normalizeAgentProfile({
       name: 'custom-organization',
       systemPrompt: () => 'CUSTOM',
     });
-
-    const prompt = renderAgentProfilePrompt(profile, {
-      organizationInstructions: 'ORGANIZATION',
-    }).text;
-
-    expect(prompt.split(ORGANIZATION_INSTRUCTIONS_HINT)).toHaveLength(2);
-    expect(prompt).toContain('CUSTOM');
-  });
-
-  it('does not let an unrelated organization tag suppress the managed block', () => {
-    const profile = normalizeAgentProfile({
-      name: 'custom-organization-tag',
-      systemPrompt: () => '<organizationInstructions>CUSTOM</organizationInstructions>',
+    const builtin = normalizeAgentProfile({
+      name: 'builtin-organization',
+      renderSystemPrompt: (ctx) => renderSystemPromptResult('', ctx),
     });
+    const context = { cwd: '/work', organizationInstructions: 'MANAGED' };
 
-    const prompt = renderAgentProfilePrompt(profile, {
-      organizationInstructions: 'MANAGED',
-    }).text;
-
-    expect(prompt).toContain(ORGANIZATION_INSTRUCTIONS_HINT);
-    expect(prompt).toContain('MANAGED');
-  });
-
-  it('does not duplicate organization instructions inherited through base_prompt', () => {
-    const custom = normalizeAgentProfile({
-      name: 'custom-base-organization',
-      renderSystemPrompt: (context) => renderPromptTemplateResult(
-        'CUSTOM\n\n${base_prompt}',
-        context,
-        { skillActive: true },
-        (baseContext) => renderSystemPromptResult('', baseContext, { skillActive: true }),
-      ),
-    });
-
-    const prompt = renderAgentProfilePrompt(custom, {
-      organizationInstructions: 'ORGANIZATION',
-      agentsMd: 'PROJECT',
-    }).text;
-
-    expect(prompt.split(ORGANIZATION_INSTRUCTIONS_HINT)).toHaveLength(2);
-  });
-
-  it('does not recursively expand placeholders in organization text', () => {
-    const prompt = renderSystemPromptResult('', {
-      cwd: '/work',
-      organizationInstructions: 'Keep ${cwd} literal',
-    }, { skillActive: true }).text;
-
-    expect(prompt).toContain('Keep ${cwd} literal');
+    for (const profile of [custom, builtin]) {
+      const prompt = renderAgentProfilePrompt(profile, context).text;
+      expect(prompt).toContain(ORGANIZATION_INSTRUCTIONS_HINT);
+      expect(prompt).toContain('MANAGED');
+      expect(prompt.endsWith('</organizationInstructions>')).toBe(true);
+      expect(prompt.indexOf('MANAGED')).toBeGreaterThan(0);
+    }
   });
 });

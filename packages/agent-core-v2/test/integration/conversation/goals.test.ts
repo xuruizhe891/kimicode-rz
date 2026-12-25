@@ -99,7 +99,7 @@ it('a goal keeps the model working turn after turn until it says the goal is com
   );
 
   expect(asked()).toEqual([['Go on.'], ['continue'], ['continue'], []]);
-  expect(model().requests('main')[1]!.userTextsSinceReply.join('\n')).toContain('在该轮内调用 TaskOutput 并传入正的 timeout');
+  expect(model().requests('main')[1]!.userTextsSinceReply.join('\n')).toContain('call TaskOutput with a positive timeout to wait for them inside this turn');
   expect(results()).toEqual([expect.stringMatching(/^Goal completed successfully\.\nWorked 3 turns over .*, using 18 tokens\./)]);
   expect(goal()).toBeNull();
   expect(told().map(({ snapshot, change }) => [snapshot && [snapshot.status, snapshot.turnsUsed, snapshot.tokensUsed], change])).toEqual([

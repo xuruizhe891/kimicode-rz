@@ -9639,7 +9639,7 @@ max_context_size = 262144
         expect(driver!.state.appState.streamingPhase).not.toBe('idle');
       });
       expect(firstLiveRequest.remindersSinceReply.join('\n')).toContain(
-        '若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。',
+        'If the user does ask you to work on it, call UpdateGoal with `active` before resuming goal-driven work.',
       );
       expect(driver.state.appState.goal?.status).toBe('blocked');
 
@@ -14669,6 +14669,33 @@ max_context_size = 262144
     await vi.waitFor(() => {
       expect(session.installPlugin).toHaveBeenCalledWith({
         source: resolve('/tmp/proj-a', './plugins/kimi-datasource'),
+        grantPermissions: true,
+      });
+    });
+  });
+
+  it('installs a plugin from a Windows home path', async () => {
+    const home = 'C:\\Users\\me';
+    vi.stubEnv('HOME', home);
+    vi.stubEnv('USERPROFILE', home);
+    const session = makeSession();
+    const { driver } = await makeDriver(session);
+
+    driver.handleUserInput('/plugins install ~\\plugins\\demo');
+
+    await vi.waitFor(() => {
+      expect(driver.state.editorContainer.children[0]).toBeInstanceOf(
+        PluginInstallTrustConfirmComponent,
+      );
+    });
+    const confirm = driver.state.editorContainer.children[0] as PluginInstallTrustConfirmComponent;
+    confirm.handleInput('\u001B[B');
+    confirm.handleInput('\r');
+
+    await vi.waitFor(() => {
+      expect(session.installPlugin).toHaveBeenCalledWith({
+        source: join(home, 'plugins\\demo'),
+        grantPermissions: true,
       });
     });
   });

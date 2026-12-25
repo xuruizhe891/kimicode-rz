@@ -8,7 +8,7 @@ export function renderFrontmatter(fields: Readonly<Record<string, string | undef
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined) continue;
     if (/[\r\n]/.test(value)) {
-      throw new Error(`frontmatter 中 "${key}" 的值必须是单行`);
+      throw new Error(`frontmatter value for "${key}" must be single-line`);
     }
     lines.push(`${key}: ${value}`);
   }

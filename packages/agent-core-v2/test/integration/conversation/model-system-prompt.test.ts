@@ -9,6 +9,7 @@ const CLOUD_INSTRUCTIONS = 'You are tuned for this model in the cloud.';
 
 const test = base.extend<TestkitAgentFixtures>(
   testkitAgentFixtures(
+    { enableSpContextReminders: true },
     appService(IModelSystemPromptService, {
       _serviceBrand: undefined,
       resolveForModel: async () => ({ systemPrompt: CLOUD_INSTRUCTIONS, configVersion: 1 }),
@@ -21,7 +22,7 @@ const completed = expect.objectContaining({ event: 'turn.ended', args: expect.ob
 test('sends the cloud built-in instructions ahead of the local runtime context for the main agent and keeps subagents local', async ({ agent, model }) => {
   await agent.rpc.setModel({ model: MOCK_PROVIDER.model });
   model.script(
-    subagent({ prompt: 'Inspect the workspace.', description: 'scout', subagent_type: 'coder' }),
+    subagent({ prompt: 'Inspect the workspace.', description: 'scout', subagent_type: 'explore' }),
     say('Done.'),
   );
   model.lane('subagent').script(say('Nothing unusual.'));
@@ -29,12 +30,14 @@ test('sends the cloud built-in instructions ahead of the local runtime context f
   await agent.rpc.prompt({ input: [{ type: 'text', text: 'Inspect the workspace.' }] });
   expect(await agent.untilTurnEnd()).toContainEqual(completed);
 
-  const mainSystem = model.requests('main')[0]!.view.system;
-  expect(mainSystem.startsWith(`${CLOUD_INSTRUCTIONS}\n\n# 运行环境\n`)).toBe(true);
-  expect(mainSystem).toContain('当前工作目录的目录列表如下：');
-  expect(mainSystem).not.toContain('# 工具使用');
+  const mainRequest = model.requests('main')[0]!;
+  const mainSystem = mainRequest.view.system;
+  expect(mainSystem.trim()).toBe(CLOUD_INSTRUCTIONS);
+  expect(mainSystem).not.toContain('The directory listing of current working directory is:');
+  expect(mainRequest.texts('user').join('\n')).toContain('The directory listing of current working directory is:');
+  expect(mainSystem).not.toContain('# Tool use');
 
   const exploreSystem = model.requests('subagent')[0]!.view.system;
   expect(exploreSystem).not.toContain(CLOUD_INSTRUCTIONS);
-  expect(exploreSystem).toContain('# 工具使用');
+  expect(exploreSystem).toContain('# Tool use');
 });

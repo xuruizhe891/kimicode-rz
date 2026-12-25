@@ -1,9 +1,3 @@
-从指定 URL 抓取内容。需要读取某个具体网页时使用本工具。
+Fetch content from a URL. The content is returned either as the main text extracted from the page, or as the full response body verbatim; a note at the top of the result states which of the two you received, so you can judge how complete it is. Use this when you need to read a specific web page.
 
-返回的内容有两种形态：一是页面提取出的正文，二是完整的原始响应体。结果顶部会注明拿到的是哪一种，用来判断内容的完整程度。
-
-只支持格式完整的公网 `http` 与 `https` 地址。其他协议、私有地址、回环地址都不会被抓取。
-
-页面非常大时可能被截断，也可能被拒绝。
-
-抓取不携带目标站点的登录态，也不携带会话。位于登录之后的页面（例如私有仓库、内部面板）会返回登录页或错误页，而不是真实内容。拿回来的文本如果像通用的落地页或登录页，应视为登录墙，不要当成答案。这种情况改用带凭证的路径获取内容，例如经过认证的 CLI 或 MCP 工具。
+Only fully-formed public `http`/`https` URLs are supported; other schemes and private or loopback addresses are not fetched. Very large pages may be truncated or refused. The fetch carries no login or session for the target site, so pages behind authentication (private repositories, internal dashboards) return a login page or an error instead of the real content — if the text you get back looks like a generic landing or sign-in page, treat that as the login wall, not the answer, and reach the content through a credentialed route (an authenticated CLI or MCP tool) instead.

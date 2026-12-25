@@ -1,1 +1,1 @@
-Plan 模式仍在生效（完整指令见前文）。保持只读，并等待宿主提供计划文件路径后再调用 ExitPlanMode。结束规划轮次时，对尚未解决的偏好问题在回复里提出澄清问题，或调用 ExitPlanMode 请求批准；其他问题用文本作答。绝不请求批准计划。
+Plan mode still active (see full instructions earlier). Stay read-only and wait for the host to provide a plan file path before calling ExitPlanMode. End planning turns with AskUserQuestion for unresolved preferences or ExitPlanMode for approval; answer other questions in text. Never ask for plan approval in text or AskUserQuestion.
