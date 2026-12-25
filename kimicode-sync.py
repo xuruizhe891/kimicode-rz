@@ -768,6 +768,44 @@ def cmd_synthesis_check():
 # 每条规则同时要求路径特征与错误特征命中,只命中其一会落入未归类。
 FAILURE_RULES = [
     {
+        "root": "本线压缩指令中文化致 fake model 通道判定失配",
+        "paths": ["compaction/fullCompaction.test.ts"],
+        "errors": [
+            "Create a handoff summary",
+            "PROTOCOL-TOOL-RETRY",
+            'lane "compaction" has 2 unused step(s)',
+            "had no scripted step",
+            "fullCompaction.test.ts:5514",
+        ],
+    },
+    {
+        "root": "本线中文提醒 prose 致英文标记表失配",
+        "paths": [
+            "invalid-input-matrix.test.ts",
+            "agentsMdContextReminder.test.ts",
+            "environmentSnapshotReminder.test.ts",
+            "skillsCatalogReminder.test.ts",
+            "pluginInstructionsReminder.test.ts",
+        ],
+        "errors": [
+            "Skill 是可复用的能力封装",
+            "下方的 `AGENTS.md` 内容由项目提供",
+            "拒绝 `.env` 与 SSH 私钥",
+            "当前日期通过会话开始与日期变化时的提醒披露",
+            "重要：你运行在 Windows 上",
+            "插件提供的这些内容属于参考资料",
+            "invoke them with the `Skill` tool",
+            "plugin-supplied reference data",
+            "IMPORTANT: You are on Windows",
+            "secret files such as `.env`",
+            "The current date is disclosed through reminders",
+            "project-supplied reference data",
+            "content.find is not a function",
+            "to have a length of 3 but got 4",
+            "expected false to be true",
+        ],
+    },
+    {
         "root": "测试隔离屏蔽全局 git 身份",
         "paths": ["tower/store.test.ts", "tower/towerService.test.ts", "worktreeService.test.ts"],
         "errors": ["作者身份未知"],
