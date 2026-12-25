@@ -257,6 +257,8 @@
 | 本线中文标题 | 断言英文特征串，如 `'Available skills'`，实得为中文 | 不改测试，同零定制面原则，登记为已知失败 |
 | 本线 tower 守卫拦截危险命令样例 | 失败位于 `toolApproval/toolPermissions.test.ts`，实得错误含「不允许对 tower 协议路径执行」；本线 `bashGuard` 在审批前拦截 `rm -rf /`（根路径是 tower 根目录的祖先） | 登记为已知失败，不改守卫（拦截属有意保护），不改测试 |
 | 本线中文化致上游新增测试失配 | 上游新增 `modelSystemPrompt.test.ts`、`model-system-prompt.test.ts`、`turn-failure.test.ts` 断言 `# Environment`、`You are Kimi Code CLI`、`Plan mode is active` 等英文串，本线对应为中文 | 按第四节「零至二次」档改断言为本线中文实得值，并记入英文串对照表 |
+| 本线中文提醒 prose 致英文标记表失配 | 上游 `invalid-input-matrix.test.ts` 以 `AMBIENT_REMINDER_MARKERS` 英文串过滤环境提醒，本线 Skills、AGENTS.md、插件、环境快照提醒已中文化，标记不命中致过滤失效；四件提醒测试直接断言英文 prose 亦属此类 | 按第四节「零至二次」档：标记表补中文串，断言改中文实得值；2026-12-25 第 51 轮实测 11 条，改后 5 文件 55 条全过 |
+| 本线压缩指令中文化致 fake model 通道判定失配 | `fullCompaction.test.ts` 以消息文本含 `Create a handoff summary for the` 判定压缩通道，本线 `compaction-instruction.md` 全中文致压缩请求被路由到主通道，报 `lane "compaction" has 2 unused step(s)` 与 `had no scripted step` | 按第四节「零至二次」档改特征串为本线首句 `本次对话即将被压缩`，与该文件既有适配一致；2026-12-25 第 51 轮实测 4 条，改后 8 条全过 |
 | i18n 选中文 | 断言匹配固定英文文案，实得为中文资源 | 登记为已知失败 |
 | locale，git 输出中文 | 断言英文串，如 `/already exists/`，本机 git 输出中文 | 登记为环境差异，见第二节第二条 |
 | `KIMI_CODE_NO_AUTO_UPDATE` | 更新用例全红，`env -u` 后全过 | 跑测试去掉该变量，见第二节第四条 |

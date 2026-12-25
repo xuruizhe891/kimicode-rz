@@ -2851,6 +2851,8 @@
 
 8. 出包记录：待本轮出包后补记；私有仓 CI 通道本轮未触发。
 
+【2026-12-25 期后注记（出包轮全量回归发现之测试适配）】第二轮全量回归（`/tmp/20261225-93-全量回归-3.txt`，`Tests 126 failed | 47266 passed`）与第一批二跑（`/tmp/20261225-63-全量回归-2.txt`，111 条唯一用例）做集合差，只在第三轮出现 15 条，分三组，根因均为上游本轮新增用例与本线中文化不适配，按参照手册第四节「零至二次」档改断言：其一，`packages/klient/test/invalid-input-matrix.test.ts` 6 条——上游 `ee50c0ff92`（#6909）以 `AMBIENT_REMINDER_MARKERS` 英文串过滤环境提醒，本线 Skills 提醒已中文化且经 #7016 注入 wire，标记不命中致过滤失效，标记表补 `Skill 是可复用的能力封装`；其二，四件提醒测试 5 条——`agentsMdContextReminder.test.ts` 第 78 行、`environmentSnapshotReminder.test.ts` 第 104、105、133 行、`skillsCatalogReminder.test.ts` 第 86 行、`pluginInstructionsReminder.test.ts` 第 94 行，英文断言改本线中文实得值（上游 #7016、#7100、#7119）；其三，`packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` 4 条——上游 `14af8d0c8b`（#7067）新增退化摘要用例以消息文本含 `Create a handoff summary for the` 判定压缩通道，本线压缩指令全中文致压缩请求被路由到主通道，`roleOf` 特征串改本线首句 `本次对话即将被压缩`，与该文件第 5311 行既有适配一致。验证：5 文件定向 `Test Files 5 passed (5)`、`Tests 55 passed (55)`（`/tmp/20261225-102-定向重跑.txt`）；退化摘要用例 `Tests 8 passed | 156 skipped (164)`（`/tmp/20261225-103-degenerate.txt`）；`pnpm lint` 退出 0（26 项检查，`/tmp/20261225-110-lint.txt`）。归因脚本新增两条根因规则（「本线中文提醒 prose 致英文标记表失配」「本线压缩指令中文化致 fake model 通道判定失配」），第三轮日志重跑归因 125 条全部归类、未归类 0（`/tmp/20261225-109-归因-3终2.txt`）；参照手册 6.2 同步加两行。
+
 ---
 
 ---
