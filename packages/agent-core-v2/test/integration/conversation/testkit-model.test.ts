@@ -194,7 +194,7 @@ test('omits the workspace directory listing from model requests', async ({ model
     const requests = model.requests('main');
     expect(requests).toHaveLength(1);
     const userText = requests[0]!.texts('user').join('\n');
-    expect(userText).toContain(`The current working directory is \`${home.workspace}\`.`);
+    expect(userText).toContain(`当前工作目录为 \`${home.workspace}\`。`);
     expect(userText).not.toContain('The directory listing of current working directory is:');
   } finally {
     try {

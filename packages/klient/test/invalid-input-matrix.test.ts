@@ -211,6 +211,7 @@ const AMBIENT_REMINDER_MARKERS = [
   'Skill 是可复用的能力封装',
   'These skill listing supersedes any earlier',
   'You are running on **',
+  '当前运行在 **',
   'These organization instructions are current and supersede',
   'These plugin instructions are current and supersede',
 ];

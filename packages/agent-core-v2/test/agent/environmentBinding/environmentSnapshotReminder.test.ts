@@ -85,22 +85,22 @@ describe('environment_snapshot reminder', () => {
     const texts = reminderTexts(ctx, 'environment_snapshot');
     expect(texts).toHaveLength(1);
     expect(texts[0]).toContain('<system-reminder>');
-    expect(texts[0]).toContain('You are running on **Linux**; the Bash tool executes commands using **bash (`/bin/bash`)**.');
-    expect(texts[0]).toContain(`The current working directory is \`${resolve(workDir)}\`.`);
+    expect(texts[0]).toContain('当前运行在 **Linux**，Bash 工具通过 **bash (`/bin/bash`)** 执行命令。');
+    expect(texts[0]).toContain(`当前工作目录为 \`${resolve(workDir)}\`。`);
     expect(texts[0]).not.toContain('The directory listing of current working directory is:');
     expect(texts[0]).not.toContain('src/');
     expect(texts[0]).not.toContain('index.ts');
     expect(texts[0]).not.toContain('package.json');
     expect(texts[0]).not.toContain('.DS_Store');
-    expect(texts[0]).toContain('## Additional Directories');
+    expect(texts[0]).toContain('## 附加目录');
     expect(texts[0]).toContain(`### ${resolve(extraDir)}`);
     expect(texts[0]).toContain('extra.txt');
 
     const sp = loop.getSystemPrompt();
-    expect(sp).not.toContain('# Environment');
+    expect(sp).not.toContain('# 运行环境');
     expect(sp).not.toContain(resolve(workDir));
     expect(sp).not.toContain('src/');
-    expect(sp).not.toContain('## Additional Directories');
+    expect(sp).not.toContain('## 附加目录');
     expect(sp).toContain('拒绝 `.env` 与 SSH 私钥这类众所周知的机密文件');
     expect(sp).toContain('当前日期通过会话开始与日期变化时的提醒披露');
 
@@ -154,7 +154,7 @@ describe('environment_snapshot reminder', () => {
 
     await runReminderTurn(ctx, model());
     expect(reminderTexts(ctx, 'environment_snapshot')).toHaveLength(1);
-    expect(reminderTexts(ctx, 'environment_snapshot')[0]).not.toContain('Additional Directories');
+    expect(reminderTexts(ctx, 'environment_snapshot')[0]).not.toContain('## 附加目录');
 
     await writeFile(join(extraDir, 'new-extra.txt'), 'x', 'utf-8');
     dirs.push(extraDir);
@@ -189,7 +189,7 @@ describe('environment_snapshot reminder', () => {
     await runReminderTurn(ctx, model());
     const texts = reminderTexts(ctx, 'environment_snapshot');
     expect(texts).toHaveLength(1);
-    expect(texts[0]).toContain(`The current working directory is \`${resolve(workDir)}\`.`);
+    expect(texts[0]).toContain(`当前工作目录为 \`${resolve(workDir)}\`。`);
     expect(texts[0]).not.toContain('The directory listing of current working directory is:');
     expect(texts[0]).not.toContain('a.txt');
 

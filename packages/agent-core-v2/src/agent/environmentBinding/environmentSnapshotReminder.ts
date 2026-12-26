@@ -99,12 +99,12 @@ export class AgentEnvironmentSnapshotReminderService
       const host = view.host;
       const shell = host.shellName.length > 0 ? `${host.shellName} (\`${host.shellPath}\`)` : '';
       const sections: string[] = [
-        '# Environment',
+        '# 运行环境',
         '',
-        `You are running on **${host.osKind}**; the Bash tool executes commands using **${shell}**.`,
+        `当前运行在 **${host.osKind}**，Bash 工具通过 **${shell}** 执行命令。`,
       ];
       if (host.osKind === 'Windows') sections.push('', WINDOWS_NOTES);
-      sections.push('', `The current working directory is \`${view.workDir}\`.`);
+      sections.push('', `当前工作目录为 \`${view.workDir}\`。`);
 
       if (fsAvailable && lease.environment.fs !== undefined && view.additionalDirs.length > 0) {
         const deps = { fs: lease.environment.fs, homeDir: host.homeDir };
@@ -113,7 +113,7 @@ export class AgentEnvironmentSnapshotReminderService
         if (additionalDirsInfo.length > 0) {
           sections.push(
             '',
-            '## Additional Directories',
+            '## 附加目录',
             '',
             ADDITIONAL_DIRS_SECTION_PROSE,
             '',
@@ -126,6 +126,6 @@ export class AgentEnvironmentSnapshotReminderService
       lease.dispose();
     }
 
-    return `${content}\n\nThis environment snapshot supersedes any earlier environment, working directory, or directory listing information.`;
+    return `${content}\n\n以上环境快照取代此前所有关于运行环境、工作目录与附加目录的信息。`;
   }
 }
