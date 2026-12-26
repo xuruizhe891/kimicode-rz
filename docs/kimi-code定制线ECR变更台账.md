@@ -2873,7 +2873,7 @@
    4. 唯一新增失败 `packages/kap-server/test/pluginDynamicProvidersAndAcp.test.ts` 经独立诊断查明为上游自身重试退避与用例 15 秒等待窗口不匹配（详见第 5 项与参照手册 6.2 新行）。该测试与相关实现文件均与 `origin/main` blob 相同，按定制面最小化原则不改测试断言，也不改上游引擎重试机制，登记为已知失败并补归因规则。
    5. 本轮交集仅 6 件、D 件 0 件，未达手册 3.1 的三十件分批阈值，按使用者指令一次合入全量 43 笔。
 
-4. 实施提交：上游树提交 `d93b89840c47dc3578312523d66debd11b63888c`（上游树 `357ee768e47e0b56b603303b0b44fecdec231b37` 等于 `b097f5bf81` 之树）、ECR 层提交 `2a74c917866e2948662112b69805ada2ed7b38d8`（ECR 树 `e1b8cd95407fb260cadf065589d5d3d2235f431b`）。归因规则补充与登记文档提交另按 `fix:`、`docs:` 分笔，hash 见期后注记或本字段后续回填。
+4. 实施提交：上游树提交 `d93b89840c47dc3578312523d66debd11b63888c`（上游树 `357ee768e47e0b56b603303b0b44fecdec231b37` 等于 `b097f5bf81` 之树）、ECR 层提交 `2a74c917866e2948662112b69805ada2ed7b38d8`（ECR 树 `e1b8cd95407fb260cadf065589d5d3d2235f431b`）。归因规则补充提交 `1acd6041c5`（`fix:`）与台账及根因表登记提交 `09a1945952`（`docs:`）于其后分笔落定。
 
 5. 验证证据出处（2026-12-26 当次）：
    - 前置与备份：分支 `rz-custom`、工作区干净、`merge-base --all` 仅一行 `bb922e4983`、`auto_install = false`、`KIMI_CODE_NO_AUTO_UPDATE=1`、外置盘挂载正常；备份 `kimicode-repo-auto-20261226-141732.tar` 输出 `verify_tar=ok`。
@@ -2891,9 +2891,9 @@
 
 7. 状态：done。
 
-8. 出包记录：`tmp/ai-sessions/20261226-01-出包记录.md`（构建与校验完成后回填产物实测值；本机通道进行中，私有仓 CI 通道本轮未触发）。
+8. 出包记录：`tmp/ai-sessions/20261226-01-出包记录.md`（七节齐全）。本机通道已触发，产物 `kimi-code-linux-x64.zip` 69377852 字节、sha256 `dd62c85380b293cc8d90c57864be87067e580086735daab4dbf31550a8c81ccb`；私有仓 CI 通道本轮未触发。
 
-【2026-12-26 期后注记（归因规则补充与上游已知失败登记）】本轮唯一新增失败为上游 `pluginDynamicProvidersAndAcp.test.ts` 的 `guards dynamic HTTP provider redirects...` 用例 15000ms 超时，根因与证据见第 3.4 与第 5 项；按参照手册 6.2 归类纪律补根因「上游跳转守卫错误重试超测试等待窗口」一行，`kimicode-sync.py` 的 `FAILURE_RULES` 首部补对应规则（路径限定 `pluginDynamicProvidersAndAcp.test.ts`）。补后两轮全量日志归因均为已知根因 111、未归类 0。相关提交 hash 于文档登记提交完成后记录于本条期后注记。
+【2026-12-26 期后注记（归因规则补充与上游已知失败登记）】本轮唯一新增失败为上游 `pluginDynamicProvidersAndAcp.test.ts` 的 `guards dynamic HTTP provider redirects...` 用例 15000ms 超时，根因与证据见第 3.4 与第 5 项；按参照手册 6.2 归类纪律补根因「上游跳转守卫错误重试超测试等待窗口」一行，`kimicode-sync.py` 的 `FAILURE_RULES` 首部补对应规则（路径限定 `pluginDynamicProvidersAndAcp.test.ts`）。补后两轮全量日志归因均为已知根因 111、未归类 0。归因规则提交 `1acd6041c5`（`fix: 失败归类脚本补一条上游跳转守卫重试根因规则(ECR-2612-036)`），台账与根因表登记提交 `09a1945952`（`docs: 第 52 轮同步台账登记与根因表维护(ECR-2612-036)`）。
 
 ---
 
