@@ -28,7 +28,7 @@ interface GoalReminderDisclosure {
 }
 
 export const GOAL_TASK_OUTPUT_GUIDANCE =
-  '若你在等待后台子代理或 bash 任务完成，在该轮内调用 TaskOutput 并传入正的 timeout 等待它们，而不是结束该轮；结束该轮只会让你被反复重新调用。也可以利用等待时间做有价值的并行工作。无论采用哪种做法，都要保证每一个目标轮次都有产出。';
+  'If you are waiting for background sub-agents or bash tasks to finish, call TaskOutput with a positive timeout to wait for them inside this turn instead of ending the turn; ending the turn just gets you re-invoked again and again. You can also use the waiting time to do useful parallel work. Either way, make sure every goal turn is productive.';
 
 export class GoalInjection extends Service {
   constructor(
@@ -94,9 +94,9 @@ function needsFullGoalReminder(
 }
 
 const BUDGET_GUIDANCE_NEARING =
-  '预算提示：你的预算接近用尽。向目标收敛，不要开始新的自选工作。';
+  'Budget guidance: you are nearing a budget. Converge on the objective and avoid starting new discretionary work.';
 const BUDGET_GUIDANCE_WITHIN =
-  '预算提示：你的预算仍在范围内。向目标稳步、专注地推进。';
+  'Budget guidance: you are within budget. Make steady, focused progress toward the objective.';
 
 function buildGoalReminder(goal: GoalSnapshot, taskOutputEnabled: boolean, full: boolean): string {
   if (goal.status === 'blocked') {
@@ -118,8 +118,8 @@ function buildGoalReminder(goal: GoalSnapshot, taskOutputEnabled: boolean, full:
     objective: escapeUntrustedText(goal.objective),
     completion_criterion_block: completionCriterionBlock(goal),
     status: goal.status,
-    progress: `${goal.turnsUsed} 个延续轮次，${goal.tokensUsed} 个 token，已耗时 ${formatElapsed(goal.wallClockMs)}`,
-    budgets_block: budgets.length > 0 ? `预算：${budgets}。\n` : '',
+    progress: `${goal.turnsUsed} continuation turns, ${goal.tokensUsed} tokens, ${formatElapsed(goal.wallClockMs)} elapsed`,
+    budgets_block: budgets.length > 0 ? `Budgets: ${budgets}.\n` : '',
     budget_guidance: isNearingBudget(goal) ? BUDGET_GUIDANCE_NEARING : BUDGET_GUIDANCE_WITHIN,
     task_output_guidance: taskOutputEnabled ? ` ${GOAL_TASK_OUTPUT_GUIDANCE}` : '',
   });
@@ -139,20 +139,20 @@ function formatBudgets(goal: GoalSnapshot): string {
   const budgetLines: string[] = [];
   if (goal.budget.turnBudget !== null) {
     budgetLines.push(
-      `轮次 ${goal.turnsUsed}/${goal.budget.turnBudget}（剩余 ${goal.budget.remainingTurns}）`,
+      `turns ${goal.turnsUsed}/${goal.budget.turnBudget} (remaining ${goal.budget.remainingTurns})`,
     );
   }
   if (goal.budget.tokenBudget !== null) {
     budgetLines.push(
-      `token ${goal.tokensUsed}/${goal.budget.tokenBudget}（剩余 ${goal.budget.remainingTokens}）`,
+      `tokens ${goal.tokensUsed}/${goal.budget.tokenBudget} (remaining ${goal.budget.remainingTokens})`,
     );
   }
   if (goal.budget.wallClockBudgetMs !== null) {
     budgetLines.push(
-      `时间 ${formatElapsed(goal.wallClockMs)}/${formatElapsed(goal.budget.wallClockBudgetMs)}（剩余 ${formatElapsed(goal.budget.remainingWallClockMs ?? 0)}）`,
+      `time ${formatElapsed(goal.wallClockMs)}/${formatElapsed(goal.budget.wallClockBudgetMs)} (remaining ${formatElapsed(goal.budget.remainingWallClockMs ?? 0)})`,
     );
   }
-  return budgetLines.join('；');
+  return budgetLines.join('; ');
 }
 
 function isNearingBudget(goal: GoalSnapshot): boolean {

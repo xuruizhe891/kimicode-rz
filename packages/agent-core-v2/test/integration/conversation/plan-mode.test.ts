@@ -104,10 +104,10 @@ const planCopies = async () => {
   return Promise.all(copies.map(async (file) => [file.split('/').slice(-3).join('/'), await readFile(join(root, 'home', file), 'utf8')]));
 };
 const planNotes = () => model().requests('main').map(({ remindersSinceReply }) => remindersSinceReply.flatMap((text) => {
-  if (text.startsWith('Plan 模式已不再生效')) return ['over'];
-  if (text.startsWith('Plan 模式仍在生效')) return ['short'];
-  if (!text.startsWith('Plan 模式已生效')) return [];
-  return [text.includes('重新进入 Plan 模式') ? 'plan exists' : 'full'];
+  if (text.startsWith('Plan mode is no longer active')) return ['over'];
+  if (text.startsWith('Plan mode still active')) return ['short'];
+  if (!text.startsWith('Plan mode is active')) return [];
+  return [text.includes('Re-entering Plan Mode') ? 'plan exists' : 'full'];
 }).join());
 const tracked = (event: string) => telemetry.filter((record) => record.event === event).map(({ properties }) => properties);
 
@@ -390,7 +390,7 @@ it('a session saved by an earlier version goes on with its plan', async () => {
   expect(normalize(await planPath())).toBe(join(plans, 'existing-plan.md'));
   await ask('Continue.');
   expect(planNotes()).toEqual(['plan exists']);
-  expect(model().request(0).remindersSinceReply.join()).toContain('读取现有计划文件');
+  expect(model().request(0).remindersSinceReply.join()).toContain('Read the existing plan file');
 });
 
 it('the model hears about plan mode when it starts, now and then while it lasts, and once when it is over', async () => {
@@ -410,7 +410,7 @@ it('the model hears about plan mode when it starts, now and then while it lasts,
   expect(await session.rpc.undoHistory({ count: 1 })).toBe(1);
   model().expectCacheBreak('the undone question');
   await ask('Is it ready?');
-  expect(model().requests('main').at(-1)!.texts('user').at(-1)).toContain('Plan 模式已生效');
+  expect(model().requests('main').at(-1)!.texts('user').at(-1)).toContain('Plan mode is active');
 
   await submitPlan('Show me.', { decision: 'approved' }, { after: [bash('git status'), say('Done.')] });
   await ask('Thanks.');

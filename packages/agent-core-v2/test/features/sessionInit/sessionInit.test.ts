@@ -44,7 +44,7 @@ describe('SessionInitService', () => {
     ];
     expect(message.role).toBe('user');
     expect(message.content).toHaveLength(1);
-    expect(message.content[0]?.text).toContain('任务要求：');
+    expect(message.content[0]?.text).toContain('Task requirements:');
     expect(message.attributes.origin).toBeUndefined();
     expect(message.attributes.promptId).toMatch(/^msg_/);
   });

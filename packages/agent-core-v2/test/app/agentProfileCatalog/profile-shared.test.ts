@@ -133,15 +133,15 @@ describe('renderSystemPromptResult', () => {
     const full = renderSystemPromptResult('', {}).text;
     const readOnly = renderSystemPromptResult('', {}, { readOnly: true }).text;
 
-    expect(full).toContain('# 编码');
-    expect(full).toContain('在宣布某项改动完成之前');
-    expect(readOnly).not.toContain('# 编码');
-    expect(readOnly).not.toContain('在宣布某项改动完成之前');
-    expect(readOnly).not.toContain('标准做法受阻时');
-    expect(readOnly).not.toContain('在项目内运行测试或构建之后');
-    expect(readOnly).toContain('# 交付工作');
-    expect(readOnly).toContain('区分已确认的发现与推测');
-    expect(readOnly).toContain('# 上下文管理');
+    expect(full).toContain('# Coding');
+    expect(full).toContain('Before you call a change done');
+    expect(readOnly).not.toContain('# Coding');
+    expect(readOnly).not.toContain('Before you call a change done');
+    expect(readOnly).not.toContain('When the standard way is blocked');
+    expect(readOnly).not.toContain('After you run tests or builds');
+    expect(readOnly).toContain('# Delivering work');
+    expect(readOnly).toContain('distinguish confirmed findings from hypotheses');
+    expect(readOnly).toContain('# Context management');
   });
 
   it('renders the builtin template with no leftover placeholders and trimmed end', () => {
@@ -149,8 +149,8 @@ describe('renderSystemPromptResult', () => {
 
     expect(prompt).not.toMatch(/\$\{[A-Za-z_][A-Za-z0-9_]*\}/);
     expect(prompt).toBe(prompt.trimEnd());
-    expect(prompt).toContain('当前日期通过会话开始与日期变化时的提醒披露');
-    expect(prompt).toContain('拒绝 `.env` 与 SSH 私钥这类众所周知的机密文件');
+    expect(prompt).toContain('The current date is disclosed through reminders');
+    expect(prompt).toContain('refuse well-known secret files such as `.env`');
   });
 
   it('renders the host identity from the context, defaulting to the CLI text', () => {
@@ -169,17 +169,17 @@ describe('renderSystemPromptResult', () => {
 
   it('places the writing rules in the communication section for full and read-only profiles', () => {
     const communicationSection = (prompt: string) =>
-      prompt.slice(prompt.indexOf('# 与使用者沟通'), prompt.indexOf('# 工具使用'));
+      prompt.slice(prompt.indexOf('# Communicating with the user'), prompt.indexOf('# Tool use'));
     const full = communicationSection(renderSystemPromptResult('', {}).text);
     const readOnly = communicationSection(renderSystemPromptResult('', {}, { readOnly: true }).text);
 
     for (const section of [full, readOnly]) {
       expect(section).toContain(
-        '在面向使用者的全部回复、进度说明与最终回答中，一律遵循以下规则：\n1. 直接陈述你做了什么',
+        'Follow these rules in all user-facing responses, progress notes and final answers alike:\n1. State what you did',
       );
-      expect(section).toContain('绝不使用防御性的对照句式');
+      expect(section).toContain('NEVER use defensive contrastive framing');
       expect(section).toContain(
-        '只陈述一次，平实而具体。\n\n当你掌握证据表明使用者有误时',
+        'state it once, plainly and specifically.\n\nWhen you have evidence the user is wrong',
       );
     }
   });
@@ -429,15 +429,15 @@ describe('tool guidance', () => {
     expect(text).not.toContain('NotifyUser');
     expect(text).not.toContain('TodoList');
     expect(text).not.toContain('Plan mode');
-    expect(text).toContain('不要逐一解说每次工具调用。本轮使用者需要的全部内容');
-    expect(text).toContain('只有使用者要求修复时才动手修复。\n\n在宣布某项改动完成之前');
-    expect(text).toMatch(/[^\n]\n\n在最终定稿回复之前/);
+    expect(text).toContain("don't narrate every tool call. Everything the user needs");
+    expect(text).toContain('only if the user asked for a fix.\n\nBefore you call a change done');
+    expect(text).toMatch(/[^\n]\n\nBefore you finalize a reply/);
   });
 
   it('carries the guidance in the tool descriptions', () => {
-    expect(NOTIFY_USER_DESCRIPTION).toContain('主动使用它，让最终用户在你工作期间获知进展');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('作为子代理工作时，只描述你自己的子任务');
-    expect(NOTIFY_USER_DESCRIPTION).toContain('它不会自动给上级 agent 发消息');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('Use it proactively to keep the end user informed while you work');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('When working as a subagent, describe only your own subtask');
+    expect(NOTIFY_USER_DESCRIPTION).toContain('does not automatically send a message to your parent agent');
     expect(TODO_LIST_DESCRIPTION).toContain('As soon as a task is finished, mark it `done`, before you start the next one');
     expect(TODO_LIST_DESCRIPTION).toContain('Before you write your final message, make sure the list matches what you actually did');
     expect(EXIT_PLAN_MODE_DESCRIPTION).toContain('only the user can turn on');

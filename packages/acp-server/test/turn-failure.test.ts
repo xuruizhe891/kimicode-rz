@@ -246,7 +246,7 @@ describe('when the editor cannot return a permission decision', () => {
         expect(await promptAnswer(client, sessionId, 'What happened?')).toEqual(ended);
         const followUp = model.requests('main')[2]!;
         expect(followUp.texts('tool').at(-1)).toContain('Plan approval failed. Plan mode remains active.');
-        expect(followUp.remindersSinceReply.join(' ')).toContain('Plan 模式已生效');
+        expect(followUp.remindersSinceReply.join(' ')).toContain('Plan mode is active');
       });
     });
   }

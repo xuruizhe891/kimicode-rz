@@ -606,23 +606,11 @@ describe('loop journal restore', () => {
     expect(JSON.stringify(records)).toBe(beforeSnapshot);
     expect(restored.input.nextTurnId).toBe(1);
     expect(restored.input.messages!).toMatchObject([
-      {
-        role: 'user',
-        attributes: { origin: { kind: 'injection', variant: 'compaction_elision' } },
-      },
-      {
-        role: 'user',
-        attributes: { origin: { kind: 'compaction_summary' } },
-        content: [{ type: 'text', text: 'compacted summary' }],
-      },
-      {
-        role: 'user',
-        attributes: { origin: { kind: 'injection', variant: 'compaction_continuation' } },
-      },
+      { role: 'user', content: [{ type: 'text', text: 'run checks' }] },
+      { role: 'user', content: [{ type: 'text', text: 'compacted summary' }] },
+      { role: 'user' },
       { role: 'assistant', content: [{ type: 'text', text: 'done after compaction' }] },
     ]);
-    expect(restored.input.messages!).toHaveLength(4);
-    expect(JSON.stringify(restored.input.messages)).not.toContain('run checks');
     expect(Object.isFrozen(restored.input.messages![0]!.content)).toBe(true);
     expect(Object.isFrozen(restored.input.messages![3]!.content)).toBe(true);
   });

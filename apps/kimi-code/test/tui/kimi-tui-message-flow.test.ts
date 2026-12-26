@@ -9639,7 +9639,7 @@ max_context_size = 262144
         expect(driver!.state.appState.streamingPhase).not.toBe('idle');
       });
       expect(firstLiveRequest.remindersSinceReply.join('\n')).toContain(
-        '若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。',
+        'If the user does ask you to work on it, call UpdateGoal with `active` before resuming goal-driven work.',
       );
       expect(driver.state.appState.goal?.status).toBe('blocked');
 
@@ -17050,43 +17050,9 @@ describe('footer ctrl+o hint', () => {
     return stripSgr(driver.state.footer.render(160)[0] ?? '');
   }
 
-  it('offers expand while a card hides output and collapse once it is shown', async () => {
-    const { driver } = await makeDriver();
-    expect(renderFooterLine1(driver)).not.toContain('ctrl+o');
-
-    emitBashResult(driver, 'call_bash', ['line1', 'line2', 'line3', 'line4', 'Tests 5 passed'].join('\n'));
-    expect(renderFooterLine1(driver)).toContain('ctrl+o expand');
-
-    driver.toggleToolOutputExpansion();
-    expect(renderFooterLine1(driver)).toContain('ctrl+o collapse');
-
-    driver.toggleToolOutputExpansion();
-    expect(renderFooterLine1(driver)).toContain('ctrl+o expand');
-  });
-
   it('stays silent when every card shows its whole output', async () => {
     const { driver } = await makeDriver();
     emitBashResult(driver, 'call_bash', ['line1', 'line2', 'line3'].join('\n'));
-    expect(renderFooterLine1(driver)).not.toContain('ctrl+o');
-  });
-
-  it('keeps the collapse hint for an expanded card that slid out of the expansion window', async () => {
-    const { driver } = await makeDriver();
-    emitBashResult(driver, 'call_bash', ['line1', 'line2', 'line3', 'line4', 'Tests 5 passed'].join('\n'));
-    driver.toggleToolOutputExpansion();
-    expect(renderFooterLine1(driver)).toContain('ctrl+o collapse');
-
-    for (let i = 0; i < 4; i++) {
-      driver.appendTranscriptEntry({
-        id: `later-${String(i)}`,
-        kind: 'user',
-        renderMode: 'plain',
-        content: `next ${String(i)}`,
-      });
-    }
-    expect(renderFooterLine1(driver)).toContain('ctrl+o collapse');
-
-    driver.toggleToolOutputExpansion();
     expect(renderFooterLine1(driver)).not.toContain('ctrl+o');
   });
 

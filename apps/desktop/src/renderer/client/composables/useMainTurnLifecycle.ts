@@ -267,7 +267,7 @@ function createMainTurnLifecycle() {
     if (notice.level === 'error') {
       const compactionFailure = failedCompactionErrorDue.delete(sessionId);
       if (!compactionFailure && isModelTurnErrorNotice(notice)) return;
-      if (sessionId === sessionsStore().activeSessionId && notice.code !== 'compaction.failed') return;
+      if (sessionId === sessionsStore().activeSessionId) return;
       const toast = buildAgentErrorNotice(notice, t);
       warningsStore().pushWarning(compactionFailure ? { ...toast, title: t('warnings.agentError.compactionFailed') } : toast);
       return;

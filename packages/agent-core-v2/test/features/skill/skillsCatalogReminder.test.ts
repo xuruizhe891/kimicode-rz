@@ -83,7 +83,7 @@ describe('skills_catalog reminder', () => {
     const texts = reminderTexts(ctx!, 'skills_catalog');
     expect(texts).toHaveLength(1);
     expect(texts[0]).toContain('# Skills');
-    expect(texts[0]).toContain('再用 `Skill` 工具调用它');
+    expect(texts[0]).toContain('invoke them with the `Skill` tool');
     expect(texts[0]).toContain('DISREGARD any earlier skill listings. Current skills:');
     expect(texts[0]).toContain('- demo: Demo skill');
 

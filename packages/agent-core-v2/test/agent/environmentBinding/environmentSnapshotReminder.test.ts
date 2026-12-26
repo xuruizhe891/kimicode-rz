@@ -101,8 +101,8 @@ describe('environment_snapshot reminder', () => {
     expect(sp).not.toContain(resolve(workDir));
     expect(sp).not.toContain('src/');
     expect(sp).not.toContain('## Additional Directories');
-    expect(sp).toContain('拒绝 `.env` 与 SSH 私钥这类众所周知的机密文件');
-    expect(sp).toContain('当前日期通过会话开始与日期变化时的提醒披露');
+    expect(sp).toContain('secret files such as `.env`');
+    expect(sp).toContain('The current date is disclosed through reminders');
 
     await runReminderTurn(ctx, model(), 'second');
     expect(reminderTexts(ctx, 'environment_snapshot')).toHaveLength(1);
@@ -130,7 +130,7 @@ describe('environment_snapshot reminder', () => {
     await runReminderTurn(ctx, model());
     const texts = reminderTexts(ctx, 'environment_snapshot');
     expect(texts).toHaveLength(1);
-    expect(texts[0]).toContain('重要：你运行在 Windows 上');
+    expect(texts[0]).toContain('IMPORTANT: You are on Windows');
     expect(texts[0]).toContain('bash (`C:/Git/bin/bash.exe`)');
   });
 

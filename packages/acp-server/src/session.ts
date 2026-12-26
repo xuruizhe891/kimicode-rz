@@ -220,6 +220,8 @@ export class AcpSession {
   private currentModelName = '';
   private replacedModel: ReplacedModel | undefined;
   private disposed = false;
+  private configWarnings: readonly string[] = [];
+  private shownConfigWarnings: ReadonlySet<string> = new Set();
   private reportedUnavailableModelId: string | undefined;
   private currentThinkingLevel: string = 'off';
   private currentModeId: AcpModeId = DEFAULT_MODE_ID;
@@ -229,6 +231,7 @@ export class AcpSession {
   private skills: readonly SkillSummary[] = [];
   private driver: TurnDriver | undefined;
   private readonly agentStartedTurnIds = new Set<number>();
+  private readonly finishedCalls = new Map<string, SessionNotification>();
   private readonly compactionPrompts = new Set<CompactionPrompt>();
   private compacting = false;
   private stoppedCompaction: 'just stopped' | 'during a turn' | undefined;
@@ -384,6 +387,9 @@ export class AcpSession {
         if (truncated) this.truncatedTurnId = turnId;
         else if (this.truncatedTurnId === turnId) this.truncatedTurnId = undefined;
       }),
+      onCoreLoopEvent(bus, 'step.started', () => {
+        this.finishedCalls.clear();
+      }),
       onCoreLoopEvent(bus, 'step.ended', (event) => {
         this.dispatchTurnEvent(event.turnId, () => {
           this.streamAttempts.delete(`${event.turnId}:${event.step}`);
@@ -445,6 +451,10 @@ export class AcpSession {
         this.replacedModel = { from: this.replacedModel?.from ?? fromDisplayName, to };
         void this.modelCatalogChanged();
       }),
+      this.klient.events.on('config.diagnosticsChanged', (diagnostics) => {
+        this.configWarnings = diagnostics.map(({ message }) => message);
+        this.reportWarnings();
+      }),
       this.klient.events.on('kosong.changed', () => {
         void this.modelCatalogChanged();
       }),
@@ -480,6 +490,8 @@ export class AcpSession {
   adoptAgentStartedTurns(previous: AcpSession): void {
     this.replacedModel = previous.replacedModel;
     for (const turnId of previous.agentStartedTurnIds) this.agentStartedTurnIds.add(turnId);
+    for (const [key, result] of previous.finishedCalls) this.finishedCalls.set(key, result);
+    for (const key of previous.detachedCalls) this.detachedCalls.add(key);
   }
 
   dispose(): void {
@@ -502,6 +514,7 @@ export class AcpSession {
   }
 
   async replayHistory(cwd?: string): Promise<void> {
+    this.detachedCalls.clear();
     let messages: readonly ContextMessage[];
     let history: readonly ContextMessage[];
     try {
@@ -544,6 +557,15 @@ export class AcpSession {
           error: error instanceof Error ? error.message : String(error),
         });
       }
+    }
+    this.emitFinishedCalls(updates);
+  }
+
+  private emitFinishedCalls(replayed: readonly SessionNotification[]): void {
+    for (const { update } of replayed) {
+      if (update.sessionUpdate !== 'tool_call') continue;
+      const result = this.finishedCalls.get(update.toolCallId);
+      if (result !== undefined) this.emit(result);
     }
   }
 
@@ -606,8 +628,9 @@ export class AcpSession {
     this.knownToClient = true;
     await this.emitAvailableCommandsUpdate();
     for (const warning of policyWarnings) this.emitWarning('Managed policy', warning);
+    await this.readConfigWarnings();
     if (this.modelCatalogStale) await this.modelCatalogChanged();
-    this.reportModel();
+    this.reportWarnings();
   }
 
   private async modelCatalogChanged(): Promise<void> {
@@ -615,7 +638,7 @@ export class AcpSession {
     if (this.modelCatalogStale) return;
     await this.readModelSelection();
     await this.emitConfigOptionUpdate();
-    this.reportModel();
+    this.reportWarnings();
   }
 
   private async modelsConfigured(): Promise<void> {
@@ -627,14 +650,34 @@ export class AcpSession {
     await this.readModelSelection();
     if (wasAvailable && this.unavailableModel === undefined) return;
     await this.emitConfigOptionUpdate();
-    this.reportModel();
+    this.reportWarnings();
   }
 
-  private reportModel(): void {
+  private reportWarnings(): void {
     if (this.disposed || !this.knownToClient) return;
     if (!this.notices && this.driver !== undefined && !this.driver.settled) return;
     this.reportReplacedModel();
     this.reportUnavailableModel();
+    this.reportConfigWarnings();
+  }
+
+  private async readConfigWarnings(): Promise<void> {
+    try {
+      this.configWarnings = (await this.klient.global.config.diagnostics()).map(({ message }) => message);
+    } catch (error) {
+      log.warn('acp: could not read the configuration warnings', {
+        sessionId: this.sessionId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private reportConfigWarnings(): void {
+    const shown = this.shownConfigWarnings;
+    this.shownConfigWarnings = new Set(this.configWarnings);
+    for (const warning of this.shownConfigWarnings) {
+      if (!shown.has(warning)) this.emitWarning('Configuration', warning);
+    }
   }
 
   private reportReplacedModel(): void {
@@ -1073,7 +1116,7 @@ export class AcpSession {
     for (const early of driver.early.splice(0)) {
       if (early.kind !== 'turnEvent') early.dispatch();
     }
-    this.reportModel();
+    this.reportWarnings();
     action();
   }
 
@@ -1223,7 +1266,7 @@ export class AcpSession {
     const terminalId = this.terminalBackedCalls.get(key);
     this.terminalBackedCalls.delete(key);
     if (terminalId !== undefined) {
-      this.emit({
+      this.emitToolResult(event.turnId, key, {
         sessionId: this.sessionId,
         update: {
           sessionUpdate: 'tool_call_update',
@@ -1236,9 +1279,16 @@ export class AcpSession {
       this.letGoOfTerminal(terminalId);
       return;
     }
-    this.emit(
+    this.emitToolResult(
+      event.turnId,
+      key,
       toolResultToSessionUpdate(this.sessionId, { ...(event as unknown as ToolResultEvent), toolCallId }, locations, diff),
     );
+  }
+
+  private emitToolResult(turnId: number, key: string, result: SessionNotification): void {
+    if (this.agentStartedTurnIds.has(turnId)) this.finishedCalls.set(key, result);
+    this.emit(result);
   }
 
   private forgetCall(key: string): void {
