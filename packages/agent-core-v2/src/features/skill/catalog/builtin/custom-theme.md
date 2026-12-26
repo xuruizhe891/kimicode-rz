@@ -1,37 +1,37 @@
 ---
 name: custom-theme
-description: Create or edit a kimi-code custom color theme — a JSON file under the resolved KIMI_CODE_HOME data directory that recolors the TUI. Use when the user wants their own theme, asks for a specific palette or mood, or wants to tweak an existing custom theme's colors.
+description: 创建或编辑 kimi-code 自定义配色主题：一个 JSON 文件，放在解析后的 KIMI_CODE_HOME 数据目录下，用于改变 TUI 的配色。当用户想要自己的主题、要求特定配色或风格，或想调整现有自定义主题的颜色时使用。
 ---
 
-# Create a kimi-code custom theme (custom-theme)
+# 创建 kimi-code 自定义主题（custom-theme）
 
-Help the user design, write, and apply a custom color theme for the kimi-code TUI. A theme is a single JSON file; the TUI ships with `dark`, `light`, and `auto`, and any file the user adds becomes selectable alongside them.
+帮助用户为 kimi-code TUI 设计、编写并应用自定义配色主题。一个主题就是一个 JSON 文件；TUI 自带 `dark`、`light` 与 `auto` 三种主题，用户新增的文件会与它们一同出现在可选列表中。
 
-## Rules of engagement
+## 参与规则
 
-- **Never write a theme until the user has explicitly clarified what they want.** This skill may only run after the user has confirmed light vs dark, the style or mood, any specific colors they care about, and the intended filename. If any of these are missing, ask before creating files.
-- **Never assume the data directory is `~/.kimi-code`.** Always resolve `$KIMI_CODE_HOME` first with the Bash command below.
-- **Never edit a live theme file in place.** Always create a `.json.new` candidate, validate it, back up the old file, and then `mv` it into place.
-- **Never overwrite an existing theme without reading it first.** Read, back up, then overwrite only after the user confirms.
+- **用户未明确说明需求之前，绝不写入任何主题文件。** 本技能只在用户已确认浅色还是深色、风格或氛围、是否有必须包含的具体颜色，以及预期文件名之后才可运行。上述任一项缺失时，先提问，再创建文件。
+- **绝不假定数据目录就是 `~/.kimi-code`。** 一律先用下列 Bash 命令解析 `$KIMI_CODE_HOME`。
+- **绝不就地编辑正在使用的主题文件。** 一律先创建 `.json.new` 候选文件，校验通过，备份原文件，再用 `cp` 覆盖到位。
+- **绝不覆盖既有主题而不先读取它。** 先读取，再备份，用户确认之后才覆盖。
 
-## Where a theme lives
+## 主题的位置
 
-The kimi-code runtime resolves the data directory as `KIMI_CODE_HOME` first, falling back to `~/.kimi-code`. Theme files live inside the `themes/` subdirectory of that data directory.
+kimi-code 运行时解析数据目录时优先取 `KIMI_CODE_HOME`，为空则回退到 `~/.kimi-code`。主题文件位于该数据目录的 `themes/` 子目录下。
 
-Before doing anything, resolve the actual data root with Bash so you don't write to the wrong place. Check whether `KIMI_CODE_HOME` is set and fall back to `~/.kimi-code` when it is empty:
+动手之前，先用 Bash 解析实际的数据根目录，以免写错位置。检查 `KIMI_CODE_HOME` 是否已设置，为空时回退到 `~/.kimi-code`：
 
 ```bash
 echo "$KIMI_CODE_HOME"
 echo "$HOME/.kimi-code"
 ```
 
-Use the first line when it is non-empty; otherwise use the second line. In the rest of this skill, `<KIMI_CODE_HOME>` means that resolved data root — **never assume `~/.kimi-code`**. Theme files live at `<KIMI_CODE_HOME>/themes/<name>.json`. Create the `themes/` directory if it doesn't exist.
+第一行非空时用第一行，否则用第二行。本技能余下内容中的 `<KIMI_CODE_HOME>` 均指这个解析出的数据根目录，**不得假定它就是 `~/.kimi-code`**。主题文件位于 `<KIMI_CODE_HOME>/themes/<name>.json`。`themes/` 目录不存在时须创建。
 
-## What a theme is
+## 主题的构成
 
-- A theme lives at `<KIMI_CODE_HOME>/themes/<name>.json`.
-- **The filename is the theme name**: `ember.json` shows up in the `/theme` picker as `Custom: ember`.
-- Shape:
+- 主题文件位于 `<KIMI_CODE_HOME>/themes/<name>.json`。
+- **文件名即主题名**：`ember.json` 在 `/theme` 选择器中显示为 `Custom: ember`。
+- 结构：
 
   ```json
   {
@@ -44,89 +44,89 @@ Use the first line when it is non-empty; otherwise use the second line. In the r
   }
   ```
 
-  - `name` (required), `displayName` (optional), `base` (optional: `"dark"` default, or `"light"`), `colors` (each value a 6-digit hex `#RRGGBB`).
-- **Partial themes are fine**: any token you leave out falls back to the **base** palette (`dark` by default; set `"base": "light"` for a light theme), so you can recolor just a few tokens or all of them.
+  - `name`（必填）、`displayName`（可选）、`base`（可选：默认 `"dark"`，或 `"light"`）、`colors`（每个取值为 6 位十六进制 `#RRGGBB`）。
+- **允许只写部分 token**：未写出的任何 token 都回退到**基准**调色板（默认 `dark`；浅色主题设 `"base": "light"`），因此可以只改少数几个 token，也可以全部改。
 
-## Source of truth: the docs token reference
+## 唯一依据：文档中的 token 参考
 
-Before choosing colors, use **FetchURL** to fetch the official custom-theme docs as the authoritative list of tokens and what each controls:
+选择颜色之前，先用 **FetchURL** 抓取官方自定义主题文档，作为 token 清单及其各自控制范围的权威依据：
 
 ```
 https://moonshotai.github.io/kimi-code/en/customization/themes.html
 ```
 
-Only set tokens from this set — unknown keys are silently ignored at load. If FetchURL is unavailable or the fetch fails, fall back to the embedded reference below (it mirrors the same tokens) and tell the user you're working from the built-in list rather than the live docs.
+只设置该清单中的 token：无法识别的键会在加载时被静默忽略。若 FetchURL 不可用或抓取失败，回退到下文内置的参考表（与文档中的 token 一致），并告知用户你使用的是内置清单而不是在线文档。
 
-## Color tokens (what each controls)
+## 颜色 token（各自控制的范围）
 
-| Token | Controls |
+| Token | 控制范围 |
 | --- | --- |
-| `primary` | The most-used color: links, inline code, the selected item in nearly every dialog, the focused editor border, plan/"running" badges, spinners |
-| `accent` | Secondary highlight: approval `▶` prefix, device-code box, image placeholder, BTW / queue panes, registry import |
-| `text` | Body text: dialog bodies, todo titles, footer model label, Markdown headings, assistant/tool message bullets, list bullets |
-| `textStrong` | Emphasized / bold text: input dialogs, status messages |
-| `textDim` | Secondary, dimmed text (the most widely used dim shade): thinking, hints, descriptions, completed todos, Markdown quotes, footer status bar |
-| `textMuted` | Faintest text: counters, scroll info, descriptions, Markdown link URLs, code-block borders |
-| `border` | Pane and editor borders, Markdown horizontal rule |
-| `borderFocus` | Focus / attention border (currently only the approval panel) |
-| `success` | Success state: `✓`, "enabled", completed |
-| `warning` | Warning state: auto/yolo badges, stale markers, plan-mode hint |
-| `error` | Error state: error messages, failed tool output |
-| `diffAdded` | Diff added lines |
-| `diffRemoved` | Diff removed lines |
-| `diffAddedStrong` | Diff intra-line changed words, added (bold) |
-| `diffRemovedStrong` | Diff intra-line changed words, removed (bold) |
-| `diffGutter` | Diff line-number gutter |
-| `diffMeta` | Diff meta / hunk headers |
-| `roleUser` | User message bullet and text, skill-activation name (the one role color with its own hue) |
-| `shellMode` | Shell mode (`!`) prompt, editor border, and the echoed `$ command` line |
+| `primary` | 使用最频繁的颜色：链接、行内代码、几乎每个对话框中的选中项、聚焦的编辑器边框、plan 与「运行中」徽章、加载动画 |
+| `accent` | 次级强调：审批项的 `▶` 前缀、设备码框、图片占位、BTW 与队列面板、注册表导入 |
+| `text` | 正文文字：对话框正文、todo 标题、页脚模型名、Markdown 标题、assistant 与 tool 消息的项目符号、列表项目符号 |
+| `textStrong` | 强调与加粗文字：输入类对话框、状态消息 |
+| `textDim` | 次级、变暗的文字（使用最广泛的暗色层级）：思考内容、提示、说明文字、已完成的 todo、Markdown 引用、页脚状态栏 |
+| `textMuted` | 最浅的文字：计数、滚动信息、说明文字、Markdown 链接 URL、代码块边框 |
+| `border` | 面板与编辑器的边框、Markdown 分隔线 |
+| `borderFocus` | 聚焦与提示注意的边框（目前仅审批面板使用） |
+| `success` | 成功状态：`✓`、「已启用」、已完成 |
+| `warning` | 警告状态：auto 与 yolo 徽章、过期标记、plan 模式提示 |
+| `error` | 错误状态：错误消息、失败的工具输出 |
+| `diffAdded` | diff 的新增行 |
+| `diffRemoved` | diff 的删除行 |
+| `diffAddedStrong` | diff 行内发生改动的词中新增的部分（加粗） |
+| `diffRemovedStrong` | diff 行内发生改动的词中删除的部分（加粗） |
+| `diffGutter` | diff 的行号槽 |
+| `diffMeta` | diff 的元信息与 hunk 头 |
+| `roleUser` | 用户消息的项目符号与文字、技能激活名（唯一拥有独立色相的角色颜色） |
+| `shellMode` | Shell 模式（`!`）的提示符、编辑器边框，以及回显的 `$ command` 行 |
 
-## Workflow
+## 工作流程
 
-1. **Ask the user what they want first — before choosing any colors.** Clarify, in one short exchange:
-   - **Light or dark?** A light theme (dark text on a light background) or a dark theme (light text on a dark background). This sets the whole direction, so settle it first. For a light theme, set `"base": "light"` so the tokens you leave out inherit the light palette instead of dark.
-   - **What style / mood?** e.g. warm vs cool, vivid vs muted, high vs low contrast, a named vibe ("nord", "solarized", "sunset"), or a base to start from (an existing theme, or `dark` / `light`).
-   - **Any specific colors?** Whether they have exact hex values to anchor on (a brand color, a preferred `primary`, etc.).
+1. **先询问用户想要什么，再选择任何颜色。** 用一轮简短交流明确以下事项：
+   - **浅色还是深色？** 浅色主题（浅色背景配深色文字）或深色主题（深色背景配浅色文字）。这一项决定整体方向，须最先确定。做浅色主题时设 `"base": "light"`，未写出的 token 才会继承浅色调色板而不是深色。
+   - **什么风格或氛围？** 例如暖色与冷色、鲜艳与柔和、高对比与低对比、一个有名字的风格（「nord」「solarized」「sunset」），或用于起步的基准（某个既有主题，或 `dark` 与 `light`）。
+   - **是否有具体颜色？** 用户是否已有精确的十六进制色值（品牌色、指定的 `primary` 等）。
 
-   For the discrete choices (light vs dark, a few style options), prefer **AskUserQuestion** if it is available. If you are running in **auto mode** and `AskUserQuestion` is unavailable, ask the same question as a plain-text message with clear numbered or bulleted options, and wait for the user's reply. Don't start picking colors until you at least know light-vs-dark and the rough style.
+   对于离散选择（浅色与深色、少数几种风格选项），用一条纯文本消息提问，列出带编号或项目符号的清晰选项，并等待用户答复。至少弄清浅色还是深色以及大致风格之后，才开始选择颜色。
 
-2. **Resolve the actual theme directory and current theme(s).**
-   - Resolve the data root by checking `echo "$KIMI_CODE_HOME"`; if empty, use `echo "$HOME/.kimi-code"`. Use `<root>/themes` for every subsequent step.
-   - If tweaking an existing custom theme, **Read** `<KIMI_CODE_HOME>/themes/<name>.json` first — never overwrite a theme you haven't read.
-   - Starting fresh: build a `colors` object from the token table. You can `ls <KIMI_CODE_HOME>/themes/` and Read one of the user's existing themes as a reference for the format.
+2. **解析实际的主题目录与当前主题。**
+   - 通过检查 `echo "$KIMI_CODE_HOME"` 解析数据根目录；为空时用 `echo "$HOME/.kimi-code"` 的结果。后续每一步都使用 `<root>/themes`。
+   - 若要调整既有自定义主题，先用 **Read** 读取 `<KIMI_CODE_HOME>/themes/<name>.json`，绝不覆盖未读取过的主题。
+   - 从零开始：依据 token 表构建 `colors` 对象。可以执行 `ls <KIMI_CODE_HOME>/themes/`，并读取用户某个既有主题作为格式参考。
 
-3. **Pick a starting point and choose colors deliberately.**
-   - Every value is a 6-digit hex `#RRGGBB` (not 3-digit, not a named color).
-   - Keep contrast usable against the user's terminal background: don't let `text` / `textDim` sit too close to the background, and keep `success` / `warning` / `error` clearly distinguishable from each other.
-   - `primary` is the most-seen color (links, selection, focus) — make it readable and distinct from `text`.
-   - `roleUser` is the one role color meant to stand on its own — give it a distinct hue.
+3. **选定起点，有依据地选择颜色。**
+   - 每个取值都是 6 位十六进制 `#RRGGBB`（不得用 3 位简写，不得用颜色名称）。
+   - 保证相对用户终端背景的对比度可用：`text` 与 `textDim` 不得过于接近背景色，`success`、`warning`、`error` 三者之间须保持清晰可辨。
+   - `primary` 是出现最频繁的颜色（链接、选中项、聚焦），须保证可读，且与 `text` 有区分。
+   - `roleUser` 是唯一需要独立呈现的角色颜色，须赋予它独特的色相。
 
-4. **Create a candidate file; never edit the live theme in place.**
-   - Use Bash to create a candidate. If the target theme already exists, copy it verbatim: `cp <name>.json <name>.json.new` (inside `<KIMI_CODE_HOME>/themes/`). If it doesn't exist, use **Write** to create a minimal skeleton named `<name>.json.new`.
-   - Use **Edit** on the candidate to change only the intended keys. Keep every existing entry, comment, and formatting intact.
+4. **创建候选文件，绝不就地编辑正在使用的主题。**
+   - 用 Bash 创建候选文件。目标主题已存在时，原样复制：`cp <name>.json <name>.json.new`（在 `<KIMI_CODE_HOME>/themes/` 内执行）。不存在时，用 **Write** 创建一个最小骨架，命名为 `<name>.json.new`。
+   - 用 **Edit** 在候选文件上只改动计划改动的键。保留既有的每个条目、注释与格式。
 
-5. **Validate the candidate before overwriting.**
-   - Read the candidate with **Read** to visually confirm it is well-formed JSON and that every `colors` value is a full 6-digit hex `#RRGGBB` (not 3-digit, not a named color).
-   - Invalid hex values are silently skipped at load (they fall back to the base palette), but fix them so the theme renders as intended.
+5. **覆盖之前先校验候选文件。**
+   - 用 **Read** 读取候选文件，目视确认它是格式正确的 JSON，且 `colors` 中每个取值都是完整的 6 位十六进制 `#RRGGBB`（不得用 3 位简写，不得用颜色名称）。
+   - 不合法的十六进制色值会在加载时被静默跳过（回退到基准调色板），但仍须修正，以保证主题按预期呈现。
 
-6. **Back up and overwrite.**
-   - Back up the old file first — **always** create a new timestamped backup and never overwrite an existing backup: `cp <name>.json "<name>.json.$(date +%Y%m%d-%H%M%S).bak"`.
-   - If the target didn't exist, skip the backup.
-   - Overwrite with the candidate: `mv <name>.json.new <name>.json`.
+6. **备份并覆盖。**
+   - 先备份原文件：**一律**创建新的带时间戳备份，绝不覆盖已有备份：先单独执行 `date +%Y%m%d-%H%M%S` 取得时间戳，再执行 `cp <name>.json "<name>.json.<时间戳>.bak"`。
+   - 目标文件原先不存在时，跳过备份。
+   - 用候选文件覆盖：`cp <name>.json.new <name>.json`。
 
-7. **Tell the user how to apply it** (next section).
+7. **告知用户如何应用主题**（见下一节）。
 
-## Applying the theme
+## 应用主题
 
-- The `/theme` picker re-scans the themes directory every time it opens, so a newly added file shows up **without restarting** — tell the user to run `/theme` and choose `Custom: <name>`.
-- Or set it in `tui.toml`: `theme = "<name>"`.
-- **Editing the active theme**: changes to the theme that's *currently in use* are not auto-reloaded. Tell the user to run **`/reload-tui`** (or switch to another theme and back). Re-selecting the **same** theme in `/theme` is a no-op ("Theme unchanged").
+- `/theme` 选择器每次打开都会重新扫描主题目录，因此新增的文件**无需重启**即可出现。告知用户运行 `/theme` 并选择 `Custom: <name>`。
+- 也可以在 `tui.toml` 中设置：`theme = "<name>"`。
+- **编辑正在使用的主题**：**当前正在使用**的主题不会自动重新加载。告知用户运行 **`/reload-tui`**（或先切换到其他主题再切回）。在 `/theme` 中重新选择**同一个**主题不产生任何操作（提示「Theme unchanged」）。
 
-## Don'ts
+## 禁止事项
 
-- **Don't start creating or editing a theme until the user has clarified light/dark, style/mood, any specific colors, and the filename.** If anything is unclear, ask — don't guess.
-- Don't invent token names — only use the documented set; unknown keys are silently ignored.
-- Don't write 3-digit hex or named colors — use full `#RRGGBB`.
-- Never edit the live theme file in place; work through a candidate and validate before `mv`.
-- Before overwriting an existing theme file, **read it and back it up** so the user can recover.
-- Don't tell the user to restart the app to apply a theme — `/theme` or `/reload-tui` is enough.
+- **用户未明确浅色还是深色、风格或氛围、是否有具体颜色以及文件名之前，不得开始创建或编辑主题。** 有任何不清楚之处就提问，不得猜测。
+- 不得自创 token 名称，只使用文档中列出的集合；无法识别的键会被静默忽略。
+- 不得写入 3 位简写十六进制或颜色名称，一律使用完整的 `#RRGGBB`。
+- 绝不就地编辑正在使用的主题文件；须经候选文件校验后再 `cp`。
+- 覆盖既有主题文件之前，**先读取并备份**，以便用户恢复。
+- 不得告知用户需要重启应用才能应用主题，`/theme` 或 `/reload-tui` 已经足够。

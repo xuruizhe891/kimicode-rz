@@ -22,7 +22,7 @@ const completed = expect.objectContaining({ event: 'turn.ended', args: expect.ob
 test('sends the cloud built-in instructions ahead of the local runtime context for the main agent and keeps subagents local', async ({ agent, model }) => {
   await agent.rpc.setModel({ model: MOCK_PROVIDER.model });
   model.script(
-    subagent({ prompt: 'Inspect the workspace.', description: 'scout', subagent_type: 'explore' }),
+    subagent({ prompt: 'Inspect the workspace.', description: 'scout', subagent_type: 'coder' }),
     say('Done.'),
   );
   model.lane('subagent').script(say('Nothing unusual.'));
@@ -39,5 +39,5 @@ test('sends the cloud built-in instructions ahead of the local runtime context f
 
   const exploreSystem = model.requests('subagent')[0]!.view.system;
   expect(exploreSystem).not.toContain(CLOUD_INSTRUCTIONS);
-  expect(exploreSystem).toContain('# Tool use');
+  expect(exploreSystem).toContain('# 工具使用');
 });

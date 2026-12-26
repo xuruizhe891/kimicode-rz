@@ -1,5 +1,12 @@
-List background tasks with status, task IDs for `TaskOutput`, human-readable `Wall time`, ISO `started_at`/`ended_at`, and `output_size_bytes`. When more tasks exist than `limit`, a `note:` reports the total count.
+列出后台任务及其状态、`TaskOutput` 需要的任务 ID、便于人阅读的 `Wall time`、ISO 格式的 `started_at`/`ended_at`，以及 `output_size_bytes`。任务数量超过 `limit` 时，会有一条 `note:` 报告总数。
 
-After context compaction, or whenever unsure which tasks are running, call TaskList instead of guessing IDs. With `active_only=false`, `lost` tasks from previous processes may appear; treat them as terminated.
+调用时机有两种：
 
-This tool is read-only and safe in plan mode; it does not return task output.
+- 上下文压缩之后；
+- 你不确定有哪些后台任务在运行，或者不确定任务 ID 是什么的时候。
+
+这两种时候都调用本工具重新清点，不要凭猜测写任务 ID。
+
+只在确实需要查看已经结束的任务时才传 `active_only=false`。传了以后结果里可能出现 `lost` 任务，这类任务来自先前已经结束的进程，无法再检查或控制，按已终止对待。
+
+本工具是只读操作，不改变任何状态，计划模式下同样可调用。它不返回任务输出。

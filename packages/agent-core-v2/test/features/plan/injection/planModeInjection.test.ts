@@ -90,7 +90,7 @@ describe('PlanModeService dynamic injection content', () => {
     await injectDynamic(ctx);
     const text = lastPlanReminder(context);
 
-    expect(text).toContain('answer in text');
+    expect(text).toContain('用文本作答');
     expect(text).not.toContain('any other way');
   });
 
@@ -112,8 +112,8 @@ describe('PlanModeService dynamic injection content', () => {
 
     expect(planReminderMessages(context)).toHaveLength(2);
     const text = lastPlanReminder(context);
-    expect(text).toContain('If the user approved a plan, carry it out');
-    expect(text).toContain("otherwise follow the user's latest message");
+    expect(text).toContain('若使用者已批准计划，按常规工具与权限规则执行该计划');
+    expect(text).toContain('否则遵循使用者的最新消息');
     expect(text).not.toContain('Continue with the approved plan');
   });
 
@@ -133,7 +133,7 @@ describe('PlanModeService dynamic injection content', () => {
 
     await injectDynamic(ctx);
 
-    expect(lastPlanReminder(context)).toContain('Re-entering Plan Mode');
+    expect(lastPlanReminder(context)).toContain('## 重新进入 Plan 模式');
   });
 });
 
@@ -185,10 +185,10 @@ describe('PlanModeService dynamic injection cadence', () => {
     await injectDynamic(ctx);
 
     const text = lastPlanReminder(context);
-    expect(text).toContain('Plan mode still active');
-    expect(text).toContain('see full instructions earlier');
-    expect(text).toContain('Stay read-only except the plan file');
-    expect(text).toContain('AskUserQuestion');
+    expect(text).toContain('Plan 模式仍在生效');
+    expect(text).toContain('完整指令见前文');
+    expect(text).toContain('除计划文件外保持只读');
+    expect(text).toContain('在回复里提出澄清问题');
     expect(text).toContain('ExitPlanMode');
     expect(text).not.toContain('Bash follows the normal permission mode');
     expect(text).toContain(`Plan file: ${planFilePath}`);
@@ -214,8 +214,8 @@ describe('PlanModeService dynamic injection cadence', () => {
     await injectDynamic(ctx);
 
     const text = lastPlanReminder(context);
-    expect(text).toContain('Plan mode is active');
-    expect(text).not.toContain('Plan mode still active');
+    expect(text).toContain('Plan 模式已生效');
+    expect(text).not.toContain('Plan 模式仍在生效');
   });
 
   it('refreshes the full reminder if a user message appears after the last injection', async () => {
@@ -226,8 +226,8 @@ describe('PlanModeService dynamic injection cadence', () => {
     await injectDynamic(ctx);
 
     const text = lastPlanReminder(context);
-    expect(text).toContain('Plan mode is active');
-    expect(text).not.toContain('Plan mode still active');
+    expect(text).toContain('Plan 模式已生效');
+    expect(text).not.toContain('Plan 模式仍在生效');
   });
 
   it('refreshes the full reminder if a user message follows another injection', async () => {
@@ -239,7 +239,7 @@ describe('PlanModeService dynamic injection cadence', () => {
     await injectDynamic(ctx);
 
     const text = lastPlanReminder(context);
-    expect(text).toContain('Plan mode is active');
-    expect(text).not.toContain('Plan mode still active');
+    expect(text).toContain('Plan 模式已生效');
+    expect(text).not.toContain('Plan 模式仍在生效');
   });
 });

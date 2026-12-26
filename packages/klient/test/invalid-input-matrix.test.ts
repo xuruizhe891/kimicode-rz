@@ -208,6 +208,7 @@ const AMBIENT_REMINDER_MARKERS = [
   'The applicable `AGENTS.md` instructions are',
   'The `AGENTS.md` instructions above are current and supersede any earlier',
   'Skills are reusable, composable capabilities',
+  'Skill 是可复用的能力封装',
   'These skill listing supersedes any earlier',
   'You are running on **',
   'These organization instructions are current and supersede',

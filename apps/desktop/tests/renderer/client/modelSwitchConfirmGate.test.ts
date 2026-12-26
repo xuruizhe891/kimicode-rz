@@ -14,8 +14,8 @@ const CLOUD_CONFIG = {
       from: 'k3',
       to: 'k3-256k',
       session_type: 'old',
-      hint: { en: 'Cache note.', zh: '缓存提示。' },
-      warning: { en: 'Highspeed note.', zh: '高速提示。' },
+      hint: { en: '缓存提示。', zh: '缓存提示。' },
+      warning: { en: '高速提示。', zh: '高速提示。' },
     },
   ],
 };
@@ -27,8 +27,8 @@ const NEW_SESSION_CLOUD_CONFIG = {
       from: 'k3',
       to: 'k3-256k',
       session_type: 'new',
-      hint: { en: 'Highspeed note.', zh: '高速提示。' },
-      warning: { en: 'Old-session warning.', zh: '旧会话警告。' },
+      hint: { en: '高速提示。', zh: '高速提示。' },
+      warning: { en: '旧会话警告。', zh: '旧会话警告。' },
     },
   ],
 };
@@ -49,8 +49,8 @@ const EFFORT_CLOUD_CONFIG = {
         from: '*',
         to: '*',
         session_type: 'all',
-        hint: { en: 'Effort hint.', zh: '思考强度提示。' },
-        warning: { en: 'Effort warning.', zh: '思考强度警告。' },
+        hint: { en: '思考强度提示。', zh: '思考强度提示。' },
+        warning: { en: '思考强度警告。', zh: '思考强度警告。' },
       },
     ],
   },
@@ -173,8 +173,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'old',
-      hint: 'Cache note.',
-      warning: 'Highspeed note.',
+      hint: '缓存提示。',
+      warning: '高速提示。',
     });
     expect(gate.updateSession).not.toHaveBeenCalled();
 
@@ -269,8 +269,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: 'Highspeed note.',
-      warning: 'Old-session warning.',
+      hint: '高速提示。',
+      warning: '旧会话警告。',
     });
     gate.msc.settle('continue');
     await p;
@@ -290,8 +290,8 @@ describe('model switch confirm gate', () => {
       fromModel: 'K3',
       toModel: 'K3-256k',
       sessionType: 'new',
-      hint: 'Highspeed note.',
-      warning: 'Old-session warning.',
+      hint: '高速提示。',
+      warning: '旧会话警告。',
     });
     expect(gate.models.draftModel).toBe('kimi-code/k3');
     gate.msc.settle('continue');
@@ -310,7 +310,7 @@ describe('model switch confirm gate', () => {
     const p = gate.hooks.useModelSwitching().selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: 'Highspeed note.' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'new', hint: '高速提示。' });
     });
     expect(clientApiMock.getConfig).toHaveBeenCalled();
     expect(clientApiMock.getClientConfig).toHaveBeenCalled();
@@ -366,7 +366,7 @@ describe('model switch confirm gate', () => {
     const p = gate.hooks.useModelSwitching().selectModel('kimi-code/k3-256k');
 
     await vi.waitFor(() => {
-      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: 'Cache note.' });
+      expect(gate.msc.pending).toMatchObject({ sessionType: 'old', hint: '缓存提示。' });
     });
     gate.msc.settle('cancel');
     await p;
@@ -805,8 +805,8 @@ describe('effort switch confirm gate', () => {
       fromEffort: 'high',
       toEffort: 'max',
       sessionType: 'old',
-      hint: 'Effort hint.',
-      warning: 'Effort warning.',
+      hint: '思考强度提示。',
+      warning: '思考强度警告。',
     });
     expect(cancelled.stores.modeStore().thinking).toBe('high');
     cancelled.effort.settle('cancel');
@@ -843,8 +843,8 @@ describe('effort switch confirm gate', () => {
 
     expect(gate.effort.pending).toMatchObject({
       sessionType: 'new',
-      hint: 'Effort hint.',
-      warning: 'Effort warning.',
+      hint: '思考强度提示。',
+      warning: '思考强度警告。',
     });
     gate.effort.settle('cancel');
     await pending;
@@ -875,7 +875,7 @@ describe('effort switch confirm gate', () => {
             to: '*',
             session_type: 'all',
             model_id: 'k3',
-            hint: { en: 'K3 only.', zh: '仅 K3。' },
+            hint: { en: '仅 K3。', zh: '仅 K3。' },
           },
         ],
       },
@@ -885,7 +885,7 @@ describe('effort switch confirm gate', () => {
     await setCurrentHigh(matched);
 
     const pending = matched.hooks.useModelSwitching().setThinking('max');
-    expect(matched.effort.pending).toMatchObject({ hint: 'K3 only.' });
+    expect(matched.effort.pending).toMatchObject({ hint: '仅 K3。' });
     matched.effort.settle('continue');
     await expect(pending).resolves.toBe(true);
 

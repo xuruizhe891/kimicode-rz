@@ -1,13 +1,9 @@
-Stop a running background task.
+停止一个运行中的后台任务。
 
-Only use this when a task must genuinely be cancelled — for a task that is
-finishing normally, wait for its completion notification or inspect it with
-`TaskOutput(task_id=..., timeout=0)` instead of stopping it.
+只在任务确实必须取消时使用本工具，不要拿它当常规收尾手段。正在正常收尾的任务，等它的完成通知，或者用 `TaskOutput(task_id=..., timeout=0)` 查看进度。
 
-Guidelines:
-- This is a general-purpose stop capability for any background task. It is not
-  a bash-specific kill.
-- Stopping a task is destructive: it may leave partial side effects behind.
-  Use it with care.
-- If the task has already finished, this tool simply returns its current
-  status.
+使用准则：
+
+- 本工具是一切后台任务通用的停止能力，不是 bash 专用的 kill。
+- 停止任务有破坏性，可能留下不完整的副作用。使用前先权衡。
+- 任务已经结束时，本工具只返回它的当前状态，不再执行停止。

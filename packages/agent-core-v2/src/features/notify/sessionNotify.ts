@@ -45,6 +45,7 @@ export class SessionNotify implements ISessionNotify {
     )) {
       if (record.type !== 'profile.bind' || typeof record['systemPrompt'] !== 'string') continue;
       enabled =
+        record['systemPrompt'].includes('`NotifyUser` 可用时，主动使用它') ||
         record['systemPrompt'].includes('When `NotifyUser` is available, use it proactively') ||
         record['systemPrompt'].includes(
           'The `NotifyUser` tool is your channel to the user while you work',
