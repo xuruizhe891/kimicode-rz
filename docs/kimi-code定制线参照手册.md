@@ -271,6 +271,7 @@
 | 全量回归命令被加环境变量前缀 | 命令前有 `LANG=C LC_ALL=C` 等前缀，`detect()` 读到 `navigator.language` 为 `en-US` 而返回 `en`，本线依赖系统语言之中文断言失配，实得为英文 | 不改测试；按作业手册 2.8 第六步之原命令重跑全量回归。**全量回归不得加前缀**，规避 tower 之 locale 失败只限定向测试 |
 | 上游行为变更 | 上游自身之用例过时，该文件 blob 与 `origin/main` 相同 | 报告使用者 |
 | 本线压缩产物不保留用户原话 | 压缩域用例期望的消息数多于实得，实得首条为省略标记；用例名断言保留首条、保留未摘要消息或 2000 token 阈值 | 登记为已知失败。这些用例验证的正是本线明确拒绝的行为，改断言会使其丧失覆盖契约；2026-12-11 第 41 轮实测 26 条，全部位于 `context.test.ts` 与 `fullCompaction.test.ts` |
+| 上游跳转守卫错误重试超测试等待窗口 | `pluginDynamicProvidersAndAcp.test.ts` 中 `guards dynamic HTTP provider redirects...` 用例超时（`Test timed out in 15000ms` 或 `did not become idle`）；实现 `providerCatalogService.ts` 对被拦 307 跳转抛 `Error2(VALIDATION_FAILED, 'HOST_NOT_ALLOWED')` 后按 `core/src/llm/policy/retry.ts` 默认最多 10 次尝试做 500ms 起倍增退避（总退避约 80 至 110 秒），而用例 `waitSessionIdle` 写死 `:wait` `timeout_ms: 15000` | 上游自身重试退避与用例等待窗口不匹配，相关文件 blob 与 `origin/main` 相同（本线零定制）；不改测试，登记为已知失败并报告使用者。2026-12-26 第 52 轮两轮全量回归各出现 1 条、单跑与独立诊断均稳定复现 |
 
 **归类纪律三条**。其一，看完整错误块，不看首行；连续多行失败合并打印时，按其后第一个有效错误体归因。其二，同一用例打印两遍只算一条，汇总行为唯一用例数。其三，`other` 只容许在查过全部证据仍不能归因时使用，并写明所查为何；出现 `other`，即本表缺一条，查清后补入本表再算合计。
 
