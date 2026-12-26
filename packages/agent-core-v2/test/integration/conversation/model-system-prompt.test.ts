@@ -34,7 +34,7 @@ test('sends the cloud built-in instructions ahead of the local runtime context f
   const mainSystem = mainRequest.view.system;
   expect(mainSystem.trim()).toBe(CLOUD_INSTRUCTIONS);
   expect(mainSystem).not.toContain('The directory listing of current working directory is:');
-  expect(mainRequest.texts('user').join('\n')).toContain('The directory listing of current working directory is:');
+  expect(mainRequest.texts('user').join('\n')).not.toContain('The directory listing of current working directory is:');
   expect(mainSystem).not.toContain('# Tool use');
 
   const exploreSystem = model.requests('subagent')[0]!.view.system;

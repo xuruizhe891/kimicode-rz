@@ -2,7 +2,7 @@ import { createDecorator, type ServiceIdentifier } from '#/_base/di/instantiatio
 import { Disposable } from '#/_base/di/lifecycle';
 import { ILogService } from '#/_base/log/log';
 import { IAgentEnvironmentService } from '#/agent/environmentBinding/agentEnvironment';
-import { listDirectory, loadAdditionalDirsInfo } from '#/agent/profile/context';
+import { loadAdditionalDirsInfo } from '#/agent/profile/context';
 import {
   ADDITIONAL_DIRS_SECTION_PROSE,
   WINDOWS_NOTES,
@@ -106,21 +106,10 @@ export class AgentEnvironmentSnapshotReminderService
       if (host.osKind === 'Windows') sections.push('', WINDOWS_NOTES);
       sections.push('', `The current working directory is \`${view.workDir}\`.`);
 
-      if (fsAvailable && lease.environment.fs !== undefined) {
+      if (fsAvailable && lease.environment.fs !== undefined && view.additionalDirs.length > 0) {
         const deps = { fs: lease.environment.fs, homeDir: host.homeDir };
-        const [cwdListing, additionalDirsInfo] = await Promise.all([
-          listDirectory(deps, view.workDir, { collapseHiddenDirs: true }),
-          loadAdditionalDirsInfo(deps, view.additionalDirs),
-        ]);
+        const additionalDirsInfo = await loadAdditionalDirsInfo(deps, view.additionalDirs);
         signal?.throwIfAborted();
-        sections.push(
-          '',
-          'The directory listing of current working directory is:',
-          '',
-          '```',
-          cwdListing,
-          '```',
-        );
         if (additionalDirsInfo.length > 0) {
           sections.push(
             '',

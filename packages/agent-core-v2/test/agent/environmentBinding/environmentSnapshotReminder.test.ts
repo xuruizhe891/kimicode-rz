@@ -58,7 +58,7 @@ describe('environment_snapshot reminder', () => {
     return loop;
   }
 
-  it('injects environment, two-level listing, and additional dirs once on first step while keeping SP static', async () => {
+  it('injects environment and additional dirs without cwd listing once on first step while keeping SP static', async () => {
     await mkdir(join(workDir, '.git', 'objects'), { recursive: true });
     await mkdir(join(workDir, 'node_modules', '.bin'), { recursive: true });
     await mkdir(join(workDir, 'src'), { recursive: true });
@@ -87,10 +87,10 @@ describe('environment_snapshot reminder', () => {
     expect(texts[0]).toContain('<system-reminder>');
     expect(texts[0]).toContain('You are running on **Linux**; the Bash tool executes commands using **bash (`/bin/bash`)**.');
     expect(texts[0]).toContain(`The current working directory is \`${resolve(workDir)}\`.`);
-    expect(texts[0]).toContain('src/');
-    expect(texts[0]).toContain('index.ts');
-    expect(texts[0]).not.toContain('objects/');
-    expect(texts[0]).not.toContain('.bin/');
+    expect(texts[0]).not.toContain('The directory listing of current working directory is:');
+    expect(texts[0]).not.toContain('src/');
+    expect(texts[0]).not.toContain('index.ts');
+    expect(texts[0]).not.toContain('package.json');
     expect(texts[0]).not.toContain('.DS_Store');
     expect(texts[0]).toContain('## Additional Directories');
     expect(texts[0]).toContain(`### ${resolve(extraDir)}`);
@@ -189,7 +189,9 @@ describe('environment_snapshot reminder', () => {
     await runReminderTurn(ctx, model());
     const texts = reminderTexts(ctx, 'environment_snapshot');
     expect(texts).toHaveLength(1);
-    expect(texts[0]).toContain('a.txt');
+    expect(texts[0]).toContain(`The current working directory is \`${resolve(workDir)}\`.`);
+    expect(texts[0]).not.toContain('The directory listing of current working directory is:');
+    expect(texts[0]).not.toContain('a.txt');
 
     await runReminderTurn(ctx, model());
     expect(reminderTexts(ctx, 'environment_snapshot')).toHaveLength(1);

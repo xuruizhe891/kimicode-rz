@@ -173,7 +173,7 @@ test('sends the writing rules in the communication section for built-in full and
   }
 });
 
-test('sends a workspace directory listing with VCS metadata and node_modules collapsed and .DS_Store omitted in the model request', async ({ model }) => {
+test('omits the workspace directory listing from model requests', async ({ model }) => {
   const home = await createTestHome('system-prompt-listing');
   const agent = createTestAgent({ enableSpContextReminders: true, model, cwd: home.workspace }, hostEnvironmentServices(home.home));
   try {
@@ -194,21 +194,8 @@ test('sends a workspace directory listing with VCS metadata and node_modules col
     const requests = model.requests('main');
     expect(requests).toHaveLength(1);
     const userText = requests[0]!.texts('user').join('\n');
-    expect(userText).toContain('The directory listing of current working directory is:');
-    const listingMatch = /The directory listing of current working directory is:\n\n```\n([\s\S]*?)\n```/.exec(userText);
-    expect(listingMatch?.[1]).toBe(
-      [
-        '├── .git/',
-        '├── .github/',
-        '├── node_modules/',
-        '├── src/',
-        '│   └── index.ts',
-        '└── package.json',
-      ].join('\n'),
-    );
-    expect(listingMatch?.[1]).not.toContain('objects/');
-    expect(listingMatch?.[1]).not.toContain('typescript/');
-    expect(listingMatch?.[1]).not.toContain('.DS_Store');
+    expect(userText).toContain(`The current working directory is \`${home.workspace}\`.`);
+    expect(userText).not.toContain('The directory listing of current working directory is:');
   } finally {
     try {
       await agent.dispose();
