@@ -187,7 +187,7 @@ def parse_fails(path):
         entries.append(current)
     unique = {}
     for e in entries:
-        key = e["head"].split(">")[-1].strip() if ">" in e["head"] else e["head"]
+        key = e["head"]
         if key not in unique:
             unique[key] = e
     return entries, unique

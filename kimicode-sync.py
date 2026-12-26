@@ -349,7 +349,7 @@ def cmd_apply():
     say("  每件有两个文件:<名字>.带冲突标记 与 <名字>.上游新版")
     say("")
     say("  下一步(按件判断,规则见维护手册第 3 章):")
-    say("    测试文件(名字含 .test. 或 /test/) → python3 kimicode-sync.py take-upstream <路径>")
+    say("    测试文件(名字含 .test. 或 /test/) → 按维护手册 2.5 先查本线 diff:仅数字/快照形态可用 take-upstream,含中文特征或断言方向定制则保留本线形态解冲突")
     say("    源码文件 → 读冲突标记,以上游新版为底把本线那处改动补回去")
     say("  处置完后 python3 kimicode-sync.py finish")
 
@@ -591,7 +591,7 @@ def cmd_verify():
     for label, args in (
         ("压缩指令特征句(应 >= 1 处)", ("-c", "本次对话即将被压缩", "packages/agent-core-v2/src/features/compaction/compaction-instruction.md")),
         ("压缩摘要前缀特征句(应 >= 1 处)", ("-c", "本次对话已被压缩以腾出上下文", "packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md")),
-        ("权限规则装载路径(应为 5 行:定义 1、调用 2、import 2)", ("-rn", "readUserPermissionRules", "--include=*.ts", "packages/agent-core-v2/src")),
+        ("权限规则装载路径(readUserPermissionRules 行数,含上游新增消费方)", ("-rn", "readUserPermissionRules", "--include=*.ts", "packages/agent-core-v2/src")),
         ("addRules 直调(应为零命中,点号已转义)", ("-rn", r"\.addRules(", "--include=*.ts", "packages/agent-core-v2/src")),
     ):
         r = subprocess.run(["grep"] + list(args), cwd=REPO, capture_output=True, text=True)
@@ -799,6 +799,8 @@ FAILURE_RULES = [
             "当前日期通过会话开始与日期变化时的提醒披露",
             "重要：你运行在 Windows 上",
             "插件提供的这些内容属于参考资料",
+            "当前运行在 **",
+            "当前工作目录为 `",
             "invoke them with the `Skill` tool",
             "plugin-supplied reference data",
             "IMPORTANT: You are on Windows",
@@ -991,7 +993,7 @@ def cmd_failure_classify(paths):
     """读全量回归日志,按 FAILURE_RULES 自动归类,输出已知根因计数与未归类清单。
 
     判据:每条根因皆有机械可判特征,即错误串与文件位置。
-    做法:解析 FAIL 行与其后错误块,按规则表匹配;同一用例多次 FAIL 只算一条。
+    做法:解析 FAIL 行与其后错误块,按规则表匹配;以完整 FAIL 行去重,避免合并参数化实例与跨文件同名用例。
     """
     if not paths:
         say("用法: python3 kimicode-sync.py failure-classify <日志路径>...")
@@ -1003,7 +1005,7 @@ def cmd_failure_classify(paths):
         entries = parse_failure_log(path)
         unique = {}
         for e in entries:
-            key = e["head"].split(">")[-1].strip() if ">" in e["head"] else e["head"]
+            key = e["head"]
             if key not in unique:
                 unique[key] = e
         buckets = {}
@@ -1164,7 +1166,11 @@ def cmd_assert_fix(args):
         total += len(hits)
         touched.append(file_path)
         if apply:
-            replaced = "\n".join(lines_in).replace(en, zh)
+            hit_set = set(hits)
+            lines_out = []
+            for index, line in enumerate(lines_in):
+                lines_out.append(line.replace(en, zh) if index in hit_set else line)
+            replaced = "\n".join(lines_out)
             with open(full, "w", encoding="utf-8") as f:
                 f.write(replaced)
     say("")
