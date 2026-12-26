@@ -768,6 +768,11 @@ def cmd_synthesis_check():
 # 每条规则同时要求路径特征与错误特征命中,只命中其一会落入未归类。
 FAILURE_RULES = [
     {
+        "root": "上游跳转守卫错误重试超测试等待窗口",
+        "paths": ["pluginDynamicProvidersAndAcp.test.ts"],
+        "errors": ["Test timed out in 15000ms", "did not become idle"],
+    },
+    {
         "root": "本线压缩指令中文化致 fake model 通道判定失配",
         "paths": ["compaction/fullCompaction.test.ts"],
         "errors": [
