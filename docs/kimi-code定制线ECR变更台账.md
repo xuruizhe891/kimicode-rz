@@ -2928,6 +2928,8 @@
 
 6. 判据行：新增一行：`ECR-2612-037` 对 `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` 特征串 `The directory listing of current working directory is:` 判「零处」（代码提交后实测通过）；同时给 `ECR-2612-019` 追加期后注记（其判据 `当前工作目录的目录列表如下：` 在 `testkit-model.test.ts` 仍为零处）。
 
+出包记录：`tmp/ai-sessions/20261226-05-出包记录.md`（七节齐全；含 `ECR-2612-037`、`ECR-2612-038`、`ECR-2612-039` 的快速出包验证，按使用者选择未重跑两轮全量回归）。本机通道已触发；私有仓 CI 通道未触发。
+
 7. 状态：done。
 
 ---
