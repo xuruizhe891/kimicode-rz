@@ -43,14 +43,14 @@
 
 ## 当前状态分布
 
-本表按 2026-12-25 第二批当次解析重算(新增 ECR-2612-034、ECR-2612-035;ECR-2612-033 因上游删除 runtime-context.md 改判 `partial-dropped`;ECR-2611-020 因上游删除 agent-background-disabled.md 改判 `partial-dropped`),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-19)新增 ECR-2612-032;更早快照(2026-12-18)新增 ECR-2612-031;再早快照(2026-12-17)新增 ECR-2612-030;再早快照(2026-12-13)新增 ECR-2612-026;再早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。（2026-12-26 第 52 轮重算：新增 ECR-2612-036 为 `done`，done 89、合计 101）
+本表按 2026-12-25 第二批当次解析重算(新增 ECR-2612-034、ECR-2612-035;ECR-2612-033 因上游删除 runtime-context.md 改判 `partial-dropped`;ECR-2611-020 因上游删除 agent-background-disabled.md 改判 `partial-dropped`),口径为逐条目读取 `现状:` 或 `状态:` 行取首个状态词;ECR-2612-007 仅见于总表与判据表、无正文条目，未计入本表。前次快照(2026-12-19)新增 ECR-2612-032;更早快照(2026-12-18)新增 ECR-2612-031;再早快照(2026-12-17)新增 ECR-2612-030;再早快照(2026-12-13)新增 ECR-2612-026;再早快照(2026-12-12)新增 ECR-2612-015 至 ECR-2612-025;再早快照(2026-12-11 第 41 轮同步后)新增 ECR-2612-011 至 ECR-2612-014,并把 ECR-2608-003 改判 `superseded`。（2026-12-26 第 52 轮重算：新增 ECR-2612-036 为 `done`，done 89、合计 101；2026-12-26 新增 ECR-2612-037、ECR-2612-038、ECR-2612-039 均为 `done`，done 92、合计 104）
 
 | 状态 | 条数 | 编号 |
 |---|---|---|
-| `done` | 89 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030、2612-031、2612-032、2612-034、2612-035、2612-036 |
+| `done` | 92 | 2608-001、2608-002、2608-004、2608-005、2608-006、2608-007、2610-001、2610-002、2610-003、2610-004、2610-006、2610-008、2610-009、2611-001、2611-002、2611-004、2611-005、2611-006、2611-007、2611-008、2611-009、2611-010、2611-011、2611-012、2611-013、2611-014、2611-015、2611-016、2611-017、2611-018、2611-019、2611-021、2611-022、2611-023、2611-024、2611-025、2611-026、2611-027、2611-028、2611-029、2611-030、2611-031、2611-032、2611-033、2611-034、2611-035、2611-036、2611-037、2611-038、2611-039、2611-040、2611-041、2611-042、2611-043、2611-044、2612-001、2612-002、2612-003、2612-004、2612-005、2612-006、2612-008、2612-009、2612-010、2612-011、2612-012、2612-013、2612-014、2612-015、2612-016、2612-017、2612-018、2612-019、2612-020、2612-021、2612-022、2612-023、2612-024、2612-025、2612-026、2612-027、2612-028、2612-029、2612-030、2612-031、2612-032、2612-034、2612-035、2612-036、2612-037、2612-038、2612-039 |
 | `partial-dropped` | 10 | 2608-008、2608-009、2608-010、2608-011、2608-012、2609-001、2610-007、2611-003、2611-020、2612-033 |
 | `superseded` | 2 | 2608-003、2610-005 |
-| 合计 | 101 | — |
+| 合计 | 104 | — |
 
 **分布会随每轮同步变化**。引用前当次跑 `python3 kimicode-ecr-check.py` 重算,不要照抄此表。作废条目的逐件失效原因写在各条的「现状」行,第三节另有集中说明。
 
@@ -174,6 +174,9 @@
 | ECR-2612-034 | 第 51 轮上游同步第一批（上游 `93c9c80260` 至 `3afb31273c`，119 笔） | 2eb295fd4e | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-035 | 第 51 轮上游同步第二批（上游 `3afb31273c` 至 `bb922e4983`，141 笔）与提示词静态化适配 | 715459f3ba | done | 同步流程、脚本与仓库基建 |
 | ECR-2612-036 | 第 52 轮上游同步（上游 `bb922e4983` 至 `b097f5bf81`，43 笔） | 2a74c91786 | done | 同步流程、脚本与仓库基建 |
+| ECR-2612-037 | environment_snapshot 提醒去除工作目录树渲染 | ee8bf0208f | done | 引擎行为限制 |
+| ECR-2612-038 | environment_snapshot 环境提醒中文化并同步过滤标记 | 79aa5a2f67 | done | 提示词与工具描述中文化 |
+| ECR-2612-039 | 同步与出包脚本去重口径、断言替换边界及提示修正 | c3b1ca0d75 | done | 同步流程、脚本与仓库基建 |
 | ECR-2611-025 | 清理 fullCompaction 测试未用声明并降棘轮基线 | a6ac07d13 | done | 测试适配 |
 | ECR-2608-008 | 系统提示词工具表述修改与 AskUserQuestion 禁用 | c5f3e8052 | partial-dropped | 已作废 |
 | ECR-2608-009 | 压缩域测试适配到中文化后的行为(原失败豁免清单不再维护) | b263e80ff | partial-dropped | 已作废 |
@@ -2530,6 +2533,7 @@
 
 6. 判据行：新增一行，特征串 `当前工作目录的目录列表如下：` 至少 2 处；该串于上游 `e9370caa` 同路径副本零命中。
    期后注记(2026-12-25,第 51 轮第二批):上游 `885e1d5659`(#7016)把工作区目录列表移出系统提示、改由 state reminder 以 user 消息下发,`testkit-model.test.ts` 冲突段按 2.5 取上游断言(英文 `The directory listing of current working directory is:`),本线中文串在该文件消失。判据由「至少 2 处」改为「零处」,语义为本线在该文件的中文断言未复活;目录列表本身改由 `environmentSnapshotReminder.ts` 承载,该文件本轮未中文化。
+   期后注记(2026-12-26,ECR-2612-037):`testkit-model.test.ts` 原目录树断言用例已改为 `omits the workspace directory listing from model requests`（断言请求不含目录树代码块标记、仍含工作目录路径），中文串 `当前工作目录的目录列表如下：` 在该文件仍为零处，本条判据无需改动、继续通过；「目录树完全不注入」的新判据由 `ECR-2612-037` 承载。
 
 7. 状态：done。
 
@@ -2897,7 +2901,97 @@
 
 ---
 
+### ECR-2612-037 environment_snapshot 提醒去除工作目录树渲染
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：使用者长期规则文件 `SYSTEM.md` 早在 0802 仓提交 `813b240f27`（2026-11-08）中删除了 `${cwd_listing}` 模板变量，理由是目录树快照只列根目录 30 项、子目录各 10 项（`context.ts` 的 `LIST_DIR_ROOT_WIDTH` 与 `LIST_DIR_CHILD_WIDTH`），既不全又与跨目录作业脱节，改由模型按需 `find <目录> -maxdepth 1 -mindepth 1` 单层列举。上游 `885e1d5659`（#7016）把动态上下文从系统提示词模板变量迁入 state reminder 后，`environmentSnapshotReminder.ts` 在代码里直接调用 `listDirectory` 拼接「The directory listing of current working directory is:」代码块，不再读取 `SYSTEM.md` 是否含 `${cwd_listing}`，导致提示词文字「系统提示词中不预先渲染目录树」失效，且每次上下文压缩后因 fold 重置还会重新注入目录树。不改则目录树持续占用上下文并与规则文件矛盾；改则消除该注入，同时保留 OS/shell、工作目录路径、Windows 提示与附加目录列表。
+
+2. 改动内容：
+   1. `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts`：`renderSnapshot` 去掉对 `listDirectory(deps, view.workDir, ...)` 的调用与「The directory listing of current working directory is:」代码块拼接；`loadAdditionalDirsInfo` 仅在 `view.additionalDirs.length > 0` 时调用（避免无附加目录时空跑或产出空段）；保留英文标题、OS/shell 句、工作目录句、`WINDOWS_NOTES`、`ADDITIONAL_DIRS_SECTION_PROSE` 与尾句，使 diff 最小以方便后续跟随上游。
+   2. 测试断言同步（随本条登记，不单独立号）：`test/agent/environmentBinding/environmentSnapshotReminder.test.ts` 首条用例改为断言提醒不含目录树代码块标记而附加目录仍含 `extra.txt`，压缩后重注入用例断言含工作目录路径且不含 `a.txt` 列表项；`test/integration/conversation/testkit-model.test.ts` 原目录树列表用例改为断言模型请求不含目录树代码块标记；`test/integration/conversation/model-system-prompt.test.ts` 第 37 行由断言 user 消息含目录树标记改为 `not.toContain`。
+   3. 0802 仓使用者长期规则正本 `docs/SYSTEM.md` 与 `~/.kimi-code/SYSTEM.md` 同步清理因 #7016 失效的 10 个占位符（改为指向对应 `<system-reminder>` 段落，环境段指向本线中文化后的 `# 运行环境`），修正第 170 行压缩结构描述（不保留用户原始消息片段，保留省略说明 system-reminder、摘要消息与切点后尾部消息），保留五个摘要模块定义，不加 `${base_prompt}`；0802 仓 `docs/08-提示词层级与生效时机.md` 同步更新机制说明。两项已在 0802 仓 `tmp/v9.2-work` 分支提交 `15b44cebc6cce759a69b71beee0683a34a460718`（短 hash `15b44cebc6`），不进入本仓提交。
+
+3. 权衡记录：
+   1. 不恢复源码模板变量 `os`、`cwd`、`agents_md` 等：上游已把这些字段从 `AgentProfileContext` 移除并改由 `<system-reminder>` 下发，恢复会造成双重注入、破坏上游静态化缓存收益，且每次同步都扩大冲突面。
+   2. 不在 `SYSTEM.md` 加 `${base_prompt}`：会同时拉入内置 `system.md` 的通用规则（其压缩表述与本线「不保留用户原始消息片段」冲突）并改变云端 `model_system_prompt` 行为；上游明确保证 `<system-reminder>` 与 `${base_prompt}` 无关、照常下发。
+   3. 英文骨架的中文本条未合并翻译，以便去目录树逻辑与中文化各自独立提交、独立回退；其后使用者决定中文化环境提醒骨架，已在 `ECR-2612-038` 单独实施。
+   4. `environmentSnapshotReminder.ts` 原为与上游一致的零定制文件，本次改动后成为定制件；测试件 `environmentSnapshotReminder.test.ts`、`model-system-prompt.test.ts` 已是定制件，`testkit-model.test.ts` 在本次重新与上游产生差异。
+
+4. 实施提交：`ee8bf0208f8cc445892594da6d38363b8a1c1ff6`（短 hash `ee8bf0208f`，标题 `fix: environment_snapshot 提醒去除工作目录树渲染(ECR-2612-037)`）。注：本条首版曾误以旧提交标签格式提交并填入已撤销的 hash `7acf0a2541`，经 `git reset --soft` 回退至 `58e61c572d` 后按 `01-commit-message` 技能方括号标签格式重新提交为上述有效 hash；台账与手册登记另行 `docs:` 提交。
+
+5. 验证证据出处（2026-12-26 当次）：
+   - 重做提交前定向 vitest：`env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run packages/agent-core-v2/test/agent/environmentBinding/environmentSnapshotReminder.test.ts packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts packages/agent-core-v2/test/integration/conversation/model-system-prompt.test.ts --maxWorkers=6`，结果 `environmentSnapshotReminder.test.ts` 7 条全过、`model-system-prompt.test.ts` 1 条通过；`testkit-model.test.ts` 中目录树反向断言用例通过，仅基线已有的 `sends the writing rules in the communication section for built-in full and read-only profiles`（explore 子代理禁用所致）1 条失败。
+   - 静态检查：提交时 lint-staged 的 `check-comments.mjs` 与 `oxlint --type-aware` 通过；本条后续中文化提交上 `pnpm -C packages/agent-core-v2 run typecheck` 与 `pnpm lint` 均退出码 0。
+   - 判据核验：`kimicode-ecr-check.py` 读取 HEAD，本条判据须待源码提交后核验（重做代码提交后已通过，最终全表结果见本次 `docs:` 收尾记录）。
+   - 0802 仓 `docs/SYSTEM.md` 与 `~/.kimi-code/SYSTEM.md` 同步后 sha256 均为 `9fd7af506a28c12b618ce8190b7ed150e44fddabadd39962ef98870559b85d2e`，全文无任何 `${...}` 形态占位符残留，不含 `${base_prompt}`，0802 提交号见第 2.3 项。
+
+6. 判据行：新增一行：`ECR-2612-037` 对 `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` 特征串 `The directory listing of current working directory is:` 判「零处」（代码提交后实测通过）；同时给 `ECR-2612-019` 追加期后注记（其判据 `当前工作目录的目录列表如下：` 在 `testkit-model.test.ts` 仍为零处）。
+
+7. 状态：done。
+
 ---
+
+#### 区域二 补充条目（提示词与工具描述中文化）
+
+### ECR-2612-038 environment_snapshot 环境提醒中文化并同步过滤标记
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：本线 Skills、AGENTS.md、插件提醒正文均已中文化，而 `environmentSnapshotReminder.ts` 骨架仍为英文标题与英文句，与已中文化的 `ADDITIONAL_DIRS_SECTION_PROSE` 在同一条提醒里混排；同时尾句仍写 `directory listing information`，在 `ECR-2612-037` 去除目录树后表述失真。不改则模型收到中英混杂且尾句指向已移除内容的环境提醒；改则骨架全中文、尾句只提环境、工作目录与附加目录，且 klient 环境提醒过滤标记同步覆盖中文首句。
+
+2. 改动内容：
+   1. `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts`：`renderSnapshot` 标题 `# Environment` 改为 `# 运行环境`；OS/shell 句改为 `` `当前运行在 **${host.osKind}**，Bash 工具通过 **${shell}** 执行命令。` ``；工作目录句改为 `` `当前工作目录为 \`${view.workDir}\`。` ``；附加目录标题改为 `## 附加目录`；尾句改为 `以上环境快照取代此前所有关于运行环境、工作目录与附加目录的信息。`（去掉 `directory listing`）。不抽取新常量文件，保持单文件小 diff。
+   2. `packages/klient/test/invalid-input-matrix.test.ts`（测试适配，随本条登记）：`AMBIENT_REMINDER_MARKERS` 在保留原英文 `'You are running on **'` 的基础上补中文标记 `'当前运行在 **'`，保证无附加目录、无中文附加目录正文的纯英文主机环境下，中文环境提醒仍被 `isAmbientReminderMessage` 过滤。`klient` 该文件由零定制转为定制件。
+   3. `packages/agent-core-v2/test/agent/environmentBinding/environmentSnapshotReminder.test.ts` 与 `test/integration/conversation/testkit-model.test.ts`（测试断言随本条适配）：正向断言改为中文 OS/shell 句、中文工作目录句、`## 附加目录` 及负向 `## 附加目录` 检查；`sp.not.toContain` 断言同步改中文标题，保持「系统提示词静态、不含环境段」测试原意。`model-system-prompt.test.ts` 的英文目录树 `not.toContain` 负向断言在中文化后依然成立，不改动。`profile-shared.test.ts:117` 的 `not.toContain('The current working directory is')` 属静态系统提示负向断言，保留英文不影响判别。
+
+3. 权衡记录：
+   1. 保留 klient 原英文标记 `'You are running on **'` 并追加中文标记而非替换：成本仅一行数组元素，换回英文或上游测试夹具含英文标记时仍能过滤，不会误伤用户消息（用户消息极少同时包含该精确格式且属环境注入测试请求；测试期望已实测全过）。
+   2. 对照表映射第 2 列不收录会出现在 `not.toContain` 负向断言中的英文串（如英文目录树标记），防止 `assert-fix` 机械替换把反向断言改成中文而破坏语义；正向断言需要的英文串（如 `You are running on **Linux**...`）按上游改动次数 1 次落入「零至二次」档记入第四节对照表。
+   3. 目标字符串在上游改动次数：对 `environmentSnapshotReminder.ts` 路径以 `git log --format=%h -S'<串>' origin/main` 实测，`# Environment`、`You are running on **`、`The current working directory is`、`## Additional Directories`、`This environment snapshot supersedes` 均为 1 次（上游 `885e1d5659` 引入），全部落入参照手册第四节「零至二次」档。
+
+4. 实施提交：`79aa5a2f67f67924425ecf7276c4b789bf5c657f`（短 hash `79aa5a2f67`，标题 `fix: environment_snapshot 环境提醒中文化并同步过滤标记(ECR-2612-038)`）；台账、判据、参照手册对照表与根因表另行 `docs:` 提交。
+
+5. 验证证据出处（2026-12-26 当次，命令前缀均为 `env -u KIMI_CODE_NO_AUTO_UPDATE pnpm exec vitest run`）：
+   - 核心与标记过滤回归：`environmentBinding` 目录、`model-system-prompt.test.ts`、`klient/test/invalid-input-matrix.test.ts`、`profile-shared.test.ts`、`testkit-model.test.ts` 共 7 文件 `126 passed | 1 failed (127)`；唯一失败为 `testkit-model.test.ts` 已知的 explore 禁用基线用例，`klient/test/invalid-input-matrix.test.ts` 23 条全部通过。
+   - 跨包回归：`modelSystemPrompt.test.ts`、`sessionAdditionalDirs.test.ts`、`packages/node-sdk/test/sdk-rpc-client-v2.test.ts` 3 文件 `222 passed (222)` 全过。
+   - 静态检查：`pnpm -C packages/agent-core-v2 run typecheck` 退出码 0；`pnpm lint` 26 项检查全部通过（其中 `engine-deep-imports` 为 advisory 提示、脚本整体通过，与本条无关）。
+
+6. 判据行：新增一行：`ECR-2612-038` 对 `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` 特征串 `当前运行在 **` 判「至少 1 处」（在 HEAD 实测命中 1 次，`git grep -c` 对上游 `origin/main` 副本实测零命中）。
+
+7. 状态：done。
+
+---
+
+### ECR-2612-039 同步与出包脚本去重口径、断言替换边界及提示修正
+
+现状：done，仍生效。失效点：无。
+
+1. 动机：使用者要求完整评估根目录四个 Python 脚本（`kimicode-sync.py`、`kimicode-ecr-check.py`、`kimicode-ledger-field-check.py`、`kimicode-package.py`）。逐文件通读并实测后查实 `kimicode-sync.py` 三处、`kimicode-package.py` 一处缺陷：其一，`failure-classify` 与 `parse_fails`（供 `regression-diff`）按 `head.split(">")[-1]` 末段标题去重，会把同一参数化用例的不同参数实例合并成一条（四份历史全量日志实测均比 vitest `Tests N failed` 少算 1 条）；其二，`cmd_assert_fix` 的 `--apply` 写入用 `"\n".join(lines_in).replace(en, zh)` 全文替换，绕过了循环中算出的 `skipped` 下标，会把「同行已含中文串」而按规则跳过的 mock 定义或映射表也替换掉；其三，`cmd_apply` 收尾提示对测试文件笼统建议 `take-upstream`，与维护手册 2.5「含中文特征串或断言方向定制则不得 take-upstream」冲突，会诱导覆盖本线断言；其四，`verify` 第三条 label 写死「应为 5 行」，上游新增 `workspaceReadonly.ts` 消费方后实测已为 7 行，label 误导判读。
+
+2. 改动内容（均属仓库基建，不进引擎产物）：
+   1. `kimicode-sync.py` 与 `kimicode-package.py`：`failure-classify` 的 `unique` 键与 `parse_fails` 的 `key` 改为完整 FAIL 行 `e["head"]`（含项目、文件与中间套件路径），docstring 同步注明按完整 FAIL 行去重。
+   2. `kimicode-sync.py` `cmd_assert_fix`：`--apply` 改为遍历 `enumerate(lines_in)`，仅对 `index in hit_set` 的行执行 `line.replace(en, zh)`，`skipped` 行与其余行原样保留。
+   3. `kimicode-sync.py` `FAILURE_RULES`「本线中文提醒 prose 致英文标记表失配」的 `errors` 补入 `当前运行在 **`、`当前工作目录为 \``，覆盖 `ECR-2612-038` 中文化后可能出现的环境提醒断言失配形态。
+   4. `kimicode-sync.py` `cmd_apply` 收尾测试提示改为先按维护手册 2.5 查本线 diff，仅数字/快照形态用 `take-upstream`，含中文特征或断言方向定制则保留本线形态解冲突；`cmd_verify` 第三条 label 改为 `权限规则装载路径(readUserPermissionRules 行数,含上游新增消费方)`。
+
+3. 权衡记录（含另外两脚本评估结论）：
+   1. 去重键改为完整 FAIL 行而非末段标题：旧口径在两次回归比较中虽对称、却与 vitest 失败总数恒差 1 条，且跨文件同名测试会错误合并；新口径在 2026-12-23 与 2026-12-26 四份历史日志上实测唯一用例数分别为 114、105、112、112，与 vitest 汇总 114、105、112、112 完全一致，且四份日志按 `FAILURE_RULES` 归因均为未归类 0。两轮对比两侧同用新口径，不损害 `regression-diff` 对称性；若拿新脚本跑出的唯一键集合与历史手写的旧口径清单直接做集合差，数量差 1 属口径订正所致。
+   2. `kimicode-ecr-check.py`：核对判据解析（限定第六章判据节内表格）、七种判据匹配优先级（`路径不存在`、`与上游相同/不同`、`中文至少 N 字`、`至少/恰好 N 处`、`零处` 互不吞吃）、读取 HEAD 语义均正确，无代码缺陷；注意工作区未提交的新增判据在源码提交前跑会因 HEAD 未含定制而报不通过，属读取 HEAD 的设计口径，须先提交源码再跑核验。
+   3. `kimicode-ledger-field-check.py`：核对 `parse_entries` 按 `### ECR-` 切分并在任意 `#{2,6}` 标题结束、剥离末尾 `---`、按冻结基线比较新增/变动缺项的逻辑均正确，无代码缺陷；`--update-baseline` 仅应在历史缺项被合法补齐后下调，不用于掩盖新增缺项。
+
+4. 实施提交：`c3b1ca0d7525d37df6446cbf89a5bc6de0d71d17`（短 hash `c3b1ca0d75`，标题 `fix: 修正同步与出包脚本去重口径及断言替换边界(ECR-2612-039)`）；脚本口径说明在参照手册 6.2 与维护手册同步，另行 `docs:` 提交。
+
+5. 验证证据出处（2026-12-26 当次）：
+   - `python3 -m py_compile` 与脚本内 `py_compile.compile(..., doraise=True)` 对 `kimicode-sync.py`、`kimicode-package.py` 均通过。
+   - 对 `/tmp/20261223-21-全量回归.log`、`/tmp/20261223-26-全量回归-2.log`、`/tmp/20261226-07-全量回归-1.log`、`/tmp/20261226-12-全量回归-2.log` 运行 `python3 kimicode-sync.py failure-classify`：唯一用例分别为 114、105、112、112（FAIL 行 147、135、143、143），与日志内 vitest `Tests N failed` 的 114、105、112、112 逐一相等，未归类均为 0。
+   - `python3 kimicode-package.py regression-diff` 对第 52 轮两份日志 `/tmp/20261226-07-全量回归-1.log` 与 `/tmp/20261226-12-全量回归-2.log`：两侧均 `FAIL 行 143,唯一用例 112`，只在 A 0 条、只在 B 0 条、共有 112 条，集合差检查通过。
+   - `assert-fix` 隔离写入测试：脚本在 `/tmp` 临时目录复制脚本全局命名空间与模拟 `docs/`、`packages/demo/test/sample.test.ts`，文件第 1 行为普通断言、第 2 行同时含英文与中文映射值；执行 `cmd_assert_fix(['--apply'])` 后断言第 1 行被替换为中文、第 2 行（skipped 行）与第 3 行保持逐字不变，测试结束清理临时目录，未触碰真实仓库文件。
+   - 修复参照手册对照表失效行后运行 `python3 kimicode-sync.py assert-fix`（只读预览）：`对照表 21 行`，`候选替换点 0 处`，无「文件不存在」跳过提示（修正了 `packages/app-client/test/modelSwitchConfirmGate.test.ts` 与已删除的 `runtime-context.md` 两行失效路径）。
+
+6. 判据行：新增两行：`ECR-2612-039` 对 `kimicode-package.py` 特征串 `key = e["head"]` 判「至少 1 处」；对 `kimicode-sync.py` 特征串 `if index in hit_set else line` 判「至少 1 处」。两个文件均不在上游 `origin/main` 树内，特征串天然本线独有（参照台账 2026-11-30 ECR-2611-038 判据先例）。
+
+7. 状态：done。
 
 #### 区域六 测试适配
 
@@ -3070,7 +3164,7 @@
 5. 条目细节引用第三方文档时须附相对路径,不得只给笼统出处.
 6. 引用维护手册的节号前先确认该节存在。2026-11-25 复查实测:本台账里所有形如「手册 X.Y」与「手册第 N 章」的引用共 76 处,**63 处指向现行手册真实存在的节,另 13 处全部落在「旧写作……」附注或注解性举例里**——没有一处活引用指向不存在的节号。13 处「旧写作」附注的写法是"改成现行节号 + 括号里保留旧号",按设计保留,不是缺陷。**因此本条此前的「28 处」表述已过期**(那是 2026-11-13 当时的计数,此后已逐条改完)。新写引用一律用现行节号;读到旧引用按特征词到现行手册里重新定位,不按数字硬找。
 
-   **维护动作的位置**:判据表的每一处改动(改路径、改判据形态、加行、删行),除在第六章末段说明外,还要在文件头「本文件的历史注记」追加一段(格式见维护手册 2.10)。依据是 2026-11-26 第 20 轮的存量缺失——那一轮的两次改路径与一次改判据方向只写在第六章末段,文件头没有记录,查"这一行为什么改过"要翻正文。该缺失已在文件头补记。
+   **维护动作的位置**:判据表的每一处改动(改路径、改判据形态、加行、删行),除在第六章判据表后注记段说明外,还要在第七章「历史注记」末尾追加一段(格式见维护手册 2.10)。依据是 2026-11-26 第 20 轮的存量缺失——那一轮的两次改路径与一次改判据方向只写在第六章末段,历史注记里没有记录,查"这一行为什么改过"要翻正文。该缺失当时已补记；后历史注记由文件头整体移入第七章，位置表述据此更新。
 
    **还有一类更隐蔽的情况,数字对得上但语义不对**:ECR-2608-006 的两条 2026-11-10 期后注记里写着「手册 4.5 第 3 条」与「手册 4.2 的权限监控点」——2026-11-27 重写后的手册 4.5 是「本线定制打破上游测试」、4.2 是「审批边界」,同样与权限判据无关。按台账维护纪律第 1 条,期后注记是历史原文,不改写;但读到时必须按**旧版手册**理解(旧版 4.5 讲权限判据、4.2 讲权限监控点),不要按数字到现行手册里找。**判据是:期后注记里的节号,即使数字与现行某节重合,一律按旧版理解。**
 7. **`/tmp` 路径只作辅助指针,不作唯一证据**。本文件里的 `/tmp` 路径共有 89 行,其中 86 行同时写了结论、数字或退出码(路径只是"原始输出在哪"的补充),3 行只有路径。**`/tmp` 在本机是 ext4 上的普通目录,由 `/usr/lib/tmpfiles.d/tmp.conf` 的 `D /tmp 1777 root root 30d` 每 30 天清理一次**——路径有保质期,与本台账的永久性不匹配。所以:证据的主体必须是可重跑的命令加通过标准;`/tmp` 路径可以留,但引用的结论不得依赖该路径是否仍在。新写条目时按此执行。
@@ -3333,6 +3427,10 @@
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/git.ts` | `执行失败：` | 至少 1 处 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/flag.ts` | `启用 tower 模式` | 至少 1 处 |
 | ECR-2611-023 | `packages/agent-core-v2/src/features/tower/protocol/frontmatter.ts` | `的值必须是单行` | 至少 1 处 |
+| ECR-2612-037 | `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` | `The directory listing of current working directory is:` | 零处 |
+| ECR-2612-038 | `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` | `当前运行在 **` | 至少 1 处 |
+| ECR-2612-039 | `kimicode-package.py` | `key = e["head"]` | 至少 1 处 |
+| ECR-2612-039 | `kimicode-sync.py` | `if index in hit_set else line` | 至少 1 处 |
 
 **2026-11-29 ECR-2611-031/032 补登与 033/034 新增**(按维护纪律记录):
 
@@ -3468,3 +3566,5 @@
 【2026-12-25 判据表维护注记（覆盖面补齐）】按使用者当次要求核查判据覆盖面：定制面 154 件中 103 件有判据行、51 件无。51 件分四类：`docs/` 本线文档 12 件（判据表只覆盖源码与测试文件，按既有口径不设）；脚本与基建 7 件（`kimicode-ecr-check.py`、`kimicode-ledger-field-check.py`、`kimicode-package.py`、`kimicode-backup-repo.sh`、`kimicode-ledger-fields.json`、`oxlint-ratchet.json`、`instructions.json`，同口径不设）；测试适配 32 件（判据由所适配条目的源码判据承载，按「测试适配随其所适配之条目登记」不单设）；源码中文常量 6 件（本轮补齐：`goalInjection.ts`、`compactionInstruction.ts`、`towerRateLimitService.ts`、`protocol/git.ts`、`tower/flag.ts`、`protocol/frontmatter.ts`）。补行依据为六串对 `origin/main` 同路径副本零命中、本线各命中 1 次。条数由 227 增至 233。
 【2026-12-25 判据表维护注记（ECR-2612-035 立号）】判据表五条改判据，条数保持 233。`ECR-2611-005` 两行（`SKILLS_SECTION_INACTIVE_PROSE`、`使用用户主动发起的 skill 命令`）由「至少 1 处」改「零处」，依据上游 `885e1d5659`(#7016) 删除该常量并重写该测试、本线旧版基于已删的 `systemPromptVars` 而整件取上游版。`ECR-2612-019` 一行改「零处」，依据目录列表已移出系统提示、`testkit-model.test.ts` 冲突段取上游英文断言。`ECR-2612-029` 一行特征串由「内置工具（Read、Write、Edit）」改「内置工具（Read、Write、Edit、Glob、Grep）」，依据上游在 `WINDOWS_NOTES` 补 `Glob`、`Grep` 两工具。`ECR-2612-033` 一行路径由 `runtime-context.md` 改 `system.md`、特征串不变，依据上游 #7016 删除该文件并把机密保护句迁入 `system.md`；同条状态改判 `partial-dropped`。四条各追加 2026-12-25 期后注记。改后 `python3 kimicode-ecr-check.py --quiet` 退出码 0（233 条全部通过）。
 【2026-12-26 判据表维护注记（ECR-2612-036 立号）】判据表零改动，条数保持 233。本轮上游同步交集 M 6 件（冲突 1、自动合成 5），未删除或移动定制件，现有判据在同步后树上全部命中（`python3 kimicode-ecr-check.py` 233 条全部通过）；`AGENTS.md` 新增上游 canary 规则一句随 ECR-2612-003 既有 `AGENTS.md` 判据覆盖，不单加判据行。
+【2026-12-26 判据表维护注记（ECR-2612-037 立号）】判据表新增一行，条数由 233 增至 234。`ECR-2612-037` 对 `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` 特征串 `The directory listing of current working directory is:` 判「零处」；该串在上游 `origin/main` 同路径副本命中 1 次（`git grep -c` 实测），语义为「引擎状态提醒里的工作目录树代码块未复活」。同批给 `ECR-2612-019` 追加期后注记，其「零处」判据不变。`ECR-2612-037` 代码提交前 `kimicode-ecr-check.py` 因读取 HEAD 该串仍存在而报 1 条不通过，代码提交后转绿。
+【2026-12-26 判据表维护注记（ECR-2612-038、ECR-2612-039 立号）】判据表新增三行，条数由 234 增至 237。`ECR-2612-038` 加一行：环境提醒源文件特征串 `当前运行在 **` 判「至少 1 处」（上游零命中）。`ECR-2612-039` 加两行：`kimicode-package.py` 特征串 `key = e["head"]`、`kimicode-sync.py` 特征串 `if index in hit_set else line` 各判「至少 1 处」（两脚本均不在上游树内）。`ECR-2612-037` 判据「零处」在中文化后仍成立（英文引导句已随去目录树删除）。三条均在源码/脚本提交后跑 `python3 kimicode-ecr-check.py` 核验通过。另同步修订第五节维护纪律第 6 条与参照手册第九章中「文件头『本文件的历史注记』」的过时位置描述：历史注记早已整体移入第七章，新注记追加于第七章末尾（本条同时按惯例在判据表后附一段）。

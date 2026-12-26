@@ -175,23 +175,23 @@
 | `packages/agent-core-v2/src/features/plan/injection/plan-mode-exit-reminder.md` | `Plan mode is no longer active` | `Plan 模式已不再生效` | 2026-11-30 |
 | `packages/agent-core-v2/src/features/sessionInit/profile/init.md` | `Task requirements:` | `任务要求：` | 2026-11-30 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | `You are Kimi Code CLI` | `你是 ${product_name}`，其中 `DEFAULT_PRODUCT_NAME = 'Kimi Code CLI'`，见 `profile-shared.ts:109` | 2026-11-30 |
-| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts:146`、`:152` | `Available skills` | `当前可用的 skill`，两处同形，分属 `SKILLS_SECTION_PROSE` 与 `SKILLS_SECTION_INACTIVE_PROSE` | 2026-12-11 复核（原记路径 `features/skill/catalog/registry.ts` 实测本线未改过该文件，中文化实际在 `profile-shared.ts`） |
+| `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`（`SKILLS_SECTION_PROSE`，英文串在上游 `SKILLS_SECTION_INACTIVE_PROSE` 中曾同形） | `Available skills` | `当前可用的 skill`（上游 #7016 已删除 `SKILLS_SECTION_INACTIVE_PROSE`，本线 `profile-shared.ts` 仅存 `SKILLS_SECTION_PROSE` 等三段 prose 常量） | 2026-12-26 复核 |
 | `packages/agent-core-v2/src/features/tower/tower.ts:69`、`packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts:305-310` | `Tower mode: OFF`、`the tower experiment is disabled` | `tower 模式:关闭`、`tower 实验未启用` | 2026-12-09 复核（原路径 `tools/status/statusReader.ts:152` 已随上游 `#5722` 迁至 `sandbox/ops/statusReader.ts`） |
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts`，影响断言 `'tower 模式:关闭'`、`'tower 模式:开启\ntower 尚未初始化。'`、`'tower 状态——开启'`、`'收件箱:0 条未读 / 共 0 条信息'` | 上述中文串 | 对应中文见 `packages/agent-core-v2/src/features/tower/sandbox/ops/statusReader.ts` 之 `readTowerStatusSummary`（第 299 行起） | 2026-12-09 复核（原记九条英文串在当前测试中已零命中） |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts`，影响断言 `'When \`NotifyUser\` is available'` | `When \`NotifyUser\` is available` | `` `NotifyUser` 可用时 `` | 2026-12-01 |
-| `packages/app-client/test/modelSwitchConfirmGate.test.ts`，云端规则 `zh` 字段 | `Cache note.`、`Highspeed note.`、`Old-session warning.`、`Effort hint.`、`Effort warning.` | `缓存提示。`、`高速提示。`、`旧会话警告。`、`思考强度提示。`、`思考强度警告。` | 2026-12-01 |
+| `apps/desktop/tests/renderer/client/modelSwitchConfirmGate.test.ts`（上游 #6801 后路径），云端规则 `zh` 字段（第 3 列只列首项，多项由人工核对） | `Cache note.` | `缓存提示。`（其余 `Highspeed note.`→`高速提示。`、`Old-session warning.`→`旧会话警告。` 等同行含英文键名不机械替换） | 2026-12-26 复核路径 |
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | `Read a UTF-8 or UTF-16 text file` | `从当前激活环境的文件系统读取 UTF-8 或 UTF-16 文本文件` | 2026-12-04 |
 | `packages/agent-core-v2/src/agent/tools/os/read/read-merged.md` | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
 | `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts`，影响第 54、113、128 行断言 | `an image, or a video file` | `图片或视频文件` | 2026-12-11 |
-| `packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts`，影响第 178 行 `toContain` 与第 179 行正则 | `The directory listing of current working directory is:` | `当前工作目录的目录列表如下：` | 2026-12-11 |
 | `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts`，影响第 9328 至 9330 行断言 | `If the user does ask you to work on it, call UpdateGoal with \`active\` before resuming goal-driven work.` | ``若使用者确实要求你处理该目标，先调用 UpdateGoal 并传入 `active`，再恢复目标驱动的工作。`` | 2026-12-17 |
-| `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md`，影响 `modelSystemPrompt.test.ts`、`model-system-prompt.test.ts` 的切片与断言 | `# Environment` | `# 运行环境` | 2026-12-23 |
+| `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts`（原 `runtime-context.md` 随上游 #7016 删除后，标题与骨架迁至该文件，2026-12-26 随 `ECR-2612-038` 中文化） | `# Environment` | `# 运行环境` | 2026-12-26 复核 |
+| `packages/agent-core-v2/test/agent/environmentBinding/environmentSnapshotReminder.test.ts` | `You are running on **Linux**; the Bash tool executes commands using **bash (`/bin/bash`)**.` | `当前运行在 **Linux**，Bash 工具通过 **bash (`/bin/bash`)** 执行命令。` | 2026-12-26 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md`，影响 `model-system-prompt.test.ts` 与 `modelSystemPrompt.test.ts` 的 `# Tool use` 断言 | `# Tool use` | `# 工具使用` | 2026-12-23 |
 | `packages/agent-core-v2/test/integration/conversation/goals.test.ts`，影响 `userTextsSinceReply` 断言 | `call TaskOutput with a positive timeout to wait for them inside this turn` | `在该轮内调用 TaskOutput 并传入正的 timeout` | 2026-12-25 |
 | `packages/agent-core-v2/test/integration/conversation/plan-mode.test.ts`，影响 `planNotes()` 前缀匹配与第 393、413 行断言 | `Plan mode is active`、`Plan mode still active`、`Plan mode is no longer active`、`Re-entering Plan Mode`、`Read the existing plan file` | `Plan 模式已生效`、`Plan 模式仍在生效`、`Plan 模式已不再生效`、`重新进入 Plan 模式`、`读取现有计划文件` | 2026-12-25 |
 | `packages/agent-core-v2/test/features/tower/towerTodoState.e2e.test.ts`，影响第 112 行断言 | `TodoList is not available while tower mode is active` | `tower 模式生效期间 TodoList 不可用` | 2026-12-25 |
 
-**本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。
+**本表如何使用**。同步后跑测试，若失败信息形如「expected '<中文>' to contain '<英文串>'」，按英文串查本表得应改成之中文串，机械替换对应断言。表中所无之英文串，以 `git log -S` 判其上游改动次数，再按上表两档处置，并将新对照补入本表。`testkit-model.test.ts` 原目录树英文标记 `The directory listing of current working directory is:` 自 `ECR-2612-037` 起只出现在 `not.toContain` 反向断言中（断言该标记零出现），故不再列入本表第 2 列，防止 `assert-fix` 把负向断言改成中文标记。
 
 三类共同点：皆源于本线之中文改造与常量定制，非上游行为变更，亦非环境差异。分写之故，在于判据不同，即条数差一、token 数不符、英文串失配；混成一句，会使执行者见 token 数不符时去数消息条数。
 
@@ -257,7 +257,7 @@
 | 本线中文标题 | 断言英文特征串，如 `'Available skills'`，实得为中文 | 不改测试，同零定制面原则，登记为已知失败 |
 | 本线 tower 守卫拦截危险命令样例 | 失败位于 `toolApproval/toolPermissions.test.ts`，实得错误含「不允许对 tower 协议路径执行」；本线 `bashGuard` 在审批前拦截 `rm -rf /`（根路径是 tower 根目录的祖先） | 登记为已知失败，不改守卫（拦截属有意保护），不改测试 |
 | 本线中文化致上游新增测试失配 | 上游新增 `modelSystemPrompt.test.ts`、`model-system-prompt.test.ts`、`turn-failure.test.ts` 断言 `# Environment`、`You are Kimi Code CLI`、`Plan mode is active` 等英文串，本线对应为中文 | 按第四节「零至二次」档改断言为本线中文实得值，并记入英文串对照表 |
-| 本线中文提醒 prose 致英文标记表失配 | 上游 `invalid-input-matrix.test.ts` 以 `AMBIENT_REMINDER_MARKERS` 英文串过滤环境提醒，本线 Skills、AGENTS.md、插件、环境快照提醒已中文化，标记不命中致过滤失效；四件提醒测试直接断言英文 prose 亦属此类 | 按第四节「零至二次」档：标记表补中文串，断言改中文实得值；2026-12-25 第 51 轮实测 11 条，改后 5 文件 55 条全过 |
+| 本线中文提醒 prose 致英文标记表失配 | 上游 `invalid-input-matrix.test.ts` 以 `AMBIENT_REMINDER_MARKERS` 英文串过滤环境提醒，本线 Skills、AGENTS.md、插件、环境快照提醒已中文化（环境快照首句为 `当前运行在 **`），标记不命中致过滤失效；提醒测试直接断言英文 prose 亦属此类 | 按第四节「零至二次」档：标记表补中文串（已保留英文 `You are running on **` 并补 `当前运行在 **`），断言改中文实得值；2026-12-25 第 51 轮实测 11 条，改后 5 文件 55 条全过；2026-12-26 环境快照中文化后 `invalid-input-matrix.test.ts` 23 条全过 |
 | 本线压缩指令中文化致 fake model 通道判定失配 | `fullCompaction.test.ts` 以消息文本含 `Create a handoff summary for the` 判定压缩通道，本线 `compaction-instruction.md` 全中文致压缩请求被路由到主通道，报 `lane "compaction" has 2 unused step(s)` 与 `had no scripted step` | 按第四节「零至二次」档改特征串为本线首句 `本次对话即将被压缩`，与该文件既有适配一致；2026-12-25 第 51 轮实测 4 条，改后 8 条全过 |
 | i18n 选中文 | 断言匹配固定英文文案，实得为中文资源 | 登记为已知失败 |
 | locale，git 输出中文 | 断言英文串，如 `/already exists/`，本机 git 输出中文 | 登记为环境差异，见第二节第二条 |
@@ -273,7 +273,7 @@
 | 本线压缩产物不保留用户原话 | 压缩域用例期望的消息数多于实得，实得首条为省略标记；用例名断言保留首条、保留未摘要消息或 2000 token 阈值 | 登记为已知失败。这些用例验证的正是本线明确拒绝的行为，改断言会使其丧失覆盖契约；2026-12-11 第 41 轮实测 26 条，全部位于 `context.test.ts` 与 `fullCompaction.test.ts` |
 | 上游跳转守卫错误重试超测试等待窗口 | `pluginDynamicProvidersAndAcp.test.ts` 中 `guards dynamic HTTP provider redirects...` 用例超时（`Test timed out in 15000ms` 或 `did not become idle`）；实现 `providerCatalogService.ts` 对被拦 307 跳转抛 `Error2(VALIDATION_FAILED, 'HOST_NOT_ALLOWED')` 后按 `core/src/llm/policy/retry.ts` 默认最多 10 次尝试做 500ms 起倍增退避（总退避约 80 至 110 秒），而用例 `waitSessionIdle` 写死 `:wait` `timeout_ms: 15000` | 上游自身重试退避与用例等待窗口不匹配，相关文件 blob 与 `origin/main` 相同（本线零定制）；不改测试，登记为已知失败并报告使用者。2026-12-26 第 52 轮两轮全量回归各出现 1 条、单跑与独立诊断均稳定复现 |
 
-**归类纪律三条**。其一，看完整错误块，不看首行；连续多行失败合并打印时，按其后第一个有效错误体归因。其二，同一用例打印两遍只算一条，汇总行为唯一用例数。其三，`other` 只容许在查过全部证据仍不能归因时使用，并写明所查为何；出现 `other`，即本表缺一条，查清后补入本表再算合计。
+**归类纪律三条**。其一，看完整错误块，不看首行；连续多行失败合并打印时，按其后第一个有效错误体归因。其二，同一用例打印两遍只算一条，按完整 FAIL 行（含文件与中间套件路径）去重后计数为唯一用例数，与 vitest `Tests N failed` 汇总核对；不得只取末段标题去重，否则同一参数化用例的不同参数实例会被合并（2026-12-26 实测第 52 轮日志少算 1 条，`ECR-2612-039` 已改脚本）。其三，`other` 只容许在查过全部证据仍不能归因时使用，并写明所查为何；出现 `other`，即本表缺一条，查清后补入本表再算合计。
 
 **归因之机械化，已实施**。`python3 kimicode-sync.py failure-classify <日志路径>...` 读全量回归日志，按脚本内 `FAILURE_RULES` 自动归类，输出已知根因计数与未归类清单。规则表与本节根因表一一对应，每条同时要求路径特征与错误特征命中，只命中其一者落入未归类。2026-12-11 第 41 轮实测：唯一用例 78 条，已知根因 77 条，未归类 1 条，即 `worktreeService.test.ts` 之 `expected false to be true`；其期望值为 git 英文输出 `HEAD is now at`，该串在错误块中被 vitest 截断，故特征未命中，须人工判定。新增根因须同步改本节与脚本 `FAILURE_RULES` 两处。
 
@@ -315,35 +315,11 @@
 
 ## 七 待验证登记
 
-本节登记当前不能下结论之事项，含问题、何以不能下结论、验证方法、查实后改何处。查实即改正文，不留过程痕迹。
+本节登记当前仍不能下结论、待实测或待使用者决定之事项。2026-12-26 复核：此前三项（内置提示词模板中文化、`SYSTEM.md` 组合顺序、`apply` 收尾提示加测试路径）均已查实或实施完毕，相关机制结论并入第一节与第四节正文，不再作为未决项保留；原条目位置说明如下，后续新增待验证项在本节续编 `7.1` 起。
 
-### 7.1 英文提示词模板是否中文化，待使用者决定
-
-涉及五份文件，均在 `packages/agent-core-v2/src/app/agentProfileCatalog/` 下，即 `system.md`、`coding.md`、`delivering-work.md`、`delivering-work-read-only.md`、`project-information.md`。此五份当前全为英文。本线已将 `profile-shared.ts` 之四段提示常量译为中文，故同一份系统提示内中英混排。
-
-**何以不能下结论**：只翻正文而不翻标题，会使模型读到语境不一致之提示词；故要么不翻，要么成组翻。四档做法，即只翻两份、连 `system.md`、连 `coding.md`、五份全翻，其行数与冲突面之权衡见手册备份版 7.5。建议取第二或第三档，惟定档须由使用者决定。
-
-**后果链**：每中文化一段提示，上游即可能有用例按英文特征串断言该段。2026-12-11 复核：`packages/node-sdk/test/session-prompt-events.test.ts` 第 294 行已断言中文串 `'当前可用的 skill'`，该用例不再因本线中文化失败；第四节对照表对应行路径已更正为 `profile-shared.ts`。中文化扩至 `system.md` 时，须先将新预期写入台账。
-
-**验证方法**：使用者决定范围后，按作业手册 2.10 立号并实施；实施后以 `pnpm exec vitest run --reporter=agent <相关测试目录>` 与全量回归核定。
-
-### 7.2 `~/.kimi-code/SYSTEM.md` 与仓库内提示词之组合顺序
-
-代码层机制已于 2026-11-26 复核。`systemFile.ts` 读 `~/.kimi-code/SYSTEM.md` 作外层模板；`renderPromptTemplateResult` 之规则为，模板中有 `${base_prompt}` 占位符时方渲染内置结构并注入，无则整体替换。故本机为「覆盖层包住内置结构」抑或「整体替换」，取决于本机该文件之内容。
-
-**未查实之一项**：本机 `SYSTEM.md` 中有无 `${base_prompt}`。
-
-**验证方法**：`grep -c 'base_prompt' ~/.kimi-code/SYSTEM.md`。此步涉及读工作目录之外之文件，须由使用者决定是否执行。
-
-**不执行时之约束**：不得据本节推断本机所用为哪种组合。两种皆可正常工作，其差别只在改提示词时改哪一份。
-
-### 7.3 `apply` 收尾提示加测试路径，待实施
-
-参照手册第四节之提前发现做法，即测试适配类失败于 `apply` 后、`finish` 前跑一遍 test/ 路径，目前靠人工执行。
-
-**实施内容**：改 `kimicode-sync.py` 之 `apply` 收尾段，加此提示。属仓库基建，实施前按作业手册 2.10 立号。
-
-**查实后处置**：本条删除，不留痕迹。
+- 内置提示词模板：`agentProfileCatalog/` 下 `system.md`、`coding.md`、`delivering-work.md`、`delivering-work-read-only.md`、`project-information.md` 五份均已中文化（`ECR-2611-030`）；`profile-shared.ts` 现存 `ADDITIONAL_DIRS_SECTION_PROSE`、`SKILLS_SECTION_PROSE`、`PLUGIN_SECTIONS_PROSE` 三段中文正文常量（另有 `TASK_AGENT_ROLE_PREFIX`、`WINDOWS_NOTES`、`DEFAULT_REPLY_RENDERING` 等中文常量），`SKILLS_SECTION_INACTIVE_PROSE` 已被上游 #7016 删除。
+- `~/.kimi-code/SYSTEM.md` 与内置提示词之组合：本机文件实测不含 `${base_prompt}`，按 `systemFile.ts`（`override: true`）与 `renderPromptTemplateResult`（`profile-shared.ts:150-166`）属**整体替换**，内置 `system.md` 不进主代理系统提示词；环境、`AGENTS.md`、Skills、插件由 `<system-reminder>` 独立下发，不依赖 `${base_prompt}`。模板只展开 `${base_prompt}`，其余 `${...}` 原样保留（详见 0802 仓 `docs/08-提示词层级与生效时机.md`）。
+- `apply` 收尾提示：`kimicode-sync.py` 的 `cmd_apply` 收尾段已打印测试文件提示，并于 `ECR-2612-039` 修正为按维护手册 2.5 先查本线 diff、区分快照数字形态与中文字符串/断言方向定制后再决定是否 `take-upstream`；`synthesis-check` 仍须按 2.5 在 `apply` 后、`finish` 前执行。
 
 ---
 
@@ -402,5 +378,5 @@
 | 同步进度与待处置件 | `python3 kimicode-sync.py status`；`tmp/kimi-sync/当前/` 下之清单与状态文件 |
 | 上一次出包之字节数、sha256、版本 | `ls -t tmp/ai-sessions/*-出包记录.md`，取最新一份 |
 | 上一轮同步之逐件处置 | `tmp/kimi-sync/当前/处置决定.md`。下一轮 `apply` 会覆盖，欲留证者须于当轮抄入台账 |
-| 台账判据表刚改过何事 | 台账文件头「本文件的历史注记」末尾 |
+| 台账判据表刚改过何事 | 台账第七章「历史注记」末尾（判据表末尾亦按惯例附注记） |
 | 历史细节，如件数演变、事件因果链 | `docs/kimi-code定制线演进图.md` |

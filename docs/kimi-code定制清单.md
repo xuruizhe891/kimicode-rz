@@ -43,71 +43,65 @@
 
 ## 三 分布总表
 
-按 2026-12-04 快照，定制面共 181 件。2026-12-09 重测 tower 域，由 64 件降为 31 件（上游 `#5722` 把 13 个独立工具合为单一 `TowerExec` 沙箱，旧 `tools/*` 路径消失）；其余区域未当次重测，故下表合计仍为快照口径，tower 行已更新并单独标注。
+本表按 2026-12-26 全量重算：以 `git diff --no-renames --name-only b097f5bf81 HEAD` 的定制面差异为底集，共 165 件，补入旧清单漏列与迁移新址的现行路径、删去已被上游删除的旧路径，逐件核验 `git cat-file -e HEAD:<路径>` 存在。区域划分见第四节八张表，与旧版不同处在于 `packages/agent-core-v2` 权限与压缩相关源码归入对应源码域，区域五「仓库基建」仅列仓库脚本、配置、工作流与根 `AGENTS.md`。全部数字由第四节行统计得出，横向与纵向合计相等。
 
 | 区域 | 件数 | 工具描述中文化 | 压缩模板中文化 | 源码中文常量 | 提示文本改写 | 引擎行为限制 | 测试适配 | 仓库基建 | 本线文档 |
 |---|---|---|---|---|---|---|---|---|---|
-| 压缩域 | 9 | 0 | 3 | 2 | 0 | 1 | 3 | 0 | 0 |
-| 提示词与工具描述 | 57 | 51 | 0 | 3 | 0 | 3 | 0 | 0 | 0 |
-| tower 域 | 31（2026-12-09 重测） | 6 | 0 | 15 | 0 | 4 | 6 | 0 | 0 |
-| packages/core | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
-| app-client | 2 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
-| 其他测试文件 | 26 | 0 | 0 | 0 | 0 | 0 | 26 | 0 | 0 |
-| 仓库基建 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
-| 本线文档 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 合计（2026-12-04 快照） | 181 | 68 | 3 | 42 | 0 | 10 | 36 | 11 | 11 |
+| 压缩域 | 10 | 0 | 3 | 2 | 0 | 2 | 3 | 0 | 0 |
+| 提示词与工具描述 | 60 | 51 | 0 | 4 | 2 | 3 | 0 | 0 | 0 |
+| tower 域 | 32 | 6 | 0 | 15 | 0 | 4 | 7 | 0 | 0 |
+| packages/core | 3 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 |
+| 桌面端渲染层（原 app-client） | 3 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 |
+| 其他测试文件 | 33 | 0 | 0 | 0 | 0 | 0 | 33 | 0 | 0 |
+| 仓库基建 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 |
+| 本线文档 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 |
+| 合计（2026-12-26 全量重算） | 165 | 57 | 3 | 21 | 2 | 11 | 47 | 12 | 12 |
 
-两个维度之合计须相等。本表合计为 2026-12-04 快照；tower 行已按 2026-12-09 重测更新为 31 件。按新 tower 数折算，区域合计应为 148（181 − 64 + 31），类别合计应为 148（工具描述中文化 68 − 17 + 6、源码中文常量 42 − 37 + 15、测试适配 36 − 6 + 6，其余类别不变）。当前合计行仍留快照值，故表内横向不相加；下一轮全量重算时须同时更新合计行与两维度合计，恢复相等。若届时仍不相等，说明用例与判据取数口径不一致，须先查清再补。
-
-**件数增长轨迹**：2026-11-30 实测 169 件（ECR-2611-042 重写时点）；ECR-2611-043 新增 `kimicode-ledger-field-check.py` 与 `kimicode-ledger-fields.json` 两件；2026-12-01 第 31 轮中文化断言适配新增 9 件测试文件，合计 180 件；2026-12-04 第 35 轮 Read 合并用例中文化断言适配新增 1 件，合计 181 件；2026-12-09 重测 tower 域，上游 `#5722` 迁移后旧 `tools/*` 44 件路径不存在、现行 31 件，按新 tower 数折算 148 件（其余区域待重测）。
+**件数增长轨迹**：2026-11-30 实测 169 件；2026-12-04 第 35 轮快照 181 件；2026-12-09 tower 域重测为 31 件、其余区域未同步重测；2026-12-26 按 merge-base 差异全量重算（反映上游 #6801 包展平、#7016 动态上下文迁移、压缩保留常量重命名及本次新增环境提醒去目录树与中文化定制）。
 
 ---
 
 ## 四 逐件清单
 
-八节，与台账区域一一对应。每节一表，两列：路径与类别。路径为仓库内完整相对路径，可逐字复制。
+八节按路径归属划分，与台账「区域一」至「区域六」按性质分组的口径不完全同构，本清单按文件路径归类便于与 `git diff` 对照。每节一表，两列：路径与类别。路径为仓库内完整相对路径，均经 `git cat-file -e HEAD:<路径>` 核验存在；每个路径只列一次。因上游迁移而改名或移动的文件只列现行路径；已被上游删除的文件不列于本清单，其失效过程见台账对应条目。
 
-### 4.1 压缩域（9 件，压缩与恢复指针）
+### 4.1 压缩域（压缩与恢复指针）
 
 | 路径 | 类别 |
 |---|---|
 | `packages/agent-core-v2/src/agent/contextMemory/compaction-summary-prefix.md` | 压缩模板中文化 |
 | `packages/agent-core-v2/src/agent/contextMemory/compactionHandoff.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/agent/contextMemory/compactionRetention.ts` | 引擎行为限制 |
 | `packages/agent-core-v2/src/features/compaction/compaction-instruction.md` | 压缩模板中文化 |
 | `packages/agent-core-v2/src/features/compaction/compactionInstruction.ts` | 源码中文常量 |
 | `packages/agent-core-v2/src/features/compaction/context-recovery-footer.md` | 压缩模板中文化 |
 | `packages/agent-core-v2/src/features/compaction/fullCompactionService.ts` | 引擎行为限制 |
 | `packages/agent-core-v2/test/agent/contextMemory/context.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/agent/contextMemory/contextTranscript.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/agent/contextMemory/loopEventFold.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/compaction/fullCompaction.test.ts` | 测试适配 |
 
-### 4.2 提示词与工具描述（57 件，工具描述与系统提示词）
+### 4.2 提示词与工具描述（工具描述、系统提示词与提醒实现）
 
 | 路径 | 类别 |
 |---|---|
+| `packages/agent-core-v2/src/agent/environmentBinding/environmentSnapshotReminder.ts` | 引擎行为限制 |
 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-enter-reminder.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/permissionMode/injection/permission-mode-auto-exit-reminder.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-enabled.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/subagent/tools/agent/agent.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/edit/edit.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/fetch-url/fetch-url.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/os/bash/bash.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 引擎行为限制 |
+| `packages/agent-core-v2/src/agent/tools/os/bash/bashTool.ts` | 源码中文常量 |
+| `packages/agent-core-v2/src/agent/tools/os/read/mergedDefinition.ts` | 提示文本改写 |
+| `packages/agent-core-v2/src/agent/tools/os/read/read-merged.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/os/read/read.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/agent/tools/os/read/read.ts` | 提示文本改写 |
 | `packages/agent-core-v2/src/agent/tools/os/write/write.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/agent/tools/read-media-file/read-media.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/task/tools/task-list/task-list.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/task/tools/task-output/task-output.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/task/tools/task-stop/task-stop.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/features/task/tools/task-wait/task-wait.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/agent/tools/web-search/web-search.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/coding.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/delivering-work-read-only.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/delivering-work.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/profile-shared.ts` | 源码中文常量 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/project-information.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/app/agentProfileCatalog/system.md` | 工具描述中文化 |
-| `packages/agent-core-v2/src/app/agentProfileCatalog/runtime-context.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/cron/tools/cron-create/cron-create.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/cron/tools/cron-delete/cron-delete.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/cron/tools/cron-list/cron-list.md` | 工具描述中文化 |
@@ -141,11 +135,17 @@
 | `packages/agent-core-v2/src/features/skill/catalog/builtin/update-config.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/skill/catalog/builtin/write-goal.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/features/skill/tools/skill.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/subagent/tools/agent/agent-background-enabled.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/subagent/tools/agent/agent.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-list/task-list.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-output/task-output.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-stop/task-stop.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/task/tools/task-wait/task-wait.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/web/tools/fetch-url/fetch-url.md` | 工具描述中文化 |
+| `packages/agent-core-v2/src/features/web/tools/web-search/web-search.md` | 工具描述中文化 |
 | `packages/agent-core-v2/src/session/agentLifecycle/profile/profiles.ts` | 引擎行为限制 |
 
-### 4.3 tower 域（31 件，tower 多 agent 协作）
-
-件数与归类按 2026-12-09 实测（HEAD `9518d9af`，上游端点 `f82928e44c`）。上游 `#5722` 把 13 个独立工具替换为单一 `TowerExec` 沙箱后，旧 `tools/*` 路径全部迁至 `sandbox/*`；本表只列现行路径，迁移去向见节末注记。
+### 4.3 tower 域（tower 多 agent 协作）
 
 | 路径 | 类别 |
 |---|---|
@@ -180,64 +180,63 @@
 | `packages/agent-core-v2/test/features/tower/store.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/tower/towerRateLimit.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/tower/towerService.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/tower/towerTodoState.e2e.test.ts` | 测试适配 |
 
-**旧路径迁移注记**（2026-12-09 按 HEAD 实测）：
-
-1. 旧 `tools/complete/*`、`tools/finding/*`、`tools/inbox/*`、`tools/init/*`、`tools/merge/*`、`tools/mission/*`、`tools/plan/*`、`tools/rebase/*`、`tools/review/*`、`tools/send/*`、`tools/spawn/*`、`tools/status/*`、`tools/teardown/*`、`tools/delivery.ts`、`tools/support.ts` 共 44 件路径已不存在，内容并入 `sandbox/exec.md`、`sandbox/worker-exec.md` 与 `sandbox/ops/{spawn,messaging,integration,workspace,tracking,statusReader,support}.ts`。
-2. 旧测试件 `test/features/tower/tools/spawnTool.test.ts`、`test/features/tower/tools/towerTools.test.ts` 已不存在，对应覆盖迁至 `test/features/tower/sandbox/execTool.test.ts`、`ops.test.ts`、`spawnOp.test.ts`。
-3. 台账判据表中旧 `tools/*` 路径的判据仍保留「路径不存在」，不删行；现行路径的中文化由 `ECR-2612-007` 判据覆盖。
-4. 本表件数验算：工具描述中文化 6 件、源码中文常量 15 件、引擎行为限制 4 件、测试适配 6 件，合计 31 件。
-
-### 4.4 packages/core（1 件，packages/core）
+### 4.4 packages/core（工具参数校验）
 
 | 路径 | 类别 |
 |---|---|
 | `packages/core/src/tool/args.ts` | 引擎行为限制 |
+| `packages/core/test/tool/args.test.ts` | 测试适配 |
+| `packages/core/test/tool/validate.test.ts` | 测试适配 |
 
-### 4.5 app-client（2 件，app-client 与 Web 端）
-
-| 路径 | 类别 |
-|---|---|
-| `packages/app-client/src/composables/useMainTurnLifecycle.ts` | 引擎行为限制 |
-| `packages/app-client/test/modelSwitchConfirmGate.test.ts` | 测试适配 |
-
-### 4.6 其他测试文件（26 件，其余测试文件）
+### 4.5 桌面端渲染层（原 app-client 路径）
 
 | 路径 | 类别 |
 |---|---|
+| `apps/desktop/src/renderer/client/composables/useMainTurnLifecycle.ts` | 引擎行为限制 |
+| `apps/desktop/tests/renderer/client/conversation-events.test.ts` | 测试适配 |
+| `apps/desktop/tests/renderer/client/modelSwitchConfirmGate.test.ts` | 测试适配 |
+
+### 4.6 其他测试文件（其余测试适配）
+
+| 路径 | 类别 |
+|---|---|
+| `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts` | 测试适配 |
+| `packages/acp-server/test/turn-failure.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/agent/agentsMdReminder/agentsMdContextReminder.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/agent/environmentBinding/environmentSnapshotReminder.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/agent/loop/journal.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/agent/permissionMode/permissionMode.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/agent/profile/binding.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/agent/toolSelect/toolSelect.e2e.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/agent/profile/modelSystemPrompt.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/app/agentProfileCatalog/profile-shared.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/goal/injection/goalInjection.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/features/plan/plan.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/features/skill/catalog/skill-tool-manager.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/harness/agent.ts` | 测试适配 |
-| `packages/agent-core-v2/test/harness/snapshots.ts` | 测试适配 |
-| `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/tool/tool.test.ts` | 测试适配 |
-| `packages/app-client/test/conversation-events.test.ts` | 测试适配 |
-| `packages/core/test/llm/settle.test.ts` | 测试适配 |
-| `packages/core/test/tool/args.test.ts` | 测试适配 |
-| `packages/core/test/tool/validate.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/notify/notifyUserNudge.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/notify/notifyUserNudgeService.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/notify/tools/notify-user.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/plan/injection/planModeInjection.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/plugin/agent/pluginInstructionsReminder.test.ts` | 测试适配 |
 | `packages/agent-core-v2/test/features/sessionInit/sessionInit.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/skill/catalog/skill-tool-manager.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/features/skill/skillsCatalogReminder.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/harness/agent.ts` | 测试适配 |
+| `packages/agent-core-v2/test/harness/snapshots.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/goals.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/model-system-prompt.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/plan-mode.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/swarm-mode.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/conversation/testkit-model.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/session/agentLifecycle/profile/profiles.test.ts` | 测试适配 |
+| `packages/agent-core-v2/test/tool/tool.test.ts` | 测试适配 |
 | `packages/kap-server/test/sessions.test.ts` | 测试适配 |
+| `packages/klient/test/invalid-input-matrix.test.ts` | 测试适配 |
 | `packages/node-sdk/test/sdk-rpc-client-v2.test.ts` | 测试适配 |
 | `packages/node-sdk/test/session-prompt-events.test.ts` | 测试适配 |
 | `tests/scenarios/prompt-cache.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/integration/media/read-media-merged.test.ts` | 测试适配 |
-| `apps/kimi-code/test/tui/kimi-tui-message-flow.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/agent/profile/modelSystemPrompt.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/integration/conversation/model-system-prompt.test.ts` | 测试适配 |
-| `packages/agent-core-v2/test/integration/conversation/swarm-mode.test.ts` | 测试适配 |
-| `packages/acp-server/test/turn-failure.test.ts` | 测试适配 |
 
-### 4.7 仓库基建（11 件，仓库基建）
+### 4.7 仓库基建（脚本、配置与工作流）
 
 | 路径 | 类别 |
 |---|---|
@@ -249,16 +248,18 @@
 | `kimicode-ecr-check.py` | 仓库基建 |
 | `kimicode-ledger-field-check.py` | 仓库基建 |
 | `kimicode-ledger-fields.json` | 仓库基建 |
+| `kimicode-package.py` | 仓库基建 |
 | `kimicode-sync.py` | 仓库基建 |
 | `scripts/checks/baselines/oxlint-ratchet.json` | 仓库基建 |
 | `scripts/checks/instructions.json` | 仓库基建 |
 
-### 4.8 本线文档（11 件，本线文档）
+### 4.8 本线文档（维护文档与查阅资料）
 
 | 路径 | 类别 |
 |---|---|
 | `docs/kimi-code-tower模式说明书.md` | 本线文档 |
 | `docs/kimi-code上游功能域地图.md` | 本线文档 |
+| `docs/kimi-code上游改动说明-第36轮.md` | 本线文档 |
 | `docs/kimi-code上游演化百科索引.md` | 本线文档 |
 | `docs/kimi-code上游演化路线.md` | 本线文档 |
 | `docs/kimi-code定制与上游耦合分析.md` | 本线文档 |
@@ -268,7 +269,6 @@
 | `docs/kimi-code定制线演进图.md` | 本线文档 |
 | `docs/kimi-code定制线维护手册-v4.md` | 本线文档 |
 | `docs/备份-kimi-code定制线维护手册-v4-20261127.md` | 本线文档 |
-
 ---
 
 ## 五 一件容易混淆之事：提示词文件多于定制面

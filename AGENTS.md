@@ -19,7 +19,7 @@
 - 修改代码前须通读相关源码及最新约束，并遵循目录树中距离修改点最近的 `AGENTS.md`。
 - 保持改动范围聚焦，严禁夹带无关重构。
 - 提交记录严禁附带任何 co-author 署名；提交说明、PR 描述及其他任何文本中均不得暴露 Agent 身份。
-- 执行提交前须调用 `Skill(skill="01-commit-message")`；严格执行“单次变更独立提交”，标题末尾括注对应 ECR 编号，正文分“变更内容、变更原因、影响范围、验证情况”四段撰写。
+- 执行提交前须调用 `Skill(skill="01-commit-message")`；严格执行“单次变更独立提交”，标题末尾括注对应 ECR 编号，摘要正文按 `01-commit-message` 技能使用英文方括号中文标签分段（默认 `[目的与根因]`、`[范围与影响]`、`[变动]`、`[验证]`，可合并为 2 至 4 段，摘要须短且自足）。
 - 执行破坏性操作（`git reset --hard`、`git rebase`、`git branch -D`、`git push --force`、`rm -rf` 仓库内目录、删除或重命名 5 个及以上源码文件）前，必须成功运行本仓根目录的 `bash kimicode-backup-repo.sh`（`BACKUP_ROOT=/media/rz/284A-3698/kimicode-repo-backups`，`KEEP_COUNT=96`，全仓无排除）；若备份失败或外置备份设备未挂载，须强制拒绝执行。**无破坏性操作时不得执行备份**。详见 `.kimi-code/skills/06-pre-destructive-snapshot.md`（该目录不纳入版本控制，见下文）。
 - 本仓 `.kimi-code/`（含 skills、agents、hooks）已纳入 `.gitignore` 忽略，不入库。现役 hook 注册于 `~/.kimi-code/config.toml` 且绝对路径指向 0802 仓脚本——故本仓作业受同一套 hook 规则约束，跨仓不改变拦截策略；本仓 `.kimi-code/hooks/` 仅为同源副本，不参与实际执行。
 - 新会话首条消息为任务指令时，须先行调用 `Skill(skill="07-session-resume")`，其中第 2 步规则文档阅读清单按本仓实际配置执行（见“仓库性质”一节）。
